@@ -182,12 +182,52 @@ export function createInMemoryPrisma() {
         return db.cabDispatchOffer.filter((o) => o.cabId === row.id);
       case 'booking.user':
         return db.user.find((u) => u.id === row.userId) || null;
+      case 'hotel.roomCategories':
+        return db.roomCategory.filter((c) => c.hotelId === row.id);
+      case 'hotel.rooms':
+        return db.hotelRoom.filter((r) => r.hotelId === row.id);
+      case 'hotel.reservations':
+        return db.hotelReservation.filter((hr) => hr.hotelId === row.id);
+      case 'hotel.settlements':
+        return db.vendorSettlement.filter((vs) => vs.hotelId === row.id);
+      case 'hotel.housekeepingTasks':
+        return db.housekeepingTask.filter((t) => t.hotelId === row.id);
+      case 'hotel.maintenance':
+        return db.maintenanceRequest.filter((m) => m.hotelId === row.id);
+      case 'hotel.winterOpsLogs':
+        return db.winterOpsLog.filter((w) => w.hotelId === row.id);
+      case 'hotel.reviews':
+        return db.hotelReview.filter((r) => r.hotelId === row.id);
+      case 'roomCategory.hotel':
+        return db.hotel.find((h) => h.id === row.hotelId) || null;
+      case 'roomCategory.rooms':
+        return db.hotelRoom.filter((r) => r.categoryId === row.id);
+      case 'roomCategory.seasonalRates':
+        return db.seasonalRate.filter((s) => s.categoryId === row.id);
       case 'hotelRoom.category':
         return db.roomCategory.find((c) => c.id === row.categoryId) || null;
       case 'hotelRoom.hotel':
         return db.hotel.find((h) => h.id === row.hotelId) || null;
+      case 'hotelRoom.housekeepingTasks':
+        return db.housekeepingTask.filter((t) => t.roomId === row.id);
+      case 'hotelRoom.maintenanceTasks':
+        return db.maintenanceRequest.filter((m) => m.roomId === row.id);
       case 'seasonalRate.category':
         return db.roomCategory.find((c) => c.id === row.categoryId) || null;
+      case 'vendorSettlement.hotel':
+        return db.hotel.find((h) => h.id === row.hotelId) || null;
+      case 'housekeepingTask.hotel':
+        return db.hotel.find((h) => h.id === row.hotelId) || null;
+      case 'housekeepingTask.room':
+        return db.hotelRoom.find((r) => r.id === row.roomId) || null;
+      case 'maintenanceRequest.hotel':
+        return db.hotel.find((h) => h.id === row.hotelId) || null;
+      case 'maintenanceRequest.room':
+        return row.roomId ? db.hotelRoom.find((r) => r.id === row.roomId) || null : null;
+      case 'winterOpsLog.hotel':
+        return db.hotel.find((h) => h.id === row.hotelId) || null;
+      case 'hotelReview.hotel':
+        return db.hotel.find((h) => h.id === row.hotelId) || null;
       case 'hotelReservation.hotel':
         return db.hotel.find((h) => h.id === row.hotelId) || null;
       case 'hotelReservation.inquiry':
@@ -294,27 +334,41 @@ export function createInMemoryPrisma() {
         continue;
       }
 
+      if (model === 'vendorSettlement' && key === 'organizationId') {
+        const err: any = new Error(
+          "PrismaClientValidationError: Invalid prisma.vendorSettlement invocation: Unknown argument 'organizationId'."
+        );
+        err.name = 'PrismaClientValidationError';
+        throw err;
+      }
+
       const val = row[key];
 
-      // Relation filter (e.g. seasonalRate where { category: { hotelId } })
-      if (val === undefined && cond && typeof cond === 'object' && !(cond instanceof Date) && !Array.isArray(cond)) {
+      // Relation filter (e.g. seasonalRate where { category: { hotel: { organizationId } } })
+      const RELATION_MODEL_MAP: Record<string, ModelName> = {
+        category: 'roomCategory',
+        hotel: 'hotel',
+        inquiry: 'inquiry',
+        driverProfile: 'driverProfile',
+        reservation: 'cabReservation',
+        room: 'hotelRoom',
+        user: 'user',
+        organization: 'organization',
+      };
+      if (
+        val === undefined &&
+        key in RELATION_MODEL_MAP &&
+        cond &&
+        typeof cond === 'object' &&
+        !(cond instanceof Date) &&
+        !Array.isArray(cond)
+      ) {
         const rel = resolveRelation(model, row, key);
-        if (rel && !Array.isArray(rel)) {
-          const relModel: ModelName =
-            key === 'category'
-              ? 'roomCategory'
-              : key === 'hotel'
-                ? 'hotel'
-                : key === 'inquiry'
-                  ? 'inquiry'
-                  : key === 'driverProfile'
-                    ? 'driverProfile'
-                    : key === 'reservation'
-                      ? 'cabReservation'
-                      : (key as ModelName);
-          if (!matchesWhere(relModel, rel, cond)) return false;
-          continue;
-        }
+        if (!rel || Array.isArray(rel)) return false;
+        const subCond = 'is' in cond ? cond.is : cond;
+        if (!subCond) return false;
+        if (!matchesWhere(RELATION_MODEL_MAP[key], rel, subCond)) return false;
+        continue;
       }
 
       if (cond === null) {
@@ -416,9 +470,10 @@ export function createInMemoryPrisma() {
       case 'cabs':
         return 'cab';
       case 'reservation':
-      case 'reservations':
       case 'cabReservations':
         return 'cabReservation';
+      case 'reservations':
+        return parentModel === 'hotel' ? 'hotelReservation' : 'cabReservation';
       case 'dispatchOffers':
       case 'offers':
         return 'cabDispatchOffer';
@@ -430,7 +485,26 @@ export function createInMemoryPrisma() {
       case 'bookings':
         return 'booking';
       case 'category':
+      case 'roomCategories':
         return 'roomCategory';
+      case 'room':
+      case 'rooms':
+        return 'hotelRoom';
+      case 'seasonalRates':
+        return 'seasonalRate';
+      case 'settlements':
+        return 'vendorSettlement';
+      case 'housekeeping':
+      case 'housekeepingTasks':
+        return 'housekeepingTask';
+      case 'maintenance':
+      case 'maintenanceTasks':
+        return 'maintenanceRequest';
+      case 'winterLogs':
+      case 'winterOpsLogs':
+        return 'winterOpsLog';
+      case 'reviews':
+        return 'hotelReview';
       case 'hotel':
       case 'hotels':
         return 'hotel';
@@ -522,7 +596,8 @@ export function createInMemoryPrisma() {
       if (!Array.isArray(items)) {
         counts[relName] = 0;
       } else if (typeof spec === 'object' && spec.where) {
-        counts[relName] = items.filter((item) => matchesWhere(model, item, spec.where)).length;
+        const relModel = inferRelationModel(model, relName);
+        counts[relName] = items.filter((item) => matchesWhere(relModel, item, spec.where)).length;
       } else {
         counts[relName] = items.length;
       }
@@ -651,6 +726,31 @@ export function createInMemoryPrisma() {
     } else if (model === 'portalAccessKey') {
       record.status = record.status ?? 'ACTIVE';
       record.usageCount = record.usageCount ?? 0;
+    } else if (model === 'vendorSettlement') {
+      record.status = record.status ?? 'PENDING';
+      record.commissionDues = record.commissionDues ?? 0;
+      record.netPaid = record.netPaid ?? 0;
+    } else if (model === 'seasonalRate') {
+      record.multiplier = record.multiplier ?? 1.0;
+    } else if (model === 'housekeepingTask') {
+      record.taskType = record.taskType ?? 'TURNOVER';
+      record.status = record.status ?? 'DIRTY';
+      record.priority = record.priority ?? 'NORMAL';
+      record.linenChanged = record.linenChanged ?? true;
+    } else if (model === 'maintenanceRequest') {
+      record.priority = record.priority ?? 'MEDIUM';
+      record.status = record.status ?? 'PENDING';
+      record.cost = record.cost ?? 0;
+    } else if (model === 'winterOpsLog') {
+      record.bukhariStatus = record.bukhariStatus ?? 'OPERATIONAL';
+      record.firewoodStockDays = record.firewoodStockDays ?? 7;
+      record.generatorStatus = record.generatorStatus ?? 'STANDBY';
+      record.generatorFuelPct = record.generatorFuelPct ?? 85;
+      record.generatorRuntimeHrs = record.generatorRuntimeHrs ?? 0;
+      record.gridPowerStatus = record.gridPowerStatus ?? 'LIVE';
+      record.boilerHotWater = record.boilerHotWater ?? 'ACTIVE';
+      record.snowRoadClearance = record.snowRoadClearance ?? 'CLEAR';
+      record.shikaraGhatStatus = record.shikaraGhatStatus ?? 'OPEN';
     } else if (model === 'hotelRoom') {
       record.status = record.status ?? 'AVAILABLE';
       record.operationalStatus = record.operationalStatus ?? 'AVAILABLE_CLEAN';
@@ -730,6 +830,13 @@ export function createInMemoryPrisma() {
         if (model === 'organization' && args.data.slug) {
           if (db.organization.some((o) => o.slug === args.data.slug)) {
             const err: any = new Error('Unique constraint failed on slug');
+            err.code = 'P2002';
+            throw err;
+          }
+        }
+        if (model === 'portalAccessKey' && args.data.accessKey) {
+          if (db.portalAccessKey.some((k) => k.accessKey === args.data.accessKey)) {
+            const err: any = new Error('Unique constraint failed on accessKey');
             err.code = 'P2002';
             throw err;
           }

@@ -3,7 +3,7 @@ import prisma from './prisma';
 import { DEFAULT_TENANT_ID, buildNotificationTenantWhere, canAccessNotificationRecord } from './tenant';
 import { realtimeBus } from './realtimeBus';
 
-const STAFF_ROLES = new Set(['admin', 'operations', 'sales', 'finance', 'marketing']);
+const STAFF_ROLES = new Set(['admin', 'operations', 'hospitality', 'sales', 'finance', 'marketing']);
 
 function isPrivilegedPlatformRole(user: any): boolean {
   const role = String(user?.role || '').toLowerCase();
@@ -81,6 +81,9 @@ export function configureSocketServer(io: any) {
           .catch(() => null);
 
         if (keyRec && keyRec.status === 'ACTIVE') {
+          if (keyRec.expiresAt && new Date() > new Date(keyRec.expiresAt)) {
+            return next(new Error('PORTAL_KEY_EXPIRED'));
+          }
           let resolvedUserId = keyRec.userId || keyRec.id;
           let resolvedRole = String(keyRec.portalType || 'hospitality').toLowerCase();
           if (String(keyRec.portalType || '').toUpperCase() === 'DRIVER') {
@@ -92,14 +95,19 @@ export function configureSocketServer(io: any) {
             } else {
               resolvedRole = 'driver';
             }
+          } else if (String(keyRec.portalType || '').toUpperCase() === 'VENDOR') {
+            resolvedRole = 'supplier';
           }
           socket.data.user = {
             id: resolvedUserId,
             name: keyRec.assignedName,
+            designation: keyRec.designation,
             role: resolvedRole,
             portalType: keyRec.portalType,
+            propertyScope: keyRec.propertyScope || 'ALL',
             accessKey: keyRec.accessKey,
             employeeCode: keyRec.accessKey,
+            organizationId: keyRec.organizationId || DEFAULT_TENANT_ID,
           };
           return next();
         }
@@ -267,9 +275,39 @@ export function configureSocketServer(io: any) {
       }
     });
 
-    // Hotel CRS Reception Operational Desk
+    // Hotel CRS Reception & Hospitality Operational Desk
+    socket.on('join-hospitality', (cb?: (res: any) => void) => {
+      if (!socketUser || !['admin', 'operations', 'hospitality', 'finance', 'sales'].includes(userRole)) {
+        cb?.({ ok: false, error: 'Hospitality authorization required' });
+        return;
+      }
+      const joinedRooms: string[] = [];
+      if (platformPrivileged) {
+        socket.join('platform-admin-room');
+        socket.join('admin-room');
+        socket.join('hospitality-room');
+        joinedRooms.push('platform-admin-room', 'admin-room', 'hospitality-room');
+      } else if (isDefaultTenantStaff) {
+        socket.join('hospitality-room');
+        socket.join('admin-room');
+        joinedRooms.push('hospitality-room', 'admin-room');
+      }
+      if (userTenantId) {
+        socket.join(`tenant-${userTenantId}`);
+        socket.join(`hospitality-${userTenantId}`);
+        joinedRooms.push(`tenant-${userTenantId}`, `hospitality-${userTenantId}`);
+      }
+      if (socketUser?.id) socket.join(`user-${socketUser.id}`);
+      cb?.({
+        ok: true,
+        rooms: joinedRooms,
+        role: userRole,
+        serverTime: new Date().toISOString(),
+      });
+    });
+
     socket.on('join-hotel', async (hotelId: string, cb?: (res: any) => void) => {
-      if (!hotelId || !socketUser || !['admin', 'operations', 'hospitality', 'supplier'].includes(userRole)) {
+      if (!hotelId || !socketUser || !['admin', 'operations', 'hospitality', 'finance', 'sales', 'supplier'].includes(userRole)) {
         cb?.({ ok: false, error: 'Forbidden' });
         return;
       }

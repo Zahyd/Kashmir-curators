@@ -2,6 +2,8 @@ import { notificationService } from './notificationService';
 import { aiAgentService, InboundParsedResult } from './aiAgentService';
 import { WhatsAppWorkflowEngine } from './whatsappService';
 import prisma from '../lib/prisma';
+import { realtimeBus } from '../lib/realtimeBus';
+import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import {
   buildPgBossConnectionOptions,
   resolvePostgresConnectionCandidates,
@@ -244,19 +246,29 @@ export const emailQueueService = {
       appliedUpdates = await aiAgentService.applyAiExtractionToReservation(reservationId, aiResult, rawText);
     }
 
-    // Emit live real-time Socket.io notification to employee dashboard
+    // Emit live real-time tenant-scoped Socket.io/SSE notification
     if (io) {
-      io.emit('hotel-reply-processed', {
-        reservationId,
-        inboundLogId: inboundLog.id,
-        guestName: matchedReservation?.guestName || 'Guest',
-        hotelName: matchedReservation?.hotel?.name || fromEmail,
-        intent: aiResult.intent,
-        summary: aiResult.summary,
-        crsNumber: aiResult.hotelConfirmationNumber,
-        sentiment: aiResult.sentiment,
-        timestamp: new Date().toISOString()
-      });
+      publishHospitalityEvent(
+        'hotel-reply-processed',
+        {
+          reservationId,
+          inboundLogId: inboundLog.id,
+          hotelId: matchedReservation?.hotelId,
+          organizationId: matchedReservation?.organizationId,
+          guestName: matchedReservation?.guestName || 'Guest',
+          hotelName: matchedReservation?.hotel?.name || fromEmail,
+          intent: aiResult.intent,
+          summary: aiResult.summary,
+          crsNumber: aiResult.hotelConfirmationNumber,
+          sentiment: aiResult.sentiment,
+          timestamp: new Date().toISOString()
+        },
+        {
+          io,
+          tenantId: matchedReservation?.organizationId || null,
+          hotelId: matchedReservation?.hotelId || null,
+        }
+      );
     }
 
     return {
@@ -413,17 +425,21 @@ export const emailQueueService = {
       }
     });
 
-    // 7. Emit live real-time notification
+    // 7. Emit live real-time tenant-scoped notification
     if (data.io) {
-      data.io.emit('customer-nudge-dispatched', {
-        searchIntentId: data.searchIntentId,
-        customerName: data.customerName,
-        phone: data.customerPhone,
-        entity: data.searchedEntity || data.destination,
-        whatsappSent,
-        emailSent,
-        timestamp: new Date().toISOString()
-      });
+      realtimeBus.publish(
+        'customer-nudge-dispatched',
+        {
+          searchIntentId: data.searchIntentId,
+          customerName: data.customerName,
+          phone: data.customerPhone,
+          entity: data.searchedEntity || data.destination,
+          whatsappSent,
+          emailSent,
+          timestamp: new Date().toISOString()
+        },
+        { io: data.io, tenantId: null }
+      );
     }
 
     return { success: true, whatsappSent, emailSent };

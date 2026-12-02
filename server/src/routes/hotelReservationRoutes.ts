@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
+import { z } from 'zod';
 import {
   getReservations,
   getReservationById,
@@ -24,29 +25,144 @@ import {
   dispatchGuestVoucher,
   resendReservationEmail,
   getReservationEmailLogs,
-  managerOverrideStatus
+  managerOverrideStatus,
 } from '../controllers/hotelReservationController';
 import {
   receiveInboundWebhook,
   parseRawHotelReply,
   getAiAgentLogs,
-  triggerSmartFollowUp
+  triggerSmartFollowUp,
 } from '../controllers/inboundEmailController';
 import { verifyPortalAccess } from '../controllers/portalAccessController';
-import { authenticateToken } from '../middleware/authMiddleware';
+import { authenticateToken, AuthRequest } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
+import { validateRequest } from '../middleware/validate';
+import { realtimeBus } from '../lib/realtimeBus';
 
 const router = Router();
-const hospStaff = authorizeRoles('admin', 'operations', 'hospitality', 'sales');
-const hospAdmin = authorizeRoles('admin', 'operations', 'hospitality');
+const hospRead = authorizeRoles('admin', 'operations', 'hospitality', 'finance', 'sales');
+const hospMutate = authorizeRoles('admin', 'operations', 'hospitality');
+const hospAdminOps = authorizeRoles('admin', 'operations');
+
+// Bridge query-string token/key for browser EventSource SSE connections
+const sseQueryTokenBridge = (req: Request, _res: Response, next: NextFunction) => {
+  if (!req.headers.authorization && typeof req.query.token === 'string' && req.query.token.trim()) {
+    const t = req.query.token.trim();
+    if (t.toUpperCase().startsWith('KC-')) {
+      req.headers['x-portal-key'] = t;
+    } else {
+      req.headers.authorization = `Bearer ${t}`;
+    }
+  }
+  if (!req.headers['x-portal-key'] && typeof req.query.portalKey === 'string' && req.query.portalKey.trim()) {
+    req.headers['x-portal-key'] = req.query.portalKey.trim();
+  }
+  next();
+};
+
+const optionalPhoneSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (!/^\+?[0-9\s\-()]+$/.test(val)) return false;
+      const digits = val.replace(/\D/g, '');
+      return digits.length >= 7 && digits.length <= 15;
+    },
+    { message: 'Invalid phone number format (7 to 15 digits required)' }
+  )
+  .optional()
+  .nullable();
+
+const createReservationSchema = z
+  .object({
+    hotelId: z.string().trim().min(1, 'hotelId is required'),
+    guestName: z.string().trim().min(1, 'guestName is required').max(150),
+    guestPhone: optionalPhoneSchema,
+    checkIn: z.string().min(1, 'checkIn is required'),
+    checkOut: z.string().min(1, 'checkOut is required'),
+    roomsCount: z.coerce.number().int().min(1).max(100).optional(),
+    adults: z.coerce.number().int().min(1).max(200).optional(),
+    children: z.coerce.number().int().min(0).max(200).optional(),
+    contractRate: z.coerce.number().min(0).optional(),
+    totalAmount: z.coerce.number().min(0).optional(),
+  })
+  .passthrough();
+
+const updateReservationSchema = z
+  .object({
+    guestName: z.string().trim().min(1).max(150).optional(),
+    guestPhone: optionalPhoneSchema,
+    roomsCount: z.coerce.number().int().min(1).max(100).optional(),
+    contractRate: z.coerce.number().min(0).optional(),
+    totalAmount: z.coerce.number().min(0).optional(),
+  })
+  .passthrough();
+
+const checkInSchema = z
+  .object({
+    assignedRoomNumber: z.string().trim().max(40).optional().nullable(),
+    guestIdType: z.string().trim().max(60).optional().nullable(),
+    guestIdNumber: z.string().trim().max(80).optional().nullable(),
+  })
+  .passthrough();
+
+// Tenant-Scoped Real-Time Hospitality SSE Stream
+router.get(
+  '/stream',
+  sseQueryTokenBridge,
+  authenticateToken,
+  hospRead,
+  (req: AuthRequest, res: Response) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+
+    const clientId = `hosp-sse-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    realtimeBus.addSseClient({
+      id: clientId,
+      res,
+      userId: String(req.user?.id || ''),
+      employeeCode: req.user?.employeeCode || req.user?.code || req.user?.accessKey,
+      role: String(req.user?.role || 'hospitality'),
+      tenantId: req.tenantId ?? null,
+    });
+
+    res.write(
+      `event: connected\ndata: ${JSON.stringify({
+        status: 'HOSPITALITY_STREAM_CONNECTED',
+        clientId,
+        tenantId: req.tenantId ?? null,
+        timestamp: new Date().toISOString(),
+      })}\n\n`
+    );
+
+    const heartbeat = setInterval(() => {
+      try {
+        res.write(`event: heartbeat\ndata: ${JSON.stringify({ ts: Date.now() })}\n\n`);
+      } catch {
+        clearInterval(heartbeat);
+        realtimeBus.removeSseClient(clientId);
+      }
+    }, 20000);
+    if (typeof heartbeat.unref === 'function') heartbeat.unref();
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      realtimeBus.removeSseClient(clientId);
+    });
+  }
+);
 
 // Inbound Email Webhook (Publicly accessible for Resend / Cloudflare webhooks)
 router.post('/webhooks/inbound-email', receiveInboundWebhook);
 
 // AI Agent Manual Parsing & Smart Actions (Authenticated for Staff)
-router.post('/ai/parse-reply', authenticateToken, hospStaff, parseRawHotelReply);
-router.get('/ai/agent-logs', authenticateToken, hospStaff, getAiAgentLogs);
-router.post('/ai/smart-followup/:reservationId', authenticateToken, hospStaff, triggerSmartFollowUp);
+router.post('/ai/parse-reply', authenticateToken, hospMutate, parseRawHotelReply);
+router.get('/ai/agent-logs', authenticateToken, hospRead, getAiAgentLogs);
+router.post('/ai/smart-followup/:reservationId', authenticateToken, hospMutate, triggerSmartFollowUp);
 
 // Hospitality Authentication Gate & Key Verification
 router.post('/verify-access', verifyPortalAccess);
@@ -61,25 +177,25 @@ router.post(['/public/:tokenOrId/reject', '/reservations/public/:tokenOrId/rejec
 router.post(['/public/:tokenOrId/clarification', '/reservations/public/:tokenOrId/clarification'], receptionRequestClarification);
 
 // Operational KPI Summary
-router.get('/operations/kpi-summary', authenticateToken, hospStaff, getHospitalityKpis);
+router.get('/operations/kpi-summary', authenticateToken, hospRead, getHospitalityKpis);
 
-// Authenticated private operations routes for Kashmir Curators employees
-router.get(['/', '/reservations'], authenticateToken, hospStaff, getReservations);
-router.get(['/:id', '/reservations/:id'], authenticateToken, hospStaff, getReservationById);
-router.get(['/:id/email-logs', '/reservations/:id/email-logs'], authenticateToken, hospStaff, getReservationEmailLogs);
-router.post(['/', '/reservations'], authenticateToken, hospStaff, createReservation);
-router.patch(['/:id', '/reservations/:id'], authenticateToken, hospStaff, updateReservation);
-router.post(['/:id/confirm', '/reservations/:id/confirm'], authenticateToken, hospAdmin, confirmReservation);
-router.post(['/:id/check-in', '/reservations/:id/check-in'], authenticateToken, hospAdmin, checkInGuest);
-router.post(['/:id/check-out', '/reservations/:id/check-out'], authenticateToken, hospAdmin, checkOutGuest);
-router.post(['/:id/assign-room', '/reservations/:id/assign-room'], authenticateToken, hospAdmin, assignRoom);
-router.post(['/:id/send', '/reservations/:id/send'], authenticateToken, hospStaff, simulateSendQuote);
-router.post(['/:id/send-reception-email', '/reservations/:id/send-reception-email'], authenticateToken, hospStaff, sendReceptionEmail);
-router.post(['/:id/resend-email', '/reservations/:id/resend-email'], authenticateToken, hospStaff, resendReservationEmail);
-router.post(['/:id/dispatch-guest-voucher', '/reservations/:id/dispatch-guest-voucher'], authenticateToken, hospStaff, dispatchGuestVoucher);
-router.post(['/:id/override-status', '/reservations/:id/override-status'], authenticateToken, authorizeRoles('admin', 'operations'), managerOverrideStatus);
-router.post(['/:id/accept-alternative', '/reservations/:id/accept-alternative'], authenticateToken, hospStaff, employeeAcceptAlternative);
-router.post(['/:id/regenerate-token', '/reservations/:id/regenerate-token'], authenticateToken, hospAdmin, regenerateSecureToken);
-router.delete(['/:id', '/reservations/:id'], authenticateToken, authorizeRoles('admin', 'operations'), deleteReservation);
+// Authenticated private operations routes
+router.get(['/', '/reservations'], authenticateToken, hospRead, getReservations);
+router.get(['/:id', '/reservations/:id'], authenticateToken, hospRead, getReservationById);
+router.get(['/:id/email-logs', '/reservations/:id/email-logs'], authenticateToken, hospRead, getReservationEmailLogs);
+router.post(['/', '/reservations'], authenticateToken, hospMutate, validateRequest({ body: createReservationSchema }), createReservation);
+router.patch(['/:id', '/reservations/:id'], authenticateToken, hospMutate, validateRequest({ body: updateReservationSchema }), updateReservation);
+router.post(['/:id/confirm', '/reservations/:id/confirm'], authenticateToken, hospMutate, confirmReservation);
+router.post(['/:id/check-in', '/reservations/:id/check-in'], authenticateToken, hospMutate, validateRequest({ body: checkInSchema }), checkInGuest);
+router.post(['/:id/check-out', '/reservations/:id/check-out'], authenticateToken, hospMutate, checkOutGuest);
+router.post(['/:id/assign-room', '/reservations/:id/assign-room'], authenticateToken, hospMutate, assignRoom);
+router.post(['/:id/send', '/reservations/:id/send'], authenticateToken, hospMutate, simulateSendQuote);
+router.post(['/:id/send-reception-email', '/reservations/:id/send-reception-email'], authenticateToken, hospMutate, sendReceptionEmail);
+router.post(['/:id/resend-email', '/reservations/:id/resend-email'], authenticateToken, hospMutate, resendReservationEmail);
+router.post(['/:id/dispatch-guest-voucher', '/reservations/:id/dispatch-guest-voucher'], authenticateToken, hospMutate, dispatchGuestVoucher);
+router.post(['/:id/override-status', '/reservations/:id/override-status'], authenticateToken, hospAdminOps, managerOverrideStatus);
+router.post(['/:id/accept-alternative', '/reservations/:id/accept-alternative'], authenticateToken, hospMutate, employeeAcceptAlternative);
+router.post(['/:id/regenerate-token', '/reservations/:id/regenerate-token'], authenticateToken, hospMutate, regenerateSecureToken);
+router.delete(['/:id', '/reservations/:id'], authenticateToken, hospAdminOps, deleteReservation);
 
 export default router;

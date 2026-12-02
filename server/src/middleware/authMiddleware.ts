@@ -88,6 +88,11 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
       }
 
       if (keyRecord && keyRecord.status === 'ACTIVE') {
+        if (keyRecord.expiresAt && new Date() > new Date(keyRecord.expiresAt)) {
+          return res.status(403).json({
+            error: 'This Portal Access Key has expired. Please request renewal from Superadmin.'
+          });
+        }
         let resolvedId = keyRecord.id;
         let resolvedRole = mapPortalRole(keyRecord.portalType);
         let driverProfileId: string | undefined;
@@ -106,13 +111,20 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
           accessKey: keyRecord.accessKey,
           employeeCode: keyRecord.accessKey,
           name: keyRecord.assignedName,
+          designation: keyRecord.designation,
           role: resolvedRole,
           portalType: keyRecord.portalType,
           propertyScope: keyRecord.propertyScope || 'ALL',
+          organizationId: keyRecord.organizationId || DEFAULT_TENANT_ID,
           driverProfileId,
         };
         syncTenantContext(req);
         return next();
+      }
+      if (keyRecord && keyRecord.status !== 'ACTIVE' && candidates.length === 1) {
+        return res.status(403).json({
+          error: `Portal Access Key is ${keyRecord.status.toLowerCase()}. Access denied.`
+        });
       }
     } catch (err) {
       console.error('[AuthMiddleware] Portal key direct check error:', err);

@@ -47,7 +47,7 @@ class CacheService {
 
   public invalidatePattern(pattern: string): number {
     let count = 0;
-    const regex = new RegExp(`^${pattern.replace('*', '.*')}`);
+    const regex = new RegExp(`^${pattern.replace(/\*/g, '.*')}`);
     for (const key of this.store.keys()) {
       if (regex.test(key)) {
         this.store.delete(key);

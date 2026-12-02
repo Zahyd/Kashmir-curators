@@ -8,6 +8,8 @@ import { resetTestState, inMemoryPrisma } from './testHarness';
 const { configureSocketServer } = require('../../src/lib/socketSetup');
 const { realtimeBus } = require('../../src/lib/realtimeBus');
 const { tenantMiddleware } = require('../../src/middleware/tenantMiddleware');
+const { requestCorrelationMiddleware } = require('../../src/middleware/requestCorrelation');
+const { centralizedErrorHandler } = require('../../src/middleware/errorHandler');
 const authRoutes = require('../../src/routes/authRoutes').default;
 const agentRoutes = require('../../src/routes/agentRoutes').default;
 const bookingRoutes = require('../../src/routes/bookingRoutes').default;
@@ -21,6 +23,12 @@ const attendanceRoutes = require('../../src/routes/attendanceRoutes').default;
 const financeRoutes = require('../../src/routes/financeRoutes').default;
 const userRoutes = require('../../src/routes/userRoutes').default;
 const hotelRoutes = require('../../src/routes/hotelRoutes').default;
+const hotelReservationRoutes = require('../../src/routes/hotelReservationRoutes').default;
+const vendorRoutes = require('../../src/routes/vendorRoutes').default;
+const organizationRoutes = require('../../src/routes/organizationRoutes').default;
+const auditRoutes = require('../../src/routes/auditRoutes').default;
+const disruptionRoutes = require('../../src/routes/disruptionRoutes').default;
+const aiRoutes = require('../../src/routes/aiRoutes').default;
 const siteContentRoutes = require('../../src/routes/siteContentRoutes').default;
 const advisoryRoutes = require('../../src/routes/advisoryRoutes').default;
 const dashboardRoutes = require('../../src/routes/dashboardRoutes').default;
@@ -78,6 +86,30 @@ async function seedBaselineData() {
         leadCapacity: 8,
         organizationId: 'kc-primary-dmc'
       }
+    }),
+    inMemoryPrisma.user.create({
+      data: {
+        id: 'u-ops-001',
+        name: 'Ops Manager 001',
+        email: 'ops001@thekashmircurators.com',
+        role: 'operations',
+        employeeCode: 'OPS001',
+        isOnline: true,
+        leadCapacity: 10,
+        organizationId: 'kc-primary-dmc'
+      }
+    }),
+    inMemoryPrisma.user.create({
+      data: {
+        id: 'u-fin-001',
+        name: 'Finance Director 001',
+        email: 'fin001@thekashmircurators.com',
+        role: 'finance',
+        employeeCode: 'FIN001',
+        isOnline: true,
+        leadCapacity: 5,
+        organizationId: 'kc-primary-dmc'
+      }
     })
   ]);
 
@@ -91,8 +123,23 @@ async function seedBaselineData() {
       pricePerNight: 12000,
       rating: 4.9,
       amenities: JSON.stringify(['Bukhari Wood Heating', 'Shikara Crossing Included']),
+      roomTypes: JSON.stringify(['Royal Cedar Suite', 'Heritage Lake Deck']),
       image: 'https://images.unsplash.com/photo-1566837493203-d2d46e01a5d6?auto=format&fit=crop&q=80&w=800',
-      description: 'Heritage cedar houseboat overlooking Nigeen Lake.'
+      description: 'Heritage cedar houseboat overlooking Nigeen Lake.',
+      contactName: 'Ghulam Nabi Dar',
+      contactPhone: '+919906112233',
+      contactEmail: 'nigeencedar@kashmirhotels.test',
+      receptionEmail: 'reception@nigeencedar.test',
+      reservationsEmail: 'reservations@nigeencedar.test',
+      whatsappNumber: '+919906112233',
+      managerName: 'Ghulam Nabi Dar',
+      bankName: 'Jammu & Kashmir Bank',
+      bankAccountName: 'Nigeen Royal Cedar Houseboat Pvt Ltd',
+      bankAccountNumber: '0011010100045123',
+      bankIfsc: 'JAKA0SRINAG',
+      paymentTerms: 'Weekly Friday NEFT',
+      commissionStructure: '15% B2B Partner Commission',
+      isActive: true
     }
   });
 
@@ -379,20 +426,592 @@ async function seedBaselineData() {
       read: false
     }
   });
+
+  // --- Hospitality Portal E2E Fixtures ---
+  const now = new Date();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const yesterday = new Date(now.getTime() - dayMs);
+  const in1Day = new Date(now.getTime() + dayMs);
+  const in2Days = new Date(now.getTime() + 2 * dayMs);
+  const in3Days = new Date(now.getTime() + 3 * dayMs);
+  const in4Days = new Date(now.getTime() + 4 * dayMs);
+  const in5Days = new Date(now.getTime() + 5 * dayMs);
+  const in7Days = new Date(now.getTime() + 7 * dayMs);
+  const todayCheckIn = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 0, 0);
+  const todayLate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 0);
+  const todayKolkata = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+  await Promise.all([
+    inMemoryPrisma.portalAccessKey.create({
+      data: {
+        id: 'pak-e2e-hosp-alpha',
+        portalType: 'HOSPITALITY',
+        accessKey: 'KC-HOSP-ALPHA1',
+        assignedName: 'Reservation Desk Officer',
+        assignedContact: 'operations@kashmircurators.com',
+        designation: 'Senior Reservation Officer',
+        propertyScope: 'ALL',
+        status: 'ACTIVE'
+      }
+    }),
+    inMemoryPrisma.portalAccessKey.create({
+      data: {
+        id: 'pak-e2e-hosp-001',
+        portalType: 'HOSPITALITY',
+        accessKey: 'KC-HOSP-E2E001',
+        assignedName: 'Amina Hospitality Desk',
+        assignedContact: '+919906554433',
+        designation: 'Front Desk Coordinator',
+        propertyScope: 'ALL',
+        status: 'ACTIVE'
+      }
+    }),
+    inMemoryPrisma.portalAccessKey.create({
+      data: {
+        id: 'pak-e2e-hosp-revoked',
+        portalType: 'HOSPITALITY',
+        accessKey: 'KC-HOSP-REVOKED',
+        assignedName: 'Revoked Desk Officer',
+        assignedContact: 'revoked@kashmirhotels.test',
+        designation: 'Former Coordinator',
+        propertyScope: 'ALL',
+        status: 'REVOKED'
+      }
+    }),
+    inMemoryPrisma.portalAccessKey.create({
+      data: {
+        id: 'pak-e2e-hosp-expired',
+        portalType: 'HOSPITALITY',
+        accessKey: 'KC-HOSP-EXPIRED',
+        assignedName: 'Expired Desk Officer',
+        assignedContact: 'expired@kashmirhotels.test',
+        designation: 'Temp Coordinator',
+        propertyScope: 'ALL',
+        status: 'ACTIVE',
+        expiresAt: yesterday
+      }
+    })
+  ]);
+
+  await inMemoryPrisma.hotel.create({
+    data: {
+      id: 'h-hotel-gulmarg-1',
+      name: 'Khyber Alpine Heritage Resort',
+      location: 'Gulmarg',
+      category: '5-Star Ski Resort',
+      starRating: 5,
+      pricePerNight: 18500,
+      rating: 4.8,
+      amenities: JSON.stringify(['Central Heating', 'Gondola Slopeside', '24/7 Power Backup', 'Wazwan Restaurant']),
+      roomTypes: JSON.stringify(['Alpine Luxury Room', 'Pinewood Premier Suite']),
+      image: 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&q=80&w=800',
+      description: 'Ski-in alpine resort overlooking Gulmarg peaks.',
+      contactName: 'Tariq Bhat',
+      contactPhone: '+919906445566',
+      contactEmail: 'frontdesk@khyberalpine.test',
+      receptionEmail: 'frontdesk@khyberalpine.test',
+      reservationsEmail: 'reservations@khyberalpine.test',
+      whatsappNumber: '+919906445566',
+      managerName: 'Tariq Bhat',
+      bankName: 'Jammu & Kashmir Bank',
+      bankAccountName: 'Khyber Alpine Heritage LLP',
+      bankAccountNumber: '0022010100099881',
+      bankIfsc: 'JAKA0GULMAR',
+      paymentTerms: 'Weekly Friday NEFT',
+      commissionStructure: '18% B2B Partner Commission',
+      isActive: true,
+      organizationId: 'kc-primary-dmc'
+    }
+  });
+
+  await Promise.all([
+    inMemoryPrisma.roomCategory.create({
+      data: {
+        id: 'rc-nigeen-suite',
+        hotelId: 'h-houseboat-1',
+        name: 'Royal Cedar Suite',
+        basePrice: 12000,
+        capacity: 2,
+        maxOccupancy: 3,
+        amenities: JSON.stringify(['Bukhari Wood Heating', 'Lake Balcony', 'King Bed'])
+      }
+    }),
+    inMemoryPrisma.roomCategory.create({
+      data: {
+        id: 'rc-nigeen-deck',
+        hotelId: 'h-houseboat-1',
+        name: 'Heritage Lake Deck',
+        basePrice: 15500,
+        capacity: 3,
+        maxOccupancy: 4,
+        amenities: JSON.stringify(['Private Shikara Deck', 'Electric Warmer', 'Butler Service'])
+      }
+    }),
+    inMemoryPrisma.roomCategory.create({
+      data: {
+        id: 'rc-khyber-alpine',
+        hotelId: 'h-hotel-gulmarg-1',
+        name: 'Alpine Luxury Room',
+        basePrice: 18500,
+        capacity: 2,
+        maxOccupancy: 3,
+        amenities: JSON.stringify(['Central Heating', 'Gondola View', 'Heated Bathroom'])
+      }
+    }),
+    inMemoryPrisma.roomCategory.create({
+      data: {
+        id: 'rc-khyber-suite',
+        hotelId: 'h-hotel-gulmarg-1',
+        name: 'Pinewood Premier Suite',
+        basePrice: 26000,
+        capacity: 4,
+        maxOccupancy: 5,
+        amenities: JSON.stringify(['Panoramic Meadow View', 'Private Fireplace', 'Executive Lounge'])
+      }
+    })
+  ]);
+
+  await Promise.all([
+    inMemoryPrisma.hotelRoom.create({
+      data: {
+        id: 'rm-hb-101',
+        hotelId: 'h-houseboat-1',
+        categoryId: 'rc-nigeen-suite',
+        roomNumber: '101',
+        floor: 'Main Deck',
+        status: 'AVAILABLE',
+        operationalStatus: 'AVAILABLE_CLEAN',
+        housekeeping: 'CLEAN',
+        bukhariActive: true,
+        electricWarmerActive: true
+      }
+    }),
+    inMemoryPrisma.hotelRoom.create({
+      data: {
+        id: 'rm-hb-102',
+        hotelId: 'h-houseboat-1',
+        categoryId: 'rc-nigeen-deck',
+        roomNumber: '102',
+        floor: 'Upper Deck',
+        status: 'OCCUPIED',
+        operationalStatus: 'OCCUPIED',
+        housekeeping: 'CLEAN',
+        bukhariActive: true,
+        electricWarmerActive: false,
+        currentReservationId: 'res-hosp-checkedin'
+      }
+    }),
+    inMemoryPrisma.hotelRoom.create({
+      data: {
+        id: 'rm-hb-103',
+        hotelId: 'h-houseboat-1',
+        categoryId: 'rc-nigeen-suite',
+        roomNumber: '103',
+        floor: 'Main Deck',
+        status: 'AVAILABLE',
+        operationalStatus: 'AVAILABLE_DIRTY',
+        housekeeping: 'DIRTY',
+        bukhariActive: false,
+        electricWarmerActive: false,
+        assignedHousekeeper: 'Bilal Ahmad',
+        housekeepingPriority: 'HIGH'
+      }
+    }),
+    inMemoryPrisma.hotelRoom.create({
+      data: {
+        id: 'rm-kh-201',
+        hotelId: 'h-hotel-gulmarg-1',
+        categoryId: 'rc-khyber-alpine',
+        roomNumber: '201',
+        floor: '2nd Floor',
+        status: 'AVAILABLE',
+        operationalStatus: 'AVAILABLE_CLEAN',
+        housekeeping: 'INSPECTED',
+        bukhariActive: true,
+        electricWarmerActive: true
+      }
+    }),
+    inMemoryPrisma.hotelRoom.create({
+      data: {
+        id: 'rm-kh-202',
+        hotelId: 'h-hotel-gulmarg-1',
+        categoryId: 'rc-khyber-suite',
+        roomNumber: '202',
+        floor: '2nd Floor',
+        status: 'MAINTENANCE',
+        operationalStatus: 'UNDER_MAINTENANCE',
+        housekeeping: 'CLEAN',
+        bukhariActive: false,
+        electricWarmerActive: false,
+        maintenanceNotes: 'Hydronic radiator valve calibration'
+      }
+    })
+  ]);
+
+  await Promise.all([
+    inMemoryPrisma.seasonalRate.create({
+      data: {
+        id: 'sr-winter-peak',
+        categoryId: 'rc-khyber-alpine',
+        seasonName: 'Winter Ski Peak',
+        startDate: new Date(now.getFullYear(), 0, 1),
+        endDate: new Date(now.getFullYear() + 1, 2, 31),
+        multiplier: 1.35,
+        flatRate: 24975
+      }
+    }),
+    inMemoryPrisma.seasonalRate.create({
+      data: {
+        id: 'sr-tulip-spring',
+        categoryId: 'rc-nigeen-suite',
+        seasonName: 'Tulip & Spring Bloom',
+        startDate: new Date(now.getFullYear(), 2, 15),
+        endDate: new Date(now.getFullYear() + 1, 5, 30),
+        multiplier: 1.25,
+        flatRate: 15000
+      }
+    })
+  ]);
+
+  await Promise.all([
+    inMemoryPrisma.hotelReservation.create({
+      data: {
+        id: 'res-hosp-pending',
+        hotelId: 'h-houseboat-1',
+        organizationId: 'kc-primary-dmc',
+        bookingReference: 'KC-HOSP-1001',
+        guestName: 'Meera Deshmukh',
+        guestEmail: 'meera.deshmukh@example.com',
+        guestPhone: '+919820112233',
+        checkIn: in1Day,
+        checkOut: in4Days,
+        roomType: 'Royal Cedar Suite',
+        roomsCount: 1,
+        mealPlan: 'MAP',
+        adults: 2,
+        children: 0,
+        status: 'Pending',
+        confirmationStage: 'PENDING_RESPONSE',
+        lifecycleStatus: 'SENT_TO_HOTEL',
+        paymentStatus: 'Unpaid',
+        contractRate: 10000,
+        totalAmount: 36000,
+        hotelDues: 30000,
+        profitMargin: 6000,
+        commissionRate: 16.67,
+        secureToken: 'e2e-hosp-token-pending',
+        tokenExpiresAt: in7Days,
+        confirmationDeadline: in2Days,
+        clarificationRequest: 'Please confirm early Shikara pickup at 11:00 AM and Bukhari heating readiness.',
+        assignedEmployeeName: 'Ops Manager 001',
+        assignedEmployeeCode: 'OPS001',
+        destination: 'Srinagar',
+        bookingSource: 'B2B_PORTAL'
+      }
+    }),
+    inMemoryPrisma.hotelReservation.create({
+      data: {
+        id: 'res-hosp-confirmed',
+        hotelId: 'h-houseboat-1',
+        organizationId: 'kc-primary-dmc',
+        bookingReference: 'KC-HOSP-1002',
+        guestName: 'Vikramaditya Singh',
+        guestEmail: 'vikram.singh@example.com',
+        guestPhone: '+919811223344',
+        checkIn: todayCheckIn,
+        checkOut: in3Days,
+        roomType: 'Royal Cedar Suite',
+        roomsCount: 1,
+        mealPlan: 'CP',
+        adults: 2,
+        children: 1,
+        status: 'Confirmed',
+        confirmationStage: 'HOTEL_CONFIRMED',
+        lifecycleStatus: 'HOTEL_CONFIRMED',
+        paymentStatus: 'Partially Paid',
+        hotelConfirmationNumber: 'CRS-NRCH-8812',
+        confirmedRoomType: 'Royal Cedar Suite',
+        confirmedRoomsCount: 1,
+        confirmedTariff: 10000,
+        confirmedMealPlan: 'CP',
+        contractRate: 10000,
+        totalAmount: 36000,
+        hotelDues: 30000,
+        profitMargin: 6000,
+        commissionRate: 16.67,
+        secureToken: 'e2e-hosp-token-confirmed',
+        tokenExpiresAt: in7Days,
+        guestVoucherDispatched: false,
+        assignedEmployeeName: 'Ops Manager 001',
+        assignedEmployeeCode: 'OPS001',
+        destination: 'Srinagar',
+        bookingSource: 'B2B_PORTAL'
+      }
+    }),
+    inMemoryPrisma.hotelReservation.create({
+      data: {
+        id: 'res-hosp-checkedin',
+        hotelId: 'h-houseboat-1',
+        organizationId: 'kc-primary-dmc',
+        bookingReference: 'KC-HOSP-1003',
+        guestName: 'Ananya Chatterjee',
+        guestEmail: 'ananya.chatterjee@example.com',
+        guestPhone: '+919830445566',
+        checkIn: yesterday,
+        checkOut: todayLate,
+        roomType: 'Heritage Lake Deck',
+        roomsCount: 1,
+        mealPlan: 'MAP',
+        adults: 2,
+        children: 0,
+        status: 'Checked-In',
+        confirmationStage: 'HOTEL_CONFIRMED',
+        lifecycleStatus: 'GUEST_CHECKED_IN',
+        paymentStatus: 'Paid',
+        hotelConfirmationNumber: 'CRS-NRCH-8801',
+        assignedRoomId: 'rm-hb-102',
+        assignedRoomNumber: '102',
+        guestIdType: 'Aadhaar',
+        guestIdNumber: 'XXXX-XXXX-4412',
+        guestIdVerified: true,
+        checkInTime: yesterday,
+        contractRate: 13000,
+        totalAmount: 31000,
+        hotelDues: 26000,
+        profitMargin: 5000,
+        commissionRate: 16.13,
+        secureToken: 'e2e-hosp-token-checkedin',
+        tokenExpiresAt: in7Days,
+        guestVoucherDispatched: true,
+        assignedEmployeeName: 'Ops Manager 001',
+        assignedEmployeeCode: 'OPS001',
+        destination: 'Srinagar',
+        bookingSource: 'CONCIERGE'
+      }
+    }),
+    inMemoryPrisma.hotelReservation.create({
+      data: {
+        id: 'res-hosp-alt',
+        hotelId: 'h-hotel-gulmarg-1',
+        organizationId: 'kc-primary-dmc',
+        bookingReference: 'KC-HOSP-1004',
+        guestName: 'Kabir Malhotra',
+        guestEmail: 'kabir.malhotra@example.com',
+        guestPhone: '+919871556677',
+        checkIn: in2Days,
+        checkOut: in5Days,
+        roomType: 'Alpine Luxury Room',
+        roomsCount: 1,
+        mealPlan: 'MAP',
+        adults: 2,
+        children: 0,
+        status: 'Sent',
+        confirmationStage: 'ALTERNATIVE_OFFERED',
+        lifecycleStatus: 'ALTERNATIVE_OFFERED',
+        paymentStatus: 'Unpaid',
+        alternativeRoomType: 'Pinewood Premier Suite',
+        alternativeTariff: 21000,
+        alternativeDates: 'Same requested dates',
+        alternativeNotes: 'Alpine Luxury sold out for ski weekend; Pinewood Suite offered at partner rate.',
+        contractRate: 16000,
+        totalAmount: 58000,
+        hotelDues: 48000,
+        profitMargin: 10000,
+        commissionRate: 17.24,
+        secureToken: 'e2e-hosp-token-alt',
+        tokenExpiresAt: in7Days,
+        assignedEmployeeName: 'Ops Manager 001',
+        assignedEmployeeCode: 'OPS001',
+        destination: 'Gulmarg',
+        bookingSource: 'B2B_PORTAL'
+      }
+    })
+  ]);
+
+  await Promise.all([
+    inMemoryPrisma.vendorSettlement.create({
+      data: {
+        id: 'set-e2e-1',
+        hotelId: 'h-houseboat-1',
+        amount: 20000,
+        commissionDues: 3000,
+        netPaid: 17000,
+        payoutDate: yesterday,
+        status: 'COMPLETED',
+        transactionRef: 'NEFT-E2E-774101',
+        bankAccountName: 'Nigeen Royal Cedar Houseboat Pvt Ltd',
+        bankAccountNumber: '0011010100045123',
+        ifscCode: 'JAKA0SRINAG',
+        notes: 'Weekly houseboat settlement batch',
+        bookingIds: JSON.stringify(['res-hosp-checkedin'])
+      }
+    }),
+    inMemoryPrisma.vendorSettlement.create({
+      data: {
+        id: 'set-e2e-2',
+        hotelId: 'h-hotel-gulmarg-1',
+        amount: 15000,
+        commissionDues: 2700,
+        netPaid: 12300,
+        payoutDate: now,
+        status: 'PENDING',
+        transactionRef: 'NEFT-E2E-PEND01',
+        bankAccountName: 'Khyber Alpine Heritage LLP',
+        bankAccountNumber: '0022010100099881',
+        ifscCode: 'JAKA0GULMAR',
+        notes: 'Pending Gulmarg ski advance settlement'
+      }
+    })
+  ]);
+
+  await Promise.all([
+    inMemoryPrisma.employeeAttendance.create({
+      data: {
+        id: 'att-e2e-ops',
+        employeeCode: 'OPS001',
+        employeeName: 'Ops Manager 001',
+        role: 'operations',
+        date: todayKolkata,
+        firstLoginAt: new Date(now.getTime() - 145 * 60000),
+        totalWorkMinutes: 145,
+        totalBreakMinutes: 10,
+        status: 'PRESENT',
+        shiftName: 'General Operations (09:00 - 18:00)'
+      }
+    }),
+    inMemoryPrisma.employeeAttendance.create({
+      data: {
+        id: 'att-e2e-admin',
+        employeeCode: 'ADMIN001',
+        employeeName: 'Director 001',
+        role: 'admin',
+        date: todayKolkata,
+        firstLoginAt: new Date(now.getTime() - 180 * 60000),
+        totalWorkMinutes: 180,
+        totalBreakMinutes: 0,
+        status: 'PRESENT',
+        shiftName: 'Executive Desk (09:00 - 18:00)'
+      }
+    }),
+    inMemoryPrisma.employeeSession.create({
+      data: {
+        id: 'sess-e2e-ops',
+        employeeCode: 'OPS001',
+        employeeName: 'Ops Manager 001',
+        role: 'operations',
+        portalType: 'HOSPITALITY',
+        loginAt: new Date(now.getTime() - 145 * 60000),
+        lastActivityAt: now,
+        isActive: true,
+        isOnBreak: false,
+        breakMinutes: 0,
+        assignedDesk: 'Central Reservations'
+      }
+    })
+  ]);
+
+  await Promise.all([
+    inMemoryPrisma.housekeepingTask.create({
+      data: {
+        id: 'hk-e2e-1',
+        hotelId: 'h-houseboat-1',
+        roomNumber: '103',
+        taskType: 'TURNOVER',
+        priority: 'HIGH',
+        status: 'DIRTY',
+        assignedTo: 'Bilal Ahmad',
+        notes: 'Full cedar floor polish and fresh winter linens',
+        linenChanged: false
+      }
+    }),
+    inMemoryPrisma.maintenanceRequest.create({
+      data: {
+        id: 'maint-e2e-1',
+        hotelId: 'h-hotel-gulmarg-1',
+        roomNumber: '202',
+        task: 'Hydronic radiator valve calibration',
+        priority: 'HIGH',
+        status: 'IN_PROGRESS',
+        cost: 2500,
+        loggedBy: 'Ops Manager 001'
+      }
+    }),
+    inMemoryPrisma.winterOpsLog.create({
+      data: {
+        id: 'winter-e2e-1',
+        hotelId: 'h-houseboat-1',
+        bukhariStatus: 'OPERATIONAL',
+        firewoodStockDays: 9,
+        generatorStatus: 'STANDBY',
+        generatorFuelPct: 92,
+        gridPowerStatus: 'LIVE',
+        boilerHotWater: 'ACTIVE',
+        snowRoadClearance: 'CLEAR',
+        shikaraGhatStatus: 'OPEN',
+        notes: 'Nigeen ghat ice-free and heated decks active',
+        updatedBy: 'Ghulam Nabi Dar'
+      }
+    }),
+    inMemoryPrisma.winterOpsLog.create({
+      data: {
+        id: 'winter-e2e-2',
+        hotelId: 'h-hotel-gulmarg-1',
+        bukhariStatus: 'OPERATIONAL',
+        firewoodStockDays: 6,
+        generatorStatus: 'RUNNING',
+        generatorFuelPct: 78,
+        gridPowerStatus: 'FLUCTUATING',
+        boilerHotWater: 'ACTIVE',
+        snowRoadClearance: 'CHAINS_REQUIRED',
+        shikaraGhatStatus: 'N/A',
+        notes: 'Tangmarg-Gulmarg corridor requires 4x4 snow chains',
+        updatedBy: 'Tariq Bhat'
+      }
+    }),
+    inMemoryPrisma.emailDispatchRecord.create({
+      data: {
+        id: 'edr-e2e-1',
+        reservationId: 'res-hosp-pending',
+        emailType: 'CONFIRMATION_REQUEST',
+        recipientEmail: 'reception@nigeencedar.test',
+        recipientName: 'Ghulam Nabi Dar',
+        subject: 'Confirmation Request: KC-HOSP-1001 (Meera Deshmukh)',
+        status: 'SENT',
+        provider: 'SIMULATION',
+        attempts: 1
+      }
+    })
+  ]);
 }
 
 async function start() {
   const port = Number(process.env.E2E_API_PORT || 5099);
   const app = express();
-  app.use(cors({ origin: '*', credentials: true }));
+  app.use(cors({
+    origin: true,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'x-tenant-id', 'x-organization-id', 'x-portal-key']
+  }));
+  app.use((req, _res, next) => {
+    if (req.url.startsWith('/api/api/')) {
+      req.url = req.url.replace('/api/api/', '/api/');
+    }
+    next();
+  });
   app.use(express.json({ limit: '10mb' }));
+  app.use(requestCorrelationMiddleware);
   app.use(tenantMiddleware);
 
   const server = http.createServer(app);
   const ioServer = new SocketIOServer(server, {
     pingInterval: 10000,
     pingTimeout: 5000,
-    cors: { origin: '*' }
+    cors: {
+      origin: true,
+      credentials: true,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS']
+    }
   });
   configureSocketServer(ioServer);
   realtimeBus.setIo(ioServer);
@@ -417,6 +1036,12 @@ async function start() {
   app.use('/api/finance', financeRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/hotels', hotelRoutes);
+  app.use('/api/hospitality', hotelReservationRoutes);
+  app.use('/api/vendors', vendorRoutes);
+  app.use('/api/organizations', organizationRoutes);
+  app.use('/api/audit-logs', auditRoutes);
+  app.use('/api/disruptions', disruptionRoutes);
+  app.use('/api/ai', aiRoutes);
   app.use('/api/cabs', cabRoutes);
   app.use('/api/driver', driverRoutes);
   app.use('/api/portal-keys', portalAccessRoutes);
@@ -432,6 +1057,16 @@ async function start() {
     await seedBaselineData();
     res.json({ ok: true });
   });
+
+  app.use('/api', (req, res) => {
+    res.status(404).json({
+      error: 'API endpoint not found',
+      method: req.method,
+      path: req.originalUrl || req.url
+    });
+  });
+
+  app.use(centralizedErrorHandler);
 
   await seedBaselineData();
 

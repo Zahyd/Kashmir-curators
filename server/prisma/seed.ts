@@ -224,6 +224,13 @@ async function main() {
       role: "marketing",
       phone: "+919103798448",
       employeeCode: "MKT001"
+    },
+    {
+      email: "fin001@kashmirconnect.com",
+      name: "Finance Controller 001",
+      role: "finance",
+      phone: "+919103798448",
+      employeeCode: "FIN001"
     }
   ];
 
@@ -260,6 +267,21 @@ async function main() {
       }
     });
   }
+
+  // 6.2. Initial Hospitality Portal Access Key
+  await prisma.portalAccessKey.upsert({
+    where: { accessKey: 'KC-HOSP-ALPHA1' },
+    update: { status: 'ACTIVE' },
+    create: {
+      portalType: 'HOSPITALITY',
+      accessKey: 'KC-HOSP-ALPHA1',
+      assignedName: 'Reservation Desk Officer',
+      assignedContact: 'operations@kashmircurators.com',
+      designation: 'Senior Reservation Officer',
+      propertyScope: 'ALL',
+      status: 'ACTIVE',
+    },
+  });
 
   // 6.5. B2B Travel Agents, Suppliers & Drivers
   const b2bAgents = [

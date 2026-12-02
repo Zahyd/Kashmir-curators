@@ -420,7 +420,7 @@ export const requestVendorPayout = async (req: any, res: Response) => {
         commissionDues: parseFloat(amount) * 0.10,
         netPaid: parseFloat(amount) * 0.90,
         status: 'PENDING',
-        remarks: `Requested by ${req.user?.email || 'vendor'} to ${upiOrBankNotes || 'UPI'}`
+        notes: `Requested by ${req.user?.email || 'vendor'} to ${upiOrBankNotes || 'UPI'}`
       }
     });
 
@@ -499,11 +499,19 @@ export const getVendorDashboardStats = async (req: any, res: Response) => {
       orderBy: { createdAt: 'desc' }
     });
 
+    const totalPayoutsCompleted = settlements
+      .filter((s) => s.status === 'COMPLETED')
+      .reduce((sum, s) => sum + (Number(s.netPaid) || 0), 0);
+    const pendingSettlements = settlements.filter((s) => s.status === 'PENDING').length;
+    const totalPendingAmount = settlements
+      .filter((s) => s.status === 'PENDING')
+      .reduce((sum, s) => sum + (Number(s.netPaid) || Number(s.amount) || 0), 0);
+
     res.json({
       activeListings: listingsCount,
-      totalPayoutsCompleted: settlements.filter(s => s.status === 'COMPLETED').reduce((sum, s) => sum + s.amount, 0) || 148500,
-      pendingSettlements: settlements.filter(s => s.status === 'PENDING').length || 1,
-      settlementBalance: 42000,
+      totalPayoutsCompleted,
+      pendingSettlements,
+      settlementBalance: totalPendingAmount,
       settlements,
       recentBookings: reservations
     });

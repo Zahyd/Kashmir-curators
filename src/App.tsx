@@ -38,7 +38,7 @@ const AgencyOnboardingPage = lazy(() => import("./modules/agents/pages/AgencyOnb
 const AgencyStatusPage = lazy(() => import("./modules/agents/pages/AgencyStatusPage"));
 const AgencySuccessPage = lazy(() => import("./modules/agents/pages/AgencySuccessPage"));
 const AgentPricingPage = lazy(() => import("./modules/agents/pages/AgentPricingPage"));
-const HospitalityDashboard = lazy(() => import("./modules/hospitality/pages/HospitalityDashboard"));
+import HospitalityDashboard from "./modules/hospitality/pages/HospitalityDashboard";
 const DriverDashboard = lazy(() => import("./modules/drivers/pages/DriverDashboard"));
 const SalesAuth = lazy(() => import("./pages/SalesAuth"));
 const SalesPortal = lazy(() => import("./pages/SalesPortal"));

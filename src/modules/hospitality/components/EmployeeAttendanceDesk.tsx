@@ -1,597 +1,394 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Clock, 
-  UserCheck, 
-  Coffee, 
-  LogOut, 
-  Play, 
-  Pause, 
-  Users, 
-  Download, 
-  Calendar, 
-  ShieldCheck, 
-  CheckCircle2, 
-  AlertCircle,
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Users,
+  Clock,
+  Coffee,
+  LogIn,
+  LogOut,
   RefreshCw,
-  Building2,
-  TrendingUp,
-  Sparkles
+  Download,
+  AlertCircle,
+  CheckCircle2,
+  Calendar,
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { API_BASE_URL, SOCKET_URL } from '@/lib/api';
-import { io } from 'socket.io-client';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { getHospitalityHeaders, getHospitalityToken } from '../utils/hospitalityAuth';
-import { useAuth } from '@/contexts/AuthContext';
-import { cn } from '@/lib/utils';
 
-interface AttendanceRecord {
-  id: string;
-  employeeCode: string;
-  employeeName: string;
-  role: string;
-  date: string;
-  firstLoginAt: string;
-  lastLogoutAt?: string | null;
-  totalWorkMinutes: number;
-  totalBreakMinutes: number;
-  status: 'PRESENT' | 'HALF_DAY' | 'OVERTIME' | 'ON_BREAK' | 'CLOCKED_OUT';
-  shiftName: string;
+import { hospitalityApi } from '@/lib/hospitalityApi';
+import { canViewTeamAttendanceReports, isHospitalityReadOnly } from '@/lib/rbac';
+import type {
+  AttendanceRecord,
+  AttendanceStatusResponse,
+  HospitalitySession,
+  LivePresenceResponse,
+} from '../types/hospitality';
+
+interface EmployeeAttendanceDeskProps {
+  activeRole?: string | null;
+  session?: HospitalitySession | null;
+  refreshSignal?: number;
 }
 
-interface PresenceMember {
-  id: string;
-  employeeCode: string;
-  employeeName: string;
-  role: string;
-  portalType: string;
-  loginAt: string;
-  lastActivityAt: string;
-  isOnBreak: boolean;
-  breakMinutes: number;
-  assignedDesk: string;
-  totalWorkMinutes: number;
-  status: 'ONLINE' | 'ON_BREAK';
-  activeReservationsCount: number;
-}
+export const EmployeeAttendanceDesk: React.FC<EmployeeAttendanceDeskProps> = ({
+  activeRole,
+  session,
+  refreshSignal = 0,
+}) => {
+  const canViewReports = canViewTeamAttendanceReports(activeRole);
+  const readOnly = isHospitalityReadOnly(activeRole);
 
-export const EmployeeAttendanceDesk: React.FC = () => {
-  const { token, user } = useAuth();
+  const [myStatus, setMyStatus] = useState<AttendanceStatusResponse | null>(null);
+  const [livePresence, setLivePresence] = useState<LivePresenceResponse | null>(null);
+  const [reports, setReports] = useState<AttendanceRecord[]>([]);
+  const [assignedDesk, setAssignedDesk] = useState(
+    session?.designation || 'Central Hospitality Desk'
+  );
+  const [reportFilterRole, setReportFilterRole] = useState('ALL');
+  const [reportStartDate, setReportStartDate] = useState('');
+  const [reportEndDate, setReportEndDate] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
-
-  // My State
-  const [myAttendance, setMyAttendance] = useState<AttendanceRecord | null>(null);
-  const [mySession, setMySession] = useState<any | null>(null);
-  const [myHistory, setMyHistory] = useState<AttendanceRecord[]>([]);
-
-  // Presence State
-  const [presenceList, setPresenceList] = useState<PresenceMember[]>([]);
-  const [presenceStats, setPresenceStats] = useState({ totalActive: 0, totalOnline: 0, totalOnBreak: 0 });
+  const [submitting, setSubmitting] = useState(false);
   const [clockOutDialogOpen, setClockOutDialogOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Clock
-  const [currentTime, setCurrentTime] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // Fetch Attendance Data
-  const fetchData = async () => {
+  const loadAttendanceData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      setIsLoading(true);
-      const authToken = getHospitalityToken(token);
-      const headers = getHospitalityHeaders(authToken);
-
-      const [myRes, presenceRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/attendance/my`, { headers }),
-        fetch(`${API_BASE_URL}/attendance/live-presence`, { headers })
+      const [myRes, presenceRes, reportRes] = await Promise.all([
+        hospitalityApi.getMyAttendance(),
+        hospitalityApi.getLivePresence(),
+        canViewReports
+          ? hospitalityApi.getAttendanceReports({
+              startDate: reportStartDate || undefined,
+              endDate: reportEndDate || undefined,
+              role: reportFilterRole,
+            })
+          : Promise.resolve([]),
       ]);
-
-      if (myRes.ok) {
-        const myData = await myRes.json();
-        setMyAttendance(myData.attendance || null);
-        setMySession(myData.session || null);
-        setMyHistory(myData.history || []);
-      }
-
-      if (presenceRes.ok) {
-        const pData = await presenceRes.json();
-        setPresenceList(pData.presenceList || []);
-        setPresenceStats({
-          totalActive: pData.totalActive || 0,
-          totalOnline: pData.totalOnline || 0,
-          totalOnBreak: pData.totalOnBreak || 0
-        });
-      }
-    } catch (err) {
-      console.error('Failed to load attendance data:', err);
+      setMyStatus(myRes);
+      setLivePresence(presenceRes);
+      setReports(Array.isArray(reportRes) ? reportRes : []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load staff attendance telemetry.');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [canViewReports, reportFilterRole, reportStartDate, reportEndDate]);
 
   useEffect(() => {
-    fetchData();
+    loadAttendanceData();
+  }, [loadAttendanceData, refreshSignal]);
 
-    // Live Socket.IO listener for instant team updates
-    const socket = io(SOCKET_URL);
-    socket.emit('join-admin');
+  // Periodic active shift pulse while clocked in
+  useEffect(() => {
+    if (!myStatus?.session?.isActive) return;
+    const timer = window.setInterval(() => {
+      hospitalityApi.recordAttendancePulse().catch(() => undefined);
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [myStatus?.session?.isActive]);
 
-    socket.on('employee-attendance-updated', () => {
-      fetchData();
-    });
-
-    socket.on('employee-presence-refresh', () => {
-      fetchData();
-    });
-
-    // Heartbeat every 2 minutes
-    const heartbeat = setInterval(() => {
-      const authToken = getHospitalityToken(token);
-      fetch(`${API_BASE_URL}/attendance/pulse`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getHospitalityHeaders(authToken)
-        }
-      }).catch(() => {});
-    }, 120000);
-
-    return () => {
-      clearInterval(heartbeat);
-      socket.disconnect();
-    };
-  }, [token]);
-
-  // Handle Clock In
   const handleClockIn = async () => {
+    setSubmitting(true);
     try {
-      setActionLoading(true);
-      const authToken = getHospitalityToken(token);
-      const res = await fetch(`${API_BASE_URL}/attendance/clock-in`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getHospitalityHeaders(authToken)
-        },
-        body: JSON.stringify({ assignedDesk: 'Kashmir Hospitality Central Desk' })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to clock in');
-
-      toast.success(data.message || 'Clocked in successfully!', { icon: '🟢' });
-      fetchData();
+      await hospitalityApi.clockIn(assignedDesk.trim() || 'Hospitality Desk');
+      toast.success('Shift started & live presence active.');
+      await loadAttendanceData();
     } catch (err: any) {
-      toast.error(err.message || 'Clock-in failed');
+      toast.error(err?.message || 'Failed to clock in.');
     } finally {
-      setActionLoading(false);
+      setSubmitting(false);
     }
   };
 
-  // Handle Toggle Break
   const handleToggleBreak = async () => {
+    setSubmitting(true);
     try {
-      setActionLoading(true);
-      const authToken = getHospitalityToken(token);
-      const res = await fetch(`${API_BASE_URL}/attendance/break`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getHospitalityHeaders(authToken)
-        }
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to toggle break');
-
-      toast.info(data.message, { icon: data.isOnBreak ? '☕' : '💼' });
-      fetchData();
+      const res = await hospitalityApi.toggleAttendanceBreak();
+      toast.success(res?.isOnBreak ? 'Break started.' : 'Resumed active duty.');
+      await loadAttendanceData();
     } catch (err: any) {
-      toast.error(err.message || 'Break action failed');
+      toast.error(err?.message || 'Failed to toggle break.');
     } finally {
-      setActionLoading(false);
+      setSubmitting(false);
     }
   };
 
-  // Handle Clock Out Modal Trigger
-  const handleClockOut = () => {
-    setClockOutDialogOpen(true);
-  };
-
-  // Perform Clock Out API execution
-  const confirmClockOut = async () => {
+  const handleClockOut = async () => {
+    setSubmitting(true);
     try {
+      await hospitalityApi.clockOut();
+      toast.success('Shift completed and work hours logged.');
       setClockOutDialogOpen(false);
-      setActionLoading(true);
-      const authToken = getHospitalityToken(token);
-      const res = await fetch(`${API_BASE_URL}/attendance/clock-out`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getHospitalityHeaders(authToken)
-        }
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to clock out');
-
-      toast.success(data.message || 'Shift completed. Good job today!', { icon: '🚪' });
-      fetchData();
+      await loadAttendanceData();
     } catch (err: any) {
-      toast.error(err.message || 'Clock-out failed');
+      toast.error(err?.message || 'Failed to clock out.');
     } finally {
-      setActionLoading(false);
+      setSubmitting(false);
     }
   };
 
-  // Export CSV
-  const handleExportCSV = () => {
-    if (myHistory.length === 0) {
-      toast.error('No attendance records to export');
-      return;
-    }
-
-    const headers = ['Date', 'Employee Code', 'Employee Name', 'Shift', 'First Login', 'Last Logout', 'Work Minutes', 'Break Minutes', 'Status'];
-    const rows = myHistory.map(h => [
-      h.date,
-      h.employeeCode,
-      h.employeeName,
-      `"${h.shiftName}"`,
-      new Date(h.firstLoginAt).toLocaleTimeString(),
-      h.lastLogoutAt ? new Date(h.lastLogoutAt).toLocaleTimeString() : 'Active',
-      h.totalWorkMinutes,
-      h.totalBreakMinutes,
-      h.status
+  const exportCsv = () => {
+    const header = ['Date', 'Employee Code', 'Name', 'Role', 'Status', 'Work Minutes', 'Break Minutes'];
+    const rows = reports.map((r) => [
+      r.date,
+      r.employeeCode,
+      r.employeeName,
+      r.role,
+      r.status,
+      String(r.totalWorkMinutes ?? 0),
+      String(r.totalBreakMinutes ?? 0),
     ]);
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Kashmir_Curators_Attendance_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success('Attendance records exported to CSV');
+    const csv = [header, ...rows].map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hospitality-attendance-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const isClockedIn = !!mySession?.isActive;
-  const isOnBreak = !!mySession?.isOnBreak;
-  const workMinutesToday = myAttendance?.totalWorkMinutes || 0;
-  const workHours = (workMinutesToday / 60).toFixed(1);
-  const targetMinutes = 480; // 8 hours standard target
-  const progressPct = Math.min(100, Math.round((workMinutesToday / targetMinutes) * 100));
+  const isClockedIn = Boolean(myStatus?.session?.isActive);
+  const isOnBreak = Boolean(myStatus?.session?.isOnBreak);
 
   return (
     <div className="space-y-6">
-      
-      {/* Top Banner & Personal Punch Deck */}
-      <div className="bg-card border border-border/80 rounded-3xl p-6 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
-          
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <Badge className="bg-amber-500/10 text-amber-500 border-amber-500/30 text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5">
-                Authoritative Biometric & Session Radar
-              </Badge>
-              <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/30 text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5">
-                Asia/Kolkata (IST) Active
-              </Badge>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight flex items-center gap-2.5">
-              <UserCheck className="w-6 h-6 text-amber-500" />
-              Employee Operations, Working Hours & Live Presence
-            </h1>
-            <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
-              Track authenticated shifts, productive hours, lunch/tea breaks, and live teammate availability across the Kashmir Curators Hospitality & Reservations network.
-            </p>
-          </div>
-
-          {/* Action Punch Console */}
-          <div className="flex items-center gap-2.5 bg-muted/40 border border-border/80 rounded-2xl p-2 shadow-sm">
-            {!isClockedIn ? (
-              <Button
-                onClick={handleClockIn}
-                disabled={actionLoading}
-                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 h-11 px-6 rounded-xl shadow-lg shadow-emerald-600/20"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                Clock In Shift
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={handleToggleBreak}
-                  disabled={actionLoading}
-                  className={cn(
-                    "h-11 px-4 rounded-xl gap-2 font-bold text-xs border transition-all",
-                    isOnBreak
-                      ? "bg-amber-500/20 text-amber-300 border-amber-500/40 animate-pulse"
-                      : "bg-white/[0.04] text-slate-300 border-white/10 hover:bg-white/10"
-                  )}
-                >
-                  <Coffee className="w-4 h-4 text-amber-400" />
-                  {isOnBreak ? 'Resume Work' : 'Take Break'}
-                </Button>
-
-                <Button
-                  variant="outline"
-                  onClick={handleClockOut}
-                  disabled={actionLoading}
-                  className="h-11 px-4 rounded-xl gap-2 font-bold text-xs border border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Clock Out
-                </Button>
-              </>
-            )}
-
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={fetchData}
-              disabled={isLoading}
-              className="h-11 w-11 rounded-xl text-slate-400 hover:text-white"
-            >
-              <RefreshCw className={cn("w-4 h-4", isLoading && "animate-spin")} />
-            </Button>
-          </div>
-
+      {error && (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 flex items-center justify-between text-sm text-destructive">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4" /> {error}
+          </span>
+          <Button size="sm" variant="outline" onClick={loadAttendanceData}>
+            Retry
+          </Button>
         </div>
+      )}
 
-        {/* Live Daily Progress Bar */}
-        <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-          <div className="md:col-span-3 space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-slate-400 font-bold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                Shift Target: 8.0 Hours Standard
-              </span>
-              <span className="text-white font-mono font-bold">
-                {workHours}h logged ({progressPct}%)
-              </span>
-            </div>
-            <Progress value={progressPct} className="h-2.5 bg-white/10" />
-          </div>
-
-          <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-3 flex items-center justify-between">
-            <div>
-              <div className="text-[10px] uppercase font-bold text-slate-400">Current Status</div>
-              <div className="text-sm font-bold font-mono mt-0.5 text-white flex items-center gap-1.5">
-                <span className={cn(
-                  "w-2 h-2 rounded-full",
-                  isOnBreak ? "bg-amber-400 animate-pulse" : isClockedIn ? "bg-emerald-400" : "bg-slate-500"
-                )} />
-                {isOnBreak ? 'On Break' : isClockedIn ? 'Productive / Duty' : 'Off Duty'}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] uppercase font-bold text-slate-400">Current Time</div>
-              <div className="text-sm font-bold font-mono text-amber-300 mt-0.5">
-                {currentTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-              </div>
-            </div>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight flex items-center gap-2">
+            <Users className="h-5 w-5 text-emerald-500" />
+            Employee Operations, Working Hours &amp; Live Presence
+          </h2>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Real-time hospitality shift check-in, break tracking, live staff roster, and attendance logs.
+          </p>
         </div>
-
+        <Button size="sm" variant="outline" onClick={loadAttendanceData} className="gap-1.5">
+          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh Presence
+        </Button>
       </div>
 
-      {/* Live Presence Team Radar */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
+      {/* Personal Shift Control Card */}
+      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-amber-400" />
-              Live Presence & Reservations Desk Radar ({presenceStats.totalActive} Active)
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Real-time radar of executives actively clocked into the Kashmir Curators Operations platform.
+            <p className="text-sm font-semibold">
+              My Operational Shift ({myStatus?.attendance?.date || myStatus?.today || 'Today'})
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {session?.assignedName || 'Staff'} • Code: {session?.accessKey || 'STAFF'}
             </p>
           </div>
+          <Badge variant={isClockedIn ? (isOnBreak ? 'secondary' : 'default') : 'outline'}>
+            {isClockedIn
+              ? isOnBreak
+                ? 'ON BREAK'
+                : 'CLOCKED IN • ONLINE'
+              : myStatus?.attendance?.status || 'OFFLINE'}
+          </Badge>
+        </div>
 
-          <div className="flex items-center gap-2">
-            <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-xs">
-              {presenceStats.totalOnline} Online Duty
-            </Badge>
-            <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/30 text-xs">
-              {presenceStats.totalOnBreak} Break
-            </Badge>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <div className="rounded-xl bg-muted/40 p-3.5">
+            <p className="text-xs text-muted-foreground">Total Logged Work</p>
+            <p className="text-xl font-bold mt-0.5">{myStatus?.attendance?.totalWorkMinutes ?? 0} mins</p>
+          </div>
+          <div className="rounded-xl bg-muted/40 p-3.5">
+            <p className="text-xs text-muted-foreground">Break Duration</p>
+            <p className="text-xl font-bold mt-0.5">{myStatus?.attendance?.totalBreakMinutes ?? 0} mins</p>
+          </div>
+          <div className="rounded-xl bg-muted/40 p-3.5">
+            <p className="text-xs text-muted-foreground">Assigned Desk</p>
+            <Input
+              value={assignedDesk}
+              onChange={(e) => setAssignedDesk(e.target.value)}
+              disabled={isClockedIn || readOnly}
+              className="mt-1 h-8 text-xs"
+            />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {presenceList.length === 0 ? (
-            <div className="col-span-4 p-8 text-center bg-card border border-border/80 rounded-3xl text-muted-foreground shadow-sm">
-              <Users className="w-8 h-8 mx-auto text-muted-foreground/60 mb-2" />
-              <p className="text-sm font-semibold text-foreground">No other team members clocked in right now</p>
-              <p className="text-xs text-muted-foreground mt-1">Clock in above to start your shift and register on the live radar.</p>
-            </div>
+        <div className="flex flex-wrap gap-2">
+          {!isClockedIn ? (
+            <Button onClick={handleClockIn} disabled={submitting} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+              <LogIn className="h-4 w-4" /> Clock In Shift
+            </Button>
           ) : (
-            presenceList.map((member) => (
-              <Card key={member.id} className="bg-card border-border/80 shadow-sm backdrop-blur-md overflow-hidden rounded-2xl">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="font-bold text-foreground text-xs flex items-center gap-1.5">
-                        <span className={cn(
-                          "w-2 h-2 rounded-full shrink-0",
-                          member.isOnBreak ? "bg-amber-400 animate-pulse" : "bg-emerald-400"
-                        )} />
-                        <span className="truncate max-w-[140px]">{member.employeeName}</span>
-                      </div>
-                      <div className="text-[10px] text-muted-foreground mt-0.5 font-mono">
-                        {member.employeeCode}
-                      </div>
-                    </div>
-
-                    <Badge className={cn(
-                      "text-[9px] uppercase font-bold",
-                      member.isOnBreak 
-                        ? "bg-amber-500/15 text-amber-500 border-amber-500/30"
-                        : "bg-emerald-500/15 text-emerald-500 border-emerald-500/30"
-                    )}>
-                      {member.isOnBreak ? 'Break' : 'Active'}
-                    </Badge>
-                  </div>
-
-                  <div className="pt-2 border-t border-border/50 grid grid-cols-2 gap-2 text-[11px]">
-                    <div>
-                      <div className="text-[9px] uppercase font-bold text-muted-foreground">Working Today</div>
-                      <div className="font-mono font-bold text-amber-500">
-                        {Math.floor(member.totalWorkMinutes / 60)}h {member.totalWorkMinutes % 60}m
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[9px] uppercase font-bold text-muted-foreground">Active Bookings</div>
-                      <div className="font-mono font-bold text-sky-500">
-                        {member.activeReservationsCount} Assigned
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="text-[10px] text-muted-foreground flex items-center gap-1">
-                    <Building2 className="w-3 h-3 text-muted-foreground/60" />
-                    <span className="truncate">{member.assignedDesk}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+            <>
+              <Button variant="outline" onClick={handleToggleBreak} disabled={submitting} className="gap-1.5">
+                <Coffee className="h-4 w-4" /> {isOnBreak ? 'Resume Work' : 'Take Break'}
+              </Button>
+              <Button variant="destructive" onClick={() => setClockOutDialogOpen(true)} disabled={submitting} className="gap-1.5">
+                <LogOut className="h-4 w-4" /> Clock Out
+              </Button>
+            </>
           )}
         </div>
       </div>
 
-      {/* Attendance History Table */}
-      <Card className="bg-card border-border/80 shadow-sm rounded-3xl overflow-hidden">
-        <CardHeader className="p-4 sm:p-5 border-b border-border/60 flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-amber-500" />
-              My Biometric Attendance History (Past 14 Days)
-            </CardTitle>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Authoritative server-side records for payroll, shift targets, and compliance.</p>
+      {/* Live Presence Radar */}
+      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-semibold flex items-center gap-2">
+            <Clock className="h-4 w-4 text-emerald-500" /> Live Staff Presence Radar
+          </h3>
+          <div className="flex items-center gap-2 text-xs">
+            <Badge variant="outline">Active: {livePresence?.totalActive ?? 0}</Badge>
+            <Badge variant="outline">Online: {livePresence?.totalOnline ?? 0}</Badge>
+            <Badge variant="outline">On Break: {livePresence?.totalOnBreak ?? 0}</Badge>
+          </div>
+        </div>
+
+        {(livePresence?.presenceList?.length ?? 0) === 0 ? (
+          <p className="text-sm text-muted-foreground py-6 text-center">
+            No teammates currently clocked in.
+          </p>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {livePresence?.presenceList.map((staff) => (
+              <div key={staff.id} className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm truncate">{staff.employeeName}</p>
+                    <p className="text-xs font-mono text-muted-foreground">{staff.employeeCode}</p>
+                  </div>
+                  <Badge variant={staff.isOnBreak ? 'secondary' : 'default'} className="text-[10px]">
+                    {staff.status}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground truncate">
+                  {staff.assignedDesk} • <span className="uppercase">{staff.role}</span>
+                </p>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border">
+                  <span>Work: {staff.totalWorkMinutes}m</span>
+                  <span>Break: {staff.breakMinutes}m</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Attendance Historical Reports (Authorized Managers/Ops/Finance/Hospitality) */}
+      {canViewReports && (
+        <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-base font-semibold flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-blue-500" /> Team Attendance Reports
+            </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                type="date"
+                aria-label="Start Date"
+                value={reportStartDate}
+                onChange={(e) => setReportStartDate(e.target.value)}
+                className="h-8 w-auto text-xs"
+              />
+              <Input
+                type="date"
+                aria-label="End Date"
+                value={reportEndDate}
+                onChange={(e) => setReportEndDate(e.target.value)}
+                className="h-8 w-auto text-xs"
+              />
+              <select
+                aria-label="Filter role"
+                value={reportFilterRole}
+                onChange={(e) => setReportFilterRole(e.target.value)}
+                className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+              >
+                <option value="ALL">All Roles</option>
+                <option value="hospitality">Hospitality</option>
+                <option value="operations">Operations</option>
+                <option value="finance">Finance</option>
+                <option value="admin">Admin</option>
+              </select>
+              <Button size="sm" variant="outline" onClick={exportCsv} className="h-8 text-xs gap-1">
+                <Download className="h-3.5 w-3.5" /> CSV
+              </Button>
+            </div>
           </div>
 
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={handleExportCSV}
-            className="border-border bg-background hover:bg-muted text-xs gap-1.5 h-8 text-foreground rounded-xl"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export CSV
-          </Button>
-        </CardHeader>
-
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="bg-white/[0.02] border-b border-white/10">
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-slate-400 text-xs font-bold uppercase">Date</TableHead>
-                <TableHead className="text-slate-400 text-xs font-bold uppercase">Shift Schedule</TableHead>
-                <TableHead className="text-slate-400 text-xs font-bold uppercase">First Clock-In</TableHead>
-                <TableHead className="text-slate-400 text-xs font-bold uppercase">Last Clock-Out</TableHead>
-                <TableHead className="text-slate-400 text-xs font-bold uppercase">Work Time</TableHead>
-                <TableHead className="text-slate-400 text-xs font-bold uppercase">Breaks</TableHead>
-                <TableHead className="text-slate-400 text-xs font-bold uppercase text-right">Attendance Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {myHistory.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center py-10 text-slate-500 text-xs">
-                    No historical attendance logs recorded yet for this identity.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                myHistory.map((h) => {
-                  const hours = Math.floor(h.totalWorkMinutes / 60);
-                  const mins = h.totalWorkMinutes % 60;
-
-                  return (
-                    <TableRow key={h.id} className="border-b border-white/5 hover:bg-white/[0.02] text-xs">
-                      <TableCell className="font-mono font-bold text-white">
-                        {h.date}
-                      </TableCell>
-                      <TableCell className="text-slate-400 text-[11px]">
-                        {h.shiftName}
-                      </TableCell>
-                      <TableCell className="font-mono text-slate-300">
-                        {new Date(h.firstLoginAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </TableCell>
-                      <TableCell className="font-mono text-slate-400">
-                        {h.lastLogoutAt 
-                          ? new Date(h.lastLogoutAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                          : 'In Progress'}
-                      </TableCell>
-                      <TableCell className="font-mono font-bold text-amber-300">
-                        {hours}h {mins}m
-                      </TableCell>
-                      <TableCell className="font-mono text-slate-400">
-                        {h.totalBreakMinutes} mins
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Badge className={cn(
-                          "text-[10px] font-bold uppercase",
-                          h.status === 'PRESENT' && "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-                          h.status === 'ON_BREAK' && "bg-amber-500/15 text-amber-300 border-amber-500/30",
-                          h.status === 'CLOCKED_OUT' && "bg-slate-700/50 text-slate-400 border-slate-600",
-                          h.status === 'HALF_DAY' && "bg-blue-500/15 text-blue-300 border-blue-500/30",
-                          h.status === 'OVERTIME' && "bg-purple-500/15 text-purple-300 border-purple-500/30"
-                        )}>
-                          {h.status}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-muted/60 text-xs uppercase text-muted-foreground border-b border-border">
+                <tr>
+                  <th className="py-2.5 px-3">Date</th>
+                  <th className="py-2.5 px-3">Staff</th>
+                  <th className="py-2.5 px-3">Role</th>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3">Work / Break</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {reports.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-muted-foreground">
+                      No historical attendance records found.
+                    </td>
+                  </tr>
+                ) : (
+                  reports.map((rec) => (
+                    <tr key={rec.id} className="hover:bg-muted/30">
+                      <td className="py-2.5 px-3 text-xs font-mono">{rec.date}</td>
+                      <td className="py-2.5 px-3">
+                        <p className="font-medium">{rec.employeeName}</p>
+                        <p className="text-xs font-mono text-muted-foreground">{rec.employeeCode}</p>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs uppercase">{rec.role}</td>
+                      <td className="py-2.5 px-3">
+                        <Badge variant="outline" className="text-[10px] gap-1">
+                          <CheckCircle2 className="h-3 w-3 text-emerald-500" /> {rec.status}
                         </Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                      </td>
+                      <td className="py-2.5 px-3 text-xs">
+                        {rec.totalWorkMinutes}m / {rec.totalBreakMinutes}m break
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </Card>
+      )}
 
-      {/* In-App Confirmation Modal for Shift Clock-Out */}
       <Dialog open={clockOutDialogOpen} onOpenChange={setClockOutDialogOpen}>
-        <DialogContent className="max-w-md bg-card border border-border/80 rounded-3xl p-6 shadow-2xl text-foreground">
-          <DialogHeader className="text-center">
-            <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-500 mx-auto mb-3">
-              <LogOut className="w-7 h-7" />
-            </div>
-            <DialogTitle className="text-center text-xl font-black text-foreground">
-              End Shift & Clock Out
-            </DialogTitle>
-            <DialogDescription className="text-center text-xs text-muted-foreground mt-2 leading-relaxed">
-              Are you sure you want to conclude your shift for today? Your total productive working hours, break periods, and logout timestamp will be finalized in the live Kashmir Curators operational registry.
-            </DialogDescription>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Confirm End of Shift</DialogTitle>
           </DialogHeader>
-
-          <DialogFooter className="flex sm:flex-row gap-2 mt-6">
-            <Button 
-              variant="outline" 
-              onClick={() => setClockOutDialogOpen(false)}
-              className="flex-1 rounded-2xl border-border bg-background hover:bg-muted text-foreground font-bold text-xs h-11"
-            >
-              Continue Shift
+          <p className="text-sm text-muted-foreground">
+            Clock out now and finalize your worked minutes and break logs for today?
+          </p>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setClockOutDialogOpen(false)}>
+              Cancel
             </Button>
-            <Button 
-              onClick={confirmClockOut}
-              className="flex-1 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xs h-11 shadow-lg shadow-rose-600/25"
-            >
-              Confirm Clock Out
+            <Button type="button" variant="destructive" onClick={handleClockOut} disabled={submitting}>
+              End Shift &amp; Clock Out
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 };
+
+export default EmployeeAttendanceDesk;

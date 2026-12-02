@@ -128,3 +128,114 @@ export function canClaimLeads(role?: string): boolean {
   // Executives and managers can claim unassigned leads
   return norm === 'SALES_EXECUTIVE' || norm === 'SALES_MANAGER' || norm === 'DIRECTOR';
 }
+
+// ---------------------------------------------------------------------------
+// Hospitality Portal RBAC Helpers (F7 / R3)
+// ---------------------------------------------------------------------------
+
+export type HospitalityNormalizedRole =
+  | 'admin'
+  | 'operations'
+  | 'hospitality'
+  | 'finance'
+  | 'sales'
+  | 'unauthorized';
+
+export const HOSPITALITY_PORTAL_ROLES = new Set([
+  'admin',
+  'director',
+  'operations',
+  'hospitality',
+  'finance',
+  'sales',
+]);
+
+export function normalizeHospitalityRole(role?: string | null): HospitalityNormalizedRole {
+  if (!role) return 'unauthorized';
+  const r = String(role).trim().toLowerCase();
+  if (r === 'admin' || r === 'director' || r === 'superadmin' || r === 'owner') {
+    return 'admin';
+  }
+  if (r === 'operations' || r === 'ops' || r === 'sales_manager' || r === 'manager') {
+    return 'operations';
+  }
+  if (r === 'hospitality' || r === 'hotel' || r === 'reception') {
+    return 'hospitality';
+  }
+  if (r === 'finance') {
+    return 'finance';
+  }
+  if (r === 'sales' || r === 'sales_executive') {
+    return 'sales';
+  }
+  return 'unauthorized';
+}
+
+export function canAccessHospitalityPortal(role?: string | null): boolean {
+  return normalizeHospitalityRole(role) !== 'unauthorized';
+}
+
+export function canManageHospitalityOperations(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'admin' || norm === 'operations' || norm === 'hospitality';
+}
+
+export function canManageHotelDirectory(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'admin' || norm === 'operations';
+}
+
+export function canDeleteHospitalityReservations(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'admin' || norm === 'operations';
+}
+
+export function canOverrideReservationStatus(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'admin' || norm === 'operations';
+}
+
+export function canManageHospitalityFinance(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'admin' || norm === 'finance';
+}
+
+export function canViewHospitalityFinance(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'admin' || norm === 'finance';
+}
+
+export function isHospitalityReadOnly(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'sales' || norm === 'unauthorized';
+}
+
+export function canViewTeamAttendanceReports(role?: string | null): boolean {
+  const norm = normalizeHospitalityRole(role);
+  return norm === 'admin' || norm === 'operations' || norm === 'hospitality' || norm === 'finance';
+}
+
+/**
+ * Resolves the effective hospitality role across HospitalitySession, TeamUser, and AuthUser
+ * without letting a tourist AuthUser overwrite an authorized hospitality/team session.
+ */
+export function resolveHospitalityActiveRole(params: {
+  sessionRole?: string | null;
+  hasSession?: boolean;
+  teamRole?: string | null;
+  userRole?: string | null;
+}): HospitalityNormalizedRole {
+  if (params.teamRole && canAccessHospitalityPortal(params.teamRole)) {
+    return normalizeHospitalityRole(params.teamRole);
+  }
+  if (params.sessionRole && canAccessHospitalityPortal(params.sessionRole)) {
+    return normalizeHospitalityRole(params.sessionRole);
+  }
+  if (params.hasSession) {
+    return 'hospitality';
+  }
+  if (params.userRole && canAccessHospitalityPortal(params.userRole)) {
+    return normalizeHospitalityRole(params.userRole);
+  }
+  return 'unauthorized';
+}

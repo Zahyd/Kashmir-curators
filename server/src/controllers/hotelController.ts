@@ -1,12 +1,14 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
-import { withTenantScope, resolveWriteTenantId } from '../lib/tenant';
+import { withTenantScope, withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
+import { invalidateRouteCache } from '../lib/cache';
+import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 
 const safeParse = (str: any) => {
-  if (!str || typeof str !== 'string') return str || [];
+  if (!str || typeof str !== 'string') return Array.isArray(str) ? str : [];
   try {
     return JSON.parse(str);
-  } catch (e) {
+  } catch {
     return [];
   }
 };
@@ -14,14 +16,14 @@ const safeParse = (str: any) => {
 const parseHotel = (hotel: any) => ({
   ...hotel,
   amenities: safeParse(hotel.amenities),
-  roomTypes: safeParse(hotel.roomTypes)
+  roomTypes: safeParse(hotel.roomTypes),
 });
 
-const stringifyHotel = (data: any) => {
-  const result = { ...data };
-  if (result.amenities && typeof result.amenities !== 'string') result.amenities = JSON.stringify(result.amenities);
-  if (result.roomTypes && typeof result.roomTypes !== 'string') result.roomTypes = JSON.stringify(result.roomTypes);
-  return result;
+const normalizeHotelId = (val: any): string | undefined => {
+  if (!val) return undefined;
+  const trimmed = String(val).trim();
+  if (!trimmed || trimmed.toUpperCase() === 'ALL') return undefined;
+  return trimmed;
 };
 
 export const getHotels = async (req: any, res: Response) => {
@@ -30,7 +32,7 @@ export const getHotels = async (req: any, res: Response) => {
     const baseWhere = all === 'true' ? {} : { isActive: true };
     const hotels = await prisma.hotel.findMany({
       where: withTenantScope(baseWhere, req.tenantId),
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
     res.json(hotels.map(parseHotel));
   } catch (error) {
@@ -51,39 +53,101 @@ export const getHotelById = async (req: Request, res: Response) => {
 
 export const createHotel = async (req: any, res: Response) => {
   try {
-    const { name, location, starRating, pricePerNight, description, imageUrl, amenities, roomTypes, rating, reviewCount, isActive, contactName, contactEmail, contactPhone, paymentTerms, commissionStructure, seasonalPricing } = req.body;
-    
+    const {
+      name,
+      location,
+      starRating,
+      pricePerNight,
+      description,
+      imageUrl,
+      amenities,
+      roomTypes,
+      rating,
+      reviewCount,
+      isActive,
+      contactName,
+      contactEmail,
+      contactPhone,
+      receptionEmail,
+      reservationsEmail,
+      managerName,
+      whatsappNumber,
+      alternatePhone,
+      emergencyContact,
+      address,
+      cancellationPolicy,
+      taxRatePct,
+      bankName,
+      bankAccountNumber,
+      bankIfsc,
+      bankAccountName,
+      paymentTerms,
+      commissionStructure,
+      seasonalPricing,
+    } = req.body;
+
+    if (!name || !location) {
+      return res.status(400).json({ error: 'Hotel name and location are required.' });
+    }
+
     const data = {
-      name: String(name),
-      location: String(location),
-      starRating: Number(starRating),
-      pricePerNight: Number(pricePerNight),
+      name: String(name).trim(),
+      location: String(location).trim(),
+      starRating: Number(starRating || 4),
+      pricePerNight: Number(pricePerNight || 0),
       description: description || '',
       image: imageUrl || req.body.image || '/images/hotels/hotel_1.png',
-      amenities: JSON.stringify(Array.isArray(amenities) ? amenities : []),
-      roomTypes: JSON.stringify(Array.isArray(roomTypes) ? roomTypes : []),
-      rating: Number(rating || 4.5),
-      reviewCount: Number(reviewCount || 0),
+      amenities: JSON.stringify(
+        Array.isArray(amenities) ? amenities : typeof amenities === 'string' ? safeParse(amenities) : []
+      ),
+      roomTypes: JSON.stringify(
+        Array.isArray(roomTypes) ? roomTypes : typeof roomTypes === 'string' ? safeParse(roomTypes) : []
+      ),
+      rating: Number(rating ?? 4.5),
+      reviewCount: Number(reviewCount ?? 0),
       isActive: isActive !== undefined ? Boolean(isActive) : true,
       contactName: contactName ? String(contactName) : null,
       contactEmail: contactEmail ? String(contactEmail) : null,
       contactPhone: contactPhone ? String(contactPhone) : null,
+      receptionEmail: receptionEmail ? String(receptionEmail) : null,
+      reservationsEmail: reservationsEmail ? String(reservationsEmail) : null,
+      managerName: managerName ? String(managerName) : null,
+      whatsappNumber: whatsappNumber ? String(whatsappNumber) : null,
+      alternatePhone: alternatePhone ? String(alternatePhone) : null,
+      emergencyContact: emergencyContact ? String(emergencyContact) : null,
+      address: address ? String(address) : null,
+      cancellationPolicy: cancellationPolicy ? String(cancellationPolicy) : null,
+      taxRatePct: taxRatePct !== undefined && taxRatePct !== null ? Number(taxRatePct) : 12.0,
+      bankName: bankName ? String(bankName) : null,
+      bankAccountNumber: bankAccountNumber ? String(bankAccountNumber) : null,
+      bankIfsc: bankIfsc ? String(bankIfsc).toUpperCase() : null,
+      bankAccountName: bankAccountName ? String(bankAccountName) : null,
       paymentTerms: paymentTerms ? String(paymentTerms) : null,
       commissionStructure: commissionStructure ? String(commissionStructure) : null,
       seasonalPricing: seasonalPricing ? String(seasonalPricing) : null,
-      organizationId: resolveWriteTenantId(req)
+      organizationId: resolveWriteTenantId(req),
     };
 
     const hotel = await prisma.hotel.create({ data });
-    
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'CREATE',
-        message: `New hotel added: ${hotel.name}`,
-        booking: { ...hotel, entityType: 'hotel' }
-      });
-    }
-    
+    invalidateRouteCache('/hotels');
+
+    const payload = {
+      type: 'CREATE',
+      message: `New hotel added: ${hotel.name}`,
+      hotel: parseHotel(hotel),
+      booking: { ...hotel, entityType: 'hotel' },
+    };
+    publishHospitalityEvent('hotel-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: hotel.id,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: hotel.id,
+    });
+
     res.status(201).json(hotel);
   } catch (error) {
     console.error('Hotel creation error:', error);
@@ -94,19 +158,31 @@ export const createHotel = async (req: any, res: Response) => {
 export const updateHotel = async (req: any, res: Response) => {
   try {
     const { id } = req.params;
+    const existing = await prisma.hotel.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel modification denied' });
+    }
+
     const updateData: any = {};
-    
-    if (req.body.name !== undefined) updateData.name = String(req.body.name);
-    if (req.body.location !== undefined) updateData.location = String(req.body.location);
+
+    if (req.body.name !== undefined) updateData.name = String(req.body.name).trim();
+    if (req.body.location !== undefined) updateData.location = String(req.body.location).trim();
     if (req.body.starRating !== undefined) updateData.starRating = Number(req.body.starRating);
     if (req.body.pricePerNight !== undefined) updateData.pricePerNight = Number(req.body.pricePerNight);
     if (req.body.description !== undefined) updateData.description = req.body.description || '';
-    if (req.body.imageUrl !== undefined || req.body.image !== undefined) updateData.image = req.body.imageUrl || req.body.image || '';
+    if (req.body.imageUrl !== undefined || req.body.image !== undefined) {
+      updateData.image = req.body.imageUrl || req.body.image || '';
+    }
     if (req.body.amenities !== undefined) {
-      updateData.amenities = JSON.stringify(Array.isArray(req.body.amenities) ? req.body.amenities : []);
+      updateData.amenities = JSON.stringify(
+        Array.isArray(req.body.amenities) ? req.body.amenities : safeParse(req.body.amenities)
+      );
     }
     if (req.body.roomTypes !== undefined) {
-      updateData.roomTypes = JSON.stringify(Array.isArray(req.body.roomTypes) ? req.body.roomTypes : []);
+      updateData.roomTypes = JSON.stringify(
+        Array.isArray(req.body.roomTypes) ? req.body.roomTypes : safeParse(req.body.roomTypes)
+      );
     }
     if (req.body.rating !== undefined) updateData.rating = Number(req.body.rating);
     if (req.body.reviewCount !== undefined) updateData.reviewCount = Number(req.body.reviewCount);
@@ -114,23 +190,46 @@ export const updateHotel = async (req: any, res: Response) => {
     if (req.body.contactName !== undefined) updateData.contactName = req.body.contactName ? String(req.body.contactName) : null;
     if (req.body.contactEmail !== undefined) updateData.contactEmail = req.body.contactEmail ? String(req.body.contactEmail) : null;
     if (req.body.contactPhone !== undefined) updateData.contactPhone = req.body.contactPhone ? String(req.body.contactPhone) : null;
+    if (req.body.receptionEmail !== undefined) updateData.receptionEmail = req.body.receptionEmail ? String(req.body.receptionEmail) : null;
+    if (req.body.reservationsEmail !== undefined) updateData.reservationsEmail = req.body.reservationsEmail ? String(req.body.reservationsEmail) : null;
+    if (req.body.managerName !== undefined) updateData.managerName = req.body.managerName ? String(req.body.managerName) : null;
+    if (req.body.whatsappNumber !== undefined) updateData.whatsappNumber = req.body.whatsappNumber ? String(req.body.whatsappNumber) : null;
+    if (req.body.alternatePhone !== undefined) updateData.alternatePhone = req.body.alternatePhone ? String(req.body.alternatePhone) : null;
+    if (req.body.emergencyContact !== undefined) updateData.emergencyContact = req.body.emergencyContact ? String(req.body.emergencyContact) : null;
+    if (req.body.address !== undefined) updateData.address = req.body.address ? String(req.body.address) : null;
+    if (req.body.cancellationPolicy !== undefined) updateData.cancellationPolicy = req.body.cancellationPolicy ? String(req.body.cancellationPolicy) : null;
+    if (req.body.taxRatePct !== undefined) updateData.taxRatePct = Number(req.body.taxRatePct);
+    if (req.body.bankName !== undefined) updateData.bankName = req.body.bankName ? String(req.body.bankName) : null;
+    if (req.body.bankAccountNumber !== undefined) updateData.bankAccountNumber = req.body.bankAccountNumber ? String(req.body.bankAccountNumber) : null;
+    if (req.body.bankIfsc !== undefined) updateData.bankIfsc = req.body.bankIfsc ? String(req.body.bankIfsc).toUpperCase() : null;
+    if (req.body.bankAccountName !== undefined) updateData.bankAccountName = req.body.bankAccountName ? String(req.body.bankAccountName) : null;
     if (req.body.paymentTerms !== undefined) updateData.paymentTerms = req.body.paymentTerms ? String(req.body.paymentTerms) : null;
     if (req.body.commissionStructure !== undefined) updateData.commissionStructure = req.body.commissionStructure ? String(req.body.commissionStructure) : null;
     if (req.body.seasonalPricing !== undefined) updateData.seasonalPricing = req.body.seasonalPricing ? String(req.body.seasonalPricing) : null;
-    
+
     const hotel = await prisma.hotel.update({
       where: { id },
-      data: updateData
+      data: updateData,
     });
-    
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'UPDATE',
-        message: `Hotel ${hotel.name} updated`,
-        booking: { ...hotel, entityType: 'hotel' }
-      });
-    }
-    
+    invalidateRouteCache('/hotels');
+
+    const payload = {
+      type: 'UPDATE',
+      message: `Hotel ${hotel.name} updated`,
+      hotel: parseHotel(hotel),
+      booking: { ...hotel, entityType: 'hotel' },
+    };
+    publishHospitalityEvent('hotel-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: hotel.id,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: hotel.id,
+    });
+
     res.json(hotel);
   } catch (error) {
     console.error('Hotel update error:', error);
@@ -138,18 +237,110 @@ export const updateHotel = async (req: any, res: Response) => {
   }
 };
 
+export const updateHotelBankDetails = async (req: any, res: Response) => {
+  try {
+    const { id } = req.params;
+    const existing = await prisma.hotel.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel bank modification denied' });
+    }
+
+    const {
+      bankAccountName,
+      bankName,
+      bankAccountNumber,
+      bankIfsc,
+      ifscCode,
+      paymentTerms,
+      commissionStructure,
+    } = req.body;
+
+    const updateData: any = {};
+    if (bankAccountName !== undefined) updateData.bankAccountName = bankAccountName ? String(bankAccountName).trim() : null;
+    if (bankName !== undefined) updateData.bankName = bankName ? String(bankName).trim() : null;
+    if (bankAccountNumber !== undefined) updateData.bankAccountNumber = bankAccountNumber ? String(bankAccountNumber).trim() : null;
+    const normalizedIfsc = bankIfsc !== undefined ? bankIfsc : ifscCode;
+    if (normalizedIfsc !== undefined) updateData.bankIfsc = normalizedIfsc ? String(normalizedIfsc).trim().toUpperCase() : null;
+    if (paymentTerms !== undefined) updateData.paymentTerms = paymentTerms ? String(paymentTerms).trim() : null;
+    if (commissionStructure !== undefined) updateData.commissionStructure = commissionStructure ? String(commissionStructure).trim() : null;
+
+    const updated = await prisma.hotel.update({
+      where: { id },
+      data: updateData,
+    });
+    invalidateRouteCache('/hotels');
+
+    const payload = {
+      type: 'UPDATE',
+      message: `Settlement banking coordinates updated for ${updated.name}`,
+      hotelId: updated.id,
+      organizationId: updated.organizationId,
+    };
+    publishHospitalityEvent('settlement-updated', payload, {
+      io: req.io,
+      tenantId: updated.organizationId,
+      hotelId: updated.id,
+    });
+    publishHospitalityEvent('hotel-updated', payload, {
+      io: req.io,
+      tenantId: updated.organizationId,
+      hotelId: updated.id,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: updated.organizationId,
+      hotelId: updated.id,
+    });
+
+    res.json({
+      success: true,
+      hotel: updated,
+      bankDetails: {
+        hotelId: updated.id,
+        hotelName: updated.name,
+        bankAccountName: updated.bankAccountName,
+        bankName: updated.bankName,
+        bankAccountNumber: updated.bankAccountNumber,
+        bankIfsc: updated.bankIfsc,
+        paymentTerms: updated.paymentTerms,
+        commissionStructure: updated.commissionStructure,
+      },
+    });
+  } catch (error: any) {
+    console.error('Hotel bank details update error:', error);
+    res.status(500).json({ error: error.message || 'Failed to update hotel bank details' });
+  }
+};
+
 export const deleteHotel = async (req: any, res: Response) => {
   try {
-    await prisma.hotel.delete({ where: { id: req.params.id } });
-    
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'DELETE',
-        message: `Hotel deleted`,
-        booking: { id: req.params.id, entityType: 'hotel' }
-      });
+    const existing = await prisma.hotel.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel deletion denied' });
     }
-    
+
+    await prisma.hotel.delete({ where: { id: req.params.id } });
+    invalidateRouteCache('/hotels');
+
+    const payload = {
+      type: 'DELETE',
+      message: `Hotel deleted: ${existing.name}`,
+      hotelId: req.params.id,
+      booking: { id: req.params.id, entityType: 'hotel' },
+    };
+    publishHospitalityEvent('hotel-updated', payload, {
+      io: req.io,
+      tenantId: existing.organizationId,
+      hotelId: req.params.id,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.organizationId,
+      hotelId: req.params.id,
+    });
+
     res.status(204).send();
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete hotel' });
@@ -159,37 +350,58 @@ export const deleteHotel = async (req: any, res: Response) => {
 // --- Hospitality Operations Dashboard & KPIs ---
 export const getHotelsDashboard = async (req: any, res: Response) => {
   try {
-    const { hotelId } = req.query;
-    
-    // Target hotel or first available active hotel
-    const targetHotel = hotelId 
-      ? await prisma.hotel.findUnique({ where: { id: String(hotelId) } }) 
-      : await prisma.hotel.findFirst({ where: { isActive: true } });
+    const rawHotelId = req.query.hotelId;
+    const requestedHotelId = normalizeHotelId(rawHotelId);
+    const tenantHotelScope = withStrictTenantScope({}, req.tenantId);
 
-    const currentHotelId = targetHotel ? targetHotel.id : (hotelId ? String(hotelId) : undefined);
-    const scopedFilter = currentHotelId ? { hotelId: currentHotelId } : {};
+    let targetHotel: any = null;
+    if (requestedHotelId) {
+      targetHotel = await prisma.hotel.findUnique({ where: { id: requestedHotelId } });
+      if (!targetHotel) return res.status(404).json({ error: 'Hotel not found' });
+      if (!canAccessTenantRecord(req, targetHotel.organizationId)) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel dashboard access denied' });
+      }
+    }
 
-    const totalHotels = await prisma.hotel.count();
-    const activeHotels = await prisma.hotel.count({ where: { isActive: true } });
-    
-    // Physical Room counts
-    const totalRooms = await prisma.hotelRoom.count({ where: scopedFilter });
-    const occupiedRooms = await prisma.hotelRoom.count({ 
-      where: { ...scopedFilter, status: 'OCCUPIED' } 
+    const currentHotelId = targetHotel ? targetHotel.id : undefined;
+    const relationFilter: any = {
+      hotel: tenantHotelScope,
+      ...(currentHotelId ? { hotelId: currentHotelId } : {}),
+    };
+    const reservationFilter: any = withStrictTenantScope(
+      currentHotelId ? { hotelId: currentHotelId } : {},
+      req.tenantId
+    );
+
+    const totalHotels = await prisma.hotel.count({ where: tenantHotelScope });
+    const activeHotels = await prisma.hotel.count({
+      where: { ...tenantHotelScope, isActive: true },
     });
-    const maintenanceRooms = await prisma.hotelRoom.count({ 
-      where: { ...scopedFilter, status: 'MAINTENANCE' } 
+
+    // Physical Room counts
+    const totalRooms = await prisma.hotelRoom.count({ where: relationFilter });
+    const occupiedRooms = await prisma.hotelRoom.count({
+      where: { ...relationFilter, status: 'OCCUPIED' },
+    });
+    const maintenanceRooms = await prisma.hotelRoom.count({
+      where: { ...relationFilter, status: 'MAINTENANCE' },
     });
     const reservedRooms = await prisma.hotelRoom.count({
-      where: { ...scopedFilter, operationalStatus: 'RESERVED' }
+      where: { ...relationFilter, operationalStatus: 'RESERVED' },
     });
     const availableRooms = Math.max(0, totalRooms - occupiedRooms - maintenanceRooms);
     const occupancyRate = totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0;
 
     // Housekeeping status counts
-    const cleanRooms = await prisma.hotelRoom.count({ where: { ...scopedFilter, housekeeping: 'CLEAN' } });
-    const dirtyRooms = await prisma.hotelRoom.count({ where: { ...scopedFilter, housekeeping: 'DIRTY' } });
-    const inspectedRooms = await prisma.hotelRoom.count({ where: { ...scopedFilter, housekeeping: 'INSPECTED' } });
+    const cleanRooms = await prisma.hotelRoom.count({
+      where: { ...relationFilter, housekeeping: 'CLEAN' },
+    });
+    const dirtyRooms = await prisma.hotelRoom.count({
+      where: { ...relationFilter, housekeeping: 'DIRTY' },
+    });
+    const inspectedRooms = await prisma.hotelRoom.count({
+      where: { ...relationFilter, housekeeping: 'INSPECTED' },
+    });
 
     // Date bounds for arrivals and departures
     const now = new Date();
@@ -199,94 +411,99 @@ export const getHotelsDashboard = async (req: any, res: Response) => {
 
     const todayCheckIns = await prisma.hotelReservation.count({
       where: {
-        ...scopedFilter,
+        ...reservationFilter,
         checkIn: { gte: startOfToday, lt: endOfToday },
-        status: { notIn: ['Cancelled', 'Rejected'] }
-      }
+        status: { notIn: ['Cancelled', 'Rejected'] },
+      },
     });
 
     const todayCheckOuts = await prisma.hotelReservation.count({
       where: {
-        ...scopedFilter,
+        ...reservationFilter,
         checkOut: { gte: startOfToday, lt: endOfToday },
-        status: { notIn: ['Cancelled', 'Rejected'] }
-      }
+        status: { notIn: ['Cancelled', 'Rejected'] },
+      },
     });
 
     const pendingConfirmations = await prisma.hotelReservation.count({
-      where: { ...scopedFilter, status: 'Pending' }
+      where: { ...reservationFilter, status: 'Pending' },
     });
 
-    // In-house active reservations today
     const inHouseReservations = await prisma.hotelReservation.findMany({
       where: {
-        ...scopedFilter,
+        ...reservationFilter,
         status: { in: ['Confirmed', 'Checked-In', 'Hold'] },
         checkIn: { lte: now },
-        checkOut: { gte: now }
-      }
+        checkOut: { gte: now },
+      },
     });
 
-    // Daily room revenue
     const revenueToday = inHouseReservations.reduce((acc, r) => {
-      const nights = Math.max(1, Math.ceil((new Date(r.checkOut).getTime() - new Date(r.checkIn).getTime()) / (1000 * 60 * 60 * 24)));
-      return acc + (r.totalAmount / nights);
+      const nights = Math.max(
+        1,
+        Math.ceil((new Date(r.checkOut).getTime() - new Date(r.checkIn).getTime()) / (1000 * 60 * 60 * 24))
+      );
+      return acc + r.totalAmount / nights;
     }, 0);
 
-    // Monthly volume
     const monthlyReservations = await prisma.hotelReservation.findMany({
       where: {
-        ...scopedFilter,
+        ...reservationFilter,
         status: { in: ['Confirmed', 'Checked-In', 'Checked-Out'] },
-        checkIn: { gte: startOfMonth }
-      }
+        checkIn: { gte: startOfMonth },
+      },
     });
 
     const monthlyRevenue = monthlyReservations.reduce((sum, r) => sum + r.totalAmount, 0);
     const monthlyNetPayable = monthlyReservations.reduce((sum, r) => sum + r.hotelDues, 0);
     const commissionDue = monthlyReservations.reduce((sum, r) => sum + (r.totalAmount - r.hotelDues), 0);
 
-    // Outstanding settlements
     const totalHotelDuesPayable = await prisma.hotelReservation.aggregate({
       where: {
-        ...scopedFilter,
-        status: { in: ['Confirmed', 'Checked-In', 'Checked-Out'] }
+        ...reservationFilter,
+        status: { in: ['Confirmed', 'Checked-In', 'Checked-Out'] },
       },
-      _sum: { hotelDues: true }
+      _sum: { hotelDues: true },
     });
 
     const totalSettledPayouts = await prisma.vendorSettlement.aggregate({
       where: {
-        ...scopedFilter,
-        status: 'COMPLETED'
+        ...relationFilter,
+        status: 'COMPLETED',
       },
-      _sum: { netPaid: true }
+      _sum: { netPaid: true },
     });
 
     const outstandingSettlement = Math.max(
-      0, 
+      0,
       (totalHotelDuesPayable._sum.hotelDues || 0) - (totalSettledPayouts._sum.netPaid || 0)
     );
 
-    // Winter operations log
-    const latestWinterLog = currentHotelId ? await prisma.winterOpsLog.findFirst({
-      where: { hotelId: currentHotelId },
-      orderBy: { createdAt: 'desc' }
-    }) : null;
+    const latestWinterLog = currentHotelId
+      ? await prisma.winterOpsLog.findFirst({
+          where: { hotelId: currentHotelId },
+          orderBy: { createdAt: 'desc' },
+        })
+      : await prisma.winterOpsLog.findFirst({
+          where: { hotel: tenantHotelScope },
+          orderBy: { createdAt: 'desc' },
+        });
 
     const maintenanceRequests = await prisma.maintenanceRequest.count({
-      where: { ...scopedFilter, status: { in: ['PENDING', 'IN_PROGRESS'] } }
+      where: { ...relationFilter, status: { in: ['PENDING', 'IN_PROGRESS'] } },
     });
 
     const alertsCount = dirtyRooms + maintenanceRequests;
 
     res.json({
-      hotel: targetHotel ? { 
-        id: targetHotel.id, 
-        name: targetHotel.name, 
-        location: targetHotel.location,
-        starRating: targetHotel.starRating 
-      } : null,
+      hotel: targetHotel
+        ? {
+            id: targetHotel.id,
+            name: targetHotel.name,
+            location: targetHotel.location,
+            starRating: targetHotel.starRating,
+          }
+        : null,
       totalHotels,
       activeHotels,
       totalRooms,
@@ -306,11 +523,11 @@ export const getHotelsDashboard = async (req: any, res: Response) => {
       housekeeping: {
         clean: cleanRooms,
         dirty: dirtyRooms,
-        inspected: inspectedRooms
+        inspected: inspectedRooms,
       },
       winterOps: latestWinterLog || null,
       maintenanceRequests,
-      alertsCount
+      alertsCount,
     });
   } catch (error: any) {
     console.error('Failed to get hospitality dashboard KPIs:', error);
@@ -319,12 +536,17 @@ export const getHotelsDashboard = async (req: any, res: Response) => {
 };
 
 // --- Room Category Management ---
-export const getRoomCategories = async (req: Request, res: Response) => {
-  const { hotelId } = req.query;
+export const getRoomCategories = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    const where: any = {
+      hotel: withStrictTenantScope({}, req.tenantId),
+      ...(hotelId ? { hotelId } : {}),
+    };
     const categories = await prisma.roomCategory.findMany({
-      where: hotelId ? { hotelId: String(hotelId) } : {},
-      orderBy: { createdAt: 'desc' }
+      where,
+      include: { hotel: { select: { id: true, name: true, location: true } } },
+      orderBy: { createdAt: 'desc' },
     });
     res.json(categories);
   } catch (error: any) {
@@ -335,24 +557,47 @@ export const getRoomCategories = async (req: Request, res: Response) => {
 export const createRoomCategory = async (req: any, res: Response) => {
   const { hotelId, name, basePrice, capacity, maxOccupancy, amenities, imageUrl } = req.body;
   try {
+    const cleanHotelId = normalizeHotelId(hotelId);
+    if (!cleanHotelId || !name) {
+      return res.status(400).json({ error: 'hotelId and category name are required.' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
+    if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant category creation denied' });
+    }
+
     const category = await prisma.roomCategory.create({
       data: {
-        hotelId,
-        name,
-        basePrice: Number(basePrice),
+        hotelId: cleanHotelId,
+        name: String(name).trim(),
+        basePrice: Number(basePrice || 0),
         capacity: Number(capacity || 2),
         maxOccupancy: Number(maxOccupancy || 3),
-        amenities: JSON.stringify(Array.isArray(amenities) ? amenities : []),
-        imageUrl
-      }
+        amenities: JSON.stringify(
+          Array.isArray(amenities) ? amenities : typeof amenities === 'string' ? safeParse(amenities) : []
+        ),
+        imageUrl: imageUrl || null,
+      },
+      include: { hotel: { select: { id: true, name: true, location: true } } },
     });
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'CREATE',
-        message: `New room category added: ${name}`
-      });
-    }
+    const payload = {
+      type: 'CREATE',
+      message: `New room category added: ${category.name}`,
+      hotelId: cleanHotelId,
+      category,
+    };
+    publishHospitalityEvent('category-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
 
     res.status(201).json(category);
   } catch (error: any) {
@@ -364,24 +609,47 @@ export const updateRoomCategory = async (req: any, res: Response) => {
   const { id } = req.params;
   const { name, basePrice, capacity, maxOccupancy, amenities, imageUrl } = req.body;
   try {
+    const existing = await prisma.roomCategory.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Room category not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant category modification denied' });
+    }
+
     const category = await prisma.roomCategory.update({
       where: { id },
       data: {
-        name,
+        name: name !== undefined ? String(name).trim() : undefined,
         basePrice: basePrice !== undefined ? Number(basePrice) : undefined,
         capacity: capacity !== undefined ? Number(capacity) : undefined,
         maxOccupancy: maxOccupancy !== undefined ? Number(maxOccupancy) : undefined,
-        amenities: amenities !== undefined ? JSON.stringify(Array.isArray(amenities) ? amenities : []) : undefined,
-        imageUrl
-      }
+        amenities:
+          amenities !== undefined
+            ? JSON.stringify(Array.isArray(amenities) ? amenities : safeParse(amenities))
+            : undefined,
+        imageUrl: imageUrl !== undefined ? imageUrl : undefined,
+      },
+      include: { hotel: { select: { id: true, name: true, location: true } } },
     });
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'UPDATE',
-        message: `Room category updated: ${name}`
-      });
-    }
+    const payload = {
+      type: 'UPDATE',
+      message: `Room category updated: ${category.name}`,
+      hotelId: existing.hotelId,
+      category,
+    };
+    publishHospitalityEvent('category-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
 
     res.json(category);
   } catch (error: any) {
@@ -392,13 +660,34 @@ export const updateRoomCategory = async (req: any, res: Response) => {
 export const deleteRoomCategory = async (req: any, res: Response) => {
   const { id } = req.params;
   try {
-    await prisma.roomCategory.delete({ where: { id } });
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'DELETE',
-        message: 'Room category removed'
-      });
+    const existing = await prisma.roomCategory.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Room category not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant category deletion denied' });
     }
+
+    await prisma.roomCategory.delete({ where: { id } });
+
+    const payload = {
+      type: 'DELETE',
+      message: `Room category removed: ${existing.name}`,
+      hotelId: existing.hotelId,
+      categoryId: id,
+    };
+    publishHospitalityEvent('category-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
     res.status(204).send();
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -406,21 +695,99 @@ export const deleteRoomCategory = async (req: any, res: Response) => {
 };
 
 // --- Seasonal Tariffs & Dynamic Rates ---
-export const getSeasonalRates = async (req: Request, res: Response) => {
-  const { hotelId, categoryId } = req.query;
+export const getSeasonalRates = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
+  const categoryId = normalizeHotelId(req.query.categoryId);
   try {
-    const where: any = {};
+    const where: any = {
+      category: {
+        hotel: withStrictTenantScope({}, req.tenantId),
+        ...(hotelId && !categoryId ? { hotelId } : {}),
+      },
+    };
     if (categoryId) {
-      where.categoryId = String(categoryId);
-    } else if (hotelId) {
-      where.category = { hotelId: String(hotelId) };
+      where.categoryId = categoryId;
     }
+
     const rates = await prisma.seasonalRate.findMany({
       where,
-      include: { category: true },
-      orderBy: { startDate: 'asc' }
+      include: {
+        category: {
+          include: {
+            hotel: { select: { id: true, name: true, location: true } },
+          },
+        },
+      },
+      orderBy: { startDate: 'asc' },
     });
     res.json(rates);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const createSeasonalRate = async (req: any, res: Response) => {
+  const { categoryId, seasonName, name, startDate, endDate, multiplier, flatRate } = req.body;
+  try {
+    const resolvedSeasonName = String(seasonName || name || '').trim();
+    if (!categoryId || !resolvedSeasonName || !startDate || !endDate) {
+      return res.status(400).json({ error: 'categoryId, seasonName, startDate, and endDate are required.' });
+    }
+    const numericMultiplier = multiplier !== undefined ? Number(multiplier) : 1.0;
+    if (!Number.isFinite(numericMultiplier) || numericMultiplier <= 0) {
+      return res.status(400).json({ error: 'multiplier must be greater than 0.' });
+    }
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+      return res.status(400).json({ error: 'Invalid date range: endDate must be on or after startDate.' });
+    }
+
+    const category = await prisma.roomCategory.findUnique({
+      where: { id: categoryId },
+      include: { hotel: true },
+    });
+    if (!category) return res.status(404).json({ error: 'Room category not found' });
+    if (!canAccessTenantRecord(req, category.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant tariff creation denied' });
+    }
+
+    const rate = await prisma.seasonalRate.create({
+      data: {
+        categoryId,
+        seasonName: resolvedSeasonName,
+        startDate: start,
+        endDate: end,
+        multiplier: numericMultiplier,
+        flatRate: flatRate !== undefined && flatRate !== null && flatRate !== '' ? Number(flatRate) : null,
+      },
+      include: {
+        category: {
+          include: {
+            hotel: { select: { id: true, name: true, location: true } },
+          },
+        },
+      },
+    });
+
+    const payload = {
+      type: 'CREATE',
+      message: `Seasonal tariff created: ${rate.seasonName} (${rate.multiplier}x)`,
+      hotelId: category.hotelId,
+      rate,
+    };
+    publishHospitalityEvent('tariff-updated', payload, {
+      io: req.io,
+      tenantId: category.hotel?.organizationId,
+      hotelId: category.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: category.hotel?.organizationId,
+      hotelId: category.hotelId,
+    });
+
+    res.status(201).json(rate);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -430,24 +797,55 @@ export const updateSeasonalRate = async (req: any, res: Response) => {
   const { id } = req.params;
   const { multiplier, flatRate, seasonName, startDate, endDate } = req.body;
   try {
+    const existing = await prisma.seasonalRate.findUnique({
+      where: { id },
+      include: { category: { include: { hotel: true } } },
+    });
+    if (!existing) return res.status(404).json({ error: 'Seasonal rate not found' });
+    if (!canAccessTenantRecord(req, existing.category?.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant tariff modification denied' });
+    }
+
+    const nextStart = startDate ? new Date(startDate) : existing.startDate;
+    const nextEnd = endDate ? new Date(endDate) : existing.endDate;
+    if (nextEnd < nextStart) {
+      return res.status(400).json({ error: 'Invalid date range: endDate must be on or after startDate.' });
+    }
+
     const rate = await prisma.seasonalRate.update({
       where: { id },
       data: {
         multiplier: multiplier !== undefined ? Number(multiplier) : undefined,
-        flatRate: flatRate !== undefined ? Number(flatRate) : undefined,
-        seasonName: seasonName || undefined,
-        startDate: startDate ? new Date(startDate) : undefined,
-        endDate: endDate ? new Date(endDate) : undefined
+        flatRate: flatRate === null || flatRate === '' ? null : flatRate !== undefined ? Number(flatRate) : undefined,
+        seasonName: seasonName ? String(seasonName).trim() : undefined,
+        startDate: startDate ? nextStart : undefined,
+        endDate: endDate ? nextEnd : undefined,
       },
-      include: { category: true }
+      include: {
+        category: {
+          include: {
+            hotel: { select: { id: true, name: true, location: true } },
+          },
+        },
+      },
     });
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'UPDATE',
-        message: `Seasonal tariff updated: ${rate.seasonName} (${rate.multiplier}x)`
-      });
-    }
+    const payload = {
+      type: 'UPDATE',
+      message: `Seasonal tariff updated: ${rate.seasonName} (${rate.multiplier}x)`,
+      hotelId: existing.category?.hotelId,
+      rate,
+    };
+    publishHospitalityEvent('tariff-updated', payload, {
+      io: req.io,
+      tenantId: existing.category?.hotel?.organizationId,
+      hotelId: existing.category?.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.category?.hotel?.organizationId,
+      hotelId: existing.category?.hotelId,
+    });
 
     res.json(rate);
   } catch (error: any) {
@@ -455,14 +853,57 @@ export const updateSeasonalRate = async (req: any, res: Response) => {
   }
 };
 
+export const deleteSeasonalRate = async (req: any, res: Response) => {
+  const { id } = req.params;
+  try {
+    const existing = await prisma.seasonalRate.findUnique({
+      where: { id },
+      include: { category: { include: { hotel: true } } },
+    });
+    if (!existing) return res.status(404).json({ error: 'Seasonal rate not found' });
+    if (!canAccessTenantRecord(req, existing.category?.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant tariff deletion denied' });
+    }
+
+    await prisma.seasonalRate.delete({ where: { id } });
+
+    const payload = {
+      type: 'DELETE',
+      message: `Seasonal tariff deleted: ${existing.seasonName}`,
+      hotelId: existing.category?.hotelId,
+      rateId: id,
+    };
+    publishHospitalityEvent('tariff-updated', payload, {
+      io: req.io,
+      tenantId: existing.category?.hotel?.organizationId,
+      hotelId: existing.category?.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.category?.hotel?.organizationId,
+      hotelId: existing.category?.hotelId,
+    });
+
+    res.status(204).send();
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 // --- Hotel Room Management ---
-export const getHotelRooms = async (req: Request, res: Response) => {
-  const { hotelId } = req.query;
+export const getHotelRooms = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
   try {
     const rooms = await prisma.hotelRoom.findMany({
-      where: hotelId ? { hotelId: String(hotelId) } : {},
-      include: { category: true },
-      orderBy: { roomNumber: 'asc' }
+      where: {
+        hotel: withStrictTenantScope({}, req.tenantId),
+        ...(hotelId ? { hotelId } : {}),
+      },
+      include: {
+        category: true,
+        hotel: { select: { id: true, name: true, location: true } },
+      },
+      orderBy: { roomNumber: 'asc' },
     });
     res.json(rooms);
   } catch (error: any) {
@@ -471,42 +912,66 @@ export const getHotelRooms = async (req: Request, res: Response) => {
 };
 
 export const createHotelRoom = async (req: any, res: Response) => {
-  const { 
-    hotelId, 
-    categoryId, 
-    roomNumber, 
-    floor, 
-    status, 
+  const {
+    hotelId,
+    categoryId,
+    roomNumber,
+    floor,
+    status,
     operationalStatus,
     housekeeping,
     bukhariActive,
     electricWarmerActive,
     assignedHousekeeper,
-    housekeepingPriority
+    housekeepingPriority,
   } = req.body;
   try {
+    const cleanHotelId = normalizeHotelId(hotelId);
+    if (!cleanHotelId || !categoryId || !roomNumber) {
+      return res.status(400).json({ error: 'hotelId, categoryId, and roomNumber are required.' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
+    if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant room creation denied' });
+    }
+
     const room = await prisma.hotelRoom.create({
       data: {
-        hotelId,
+        hotelId: cleanHotelId,
         categoryId,
-        roomNumber,
-        floor,
+        roomNumber: String(roomNumber).trim(),
+        floor: floor ? String(floor).trim() : null,
         status: status || 'AVAILABLE',
         operationalStatus: operationalStatus || 'AVAILABLE_CLEAN',
         housekeeping: housekeeping || 'CLEAN',
         bukhariActive: Boolean(bukhariActive),
         electricWarmerActive: Boolean(electricWarmerActive),
-        assignedHousekeeper,
-        housekeepingPriority: housekeepingPriority || 'NORMAL'
-      }
+        assignedHousekeeper: assignedHousekeeper || null,
+        housekeepingPriority: housekeepingPriority || 'NORMAL',
+      },
+      include: {
+        category: true,
+        hotel: { select: { id: true, name: true, location: true } },
+      },
     });
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'CREATE',
-        message: `Physical room ${roomNumber} registered`
-      });
-    }
+    const payload = {
+      type: 'CREATE',
+      message: `Physical room ${room.roomNumber} registered`,
+      hotelId: cleanHotelId,
+      room,
+    };
+    publishHospitalityEvent('room-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
 
     res.status(201).json(room);
   } catch (error: any) {
@@ -516,26 +981,37 @@ export const createHotelRoom = async (req: any, res: Response) => {
 
 export const updateHotelRoom = async (req: any, res: Response) => {
   const { id } = req.params;
-  const { 
-    status, 
+  const {
+    status,
     operationalStatus,
-    housekeeping, 
-    roomNumber, 
+    housekeeping,
+    roomNumber,
     floor,
+    categoryId,
     bukhariActive,
     electricWarmerActive,
     assignedHousekeeper,
     housekeepingPriority,
-    maintenanceNotes
+    maintenanceNotes,
   } = req.body;
 
   try {
+    const existing = await prisma.hotelRoom.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Room not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant room modification denied' });
+    }
+
     const updateData: any = {};
     if (status !== undefined) updateData.status = status;
     if (operationalStatus !== undefined) updateData.operationalStatus = operationalStatus;
     if (housekeeping !== undefined) updateData.housekeeping = housekeeping;
-    if (roomNumber !== undefined) updateData.roomNumber = roomNumber;
+    if (roomNumber !== undefined) updateData.roomNumber = String(roomNumber).trim();
     if (floor !== undefined) updateData.floor = floor;
+    if (categoryId !== undefined) updateData.categoryId = categoryId;
     if (bukhariActive !== undefined) updateData.bukhariActive = Boolean(bukhariActive);
     if (electricWarmerActive !== undefined) updateData.electricWarmerActive = Boolean(electricWarmerActive);
     if (assignedHousekeeper !== undefined) updateData.assignedHousekeeper = assignedHousekeeper;
@@ -545,15 +1021,28 @@ export const updateHotelRoom = async (req: any, res: Response) => {
     const room = await prisma.hotelRoom.update({
       where: { id },
       data: updateData,
-      include: { category: true }
+      include: {
+        category: true,
+        hotel: { select: { id: true, name: true, location: true } },
+      },
     });
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'UPDATE',
-        message: `Room ${room.roomNumber} updated`
-      });
-    }
+    const payload = {
+      type: 'UPDATE',
+      message: `Room ${room.roomNumber} updated`,
+      hotelId: existing.hotelId,
+      room,
+    };
+    publishHospitalityEvent('room-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
 
     res.json(room);
   } catch (error: any) {
@@ -564,7 +1053,34 @@ export const updateHotelRoom = async (req: any, res: Response) => {
 export const deleteHotelRoom = async (req: any, res: Response) => {
   const { id } = req.params;
   try {
+    const existing = await prisma.hotelRoom.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Room not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant room deletion denied' });
+    }
+
     await prisma.hotelRoom.delete({ where: { id } });
+
+    const payload = {
+      type: 'DELETE',
+      message: `Room ${existing.roomNumber} deleted`,
+      hotelId: existing.hotelId,
+      roomId: id,
+    };
+    publishHospitalityEvent('room-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
     res.status(204).send();
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -572,12 +1088,16 @@ export const deleteHotelRoom = async (req: any, res: Response) => {
 };
 
 // --- Housekeeping & Maintenance Request ---
-export const getMaintenanceRequests = async (req: Request, res: Response) => {
-  const { hotelId } = req.query;
+export const getMaintenanceRequests = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
   try {
     const logs = await prisma.maintenanceRequest.findMany({
-      where: hotelId ? { hotelId: String(hotelId) } : {},
-      orderBy: { createdAt: 'desc' }
+      where: {
+        hotel: withStrictTenantScope({}, req.tenantId),
+        ...(hotelId ? { hotelId } : {}),
+      },
+      include: { hotel: { select: { id: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
     });
     res.json(logs);
   } catch (error: any) {
@@ -588,36 +1108,61 @@ export const getMaintenanceRequests = async (req: Request, res: Response) => {
 export const createMaintenanceRequest = async (req: any, res: Response) => {
   const { hotelId, roomNumber, task, priority, status, cost } = req.body;
   try {
+    const cleanHotelId = normalizeHotelId(hotelId);
+    if (!cleanHotelId || !roomNumber || !task) {
+      return res.status(400).json({ error: 'hotelId, roomNumber, and task are required.' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
+    if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant maintenance creation denied' });
+    }
+
     const request = await prisma.maintenanceRequest.create({
       data: {
-        hotelId,
-        roomNumber,
-        task,
+        hotelId: cleanHotelId,
+        roomNumber: String(roomNumber).trim(),
+        task: String(task).trim(),
         priority: priority || 'MEDIUM',
         status: status || 'PENDING',
         cost: Number(cost || 0),
-        loggedBy: req.user?.name || 'Operator'
-      }
+        loggedBy: req.user?.name || 'Operator',
+      },
     });
 
-    if (status === 'IN_PROGRESS' || status === 'PENDING') {
+    if (request.status === 'IN_PROGRESS' || request.status === 'PENDING') {
       const room = await prisma.hotelRoom.findFirst({
-        where: { hotelId, roomNumber }
+        where: { hotelId: cleanHotelId, roomNumber: String(roomNumber).trim() },
       });
       if (room) {
         await prisma.hotelRoom.update({
           where: { id: room.id },
-          data: { status: 'MAINTENANCE' }
+          data: { status: 'MAINTENANCE', operationalStatus: 'UNDER_MAINTENANCE' },
         });
       }
     }
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'CREATE',
-        message: `Maintenance request logged for room ${roomNumber}`
-      });
-    }
+    const payload = {
+      type: 'CREATE',
+      message: `Maintenance request logged for room ${roomNumber}`,
+      hotelId: cleanHotelId,
+      request,
+    };
+    publishHospitalityEvent('maintenance-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('room-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
 
     res.status(201).json(request);
   } catch (error: any) {
@@ -627,31 +1172,60 @@ export const createMaintenanceRequest = async (req: any, res: Response) => {
 
 export const updateMaintenanceRequest = async (req: any, res: Response) => {
   const { id } = req.params;
-  const { status, cost } = req.body;
+  const { status, cost, priority, task } = req.body;
   try {
+    const existing = await prisma.maintenanceRequest.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Maintenance request not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant maintenance update denied' });
+    }
+
     const request = await prisma.maintenanceRequest.update({
       where: { id },
-      data: { status, cost: cost !== undefined ? Number(cost) : undefined }
+      data: {
+        status: status !== undefined ? status : undefined,
+        cost: cost !== undefined ? Number(cost) : undefined,
+        priority: priority !== undefined ? priority : undefined,
+        task: task !== undefined ? String(task).trim() : undefined,
+      },
     });
 
     if (status === 'RESOLVED') {
       const room = await prisma.hotelRoom.findFirst({
-        where: { hotelId: request.hotelId, roomNumber: request.roomNumber }
+        where: { hotelId: request.hotelId, roomNumber: request.roomNumber },
       });
       if (room) {
         await prisma.hotelRoom.update({
           where: { id: room.id },
-          data: { status: 'AVAILABLE' }
+          data: { status: 'AVAILABLE', operationalStatus: room.housekeeping === 'DIRTY' ? 'AVAILABLE_DIRTY' : 'AVAILABLE_CLEAN' },
         });
       }
     }
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'UPDATE',
-        message: `Maintenance request for room ${request.roomNumber} marked as ${status}`
-      });
-    }
+    const payload = {
+      type: 'UPDATE',
+      message: `Maintenance request for room ${request.roomNumber} marked as ${request.status}`,
+      hotelId: request.hotelId,
+      request,
+    };
+    publishHospitalityEvent('maintenance-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: request.hotelId,
+    });
+    publishHospitalityEvent('room-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: request.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: request.hotelId,
+    });
 
     res.json(request);
   } catch (error: any) {
@@ -659,13 +1233,54 @@ export const updateMaintenanceRequest = async (req: any, res: Response) => {
   }
 };
 
+export const deleteMaintenanceRequest = async (req: any, res: Response) => {
+  const { id } = req.params;
+  try {
+    const existing = await prisma.maintenanceRequest.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Maintenance request not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant maintenance deletion denied' });
+    }
+
+    await prisma.maintenanceRequest.delete({ where: { id } });
+
+    const payload = {
+      type: 'DELETE',
+      message: `Maintenance request removed for room ${existing.roomNumber}`,
+      hotelId: existing.hotelId,
+      requestId: id,
+    };
+    publishHospitalityEvent('maintenance-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
+    res.status(204).send();
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 // --- Vendor Settlements ---
-export const getVendorSettlements = async (req: Request, res: Response) => {
-  const { hotelId } = req.query;
+export const getVendorSettlements = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
   try {
     const settlements = await prisma.vendorSettlement.findMany({
-      where: hotelId ? { hotelId: String(hotelId) } : {},
-      orderBy: { payoutDate: 'desc' }
+      where: {
+        hotel: withStrictTenantScope({}, req.tenantId),
+        ...(hotelId ? { hotelId } : {}),
+      },
+      include: { hotel: { select: { id: true, name: true } } },
+      orderBy: { payoutDate: 'desc' },
     });
     res.json(settlements);
   } catch (error: any) {
@@ -674,17 +1289,68 @@ export const getVendorSettlements = async (req: Request, res: Response) => {
 };
 
 export const createVendorSettlement = async (req: any, res: Response) => {
-  const { hotelId, amount, commissionDues, netPaid, transactionRef, status } = req.body;
+  const {
+    hotelId,
+    amount,
+    commissionDues,
+    netPaid,
+    transactionRef,
+    status,
+    payoutDate,
+    bankAccountName,
+    bankAccountNumber,
+    ifscCode,
+    notes,
+    bookingIds,
+  } = req.body;
   try {
+    const cleanHotelId = normalizeHotelId(hotelId);
+    if (!cleanHotelId || amount === undefined) {
+      return res.status(400).json({ error: 'hotelId and settlement amount are required.' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
+    if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant settlement creation denied' });
+    }
+
+    const numericAmount = Number(amount);
+    const numericCommission = Number(commissionDues || 0);
+    const numericNetPaid = netPaid !== undefined ? Number(netPaid) : Math.max(0, numericAmount - numericCommission);
+
     const settlement = await prisma.vendorSettlement.create({
       data: {
-        hotelId,
-        amount: Number(amount),
-        commissionDues: Number(commissionDues),
-        netPaid: Number(netPaid),
-        transactionRef,
-        status: status || 'COMPLETED'
-      }
+        hotelId: cleanHotelId,
+        amount: numericAmount,
+        commissionDues: numericCommission,
+        netPaid: numericNetPaid,
+        payoutDate: payoutDate ? new Date(payoutDate) : new Date(),
+        transactionRef: transactionRef ? String(transactionRef).trim() : null,
+        status: status || 'COMPLETED',
+        bankAccountName: bankAccountName || hotel.bankAccountName || null,
+        bankAccountNumber: bankAccountNumber || hotel.bankAccountNumber || null,
+        ifscCode: ifscCode || hotel.bankIfsc || null,
+        notes: notes || null,
+        bookingIds: bookingIds ? (typeof bookingIds === 'string' ? bookingIds : JSON.stringify(bookingIds)) : null,
+      },
+      include: { hotel: { select: { id: true, name: true } } },
+    });
+
+    const payload = {
+      type: 'CREATE',
+      message: `Settlement ${settlement.status} recorded for ${hotel.name}: ₹${settlement.netPaid}`,
+      hotelId: cleanHotelId,
+      settlement,
+    };
+    publishHospitalityEvent('settlement-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
     });
 
     res.status(201).json(settlement);
@@ -693,13 +1359,118 @@ export const createVendorSettlement = async (req: any, res: Response) => {
   }
 };
 
+export const updateVendorSettlement = async (req: any, res: Response) => {
+  const { id } = req.params;
+  const {
+    amount,
+    commissionDues,
+    netPaid,
+    status,
+    transactionRef,
+    payoutDate,
+    bankAccountName,
+    bankAccountNumber,
+    ifscCode,
+    notes,
+  } = req.body;
+  try {
+    const existing = await prisma.vendorSettlement.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Settlement record not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant settlement modification denied' });
+    }
+
+    const updateData: any = {};
+    if (amount !== undefined) updateData.amount = Number(amount);
+    if (commissionDues !== undefined) updateData.commissionDues = Number(commissionDues);
+    if (netPaid !== undefined) updateData.netPaid = Number(netPaid);
+    if (status !== undefined) updateData.status = status;
+    if (transactionRef !== undefined) updateData.transactionRef = transactionRef ? String(transactionRef).trim() : null;
+    if (payoutDate !== undefined) updateData.payoutDate = new Date(payoutDate);
+    if (bankAccountName !== undefined) updateData.bankAccountName = bankAccountName;
+    if (bankAccountNumber !== undefined) updateData.bankAccountNumber = bankAccountNumber;
+    if (ifscCode !== undefined) updateData.ifscCode = ifscCode;
+    if (notes !== undefined) updateData.notes = notes;
+
+    const settlement = await prisma.vendorSettlement.update({
+      where: { id },
+      data: updateData,
+      include: { hotel: { select: { id: true, name: true } } },
+    });
+
+    const payload = {
+      type: 'UPDATE',
+      message: `Settlement updated for ${existing.hotel?.name || 'Property'}: ${settlement.status}`,
+      hotelId: existing.hotelId,
+      settlement,
+    };
+    publishHospitalityEvent('settlement-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
+    res.json(settlement);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const deleteVendorSettlement = async (req: any, res: Response) => {
+  const { id } = req.params;
+  try {
+    const existing = await prisma.vendorSettlement.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Settlement record not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant settlement deletion denied' });
+    }
+
+    await prisma.vendorSettlement.delete({ where: { id } });
+
+    const payload = {
+      type: 'DELETE',
+      message: `Settlement record deleted for ${existing.hotel?.name || 'Property'}`,
+      hotelId: existing.hotelId,
+      settlementId: id,
+    };
+    publishHospitalityEvent('settlement-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
+    res.status(204).send();
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 // --- Hotel Reviews ---
-export const getHotelReviews = async (req: Request, res: Response) => {
-  const { hotelId } = req.query;
+export const getHotelReviews = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
   try {
     const reviews = await prisma.hotelReview.findMany({
-      where: hotelId ? { hotelId: String(hotelId) } : {},
-      orderBy: { createdAt: 'desc' }
+      where: {
+        hotel: withStrictTenantScope({}, req.tenantId),
+        ...(hotelId ? { hotelId } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
     });
     res.json(reviews);
   } catch (error: any) {
@@ -710,26 +1481,37 @@ export const getHotelReviews = async (req: Request, res: Response) => {
 export const createHotelReview = async (req: any, res: Response) => {
   const { hotelId, guestName, rating, comment } = req.body;
   try {
+    const cleanHotelId = normalizeHotelId(hotelId);
+    if (!cleanHotelId || !guestName) {
+      return res.status(400).json({ error: 'hotelId and guestName are required.' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
+    if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant review creation denied' });
+    }
+
+    const numericRating = Number(rating || 5);
     const review = await prisma.hotelReview.create({
       data: {
-        hotelId,
-        guestName,
-        rating: Number(rating),
-        comment,
-        sentiment: Number(rating) >= 4 ? 'POSITIVE' : (Number(rating) <= 2 ? 'NEGATIVE' : 'NEUTRAL')
-      }
+        hotelId: cleanHotelId,
+        guestName: String(guestName).trim(),
+        rating: numericRating,
+        comment: comment || '',
+        sentiment: numericRating >= 4 ? 'POSITIVE' : numericRating <= 2 ? 'NEGATIVE' : 'NEUTRAL',
+      },
     });
 
-    const reviews = await prisma.hotelReview.findMany({ where: { hotelId } });
+    const reviews = await prisma.hotelReview.findMany({ where: { hotelId: cleanHotelId } });
     const count = reviews.length;
-    const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / count;
+    const avgRating = count > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : numericRating;
 
     await prisma.hotel.update({
-      where: { id: hotelId },
+      where: { id: cleanHotelId },
       data: {
         rating: parseFloat(avgRating.toFixed(1)),
-        reviewCount: count
-      }
+        reviewCount: count,
+      },
     });
 
     res.status(201).json(review);
@@ -739,17 +1521,21 @@ export const createHotelReview = async (req: any, res: Response) => {
 };
 
 // --- Housekeeping CMS ---
-export const getHousekeepingTasks = async (req: Request, res: Response) => {
-  const { hotelId, status, priority } = req.query;
+export const getHousekeepingTasks = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
+  const { status, priority } = req.query;
   try {
-    const where: any = {};
-    if (hotelId) where.hotelId = String(hotelId);
-    if (status) where.status = String(status);
-    if (priority) where.priority = String(priority);
+    const where: any = {
+      hotel: withStrictTenantScope({}, req.tenantId),
+      ...(hotelId ? { hotelId } : {}),
+    };
+    if (status && status !== 'ALL') where.status = String(status);
+    if (priority && priority !== 'ALL') where.priority = String(priority);
 
     const tasks = await prisma.housekeepingTask.findMany({
       where,
-      orderBy: { createdAt: 'desc' }
+      include: { hotel: { select: { id: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
     });
     res.json(tasks);
   } catch (error: any) {
@@ -760,20 +1546,30 @@ export const getHousekeepingTasks = async (req: Request, res: Response) => {
 export const createHousekeepingTask = async (req: any, res: Response) => {
   const { hotelId, roomNumber, taskType, priority, assignedTo, notes } = req.body;
   try {
+    const cleanHotelId = normalizeHotelId(hotelId);
+    if (!cleanHotelId || !roomNumber) {
+      return res.status(400).json({ error: 'hotelId and roomNumber are required.' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
+    if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant housekeeping creation denied' });
+    }
+
     const task = await prisma.housekeepingTask.create({
       data: {
-        hotelId,
-        roomNumber,
+        hotelId: cleanHotelId,
+        roomNumber: String(roomNumber).trim(),
         taskType: taskType || 'TURNOVER',
         priority: priority || 'NORMAL',
         status: 'DIRTY',
-        assignedTo,
-        notes
-      }
+        assignedTo: assignedTo || null,
+        notes: notes || null,
+      },
     });
 
     const room = await prisma.hotelRoom.findFirst({
-      where: { hotelId, roomNumber }
+      where: { hotelId: cleanHotelId, roomNumber: String(roomNumber).trim() },
     });
     if (room) {
       await prisma.hotelRoom.update({
@@ -781,18 +1577,33 @@ export const createHousekeepingTask = async (req: any, res: Response) => {
         data: {
           housekeeping: 'DIRTY',
           operationalStatus: room.status === 'OCCUPIED' ? 'OCCUPIED' : 'AVAILABLE_DIRTY',
-          assignedHousekeeper: assignedTo,
-          housekeepingPriority: priority || 'NORMAL'
-        }
+          assignedHousekeeper: assignedTo || room.assignedHousekeeper,
+          housekeepingPriority: priority || 'NORMAL',
+        },
       });
     }
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'HOUSEKEEPING_TASK_CREATED',
-        message: `Housekeeping task logged for room ${roomNumber}`
-      });
-    }
+    const payload = {
+      type: 'HOUSEKEEPING_TASK_CREATED',
+      message: `Housekeeping task logged for room ${roomNumber}`,
+      hotelId: cleanHotelId,
+      task,
+    };
+    publishHospitalityEvent('housekeeping-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('room-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
 
     res.status(201).json(task);
   } catch (error: any) {
@@ -804,6 +1615,15 @@ export const updateHousekeepingTask = async (req: any, res: Response) => {
   const { id } = req.params;
   const { status, assignedTo, notes, linenChanged, inspectedBy } = req.body;
   try {
+    const existing = await prisma.housekeepingTask.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Housekeeping task not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant housekeeping update denied' });
+    }
+
     const updateData: any = {};
     if (status !== undefined) {
       updateData.status = status;
@@ -818,12 +1638,11 @@ export const updateHousekeepingTask = async (req: any, res: Response) => {
 
     const task = await prisma.housekeepingTask.update({
       where: { id },
-      data: updateData
+      data: updateData,
     });
 
-    // Synchronize room housekeeping status
     const room = await prisma.hotelRoom.findFirst({
-      where: { hotelId: task.hotelId, roomNumber: task.roomNumber }
+      where: { hotelId: task.hotelId, roomNumber: task.roomNumber },
     });
 
     if (room) {
@@ -845,17 +1664,32 @@ export const updateHousekeepingTask = async (req: any, res: Response) => {
         data: {
           housekeeping: roomHk,
           operationalStatus,
-          assignedHousekeeper: task.assignedTo
-        }
+          assignedHousekeeper: task.assignedTo,
+        },
       });
     }
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'HOUSEKEEPING_TASK_UPDATED',
-        message: `Room ${task.roomNumber} housekeeping is now ${task.status}`
-      });
-    }
+    const payload = {
+      type: 'HOUSEKEEPING_TASK_UPDATED',
+      message: `Room ${task.roomNumber} housekeeping is now ${task.status}`,
+      hotelId: task.hotelId,
+      task,
+    };
+    publishHospitalityEvent('housekeeping-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: task.hotelId,
+    });
+    publishHospitalityEvent('room-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: task.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: task.hotelId,
+    });
 
     res.json(task);
   } catch (error: any) {
@@ -866,7 +1700,34 @@ export const updateHousekeepingTask = async (req: any, res: Response) => {
 export const deleteHousekeepingTask = async (req: any, res: Response) => {
   const { id } = req.params;
   try {
+    const existing = await prisma.housekeepingTask.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Housekeeping task not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant housekeeping deletion denied' });
+    }
+
     await prisma.housekeepingTask.delete({ where: { id } });
+
+    const payload = {
+      type: 'DELETE',
+      message: `Housekeeping task removed for room ${existing.roomNumber}`,
+      hotelId: existing.hotelId,
+      taskId: id,
+    };
+    publishHospitalityEvent('housekeeping-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
     res.status(204).send();
   } catch (error: any) {
     res.status(500).json({ error: error.message });
@@ -874,18 +1735,39 @@ export const deleteHousekeepingTask = async (req: any, res: Response) => {
 };
 
 // --- Winter Operations & Heating Readiness ---
-export const getWinterOpsStatus = async (req: Request, res: Response) => {
-  const { hotelId } = req.query;
+export const getWinterOpsStatus = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
   try {
     const log = await prisma.winterOpsLog.findFirst({
-      where: hotelId ? { hotelId: String(hotelId) } : {},
-      orderBy: { createdAt: 'desc' }
+      where: {
+        hotel: withStrictTenantScope({}, req.tenantId),
+        ...(hotelId ? { hotelId } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
     });
 
     if (!log) {
       return res.json(null);
     }
     res.json(log);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const getWinterOpsLogs = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
+  try {
+    const logs = await prisma.winterOpsLog.findMany({
+      where: {
+        hotel: withStrictTenantScope({}, req.tenantId),
+        ...(hotelId ? { hotelId } : {}),
+      },
+      include: { hotel: { select: { id: true, name: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 25,
+    });
+    res.json(logs);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -903,33 +1785,53 @@ export const updateWinterOpsStatus = async (req: any, res: Response) => {
     boilerHotWater,
     snowRoadClearance,
     shikaraGhatStatus,
-    notes
+    notes,
   } = req.body;
 
   try {
+    const cleanHotelId = normalizeHotelId(hotelId);
+    if (!cleanHotelId) {
+      return res.status(400).json({ error: 'Specific hotelId is required to log Winter Operations telemetry.' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
+    if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
+    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant winter ops log denied' });
+    }
+
     const log = await prisma.winterOpsLog.create({
       data: {
-        hotelId,
+        hotelId: cleanHotelId,
         bukhariStatus: bukhariStatus || 'OPERATIONAL',
-        firewoodStockDays: Number(firewoodStockDays || 7),
+        firewoodStockDays: Number(firewoodStockDays ?? 7),
         generatorStatus: generatorStatus || 'STANDBY',
-        generatorFuelPct: Number(generatorFuelPct || 85),
-        generatorRuntimeHrs: Number(generatorRuntimeHrs || 0),
+        generatorFuelPct: Number(generatorFuelPct ?? 85),
+        generatorRuntimeHrs: Number(generatorRuntimeHrs ?? 0),
         gridPowerStatus: gridPowerStatus || 'LIVE',
         boilerHotWater: boilerHotWater || 'ACTIVE',
         snowRoadClearance: snowRoadClearance || 'CLEAR',
         shikaraGhatStatus: shikaraGhatStatus || 'OPEN',
-        notes,
-        updatedBy: req.user?.name || 'Hotel Duty Manager'
-      }
+        notes: notes || null,
+        updatedBy: req.user?.name || 'Hotel Duty Manager',
+      },
     });
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'WINTER_OPS_UPDATED',
-        message: `Winter operations status updated`
-      });
-    }
+    const payload = {
+      type: 'WINTER_OPS_UPDATED',
+      message: `Winter operations status updated for ${hotel.name}`,
+      hotelId: cleanHotelId,
+      log,
+    };
+    publishHospitalityEvent('winter-ops-updated', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: hotel.organizationId,
+      hotelId: cleanHotelId,
+    });
 
     res.status(201).json(log);
   } catch (error: any) {
@@ -937,29 +1839,166 @@ export const updateWinterOpsStatus = async (req: any, res: Response) => {
   }
 };
 
-// --- Settlement Ledger & Financial Breakdown ---
-export const getSettlementLedger = async (req: Request, res: Response) => {
-  const { hotelId } = req.query;
+export const patchWinterOpsLog = async (req: any, res: Response) => {
+  const { id } = req.params;
   try {
-    const scopedFilter = hotelId ? { hotelId: String(hotelId) } : {};
+    const existing = await prisma.winterOpsLog.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Winter ops log not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant winter ops update denied' });
+    }
+
+    const {
+      bukhariStatus,
+      firewoodStockDays,
+      generatorStatus,
+      generatorFuelPct,
+      generatorRuntimeHrs,
+      gridPowerStatus,
+      boilerHotWater,
+      snowRoadClearance,
+      shikaraGhatStatus,
+      notes,
+    } = req.body;
+
+    const log = await prisma.winterOpsLog.update({
+      where: { id },
+      data: {
+        bukhariStatus: bukhariStatus !== undefined ? bukhariStatus : undefined,
+        firewoodStockDays: firewoodStockDays !== undefined ? Number(firewoodStockDays) : undefined,
+        generatorStatus: generatorStatus !== undefined ? generatorStatus : undefined,
+        generatorFuelPct: generatorFuelPct !== undefined ? Number(generatorFuelPct) : undefined,
+        generatorRuntimeHrs: generatorRuntimeHrs !== undefined ? Number(generatorRuntimeHrs) : undefined,
+        gridPowerStatus: gridPowerStatus !== undefined ? gridPowerStatus : undefined,
+        boilerHotWater: boilerHotWater !== undefined ? boilerHotWater : undefined,
+        snowRoadClearance: snowRoadClearance !== undefined ? snowRoadClearance : undefined,
+        shikaraGhatStatus: shikaraGhatStatus !== undefined ? shikaraGhatStatus : undefined,
+        notes: notes !== undefined ? notes : undefined,
+        updatedBy: req.user?.name || existing.updatedBy,
+      },
+    });
+
+    const payload = {
+      type: 'WINTER_OPS_UPDATED',
+      message: `Winter operations log updated`,
+      hotelId: existing.hotelId,
+      log,
+    };
+    publishHospitalityEvent('winter-ops-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
+    res.json(log);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+export const deleteWinterOpsLog = async (req: any, res: Response) => {
+  const { id } = req.params;
+  try {
+    const existing = await prisma.winterOpsLog.findUnique({
+      where: { id },
+      include: { hotel: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Winter ops log not found' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant winter ops deletion denied' });
+    }
+
+    await prisma.winterOpsLog.delete({ where: { id } });
+
+    const payload = {
+      type: 'DELETE',
+      message: `Winter operations log deleted`,
+      hotelId: existing.hotelId,
+      logId: id,
+    };
+    publishHospitalityEvent('winter-ops-updated', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+    publishHospitalityEvent('new-system-event', payload, {
+      io: req.io,
+      tenantId: existing.hotel?.organizationId,
+      hotelId: existing.hotelId,
+    });
+
+    res.status(204).send();
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+// --- Settlement Ledger & Financial Breakdown ---
+export const getSettlementLedger = async (req: any, res: Response) => {
+  const hotelId = normalizeHotelId(req.query.hotelId);
+  try {
+    const tenantHotelScope = withStrictTenantScope({}, req.tenantId);
+
+    let hotelRecord: any = null;
+    if (hotelId) {
+      hotelRecord = await prisma.hotel.findUnique({
+        where: { id: hotelId },
+        select: {
+          id: true,
+          name: true,
+          organizationId: true,
+          bankAccountName: true,
+          bankName: true,
+          bankAccountNumber: true,
+          bankIfsc: true,
+          paymentTerms: true,
+          commissionStructure: true,
+        },
+      });
+      if (!hotelRecord) return res.status(404).json({ error: 'Hotel not found' });
+      if (!canAccessTenantRecord(req, hotelRecord.organizationId)) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant settlement ledger access denied' });
+      }
+    }
+
+    const reservationFilter = withStrictTenantScope(
+      hotelId ? { hotelId } : {},
+      req.tenantId
+    );
+    const settlementFilter: any = {
+      hotel: tenantHotelScope,
+      ...(hotelId ? { hotelId } : {}),
+    };
 
     const reservations = await prisma.hotelReservation.findMany({
       where: {
-        ...scopedFilter,
-        status: { in: ['Confirmed', 'Checked-In', 'Checked-Out'] }
+        ...reservationFilter,
+        status: { in: ['Confirmed', 'Checked-In', 'Checked-Out'] },
       },
-      orderBy: { checkOut: 'desc' }
+      include: { hotel: { select: { id: true, name: true } } },
+      orderBy: { checkOut: 'desc' },
     });
 
     const settlements = await prisma.vendorSettlement.findMany({
-      where: scopedFilter,
-      orderBy: { payoutDate: 'desc' }
+      where: settlementFilter,
+      include: { hotel: { select: { id: true, name: true } } },
+      orderBy: { payoutDate: 'desc' },
     });
 
     const totalGrossRevenue = reservations.reduce((s, r) => s + r.totalAmount, 0);
     const totalCommissions = reservations.reduce((s, r) => s + (r.totalAmount - r.hotelDues), 0);
     const totalHotelDues = reservations.reduce((s, r) => s + r.hotelDues, 0);
-    const totalSettled = settlements.filter(s => s.status === 'COMPLETED').reduce((s, p) => s + p.netPaid, 0);
+    const totalSettled = settlements
+      .filter((s) => s.status === 'COMPLETED')
+      .reduce((s, p) => s + p.netPaid, 0);
     const outstandingDues = Math.max(0, totalHotelDues - totalSettled);
 
     res.json({
@@ -969,10 +2008,24 @@ export const getSettlementLedger = async (req: Request, res: Response) => {
         totalHotelDues,
         totalSettled,
         outstandingDues,
-        nextSettlementDate: 'Every Friday (Weekly NEFT)'
+        nextSettlementDate: hotelRecord?.paymentTerms || 'Weekly Settlement Cycle',
       },
-      reservations: reservations.map(r => ({
+      hotelBankDetails: hotelRecord
+        ? {
+            hotelId: hotelRecord.id,
+            hotelName: hotelRecord.name,
+            bankAccountName: hotelRecord.bankAccountName || '',
+            bankName: hotelRecord.bankName || '',
+            bankAccountNumber: hotelRecord.bankAccountNumber || '',
+            bankIfsc: hotelRecord.bankIfsc || '',
+            paymentTerms: hotelRecord.paymentTerms || '',
+            commissionStructure: hotelRecord.commissionStructure || '',
+          }
+        : null,
+      reservations: reservations.map((r) => ({
         id: r.id,
+        hotelId: r.hotelId,
+        hotelName: r.hotel?.name || '',
         bookingRef: r.bookingReference || `KCH-${r.id.slice(0, 6).toUpperCase()}`,
         guestName: r.guestName,
         checkIn: r.checkIn,
@@ -982,9 +2035,9 @@ export const getSettlementLedger = async (req: Request, res: Response) => {
         commissionRate: r.commissionRate,
         netPayable: r.hotelDues,
         status: r.status,
-        paymentStatus: r.paymentStatus
+        paymentStatus: r.paymentStatus,
       })),
-      settlements
+      settlements,
     });
   } catch (error: any) {
     res.status(500).json({ error: error.message });

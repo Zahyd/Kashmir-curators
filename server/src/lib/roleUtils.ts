@@ -2,6 +2,7 @@ export const STAFF_ROLES = new Set([
   'admin',
   'director',
   'operations',
+  'hospitality',
   'sales',
   'marketing',
   'finance',

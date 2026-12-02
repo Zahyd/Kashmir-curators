@@ -1,60 +1,115 @@
-import React, { useState } from 'react';
-import { 
-  Building2, 
-  CreditCard, 
-  Check, 
-  ShieldCheck, 
-  Save, 
-  ArrowRight,
-  Receipt
-} from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Building2, ShieldCheck, Save } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
+
+import { hospitalityApi } from '@/lib/hospitalityApi';
+import type { HotelRecord } from '../types/hospitality';
 
 interface HospitalityPayoutModalProps {
   isOpen: boolean;
   onClose: () => void;
+  selectedHotelId?: string;
+  hotels?: HotelRecord[];
   initialBank?: {
-    beneficiaryName: string;
-    bankName: string;
-    accountNumber: string;
-    ifsc: string;
-    upiId: string;
-  };
+    hotelId?: string;
+    hotelName?: string;
+    bankName?: string | null;
+    bankAccountName?: string | null;
+    bankAccountNumber?: string | null;
+    bankIfsc?: string | null;
+    paymentTerms?: string | null;
+    commissionStructure?: string | null;
+  } | null;
+  onSaved?: () => void;
 }
 
 export const HospitalityPayoutModal: React.FC<HospitalityPayoutModalProps> = ({
   isOpen,
   onClose,
-  initialBank
+  selectedHotelId = 'ALL',
+  hotels = [],
+  initialBank,
+  onSaved,
 }) => {
+  const [targetHotelId, setTargetHotelId] = useState<string>('');
   const [bank, setBank] = useState({
-    beneficiaryName: initialBank?.beneficiaryName || 'Chinar Heritage Stays LLP',
-    bankName: initialBank?.bankName || 'Jammu & Kashmir Bank Ltd',
-    accountNumber: initialBank?.accountNumber || '0021040100008941',
-    ifsc: initialBank?.ifsc || 'JAKA0RESIDENCY',
-    upiId: initialBank?.upiId || 'chinarstays@jkb'
+    bankAccountName: '',
+    bankName: '',
+    bankAccountNumber: '',
+    bankIfsc: '',
+    paymentTerms: '',
+    commissionStructure: '',
   });
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = () => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const resolvedHotel =
+      (selectedHotelId && selectedHotelId !== 'ALL' ? selectedHotelId : initialBank?.hotelId || hotels[0]?.id || '');
+    setTargetHotelId(resolvedHotel);
+
+    const matchedHotel = hotels.find((h) => h.id === resolvedHotel);
+    setBank({
+      bankAccountName: initialBank?.bankAccountName || matchedHotel?.bankAccountName || '',
+      bankName: initialBank?.bankName || matchedHotel?.bankName || '',
+      bankAccountNumber: initialBank?.bankAccountNumber || matchedHotel?.bankAccountNumber || '',
+      bankIfsc: initialBank?.bankIfsc || matchedHotel?.bankIfsc || '',
+      paymentTerms: initialBank?.paymentTerms || matchedHotel?.paymentTerms || '',
+      commissionStructure: initialBank?.commissionStructure || matchedHotel?.commissionStructure || '',
+    });
+  }, [isOpen, selectedHotelId, initialBank, hotels]);
+
+  const handleHotelChange = (nextHotelId: string) => {
+    setTargetHotelId(nextHotelId);
+    const matchedHotel = hotels.find((h) => h.id === nextHotelId);
+    setBank({
+      bankAccountName: matchedHotel?.bankAccountName || '',
+      bankName: matchedHotel?.bankName || '',
+      bankAccountNumber: matchedHotel?.bankAccountNumber || '',
+      bankIfsc: matchedHotel?.bankIfsc || '',
+      paymentTerms: matchedHotel?.paymentTerms || '',
+      commissionStructure: matchedHotel?.commissionStructure || '',
+    });
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!targetHotelId) {
+      toast.error('Please select a hotel or houseboat property.');
+      return;
+    }
+    if (!bank.bankName.trim() || !bank.bankAccountName.trim() || !bank.bankAccountNumber.trim() || !bank.bankIfsc.trim()) {
+      toast.error('Beneficiary name, bank name, account number, and IFSC code are required.');
+      return;
+    }
+
     setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      toast.success('Bank Details Verified & Saved for Direct Settlements!', {
-        description: 'Weekly NEFT payouts will be credited directly to this account.',
-        icon: '🏦'
+    try {
+      await hospitalityApi.updateHotelBankDetails(targetHotelId, {
+        bankAccountName: bank.bankAccountName.trim(),
+        bankName: bank.bankName.trim(),
+        bankAccountNumber: bank.bankAccountNumber.trim(),
+        bankIfsc: bank.bankIfsc.trim().toUpperCase(),
+        paymentTerms: bank.paymentTerms.trim() || undefined,
+        commissionStructure: bank.commissionStructure.trim() || undefined,
       });
+      toast.success('Partner bank details saved to database.');
+      onSaved?.();
       onClose();
-    }, 600);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to save partner bank coordinates.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md rounded-3xl p-6 bg-card">
         <DialogHeader>
           <div className="flex items-center gap-2">
@@ -62,81 +117,114 @@ export const HospitalityPayoutModal: React.FC<HospitalityPayoutModalProps> = ({
               <Building2 className="w-5 h-5" />
             </div>
             <div>
-              <DialogTitle className="text-lg">Bank Account & Payout Settings</DialogTitle>
+              <DialogTitle className="text-lg">Partner Bank Account &amp; Payout Settings</DialogTitle>
               <DialogDescription className="text-xs">
-                Configure beneficiary details for automated weekly guest departure payouts.
+                Update verified NEFT/RTGS settlement coordinates in PostgreSQL for supplier payouts.
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 my-2">
+        <form onSubmit={handleSave} className="space-y-4 my-2">
+          {hotels.length > 0 && (
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Partner Property *</Label>
+              <Select value={targetHotelId} onValueChange={handleHotelChange}>
+                <SelectTrigger className="rounded-xl text-xs h-9">
+                  <SelectValue placeholder="Select hotel..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {hotels.map((h) => (
+                    <SelectItem key={h.id} value={h.id} className="text-xs">
+                      {h.name} ({h.location})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold">Beneficiary / Company Name</Label>
+            <Label className="text-xs font-semibold">Beneficiary / Account Holder Name *</Label>
             <Input
-              value={bank.beneficiaryName}
-              onChange={(e) => setBank({ ...bank, beneficiaryName: e.target.value })}
+              required
+              value={bank.bankAccountName}
+              onChange={(e) => setBank((b) => ({ ...b, bankAccountName: e.target.value }))}
+              placeholder="Legal account holder name"
               className="rounded-xl text-xs"
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold">Bank Name</Label>
+            <Label className="text-xs font-semibold">Bank &amp; Branch Name *</Label>
             <Input
+              required
               value={bank.bankName}
-              onChange={(e) => setBank({ ...bank, bankName: e.target.value })}
+              onChange={(e) => setBank((b) => ({ ...b, bankName: e.target.value }))}
+              placeholder="Bank name and branch"
               className="rounded-xl text-xs"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Account Number</Label>
+              <Label className="text-xs font-semibold">Account Number *</Label>
               <Input
-                value={bank.accountNumber}
-                onChange={(e) => setBank({ ...bank, accountNumber: e.target.value })}
+                required
+                value={bank.bankAccountNumber}
+                onChange={(e) => setBank((b) => ({ ...b, bankAccountNumber: e.target.value }))}
+                placeholder="Account number"
                 className="rounded-xl font-mono text-xs"
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">IFSC Code</Label>
+              <Label className="text-xs font-semibold">IFSC Code *</Label>
               <Input
-                value={bank.ifsc}
-                onChange={(e) => setBank({ ...bank, ifsc: e.target.value.toUpperCase() })}
+                required
+                value={bank.bankIfsc}
+                onChange={(e) => setBank((b) => ({ ...b, bankIfsc: e.target.value.toUpperCase() }))}
+                placeholder="11-char IFSC"
                 className="rounded-xl font-mono text-xs uppercase"
               />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold">UPI VPA (Instant Micro-Settlements)</Label>
-            <Input
-              value={bank.upiId}
-              onChange={(e) => setBank({ ...bank, upiId: e.target.value })}
-              placeholder="e.g. hotelname@upi"
-              className="rounded-xl text-xs"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Payment Terms</Label>
+              <Input
+                value={bank.paymentTerms}
+                onChange={(e) => setBank((b) => ({ ...b, paymentTerms: e.target.value }))}
+                placeholder="e.g. Weekly NEFT"
+                className="rounded-xl text-xs"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Commission Structure</Label>
+              <Input
+                value={bank.commissionStructure}
+                onChange={(e) => setBank((b) => ({ ...b, commissionStructure: e.target.value }))}
+                placeholder="e.g. 15% Net B2B"
+                className="rounded-xl text-xs"
+              />
+            </div>
           </div>
 
           <div className="p-3 bg-emerald-500/10 rounded-2xl border border-emerald-500/20 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>Encrypted escrow account with automatic GST TDS deductor.</span>
+            <span>Directly synced to partner hotel master ledger for Finance reconciliation.</span>
           </div>
-        </div>
 
-        <DialogFooter className="flex gap-2 pt-2">
-          <Button variant="outline" onClick={onClose} className="rounded-xl text-xs">
-            Cancel
-          </Button>
-          <Button 
-            onClick={handleSave} 
-            disabled={isSaving}
-            className="rounded-xl text-xs font-bold gap-2"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>{isSaving ? 'Verifying...' : 'Save & Verify Account'}</span>
-          </Button>
-        </DialogFooter>
+          <DialogFooter className="flex gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={onClose} className="rounded-xl text-xs">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSaving} className="rounded-xl text-xs font-bold gap-2">
+              <Save className="w-3.5 h-3.5" />
+              <span>{isSaving ? 'Saving...' : 'Save Bank Details'}</span>
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

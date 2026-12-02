@@ -1,511 +1,285 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Flame, 
-  Snowflake, 
-  Zap, 
-  Droplets, 
-  Fuel, 
-  ShieldCheck, 
-  AlertTriangle, 
-  RefreshCw, 
-  Sliders, 
-  PhoneCall, 
-  Car, 
-  ExternalLink,
-  CheckCircle2,
-  Edit
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Flame, Fuel, Zap, Trash2, RefreshCw, AlertCircle, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { API_BASE_URL } from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
-import { getHospitalityToken } from '../utils/hospitalityAuth';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
-interface WinterLog {
-  id?: string;
-  hotelId?: string;
-  bukhariStatus: string;
-  firewoodStockDays: number;
-  generatorStatus: string;
-  generatorFuelPct: number;
-  generatorRuntimeHrs: number;
-  gridPowerStatus: string;
-  boilerHotWater: string;
-  snowRoadClearance: string;
-  shikaraGhatStatus?: string;
-  notes?: string;
-  updatedBy?: string;
-  updatedAt?: string;
-}
+import { hospitalityApi } from '@/lib/hospitalityApi';
+import { canManageHospitalityOperations } from '@/lib/rbac';
+import type { HotelRecord, WinterOpsLogRecord } from '../types/hospitality';
 
 interface WinterOpsCockpitProps {
-  selectedHotelId?: string;
+  selectedHotelId: string;
+  hotels: HotelRecord[];
+  activeRole?: string | null;
+  refreshSignal?: number;
+  onDataChange?: () => void;
 }
 
-export const WinterOpsCockpit: React.FC<WinterOpsCockpitProps> = ({ selectedHotelId }) => {
-  const { token, user } = useAuth();
-  const [winterData, setWinterData] = useState<WinterLog | null>(null);
+export const WinterOpsCockpit: React.FC<WinterOpsCockpitProps> = ({
+  selectedHotelId,
+  hotels,
+  activeRole,
+  refreshSignal = 0,
+  onDataChange,
+}) => {
+  const canMutate = canManageHospitalityOperations(activeRole);
+  const [logs, setLogs] = useState<WinterOpsLogRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Form state for update
-  const [formData, setFormData] = useState<WinterLog>({
+  const [form, setForm] = useState({
+    hotelId: '',
     bukhariStatus: 'OPERATIONAL',
-    firewoodStockDays: 14,
+    firewoodStockDays: '7',
     generatorStatus: 'STANDBY',
-    generatorFuelPct: 90,
-    generatorRuntimeHrs: 0,
+    generatorFuelPct: '85',
     gridPowerStatus: 'LIVE',
     boilerHotWater: 'ACTIVE',
     snowRoadClearance: 'CLEAR',
     shikaraGhatStatus: 'OPEN',
-    notes: 'Operational telemetry logged for current winter shift.'
+    notes: '',
   });
 
-  const fetchWinterStatus = async () => {
+  useEffect(() => {
+    const fallbackHotel = selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '';
+    if (fallbackHotel && (!form.hotelId || selectedHotelId !== 'ALL')) {
+      setForm((f) => ({ ...f, hotelId: fallbackHotel }));
+    }
+  }, [selectedHotelId, hotels]);
+
+  const loadWinterLogs = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      setIsLoading(true);
-      const authToken = getHospitalityToken(token);
-      const hotelParam = selectedHotelId ? `?hotelId=${encodeURIComponent(selectedHotelId)}` : '';
-      const res = await fetch(`${API_BASE_URL}/hotels/operations/winter-ops${hotelParam}`, {
-        headers: { Authorization: `Bearer ${authToken}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setWinterData(data);
-        if (data) {
-          setFormData(data);
-        }
-      } else {
-        setWinterData(null);
-      }
-    } catch (err) {
-      console.error('Failed to load winter ops status:', err);
-      setWinterData(null);
+      const list = await hospitalityApi.getWinterOpsLogs(selectedHotelId);
+      setLogs(Array.isArray(list) ? list : []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load winter operations telemetry.');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [selectedHotelId]);
 
   useEffect(() => {
-    fetchWinterStatus();
-  }, [token, selectedHotelId]);
+    loadWinterLogs();
+  }, [loadWinterLogs, refreshSignal]);
 
-  const handleUpdate = async (e: React.FormEvent) => {
+  const handleLogSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const targetHotel = form.hotelId || (selectedHotelId !== 'ALL' ? selectedHotelId : '');
+    if (!targetHotel) {
+      toast.error('Please select a specific property to log winter heating telemetry.');
+      return;
+    }
+    setSubmitting(true);
     try {
-      const authToken = getHospitalityToken(token);
-      const res = await fetch(`${API_BASE_URL}/hotels/operations/winter-ops`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        },
-        body: JSON.stringify({
-          ...formData,
-          hotelId: selectedHotelId
-        })
+      await hospitalityApi.logWinterOpsStatus({
+        hotelId: targetHotel,
+        bukhariStatus: form.bukhariStatus,
+        firewoodStockDays: Number(form.firewoodStockDays) || 0,
+        generatorStatus: form.generatorStatus,
+        generatorFuelPct: Number(form.generatorFuelPct) || 0,
+        gridPowerStatus: form.gridPowerStatus,
+        boilerHotWater: form.boilerHotWater,
+        snowRoadClearance: form.snowRoadClearance,
+        shikaraGhatStatus: form.shikaraGhatStatus,
+        notes: form.notes.trim() || undefined,
       });
-
-      if (!res.ok) throw new Error('Failed to update winter operations');
-
-      toast.success('Winter Operations Telemetry updated and published!', {
-        description: 'Sub-zero readiness status broadcast to DMC network.',
-        icon: '❄️'
-      });
-      setModalOpen(false);
-      fetchWinterStatus();
-
-      if (!res.ok) throw new Error('Failed to update winter operations');
-
-      toast.success('Winter Operations Telemetry updated and published!');
-      setModalOpen(false);
-      fetchWinterStatus();
+      toast.success('Winter & Heating readiness log recorded.');
+      setForm((f) => ({ ...f, notes: '' }));
+      await loadWinterLogs();
+      onDataChange?.();
     } catch (err: any) {
-      toast.error(err.message || 'Error updating status');
+      toast.error(err?.message || 'Failed to save winter telemetry.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const handleDeleteLog = async (id: string) => {
+    try {
+      await hospitalityApi.deleteWinterOpsLog(id);
+      toast.success('Telemetry log removed.');
+      await loadWinterLogs();
+      onDataChange?.();
+    } catch (err: any) {
+      toast.error(err?.message || 'Delete failed.');
+    }
+  };
+
+  const latest = logs[0] || null;
+
   return (
-    <div className="space-y-6">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-4 sm:p-5 rounded-3xl border border-border/80 shadow-sm">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              Kashmir Sub-Zero Operational Standard
-            </span>
-          </div>
-          <h3 className="font-bold text-lg text-foreground mt-0.5">
-            Heating, Power & Winter Road Readiness
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Official operational logs verified by on-site property duty manager.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchWinterStatus}
-            disabled={isLoading}
-            className="rounded-xl text-xs gap-1.5 h-10"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Sync</span>
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={() => {
-              if (winterData) setFormData(winterData);
-              setModalOpen(true);
-            }}
-            className="rounded-xl text-xs font-bold gap-1.5 h-10 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20"
-          >
-            <Edit className="w-3.5 h-3.5" />
-            <span>Update Readiness Status</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* 4 Core Winter Telemetry Cards */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <Card key={i} className="rounded-3xl border border-border/60 bg-card p-5 h-40 animate-pulse" />
-          ))}
-        </div>
-      ) : !winterData ? (
-        <Card className="rounded-3xl border border-dashed border-border/80 p-8 text-center bg-card/60">
-          <Snowflake className="w-10 h-10 text-amber-500/50 mx-auto mb-2" />
-          <h4 className="font-bold text-sm text-foreground">No Winter Telemetry Logged Yet</h4>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 mb-4">
-            Initialize sub-zero readiness logs (Bukhari heating, firewood days, and generator fuel) for this property.
-          </p>
-          <Button
-            size="sm"
-            onClick={() => setModalOpen(true)}
-            className="rounded-xl text-xs font-bold gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950"
-          >
-            <Edit className="w-3.5 h-3.5" />
-            <span>Log Winter Readiness</span>
-          </Button>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Bukhari & Wood Stock */}
-          <Card className="rounded-3xl border border-amber-500/30 bg-card p-5 space-y-3 shadow-md">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <Flame className="w-5 h-5" />
-              </div>
-              <Badge className="bg-amber-500 text-slate-950 text-[10px] font-black uppercase">
-                {winterData.bukhariStatus}
-              </Badge>
-            </div>
-            <div>
-              <h4 className="font-bold text-sm text-foreground">Central Wood Bukhari</h4>
-              <p className="text-2xl font-black font-mono text-foreground mt-1">
-                {winterData.firewoodStockDays} Days
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Kiln-dried pine firewood in dry store
-              </p>
-            </div>
-          </Card>
-
-          {/* Card 2: Generator & Fuel */}
-          <Card className="rounded-3xl border border-border bg-card p-5 space-y-3 shadow-md">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                <Fuel className="w-5 h-5" />
-              </div>
-              <Badge className="bg-blue-600 text-white text-[10px] font-black uppercase">
-                {winterData.generatorStatus}
-              </Badge>
-            </div>
-            <div>
-              <h4 className="font-bold text-sm text-foreground">Silent Generator Backup</h4>
-              <p className="text-2xl font-black font-mono text-foreground mt-1">
-                {winterData.generatorFuelPct}% Fuel
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {winterData.generatorRuntimeHrs} hrs runtime recorded
-              </p>
-            </div>
-          </Card>
-
-          {/* Card 3: 24/7 Hot Water Boiler */}
-          <Card className="rounded-3xl border border-border bg-card p-5 space-y-3 shadow-md">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <Droplets className="w-5 h-5" />
-              </div>
-              <Badge className="bg-emerald-600 text-white text-[10px] font-black uppercase">
-                {winterData.boilerHotWater}
-              </Badge>
-            </div>
-            <div>
-              <h4 className="font-bold text-sm text-foreground">Hot Water Boilers</h4>
-              <p className="text-2xl font-black font-mono text-foreground mt-1">
-                24/7 Active
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Central wood boiler + geyser hybrid
-              </p>
-            </div>
-          </Card>
-
-          {/* Card 4: Access Corridor */}
-          <Card className="rounded-3xl border border-border bg-card p-5 space-y-3 shadow-md">
-            <div className="flex items-center justify-between">
-              <div className="w-10 h-10 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-                <Car className="w-5 h-5" />
-              </div>
-              <Badge className="bg-purple-600 text-white text-[10px] font-black uppercase">
-                {winterData.snowRoadClearance}
-              </Badge>
-            </div>
-            <div>
-              <h4 className="font-bold text-sm text-foreground">Corridor & Ghat Clearance</h4>
-              <p className="text-2xl font-black font-mono text-foreground mt-1 truncate">
-                {winterData.shikaraGhatStatus || 'OPEN'}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Snow chains ready on property shuttles
-              </p>
-            </div>
-          </Card>
+    <div className="space-y-5">
+      {error && (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 flex items-center justify-between text-xs text-destructive">
+          <span className="flex items-center gap-1.5">
+            <AlertCircle className="h-4 w-4" /> {error}
+          </span>
+          <Button size="sm" variant="outline" onClick={loadWinterLogs}>Retry</Button>
         </div>
       )}
 
-      {/* Winter Readiness Checklist & Compliance */}
-      <div className="grid md:grid-cols-2 gap-6">
-        <Card className="p-6 rounded-3xl border border-border bg-card space-y-4">
-          <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
-            <span>Kashmir Winter Quality Protocol</span>
-          </h4>
-
-          <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-xl bg-muted/30 border border-border/60 flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-foreground">Dual Electric Bed Warmers:</strong> Fitted in every master suite with independent guest temperature control.
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-muted/30 border border-border/60 flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-foreground">24/7 Bukhari Firewood Refill:</strong> On-call night attendant provided for midnight wood stove refueling upon guest request.
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-muted/30 border border-border/60 flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-foreground">Anti-Freeze Pipe Insulation:</strong> Water lines and outdoor drain pipes lagged against overnight freezing down to -10°C.
-              </div>
-            </div>
+      {latest && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-border bg-card p-3.5">
+            <p className="text-xs text-muted-foreground flex items-center gap-1"><Flame className="h-3.5 w-3.5 text-orange-500" /> Bukhari / Heating</p>
+            <p className="font-bold text-base mt-1">{latest.bukhariStatus}</p>
+            <p className="text-[11px] text-muted-foreground">{latest.firewoodStockDays} days stock</p>
           </div>
-        </Card>
+          <div className="rounded-xl border border-border bg-card p-3.5">
+            <p className="text-xs text-muted-foreground flex items-center gap-1"><Fuel className="h-3.5 w-3.5 text-amber-500" /> DG Fuel Reserve</p>
+            <p className="font-bold text-base mt-1">{latest.generatorFuelPct}%</p>
+            <p className="text-[11px] text-muted-foreground">{latest.generatorStatus}</p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-3.5">
+            <p className="text-xs text-muted-foreground flex items-center gap-1"><Zap className="h-3.5 w-3.5 text-blue-500" /> Grid &amp; Boiler</p>
+            <p className="font-bold text-base mt-1">{latest.gridPowerStatus}</p>
+            <p className="text-[11px] text-muted-foreground">Hot Water: {latest.boilerHotWater}</p>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-3.5">
+            <p className="text-xs text-muted-foreground">Snow &amp; Ghat Access</p>
+            <p className="font-bold text-base mt-1">{latest.snowRoadClearance}</p>
+            <p className="text-[11px] text-muted-foreground">Shikara Ghat: {latest.shikaraGhatStatus}</p>
+          </div>
+        </div>
+      )}
 
-        <Card className="p-6 rounded-3xl border border-border bg-card space-y-4">
-          <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
-            <PhoneCall className="w-4 h-4 text-amber-500" />
-            <span>Srinagar Ground Operations Emergency Lines</span>
-          </h4>
-
-          <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between">
-              <div>
-                <p className="font-bold text-foreground">Kashmir Curators Operations Command</p>
-                <p className="text-muted-foreground text-[11px]">24/7 Snow disruption & cab dispatch</p>
-              </div>
-              <a
-                href="https://wa.me/919419000000"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono font-bold text-amber-700 dark:text-amber-400 hover:underline"
+      {canMutate && (
+        <form onSubmit={handleLogSubmit} className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold">Record Winter &amp; Heating Shift Telemetry</p>
+            <Button size="sm" variant="outline" type="button" onClick={loadWinterLogs} className="h-8 text-xs gap-1">
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
+            </Button>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Property *</label>
+              <select
+                required
+                value={form.hotelId}
+                onChange={(e) => setForm((f) => ({ ...f, hotelId: e.target.value }))}
+                className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
               >
-                +91 94190 00000
-              </a>
+                <option value="">Select Property</option>
+                {hotels.map((h) => (
+                  <option key={h.id} value={h.id}>{h.name}</option>
+                ))}
+              </select>
             </div>
-
-            <div className="p-3 rounded-xl bg-muted/30 border border-border/60 flex items-center justify-between">
-              <div>
-                <p className="font-bold text-foreground">Kashmir Power Distribution Corp (KPDCL)</p>
-                <p className="text-muted-foreground text-[11px]">Grid fault reporting</p>
-              </div>
-              <span className="font-mono font-bold text-foreground">1912</span>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Bukhari Status</label>
+              <select
+                value={form.bukhariStatus}
+                onChange={(e) => setForm((f) => ({ ...f, bukhariStatus: e.target.value }))}
+                className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+              >
+                <option value="OPERATIONAL">Operational</option>
+                <option value="FUEL_LOW">Fuel Low</option>
+                <option value="OFF">Off</option>
+              </select>
             </div>
-
-            <div className="p-3 rounded-xl bg-muted/30 border border-border/60 flex items-center justify-between">
-              <div>
-                <p className="font-bold text-foreground">Traffic Police J&K National Highway</p>
-                <p className="text-muted-foreground text-[11px]">NH44 & Gulmarg snow clearance status</p>
-              </div>
-              <span className="font-mono font-bold text-foreground">0194-2450022</span>
-            </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Update Readiness Modal */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="rounded-3xl max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2">
-              <Flame className="w-5 h-5 text-amber-500" />
-              <span>Update Winter Operations Telemetry</span>
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleUpdate} className="space-y-4 py-2 text-xs">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Wood Bukhari Status
-                </label>
-                <Select
-                  value={formData.bukhariStatus}
-                  onValueChange={(v) => setFormData(prev => ({ ...prev, bukhariStatus: v }))}
-                >
-                  <SelectTrigger className="rounded-xl h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="OPERATIONAL">Operational (Active)</SelectItem>
-                    <SelectItem value="FUEL_LOW">Firewood Low (Restock)</SelectItem>
-                    <SelectItem value="MAINTENANCE">Flue Cleaning Needed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Firewood Stock (Days)
-                </label>
-                <Input
-                  type="number"
-                  value={formData.firewoodStockDays}
-                  onChange={(e) => setFormData(prev => ({ ...prev, firewoodStockDays: Number(e.target.value) || 0 }))}
-                  className="rounded-xl h-11 font-mono font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Silent Generator Status
-                </label>
-                <Select
-                  value={formData.generatorStatus}
-                  onValueChange={(v) => setFormData(prev => ({ ...prev, generatorStatus: v }))}
-                >
-                  <SelectTrigger className="rounded-xl h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="STANDBY">Standby (Auto-Switch)</SelectItem>
-                    <SelectItem value="RUNNING">Running On Load</SelectItem>
-                    <SelectItem value="MAINTENANCE">Servicing / Oil Change</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Diesel Fuel Tank %
-                </label>
-                <Input
-                  type="number"
-                  value={formData.generatorFuelPct}
-                  onChange={(e) => setFormData(prev => ({ ...prev, generatorFuelPct: Number(e.target.value) || 0 }))}
-                  className="rounded-xl h-11 font-mono font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  24/7 Boiler Hot Water
-                </label>
-                <Select
-                  value={formData.boilerHotWater}
-                  onValueChange={(v) => setFormData(prev => ({ ...prev, boilerHotWater: v }))}
-                >
-                  <SelectTrigger className="rounded-xl h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ACTIVE">Active (Continuous Hot Water)</SelectItem>
-                    <SelectItem value="REHEATING">Reheating Cycle</SelectItem>
-                    <SelectItem value="FAULT">Element Fault (Attention)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Snow & Road Corridor
-                </label>
-                <Select
-                  value={formData.snowRoadClearance}
-                  onValueChange={(v) => setFormData(prev => ({ ...prev, snowRoadClearance: v }))}
-                >
-                  <SelectTrigger className="rounded-xl h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="CLEAR">Road Clear (All Cabs)</SelectItem>
-                    <SelectItem value="CHAINS_REQUIRED">Chains Required on Cabs</SelectItem>
-                    <SelectItem value="4X4_ONLY">4x4 Vehicles Only</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div>
-              <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                Duty Manager Notes
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Firewood Stock (Days)</label>
               <Input
-                value={formData.notes || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-                placeholder="e.g. Morning snow shovelled from driveway, Shikara crossing clear"
-                className="rounded-xl h-11"
+                type="number"
+                min={0}
+                value={form.firewoodStockDays}
+                onChange={(e) => setForm((f) => ({ ...f, firewoodStockDays: e.target.value }))}
+                className="h-9"
               />
             </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Generator Fuel (%)</label>
+              <Input
+                type="number"
+                min={0}
+                max={100}
+                value={form.generatorFuelPct}
+                onChange={(e) => setForm((f) => ({ ...f, generatorFuelPct: e.target.value }))}
+                className="h-9"
+              />
+            </div>
+          </div>
 
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setModalOpen(false)}
-                className="rounded-xl text-xs"
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Boiler Hot Water</label>
+              <select
+                value={form.boilerHotWater}
+                onChange={(e) => setForm((f) => ({ ...f, boilerHotWater: e.target.value }))}
+                className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
               >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md"
+                <option value="ACTIVE">Active</option>
+                <option value="REHEATING">Reheating</option>
+                <option value="FAULT">Fault</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Road Snow Clearance</label>
+              <select
+                value={form.snowRoadClearance}
+                onChange={(e) => setForm((f) => ({ ...f, snowRoadClearance: e.target.value }))}
+                className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
               >
-                Save & Broadcast Telemetry
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+                <option value="CLEAR">Clear</option>
+                <option value="4X4_ONLY">4x4 Only</option>
+                <option value="CHAINS_REQUIRED">Chains Required</option>
+                <option value="BLOCKED">Blocked</option>
+              </select>
+            </div>
+            <div className="space-y-1 lg:col-span-2">
+              <label className="text-xs font-medium">Notes &amp; Save</label>
+              <div className="flex gap-2">
+                <Input
+                  value={form.notes}
+                  onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+                  placeholder="Shift briefing / heating remarks..."
+                  className="h-9"
+                />
+                <Button type="submit" disabled={submitting} className="h-9 gap-1.5 shrink-0">
+                  <Save className="h-4 w-4" /> Log Status
+                </Button>
+              </div>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Telemetry Log History */}
+      <div className="space-y-2">
+        {logs.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+            No winter telemetry records found.
+          </div>
+        ) : (
+          logs.map((log) => (
+            <div key={log.id} className="rounded-xl border border-border bg-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-semibold text-sm">{log.hotel?.name || 'Property'}</span>
+                  <Badge variant="outline">Bukhari: {log.bukhariStatus}</Badge>
+                  <Badge variant="outline">Fuel: {log.generatorFuelPct}%</Badge>
+                  <Badge variant="outline">Roads: {log.snowRoadClearance}</Badge>
+                </div>
+                <p className="text-muted-foreground">
+                  {log.notes || 'Standard shift report'} • Logged by {log.updatedBy || 'Duty Manager'} on{' '}
+                  {new Date(log.createdAt).toLocaleString('en-IN')}
+                </p>
+              </div>
+              {canMutate && (
+                <Button size="sm" variant="ghost" onClick={() => handleDeleteLog(log.id)} className="text-destructive h-8 px-2">
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 };

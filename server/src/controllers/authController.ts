@@ -340,7 +340,8 @@ export const teamLogin = async (req: Request, res: Response) => {
   const detectRole = (c: string) => {
     const upper = c.toUpperCase();
     if (upper.startsWith('ADMIN')) return 'admin';
-    if (upper.startsWith('OPS')) return 'operations';
+    if (upper.startsWith('OPS') || upper.startsWith('KC-OPS')) return 'operations';
+    if (upper.startsWith('KC-HOSP') || upper.startsWith('HOSP')) return 'hospitality';
     if (upper.startsWith('SALES') || upper.startsWith('KC')) return 'sales';
     if (upper.startsWith('MKT')) return 'marketing';
     if (upper.startsWith('FIN')) return 'finance';
@@ -371,7 +372,13 @@ export const teamLogin = async (req: Request, res: Response) => {
   }
 
   const token = jwt.sign(
-    { id: dbUser.id, email: dbUser.email, role: dbUser.role, code: dbUser.employeeCode },
+    {
+      id: dbUser.id,
+      email: dbUser.email,
+      role: dbUser.role,
+      code: dbUser.employeeCode,
+      organizationId: (dbUser as any).organizationId || undefined,
+    },
     JWT_SECRET,
     { expiresIn: '24h', algorithm: 'HS256' }
   );
@@ -384,7 +391,8 @@ export const teamLogin = async (req: Request, res: Response) => {
       email: dbUser.email,
       phone: dbUser.phone,
       image: dbUser.image,
-      role: dbUser.role
+      role: dbUser.role,
+      organizationId: (dbUser as any).organizationId || undefined,
     },
     token
   });

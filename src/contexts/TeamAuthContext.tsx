@@ -3,10 +3,10 @@ import { io, Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 
 import { SOCKET_URL, DEFAULT_SOCKET_OPTIONS, isSearchBot } from '@/lib/api';
-import { canAccessAdminDashboard, canAccessSalesPortal } from '@/lib/rbac';
+import { canAccessAdminDashboard, canAccessSalesPortal, canAccessHospitalityPortal } from '@/lib/rbac';
 import { SalesInquiry, SalesNotificationItem } from '@/lib/salesApi';
 
-export type TeamRole = 'admin' | 'operations' | 'sales' | 'marketing' | 'finance';
+export type TeamRole = 'admin' | 'operations' | 'hospitality' | 'sales' | 'marketing' | 'finance';
 
 export interface TeamUser {
   id?: string;
@@ -108,6 +108,9 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
     'dashboard', 'attendance', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 
     'assign_leads', 'portal_keys', 'audit_logs'
   ],
+  hospitality: [
+    'hospitality', 'reservations', 'reception', 'attendance', 'hotels', 'accommodations'
+  ],
   sales: [
     'sales_portal', 'builder', 'payments', 'vault', 'work_log', 'performance'
   ],
@@ -129,6 +132,7 @@ export const ADMIN_SIDEBAR_ITEMS: Record<TeamRole, string[]> = {
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'planner'
   ],
   operations: ['dashboard', 'attendance', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'portal_keys', 'audit_logs'],
+  hospitality: [],
   sales: [],
   marketing: ['dashboard', 'page_builder', 'destinations', 'packages', 'itinerary_builder', 'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons'],
   finance: ['dashboard', 'revenue', 'payments', 'coupons', 'reports', 'audit_logs'],
@@ -145,6 +149,7 @@ export const SALES_AGENTS = [
 export const ROLE_LABELS: Record<TeamRole, string> = {
   admin: 'Director',
   operations: 'Ops Manager',
+  hospitality: 'Hospitality Desk',
   sales: 'Sales Executive',
   marketing: 'Marketing Lead',
   finance: 'Finance Director',
@@ -154,6 +159,7 @@ export const ROLE_LABELS: Record<TeamRole, string> = {
 export const ROLE_COLORS: Record<TeamRole, string> = {
   admin: 'bg-kashmir-gold text-black',
   operations: 'bg-blue-500/20 text-blue-400',
+  hospitality: 'bg-amber-500/20 text-amber-400',
   sales: 'bg-emerald-500/20 text-emerald-400',
   marketing: 'bg-purple-500/20 text-purple-400',
   finance: 'bg-cyan-500/20 text-cyan-400',
@@ -181,6 +187,7 @@ interface TeamAuthContextType {
   hasPermission: (permission: string) => boolean;
   canAccessAdmin: boolean;
   canAccessSales: boolean;
+  canAccessHospitality: boolean;
 }
 
 const TeamAuthContext = createContext<TeamAuthContextType | undefined>(undefined);
@@ -188,7 +195,8 @@ const TeamAuthContext = createContext<TeamAuthContextType | undefined>(undefined
 function detectRole(code: string): TeamRole | null {
   const upper = code.toUpperCase();
   if (upper.startsWith('ADMIN')) return 'admin';
-  if (upper.startsWith('OPS')) return 'operations';
+  if (upper.startsWith('OPS') || upper.startsWith('KC-OPS')) return 'operations';
+  if (upper.startsWith('KC-HOSP') || upper.startsWith('HOSP')) return 'hospitality';
   if (upper.startsWith('SALES') || upper.startsWith('KC')) return 'sales';
   if (upper.startsWith('MKT')) return 'marketing';
   if (upper.startsWith('FIN')) return 'finance';
@@ -200,6 +208,7 @@ function generateName(code: string, role: TeamRole): string {
   switch (role) {
     case 'admin': return `Director ${suffix}`;
     case 'operations': return `Ops Manager ${suffix}`;
+    case 'hospitality': return `Hospitality Officer ${suffix}`;
     case 'sales': return `Executive ${suffix}`;
     case 'marketing': return `Marketing Lead ${suffix}`;
     case 'finance': return `Finance Director ${suffix}`;
@@ -207,9 +216,30 @@ function generateName(code: string, role: TeamRole): string {
   }
 }
 
+function readInitialTeamUser(): TeamUser | null {
+  try {
+    const stored = localStorage.getItem('team_user');
+    if (!stored) return null;
+    const parsed = JSON.parse(stored);
+    if (parsed && (canAccessAdminDashboard(parsed.role) || canAccessSalesPortal(parsed.role) || canAccessHospitalityPortal(parsed.role))) {
+      return parsed as TeamUser;
+    }
+    localStorage.removeItem('team_user');
+    localStorage.removeItem('teamToken');
+  } catch {
+    try {
+      localStorage.removeItem('team_user');
+      localStorage.removeItem('teamToken');
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return null;
+}
+
 export function TeamAuthProvider({ children }: { children: ReactNode }) {
-  const [teamUser, setTeamUser] = useState<TeamUser | null>(null);
-  const [isTeamLoading, setIsTeamLoading] = useState(true);
+  const [teamUser, setTeamUser] = useState<TeamUser | null>(readInitialTeamUser);
+  const [isTeamLoading, setIsTeamLoading] = useState(false);
   const [systemEvents, setSystemEvents] = useState<SystemEvent[]>([]);
   const [eventCounter, setEventCounter] = useState(0);
   const [connectionStatus, setConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected');
@@ -279,28 +309,33 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
     const joinChannels = () => {
       setConnectionStatus('connected');
       newSocket.emit('join-admin');
-      newSocket.emit('join-sales', (res?: { presence?: Array<{ employeeCode?: string; userId?: string; name?: string; role?: string; lastSeenAt?: string }> }) => {
-        if (Array.isArray(res?.presence)) {
-          const nextMap: Record<string, StaffPresenceState> = {};
-          res.presence.forEach((p) => {
-            const c = p.employeeCode || p.userId;
-            if (c) {
-              nextMap[String(c)] = {
-                code: String(c),
-                name: p.name,
-                role: p.role,
-                status: 'ONLINE',
-                lastSeenAt: p.lastSeenAt,
-              };
-            }
-          });
-          setStaffPresenceMap((prev) => ({ ...prev, ...nextMap }));
-        }
-      });
+      if (teamUser && canAccessHospitalityPortal(teamUser.role)) {
+        newSocket.emit('join-hospitality');
+      }
+      if (teamUser && canAccessSalesPortal(teamUser.role)) {
+        newSocket.emit('join-sales', (res?: { presence?: Array<{ employeeCode?: string; userId?: string; name?: string; role?: string; lastSeenAt?: string }> }) => {
+          if (Array.isArray(res?.presence)) {
+            const nextMap: Record<string, StaffPresenceState> = {};
+            res.presence.forEach((p) => {
+              const c = p.employeeCode || p.userId;
+              if (c) {
+                nextMap[String(c)] = {
+                  code: String(c),
+                  name: p.name,
+                  role: p.role,
+                  status: 'ONLINE',
+                  lastSeenAt: p.lastSeenAt,
+                };
+              }
+            });
+            setStaffPresenceMap((prev) => ({ ...prev, ...nextMap }));
+          }
+        });
+        newSocket.emit('sales:presence', { isOnline: true });
+      }
       if (userOrgId) {
         newSocket.emit('join-tenant', userOrgId);
       }
-      newSocket.emit('sales:presence', { isOnline: true });
       sendHeartbeat();
     };
 
@@ -384,7 +419,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        if (parsed && (canAccessAdminDashboard(parsed.role) || canAccessSalesPortal(parsed.role))) {
+        if (parsed && (canAccessAdminDashboard(parsed.role) || canAccessSalesPortal(parsed.role) || canAccessHospitalityPortal(parsed.role))) {
           setTeamUser(parsed);
         } else {
           localStorage.removeItem('team_user');
@@ -561,6 +596,8 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
 
   const canAccessSales = teamUser ? canAccessSalesPortal(teamUser.role) : false;
 
+  const canAccessHospitality = teamUser ? canAccessHospitalityPortal(teamUser.role) : false;
+
   const onlineStaffCodes = Object.values(staffPresenceMap)
     .filter((s) => s.status === 'ONLINE' || s.status === 'ON_BREAK')
     .map((s) => s.code);
@@ -588,6 +625,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       hasPermission,
       canAccessAdmin,
       canAccessSales,
+      canAccessHospitality,
     }}>
       {children}
     </TeamAuthContext.Provider>

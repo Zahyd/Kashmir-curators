@@ -455,30 +455,81 @@ export const getMyAttendance = async (req: AuthRequest, res: Response) => {
   }
 };
 
+const getAllowedEmployeeCodesForTenant = async (
+  p: any,
+  tenantId?: string | null,
+  currentUser?: any
+): Promise<Set<string> | null> => {
+  if (!tenantId) return null;
+
+  const tenantUsers = await p.user.findMany({
+    where: withStrictTenantScope({}, tenantId),
+    select: { employeeCode: true }
+  });
+  const allowedCodes = new Set<string>(
+    tenantUsers
+      .map((u: any) => String(u.employeeCode || '').toUpperCase())
+      .filter(Boolean)
+  );
+
+  // Include PortalAccessKey employees (e.g. KC-HOSP-*) scoped to default tenant or matching user tenant
+  const portalKeys = await p.portalAccessKey
+    .findMany({
+      where: { status: 'ACTIVE' },
+      select: { accessKey: true, userId: true }
+    })
+    .catch(() => []);
+
+  if (portalKeys.length > 0) {
+    if (tenantId === DEFAULT_TENANT_ID) {
+      for (const pk of portalKeys) {
+        if (!pk.userId) {
+          allowedCodes.add(String(pk.accessKey || '').toUpperCase());
+        } else {
+          const linked = await p.user
+            .findUnique({ where: { id: pk.userId }, select: { organizationId: true } })
+            .catch(() => null);
+          if (!linked?.organizationId || linked.organizationId === DEFAULT_TENANT_ID) {
+            allowedCodes.add(String(pk.accessKey || '').toUpperCase());
+          }
+        }
+      }
+    } else {
+      const linkedIds = portalKeys.map((pk: any) => pk.userId).filter(Boolean);
+      if (linkedIds.length > 0) {
+        const tenantLinkedUsers = await p.user
+          .findMany({
+            where: { id: { in: linkedIds }, organizationId: tenantId },
+            select: { id: true }
+          })
+          .catch(() => []);
+        const tenantLinkedIdSet = new Set(tenantLinkedUsers.map((u: any) => u.id));
+        for (const pk of portalKeys) {
+          if (pk.userId && tenantLinkedIdSet.has(pk.userId)) {
+            allowedCodes.add(String(pk.accessKey || '').toUpperCase());
+          }
+        }
+      }
+    }
+  }
+
+  if (currentUser) {
+    const userOrg = currentUser.organizationId;
+    if (userOrg === tenantId || (!userOrg && tenantId === DEFAULT_TENANT_ID)) {
+      const selfCode = resolveStaffCode(currentUser).toUpperCase();
+      if (selfCode) allowedCodes.add(selfCode);
+    }
+  }
+
+  return allowedCodes;
+};
+
 // 6. Live Employee Presence Dashboard (All Online / Active Teammates)
 export const getLivePresence = async (req: AuthRequest, res: Response) => {
   try {
     const p = prisma as any;
     const tenantId = req.tenantId;
-    let allowedCodes: Set<string> | null = null;
-    if (tenantId) {
-      const tenantUsers = await p.user.findMany({
-        where: withStrictTenantScope({}, tenantId),
-        select: { employeeCode: true }
-      });
-      allowedCodes = new Set(
-        tenantUsers
-          .map((u: any) => String(u.employeeCode || '').toUpperCase())
-          .filter(Boolean)
-      );
-      if (req.user) {
-        const userOrg = (req.user as any).organizationId;
-        if (userOrg === tenantId || (!userOrg && tenantId === DEFAULT_TENANT_ID)) {
-          const selfCode = resolveStaffCode(req.user).toUpperCase();
-          if (selfCode) allowedCodes.add(selfCode);
-        }
-      }
-    }
+    const allowedCodes = await getAllowedEmployeeCodesForTenant(p, tenantId, req.user);
 
     const rawActiveSessions = await p.employeeSession.findMany({
       where: { isActive: true },
@@ -562,24 +613,8 @@ export const getAttendanceReports = async (req: AuthRequest, res: Response) => {
       where.date = { gte: startDate as string, lte: endDate as string };
     }
 
-    let allowedCodes: Set<string> | null = null;
-    if (tenantId) {
-      const tenantUsers = await p.user.findMany({
-        where: withStrictTenantScope({}, tenantId),
-        select: { employeeCode: true }
-      });
-      allowedCodes = new Set(
-        tenantUsers
-          .map((u: any) => String(u.employeeCode || '').toUpperCase())
-          .filter(Boolean)
-      );
-      if (req.user) {
-        const userOrg = (req.user as any).organizationId;
-        if (userOrg === tenantId || (!userOrg && tenantId === DEFAULT_TENANT_ID)) {
-          const selfCode = resolveStaffCode(req.user).toUpperCase();
-          if (selfCode) allowedCodes.add(selfCode);
-        }
-      }
+    const allowedCodes = await getAllowedEmployeeCodesForTenant(p, tenantId, req.user);
+    if (allowedCodes) {
       if (allowedCodes.size === 0) {
         return res.json([]);
       }

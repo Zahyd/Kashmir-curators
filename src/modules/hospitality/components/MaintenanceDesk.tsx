@@ -1,406 +1,234 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Wrench, 
-  AlertTriangle, 
-  CheckCircle2, 
-  Clock, 
-  Plus, 
-  DollarSign, 
-  RefreshCw, 
-  Flame,
-  ShieldAlert,
-  Building2
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Wrench, Plus, CheckCircle2, Trash2, RefreshCw, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { API_BASE_URL } from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
-import { getHospitalityToken } from '../utils/hospitalityAuth';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 
-interface MaintenanceTicket {
-  id: string;
-  hotelId: string;
-  roomNumber: string;
-  task: string;
-  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  status: 'PENDING' | 'IN_PROGRESS' | 'RESOLVED';
-  cost: number;
-  loggedBy?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface Room {
-  id: string;
-  roomNumber: string;
-  category?: { name: string };
-  status: string;
-}
+import { hospitalityApi } from '@/lib/hospitalityApi';
+import { canManageHospitalityOperations } from '@/lib/rbac';
+import type { HotelRecord, MaintenanceRequestRecord } from '../types/hospitality';
 
 interface MaintenanceDeskProps {
-  selectedHotelId?: string;
+  selectedHotelId: string;
+  hotels: HotelRecord[];
+  activeRole?: string | null;
+  refreshSignal?: number;
+  onDataChange?: () => void;
 }
 
-export const MaintenanceDesk: React.FC<MaintenanceDeskProps> = ({ selectedHotelId }) => {
-  const { token, user } = useAuth();
-  const [tickets, setTickets] = useState<MaintenanceTicket[]>([]);
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [createModalOpen, setCreateModalOpen] = useState(false);
+export const MaintenanceDesk: React.FC<MaintenanceDeskProps> = ({
+  selectedHotelId,
+  hotels,
+  activeRole,
+  refreshSignal = 0,
+  onDataChange,
+}) => {
+  const canMutate = canManageHospitalityOperations(activeRole);
+  const [requests, setRequests] = useState<MaintenanceRequestRecord[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  // Form state
-  const [roomNumber, setRoomNumber] = useState('');
-  const [taskDesc, setTaskDesc] = useState('');
-  const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('MEDIUM');
-  const [estimatedCost, setEstimatedCost] = useState('0');
+  const [form, setForm] = useState({
+    hotelId: '',
+    roomNumber: '',
+    task: '',
+    priority: 'MEDIUM',
+    cost: '0',
+  });
 
-  const fetchData = async () => {
+  useEffect(() => {
+    const fallbackHotel = selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '';
+    if (fallbackHotel && (!form.hotelId || selectedHotelId !== 'ALL')) {
+      setForm((f) => ({ ...f, hotelId: fallbackHotel }));
+    }
+  }, [selectedHotelId, hotels]);
+
+  const loadMaintenance = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      setIsLoading(true);
-      const authToken = getHospitalityToken(token);
-      const hotelParam = selectedHotelId ? `?hotelId=${encodeURIComponent(selectedHotelId)}` : '';
-
-      const [ticketsRes, roomsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/hotels/operations/maintenance${hotelParam}`, {
-          headers: { Authorization: `Bearer ${authToken}` }
-        }),
-        fetch(`${API_BASE_URL}/hotels/operations/rooms${hotelParam}`, {
-          headers: { Authorization: `Bearer ${authToken}` }
-        })
-      ]);
-
-      if (ticketsRes.ok) {
-        const data = await ticketsRes.json();
-        setTickets(Array.isArray(data) ? data : []);
-      }
-      if (roomsRes.ok) {
-        const roomsData = await roomsRes.json();
-        const rList = Array.isArray(roomsData) ? roomsData : [];
-        setRooms(rList);
-        if (rList.length > 0 && !roomNumber) {
-          setRoomNumber(rList[0].roomNumber);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to load maintenance data:', err);
+      const list = await hospitalityApi.getMaintenanceRequests(selectedHotelId);
+      setRequests(Array.isArray(list) ? list : []);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load maintenance tickets.');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [selectedHotelId]);
 
   useEffect(() => {
-    fetchData();
-  }, [token, selectedHotelId]);
+    loadMaintenance();
+  }, [loadMaintenance, refreshSignal]);
 
-  const handleCreateTicket = async (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!roomNumber || !taskDesc.trim()) {
-      toast.error('Please select a room and describe the issue');
+    const targetHotel = form.hotelId || (selectedHotelId !== 'ALL' ? selectedHotelId : '');
+    if (!targetHotel || !form.roomNumber.trim() || !form.task.trim()) {
+      toast.error('Property, room number, and issue description are required.');
       return;
     }
-
+    setSubmitting(true);
     try {
-      const authToken = getHospitalityToken(token);
-      const selectedRoom = rooms.find(r => r.roomNumber === roomNumber);
-      const hotelId = selectedHotelId || (selectedRoom as any)?.hotelId || undefined;
-
-      const res = await fetch(`${API_BASE_URL}/hotels/operations/maintenance`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        },
-        body: JSON.stringify({
-          hotelId,
-          roomNumber,
-          task: taskDesc,
-          priority,
-          status: 'PENDING',
-          cost: parseFloat(estimatedCost) || 0
-        })
+      await hospitalityApi.createMaintenanceRequest({
+        hotelId: targetHotel,
+        roomNumber: form.roomNumber.trim(),
+        task: form.task.trim(),
+        priority: form.priority,
+        cost: Number(form.cost) || 0,
+        status: 'PENDING',
       });
-
-      if (!res.ok) throw new Error('Failed to log maintenance ticket');
-
-      toast.success(`Maintenance ticket created. Room ${roomNumber} flagged under maintenance.`);
-      setCreateModalOpen(false);
-      setTaskDesc('');
-      setEstimatedCost('0');
-      fetchData();
+      toast.success(`Maintenance logged for Room ${form.roomNumber}.`);
+      setForm((f) => ({ ...f, roomNumber: '', task: '', cost: '0' }));
+      await loadMaintenance();
+      onDataChange?.();
     } catch (err: any) {
-      toast.error(err.message || 'Error logging ticket');
+      toast.error(err?.message || 'Failed to log maintenance ticket.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleResolveTicket = async (ticketId: string) => {
+  const handleResolve = async (req: MaintenanceRequestRecord) => {
     try {
-      const authToken = getHospitalityToken(token);
-
-      const res = await fetch(`${API_BASE_URL}/hotels/operations/maintenance/${ticketId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        },
-        body: JSON.stringify({ status: 'RESOLVED' })
-      });
-
-      if (!res.ok) throw new Error('Failed to resolve ticket');
-
-      toast.success('Maintenance ticket resolved. Room returned to service.');
-      fetchData();
+      await hospitalityApi.updateMaintenanceRequest(req.id, { status: 'RESOLVED' });
+      toast.success(`Resolved ticket for Room ${req.roomNumber} & restored room availability.`);
+      await loadMaintenance();
+      onDataChange?.();
     } catch (err: any) {
-      toast.error(err.message || 'Could not resolve ticket');
+      toast.error(err?.message || 'Failed to resolve ticket.');
     }
   };
 
-  const activeTickets = tickets.filter(t => t.status !== 'RESOLVED');
-  const resolvedTickets = tickets.filter(t => t.status === 'RESOLVED');
-  const totalCost = tickets.reduce((s, t) => s + (t.cost || 0), 0);
+  const handleDelete = async (id: string) => {
+    try {
+      await hospitalityApi.deleteMaintenanceRequest(id);
+      toast.success('Maintenance ticket deleted.');
+      await loadMaintenance();
+      onDataChange?.();
+    } catch (err: any) {
+      toast.error(err?.message || 'Delete failed.');
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-4 sm:p-5 rounded-3xl border border-border/80 shadow-sm">
-        <div>
-          <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-            <span>Property Maintenance & Winter Repairs</span>
-            <Badge variant="outline" className="text-amber-600 border-amber-500/40 text-xs">
-              Room Blocking Enabled
-            </Badge>
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Log heating equipment faults, plumbing issues, and track repair work orders.
-          </p>
+    <div className="space-y-4">
+      {error && (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 flex items-center justify-between text-xs text-destructive">
+          <span className="flex items-center gap-1.5">
+            <AlertCircle className="h-4 w-4" /> {error}
+          </span>
+          <Button size="sm" variant="outline" onClick={loadMaintenance}>Retry</Button>
         </div>
+      )}
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchData}
-            disabled={isLoading}
-            className="rounded-xl text-xs gap-1.5 h-10"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Sync</span>
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={() => setCreateModalOpen(true)}
-            className="rounded-xl text-xs font-bold gap-1.5 h-10 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Log Repair Ticket</span>
-          </Button>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-4 rounded-2xl border-border bg-card">
-          <span className="text-xs font-semibold text-muted-foreground">Active Work Orders</span>
-          <p className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1">{activeTickets.length}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Rooms blocked from check-in</p>
-        </Card>
-
-        <Card className="p-4 rounded-2xl border-border bg-card">
-          <span className="text-xs font-semibold text-muted-foreground">Resolved This Month</span>
-          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{resolvedTickets.length}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Restored to available</p>
-        </Card>
-
-        <Card className="p-4 rounded-2xl border-border bg-card">
-          <span className="text-xs font-semibold text-muted-foreground">Recorded Maintenance Cost</span>
-          <p className="text-2xl font-black text-foreground mt-1">₹{totalCost.toLocaleString('en-IN')}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Spare parts & technician dues</p>
-        </Card>
-      </div>
-
-      {/* Tickets Table */}
-      <Card className="rounded-3xl border border-border bg-card shadow-lg overflow-hidden">
-        <div className="p-4 border-b border-border/70 flex items-center justify-between">
-          <h4 className="font-bold text-sm text-foreground">Maintenance Requests & Work Orders</h4>
-          <span className="text-xs text-muted-foreground font-mono">{tickets.length} total logged</span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead>
-              <tr className="border-b border-border bg-muted/40 font-bold uppercase tracking-wider text-muted-foreground">
-                <th className="p-3.5">Room</th>
-                <th className="p-3.5">Issue / Description</th>
-                <th className="p-3.5">Priority</th>
-                <th className="p-3.5">Status</th>
-                <th className="p-3.5">Cost</th>
-                <th className="p-3.5">Logged</th>
-                <th className="p-3.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {tickets.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-muted-foreground italic">
-                    No maintenance issues reported. All rooms fully operational.
-                  </td>
-                </tr>
-              ) : (
-                tickets.map((t) => (
-                  <tr key={t.id} className="hover:bg-muted/10 transition-colors">
-                    <td className="p-3.5 font-mono font-black text-sm text-foreground">
-                      #{t.roomNumber}
-                    </td>
-                    <td className="p-3.5 font-medium text-foreground max-w-xs">
-                      {t.task}
-                    </td>
-                    <td className="p-3.5">
-                      <Badge className={`text-[10px] uppercase font-black ${
-                        t.priority === 'CRITICAL' || t.priority === 'HIGH'
-                          ? 'bg-rose-500 text-white'
-                          : t.priority === 'MEDIUM'
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-muted text-muted-foreground'
-                      }`}>
-                        {t.priority}
-                      </Badge>
-                    </td>
-                    <td className="p-3.5">
-                      <Badge variant="outline" className={`text-[10px] font-bold ${
-                        t.status === 'RESOLVED'
-                          ? 'border-emerald-500/40 text-emerald-600 bg-emerald-500/10'
-                          : 'border-amber-500/40 text-amber-600 bg-amber-500/10'
-                      }`}>
-                        {t.status}
-                      </Badge>
-                    </td>
-                    <td className="p-3.5 font-mono font-bold text-foreground">
-                      ₹{t.cost.toLocaleString('en-IN')}
-                    </td>
-                    <td className="p-3.5 text-muted-foreground text-[11px]">
-                      {new Date(t.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
-                    </td>
-                    <td className="p-3.5 text-right">
-                      {t.status !== 'RESOLVED' ? (
-                        <Button
-                          size="sm"
-                          onClick={() => handleResolveTicket(t.id)}
-                          className="h-7 px-3 text-[10px] font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                          Resolve & Free Room
-                        </Button>
-                      ) : (
-                        <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                          Resolved
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-
-      {/* Log Ticket Modal */}
-      <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-        <DialogContent className="rounded-3xl max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2">
-              <Wrench className="w-5 h-5 text-amber-500" />
-              <span>Log Maintenance / Repair Ticket</span>
-            </DialogTitle>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateTicket} className="space-y-4 py-2">
-            <div>
-              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                Select Room to Block
-              </label>
-              <Select value={roomNumber} onValueChange={setRoomNumber}>
-                <SelectTrigger className="rounded-xl h-11">
-                  <SelectValue placeholder="Choose Room Number" />
-                </SelectTrigger>
-                <SelectContent>
-                  {rooms.map(r => (
-                    <SelectItem key={r.id} value={r.roomNumber}>
-                      Room #{r.roomNumber} ({r.category?.name || 'Suite'})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                Fault / Issue Description
-              </label>
+      {canMutate && (
+        <form onSubmit={handleCreate} className="rounded-xl border border-border bg-card p-4 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div className="space-y-1">
+            <label className="text-xs font-medium">Property *</label>
+            <select
+              required
+              value={form.hotelId}
+              onChange={(e) => setForm((f) => ({ ...f, hotelId: e.target.value }))}
+              className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
+            >
+              <option value="">Select Property</option>
+              {hotels.map((h) => (
+                <option key={h.id} value={h.id}>{h.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium">Room # *</label>
+            <Input
+              required
+              value={form.roomNumber}
+              onChange={(e) => setForm((f) => ({ ...f, roomNumber: e.target.value }))}
+              placeholder="e.g. 202"
+              className="h-9"
+            />
+          </div>
+          <div className="space-y-1 lg:col-span-2">
+            <label className="text-xs font-medium">Issue / Repair Description *</label>
+            <Input
+              required
+              value={form.task}
+              onChange={(e) => setForm((f) => ({ ...f, task: e.target.value }))}
+              placeholder="Heating valve replacement, plumbing..."
+              className="h-9"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium">Priority / Est. Cost (₹)</label>
+            <div className="flex gap-1.5">
+              <select
+                value={form.priority}
+                onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
+                className="h-9 rounded-md border border-input bg-background px-2 text-xs"
+              >
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Med</option>
+                <option value="HIGH">High</option>
+              </select>
               <Input
-                placeholder="e.g. Bukhari stove flue draft issue, Geyser thermistor failure"
-                value={taskDesc}
-                onChange={(e) => setTaskDesc(e.target.value)}
-                className="rounded-xl h-11"
+                type="number"
+                min={0}
+                value={form.cost}
+                onChange={(e) => setForm((f) => ({ ...f, cost: e.target.value }))}
+                className="h-9 w-24"
               />
             </div>
+          </div>
+          <Button type="submit" disabled={submitting} className="h-9 gap-1.5">
+            <Plus className="h-4 w-4" /> Log Ticket
+          </Button>
+        </form>
+      )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Priority Level
-                </label>
-                <Select value={priority} onValueChange={(v: any) => setPriority(v)}>
-                  <SelectTrigger className="rounded-xl h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="LOW">Low (Cosmetic)</SelectItem>
-                    <SelectItem value="MEDIUM">Medium (Fix Today)</SelectItem>
-                    <SelectItem value="HIGH">High (Guest Affected)</SelectItem>
-                    <SelectItem value="CRITICAL">Critical (Heating / Power)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+      <div className="flex justify-end">
+        <Button size="sm" variant="outline" onClick={loadMaintenance} className="gap-1.5 h-8 text-xs">
+          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh Tickets
+        </Button>
+      </div>
 
-              <div>
-                <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Estimated Repair Cost (₹)
-                </label>
-                <Input
-                  type="number"
-                  placeholder="0"
-                  value={estimatedCost}
-                  onChange={(e) => setEstimatedCost(e.target.value)}
-                  className="rounded-xl h-11"
-                />
+      <div className="space-y-2.5">
+        {requests.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+            Zero open engineering or maintenance tickets.
+          </div>
+        ) : (
+          requests.map((req) => (
+            <div key={req.id} className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Wrench className="h-4 w-4 text-amber-500" />
+                  <span className="font-semibold text-sm">Room {req.roomNumber}: {req.task}</span>
+                  <Badge variant={req.status === 'RESOLVED' ? 'default' : 'destructive'} className="text-[10px]">
+                    {req.status}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px]">{req.priority}</Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {req.hotel?.name || ''} • Cost: ₹{Number(req.cost || 0).toLocaleString('en-IN')} • Logged by {req.loggedBy || 'Staff'}
+                </p>
               </div>
+              {canMutate && (
+                <div className="flex items-center gap-1.5">
+                  {req.status !== 'RESOLVED' && (
+                    <Button size="sm" variant="outline" onClick={() => handleResolve(req)} className="h-8 text-xs gap-1">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Mark Resolved
+                    </Button>
+                  )}
+                  <Button size="sm" variant="ghost" onClick={() => handleDelete(req.id)} className="h-8 px-2 text-destructive">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
             </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCreateModalOpen(false)}
-                className="rounded-xl text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md"
-              >
-                Create Ticket & Block Room
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+          ))
+        )}
+      </div>
     </div>
   );
 };

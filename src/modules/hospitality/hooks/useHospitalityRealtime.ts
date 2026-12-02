@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { API_BASE_URL, DEFAULT_SOCKET_OPTIONS, SOCKET_URL, isSearchBot } from '@/lib/api';
+import { getHospitalityPortalKey, getHospitalityToken } from '../utils/hospitalityAuth';
+
+export type HospitalityRealtimeEventName =
+  | 'new-system-event'
+  | 'reservation-updated'
+  | 'hotel-crs-inquiry'
+  | 'booking-updated'
+  | 'hotel-reply-processed'
+  | 'hotel-updated'
+  | 'category-updated'
+  | 'room-updated'
+  | 'tariff-updated'
+  | 'housekeeping-updated'
+  | 'maintenance-updated'
+  | 'winter-ops-updated'
+  | 'settlement-updated'
+  | 'employee-attendance-updated'
+  | 'employee-presence-refresh'
+  | 'EMPLOYEE_STATUS_CHANGED';
+
+const LISTEN_EVENTS: HospitalityRealtimeEventName[] = [
+  'new-system-event',
+  'reservation-updated',
+  'hotel-crs-inquiry',
+  'booking-updated',
+  'hotel-reply-processed',
+  'hotel-updated',
+  'category-updated',
+  'room-updated',
+  'tariff-updated',
+  'housekeeping-updated',
+  'maintenance-updated',
+  'winter-ops-updated',
+  'settlement-updated',
+  'employee-attendance-updated',
+  'employee-presence-refresh',
+  'EMPLOYEE_STATUS_CHANGED',
+];
+
+export interface UseHospitalityRealtimeOptions {
+  enabled: boolean;
+  hotelId?: string;
+  onEvent?: (eventName: HospitalityRealtimeEventName, payload: any) => void;
+}
+
+export function useHospitalityRealtime({
+  enabled,
+  hotelId,
+  onEvent,
+}: UseHospitalityRealtimeOptions) {
+  const [connectionStatus, setConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected');
+  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const [lastEventAt, setLastEventAt] = useState<string | null>(null);
+  const socketRef = useRef<Socket | null>(null);
+  const onEventRef = useRef(onEvent);
+  const lastJoinedHotelRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    onEventRef.current = onEvent;
+  }, [onEvent]);
+
+  const token = getHospitalityToken();
+  const portalKey = getHospitalityPortalKey();
+  const authKey = `${enabled}:${token || ''}:${portalKey || ''}`;
+
+  useEffect(() => {
+    if (!enabled || isSearchBot || (!token && !portalKey)) {
+      setConnectionStatus('disconnected');
+      setLatencyMs(null);
+      return;
+    }
+
+    setConnectionStatus('reconnecting');
+
+    const socket = io(SOCKET_URL, {
+      ...DEFAULT_SOCKET_OPTIONS,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 15000,
+      auth: (cb) => {
+        const latestToken = getHospitalityToken();
+        const latestKey = getHospitalityPortalKey();
+        cb({
+          ...(latestToken ? { token: latestToken } : {}),
+          ...(latestKey ? { portalKey: latestKey } : {}),
+        });
+      },
+    });
+    socketRef.current = socket;
+
+    const sendHeartbeat = () => {
+      if (!socket.connected) return;
+      const sentAt = Date.now();
+      socket.emit('heartbeat:ping', sentAt, (res?: { clientTs?: number }) => {
+        if (res && typeof res.clientTs === 'number') {
+          setLatencyMs(Math.max(1, Date.now() - res.clientTs));
+        }
+      });
+    };
+
+    let sse: EventSource | null = null;
+    let sseFallbackTimer: number | null = null;
+
+    const closeSse = () => {
+      if (sseFallbackTimer !== null) {
+        window.clearTimeout(sseFallbackTimer);
+        sseFallbackTimer = null;
+      }
+      if (sse) {
+        sse.close();
+        sse = null;
+      }
+    };
+
+    const startSseFallback = () => {
+      if (sse || socket.connected) return;
+      try {
+        const sseAuthParam = token
+          ? `token=${encodeURIComponent(token)}`
+          : portalKey
+            ? `portalKey=${encodeURIComponent(portalKey)}`
+            : '';
+        if (sseAuthParam && typeof EventSource !== 'undefined') {
+          const base = API_BASE_URL.replace(/\/+$/, '');
+          const streamUrl = base.endsWith('/api')
+            ? `${base}/hospitality/stream?${sseAuthParam}`
+            : `${base}/api/hospitality/stream?${sseAuthParam}`;
+          sse = new EventSource(streamUrl);
+          for (const ev of LISTEN_EVENTS) {
+            sse.addEventListener(ev, (msg: MessageEvent) => {
+              if (socket.connected) return;
+              try {
+                const parsed = msg.data ? JSON.parse(msg.data) : {};
+                setLastEventAt(new Date().toISOString());
+                onEventRef.current?.(ev, parsed);
+              } catch {
+                setLastEventAt(new Date().toISOString());
+                onEventRef.current?.(ev, {});
+              }
+            });
+          }
+        }
+      } catch {
+        // Optional SSE fallback
+      }
+    };
+
+    const joinRooms = () => {
+      closeSse();
+      setConnectionStatus('connected');
+      socket.emit('join-hospitality');
+      socket.emit('join-admin');
+      if (hotelId && hotelId !== 'ALL') {
+        socket.emit('join-hotel', hotelId);
+        lastJoinedHotelRef.current = hotelId;
+      }
+      sendHeartbeat();
+    };
+
+    socket.on('connect', joinRooms);
+    socket.io.on('reconnect_attempt', () => setConnectionStatus('reconnecting'));
+    socket.on('disconnect', () => {
+      setConnectionStatus('disconnected');
+      sseFallbackTimer = window.setTimeout(startSseFallback, 2500);
+    });
+    socket.on('connect_error', () => {
+      setConnectionStatus('reconnecting');
+      if (sseFallbackTimer === null && !sse) {
+        sseFallbackTimer = window.setTimeout(startSseFallback, 2500);
+      }
+    });
+    socket.on('heartbeat:pong', (res?: { clientTs?: number }) => {
+      if (res && typeof res.clientTs === 'number') {
+        setLatencyMs(Math.max(1, Date.now() - res.clientTs));
+      }
+    });
+
+    const handlers = new Map<string, (payload: any) => void>();
+    for (const ev of LISTEN_EVENTS) {
+      const fn = (payload: any) => {
+        setLastEventAt(new Date().toISOString());
+        onEventRef.current?.(ev, payload);
+      };
+      handlers.set(ev, fn);
+      socket.on(ev, fn);
+    }
+
+    const heartbeatTimer = window.setInterval(sendHeartbeat, 15000);
+    sseFallbackTimer = window.setTimeout(startSseFallback, 3500);
+
+    const teardown = () => {
+      window.clearInterval(heartbeatTimer);
+      closeSse();
+      for (const [ev, fn] of handlers.entries()) {
+        socket.off(ev, fn);
+      }
+      socket.off('connect', joinRooms);
+      socket.disconnect();
+      if (socketRef.current === socket) {
+        socketRef.current = null;
+      }
+    };
+
+    window.addEventListener('beforeunload', teardown);
+    window.addEventListener('pagehide', teardown);
+
+    return () => {
+      window.removeEventListener('beforeunload', teardown);
+      window.removeEventListener('pagehide', teardown);
+      teardown();
+    };
+  }, [authKey]);
+
+  // Dynamically switch hotel room membership when hotel switcher changes
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !socket.connected) return;
+    if (lastJoinedHotelRef.current && lastJoinedHotelRef.current !== hotelId) {
+      socket.emit('leave-hotel', lastJoinedHotelRef.current);
+      lastJoinedHotelRef.current = undefined;
+    }
+    if (hotelId && hotelId !== 'ALL') {
+      socket.emit('join-hotel', hotelId);
+      lastJoinedHotelRef.current = hotelId;
+    }
+  }, [hotelId, connectionStatus]);
+
+  return {
+    connectionStatus,
+    latencyMs,
+    lastEventAt,
+  };
+}
