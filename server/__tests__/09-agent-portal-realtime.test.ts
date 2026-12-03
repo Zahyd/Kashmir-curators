@@ -1,13 +1,12 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import path from 'node:path';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { Server as SocketIOServer } from 'socket.io';
 import { resetTestState, inMemoryPrisma, ioSpy } from './helpers/testHarness';
 
-const { io: ioClient } = require(path.resolve(__dirname, '../../node_modules/socket.io-client'));
+const { io: ioClient } = require('socket.io-client');
 
 const { configureSocketServer } = require('../src/lib/socketSetup');
 const { realtimeBus } = require('../src/lib/realtimeBus');

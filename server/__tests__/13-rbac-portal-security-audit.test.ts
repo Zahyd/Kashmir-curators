@@ -1,14 +1,13 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import path from 'node:path';
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Server as SocketIOServer } from 'socket.io';
 import { inMemoryPrisma, resetTestState, ioSpy } from './helpers/testHarness';
 
-const { io: ioClient } = require(path.resolve(__dirname, '../../node_modules/socket.io-client'));
+const { io: ioClient } = require('socket.io-client');
 
 function makeToken(role: string, id: string, extra: Record<string, any> = {}) {
   return jwt.sign(

@@ -73,6 +73,7 @@ jobs:
         working-directory: server
         env:
           NODE_ENV: test
+          DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
           JWT_SECRET: ci-ephemeral-jwt-signing-secret-32chars
           BETTER_AUTH_SECRET: ci-ephemeral-better-auth-secret-32c
         run: npm test
@@ -107,6 +108,7 @@ jobs:
       - name: Run full Playwright E2E, Security, Mobile & Accessibility suite
         env:
           CI: 'true'
+          DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
           JWT_SECRET: ci-e2e-jwt-signing-secret-32chars
           BETTER_AUTH_SECRET: ci-e2e-better-auth-secret-32ch
         run: npm run test:e2e
