@@ -205,6 +205,8 @@ test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
     await modal.getByPlaceholder('+91 99060 XXXXX').fill('+919876543210');
     await modal.getByRole('button', { name: 'Create Lead' }).click();
 
+    await expect(modal).toBeHidden({ timeout: 10_000 });
+    await expect(pageA.getByRole('heading', { name: 'Kabir LiveSync' })).toBeVisible({ timeout: 10_000 });
     await expect(pageB.getByRole('heading', { name: 'Kabir LiveSync' })).toBeVisible({ timeout: 10_000 });
 
     // Concurrent claim on Zoya Khan across two sessions:
@@ -218,7 +220,9 @@ test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
       .getByRole('button', { name: /CLAIM & BUILD/i })
       .first();
 
-    await Promise.all([claimA.click(), claimB.click()]);
+    await expect(claimA).toBeEnabled({ timeout: 10_000 });
+    await expect(claimB).toBeEnabled({ timeout: 10_000 });
+    await Promise.all([claimA.click({ timeout: 15_000 }), claimB.click({ timeout: 15_000 })]);
 
     await expect(async () => {
       const urlA = pageA.url();

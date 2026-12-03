@@ -367,7 +367,7 @@ export default function CMSReservations() {
       }));
 
       // Parse quoteData to generate stays dynamically
-      let parsedStays: HotelStay[] = [];
+      const parsedStays: HotelStay[] = [];
       let quoteDataStr = inquiry.quoteData;
 
       // Local storage draft recovery: if database is null/empty, check if a draft exists in this browser's local storage

@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { 
-  Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, Phone, 
-  KeyRound, Briefcase, Building2, Car, Compass, ShieldCheck, 
-  Sparkles, ArrowLeft, CheckCircle2, Star, Zap, Check, Shield
+  Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, 
+  Briefcase, Building2, Car, Compass, ShieldCheck, 
+  Sparkles, ArrowLeft, Star, Zap, Check, Shield
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,11 +28,8 @@ export default function Auth() {
   const [searchParams] = useSearchParams();
   const { 
     login, 
-    loginWithGoogle, 
     loginWithGoogleRealtime, 
     signup, 
-    sendOtp, 
-    verifyOtp, 
     isAuthenticated, 
     isLoading, 
     isAdmin 
@@ -42,28 +39,21 @@ export default function Auth() {
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
 
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
-  const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
   const [selectedRole, setSelectedRole] = useState<UserRoleOption>('traveler');
   
   const [showPassword, setShowPassword] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
-  const [resetSent, setResetSent] = useState(false);
   
-  // Google Sign-In states
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [selectedGoogleEmail, setSelectedGoogleEmail] = useState('');
   const [googleClient, setGoogleClient] = useState<any>(null);
+  const googleLoginHandlerRef = useRef(loginWithGoogleRealtime);
+  googleLoginHandlerRef.current = loginWithGoogleRealtime;
 
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    password: '',
-    phone: '',
-    otp: ''
+    password: ''
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -143,7 +133,7 @@ export default function Auth() {
               if (tokenResponse && tokenResponse.access_token) {
                 setIsProcessing(true);
                 try {
-                  const res = await loginWithGoogleRealtime({ accessToken: tokenResponse.access_token });
+                  const res = await googleLoginHandlerRef.current({ accessToken: tokenResponse.access_token });
                   if (res.success) {
                     toast.success('Successfully authenticated via Google!');
                   } else {
@@ -176,30 +166,7 @@ export default function Auth() {
     if (googleClient) {
       googleClient.requestAccessToken();
     } else {
-      setShowGoogleModal(true);
-    }
-  };
-
-  const handleSelectGoogleAccount = async (account: { name: string; email: string }) => {
-    setSelectedGoogleEmail(account.email);
-    setGoogleLoading(true);
-    
-    // Smooth handshake simulation for local/testing environment
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    
-    try {
-      const result = await loginWithGoogle(account.name, account.email);
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to authenticate via Google');
-      }
-      
-      toast.success(`Signed in successfully as ${account.name}!`);
-      setShowGoogleModal(false);
-    } catch (err: any) {
-      toast.error(err.message || 'Google Authentication failed');
-    } finally {
-      setGoogleLoading(false);
-      setSelectedGoogleEmail('');
+      toast.error('Google Sign-In is still initializing or blocked. Please sign in with your Email & Password.');
     }
   };
 
@@ -215,32 +182,18 @@ export default function Auth() {
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (authMethod === 'email') {
-      if (mode === 'signup' && !formData.name.trim()) {
-        newErrors.name = 'Full name is required';
-      }
-      if (!formData.email.trim()) {
-        newErrors.email = 'Email address is required';
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-        newErrors.email = 'Enter a valid email address';
-      }
-      if (!formData.password) {
-        newErrors.password = 'Password is required';
-      } else if (formData.password.length < 6) {
-        newErrors.password = 'Password must be at least 6 characters';
-      }
-    } else if (authMethod === 'phone') {
-      if (!formData.phone.trim()) {
-        newErrors.phone = 'Phone number is required';
-      } else if (formData.phone.length < 10) {
-        newErrors.phone = 'Enter a valid 10-digit mobile number';
-      }
-      
-      if (otpSent && !formData.otp.trim()) {
-        newErrors.otp = 'OTP is required';
-      } else if (otpSent && formData.otp.length < 6) {
-        newErrors.otp = 'OTP must be 6 digits';
-      }
+    if (mode === 'signup' && !formData.name.trim()) {
+      newErrors.name = 'Full name is required';
+    }
+    if (!formData.email.trim()) {
+      newErrors.email = 'Email address is required';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      newErrors.email = 'Enter a valid email address';
+    }
+    if (!formData.password) {
+      newErrors.password = 'Password is required';
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
     }
 
     setErrors(newErrors);
@@ -272,40 +225,21 @@ export default function Auth() {
 
     setIsProcessing(true);
 
-    if (authMethod === 'email') {
-      let result;
-      if (mode === 'login') {
-        result = await login(formData.email, formData.password);
-      } else {
-        result = await signup(formData.name, formData.email, formData.password);
-        if (result.success && selectedRole !== 'traveler') {
-          // Store intended portal role preference in localStorage
-          localStorage.setItem('user_preferred_role', selectedRole);
-        }
+    let result;
+    if (mode === 'login') {
+      result = await login(formData.email, formData.password);
+    } else {
+      result = await signup(formData.name, formData.email, formData.password);
+      if (result.success && selectedRole !== 'traveler') {
+        // Store intended portal role preference in localStorage
+        localStorage.setItem('user_preferred_role', selectedRole);
       }
+    }
 
-      if (result.success) {
-        toast.success(mode === 'login' ? 'Welcome back to Kashmir Curators!' : 'Account registered successfully with Neon Auth!');
-      } else {
-        toast.error(result.error || 'Authentication failed. Please verify credentials.');
-      }
-    } else if (authMethod === 'phone') {
-      if (!otpSent) {
-        const result = await sendOtp(formData.phone);
-        if (result.success) {
-          setOtpSent(true);
-          toast.success('OTP sent to your phone! (Use 123456 for instant testing)');
-        } else {
-          toast.error(result.error || 'Failed to send OTP');
-        }
-      } else {
-        const result = await verifyOtp(formData.phone, formData.otp);
-        if (result.success) {
-          toast.success('Phone verified successfully! Welcome.');
-        } else {
-          toast.error(result.error || 'Invalid OTP');
-        }
-      }
+    if (result.success) {
+      toast.success(mode === 'login' ? 'Welcome back to Kashmir Curators!' : 'Account registered successfully with Neon Auth!');
+    } else {
+      toast.error(result.error || 'Authentication failed. Please verify credentials.');
     }
     
     setIsProcessing(false);
@@ -317,8 +251,8 @@ export default function Auth() {
       toast.error('Please enter a valid email address');
       return;
     }
-    setResetSent(true);
-    toast.success(`Password reset link sent to ${resetEmail}`);
+    toast.info('Self-service email password reset is disabled; please use Google Sign-In or contact Concierge Support (+91 9103798448).');
+    setForgotPasswordOpen(false);
   };
 
   const passwordStrength = getPasswordStrength();
@@ -466,50 +400,9 @@ export default function Auth() {
                 </div>
               )}
 
-              {/* Auth Method Toggle: Email vs Phone */}
-              <div className="flex items-center gap-2 mb-5 sm:mb-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMethod('email');
-                    setErrors({});
-                  }}
-                  className={cn(
-                    "flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2.5 sm:px-3 rounded-xl text-xs font-semibold border transition-all",
-                    authMethod === 'email'
-                      ? "bg-white/10 border-white/20 text-white shadow-sm"
-                      : "bg-transparent border-transparent text-slate-400 hover:text-slate-200"
-                  )}
-                >
-                  <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="hidden sm:inline">Email & Password</span>
-                  <span className="sm:hidden">Email</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMethod('phone');
-                    setErrors({});
-                    setMode('login');
-                  }}
-                  className={cn(
-                    "flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2.5 sm:px-3 rounded-xl text-xs font-semibold border transition-all",
-                    authMethod === 'phone'
-                      ? "bg-white/10 border-white/20 text-white shadow-sm"
-                      : "bg-transparent border-transparent text-slate-400 hover:text-slate-200"
-                  )}
-                >
-                  <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span className="hidden sm:inline">Instant Mobile OTP</span>
-                  <span className="sm:hidden">Phone OTP</span>
-                </button>
-              </div>
-
               {/* Primary Form */}
               <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4">
-                {authMethod === 'email' ? (
-                  <>
-                    {/* Full Name in Sign Up */}
+                {/* Full Name in Sign Up */}
                     {mode === 'signup' && (
                       <div className="space-y-1 animate-fade-in">
                         <label className="text-xs font-semibold text-slate-300">
@@ -637,78 +530,6 @@ export default function Auth() {
                         </div>
                       )}
                     </div>
-                  </>
-                ) : (
-                  /* Phone & OTP Authentication Flow */
-                  <div className="space-y-3.5 sm:space-y-4 animate-fade-in">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-300">
-                        Indian Mobile Number
-                      </label>
-                      <div className="relative flex">
-                        <span className="inline-flex items-center px-3 sm:px-3.5 rounded-l-xl border border-r-0 border-white/10 bg-slate-950/80 text-slate-300 text-xs font-bold h-11 sm:h-12 shrink-0">
-                          +91
-                        </span>
-                        <Input
-                          type="tel"
-                          placeholder="9103798448"
-                          disabled={otpSent}
-                          value={formData.phone}
-                          onChange={(e) => {
-                            setFormData(prev => ({ ...prev, phone: e.target.value.replace(/\D/g, '') }));
-                            setErrors(prev => ({ ...prev, phone: '' }));
-                          }}
-                          className={cn(
-                            "rounded-l-none pl-3 h-11 sm:h-12 text-base sm:text-sm bg-slate-950/60 border-white/10 text-white placeholder:text-slate-600 rounded-r-xl focus:border-amber-400 focus:ring-1 focus:ring-amber-400",
-                            errors.phone && "border-rose-500 focus:border-rose-500"
-                          )}
-                        />
-                      </div>
-                      {errors.phone && (
-                        <p className="text-rose-400 text-xs flex items-center gap-1 mt-1">
-                          <AlertCircle className="w-3.5 h-3.5" /> {errors.phone}
-                        </p>
-                      )}
-                    </div>
-
-                    {otpSent && (
-                      <div className="space-y-1.5 animate-scale-in">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-semibold text-slate-300">
-                            6-Digit Verification Code
-                          </label>
-                          <button
-                            type="button"
-                            onClick={() => setOtpSent(false)}
-                            className="text-xs font-semibold text-amber-400 hover:underline"
-                          >
-                            Change Number
-                          </button>
-                        </div>
-                        <div className="relative">
-                          <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                          <Input
-                            type="text"
-                            maxLength={6}
-                            placeholder="123456"
-                            value={formData.otp}
-                            onChange={(e) => {
-                              setFormData(prev => ({ ...prev, otp: e.target.value.replace(/\D/g, '') }));
-                              setErrors(prev => ({ ...prev, otp: '' }));
-                            }}
-                            className={cn(
-                              "pl-10 h-11 sm:h-12 tracking-widest text-lg font-bold bg-slate-950/60 border-white/10 text-white placeholder:text-slate-600 rounded-xl focus:border-emerald-400",
-                              errors.otp && "border-rose-500 focus:border-rose-500"
-                            )}
-                          />
-                        </div>
-                        <p className="text-[11px] text-emerald-400 flex items-center gap-1 mt-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Fast Demo OTP: <strong>123456</strong>
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                )}
 
                 {/* Primary Submit Button */}
                 <Button
@@ -721,8 +542,6 @@ export default function Auth() {
                       <Loader2 className="w-4 h-4 animate-spin" />
                       <span>Securing Connection...</span>
                     </>
-                  ) : authMethod === 'phone' ? (
-                    otpSent ? 'Verify OTP & Enter' : 'Send Instant OTP'
                   ) : mode === 'login' ? (
                     <>
                       <span className="hidden sm:inline">Sign In to {portalContext.badge.split(' ')[0]}</span>
@@ -895,122 +714,41 @@ export default function Auth() {
           <div className="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto bg-slate-900 border border-white/10 p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-2xl text-white animate-scale-in">
             <h3 className="text-lg sm:text-xl font-display font-bold">Reset Your Password</h3>
             <p className="text-xs text-slate-400 mt-1 mb-4 sm:mb-5">
-              Enter your registered email address and we'll send you an encrypted reset link.
+              Enter your account email or contact Kashmir Curators Concierge Support (+91 9103798448) for assisted password recovery.
             </p>
 
-            {resetSent ? (
-              <div className="space-y-4 text-center py-4">
-                <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-                  <CheckCircle2 className="w-6 h-6" />
+            <form onSubmit={handleForgotPassword} className="space-y-3.5 sm:space-y-4">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-slate-300">Email Address</label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Input
+                    type="email"
+                    placeholder="partner@kashmircurators.com"
+                    value={resetEmail}
+                    onChange={(e) => setResetEmail(e.target.value)}
+                    className="pl-10 h-11 sm:h-12 text-base sm:text-sm bg-slate-950 border-white/10 text-white placeholder:text-slate-600 rounded-xl"
+                  />
                 </div>
-                <p className="text-sm font-semibold text-emerald-300">
-                  Password reset email dispatched!
-                </p>
-                <p className="text-xs text-slate-400">
-                  Check your inbox for <strong>{resetEmail}</strong> to create a new password.
-                </p>
+              </div>
+
+              <div className="flex gap-2 pt-1">
                 <Button
-                  onClick={() => {
-                    setForgotPasswordOpen(false);
-                    setResetSent(false);
-                  }}
-                  className="w-full bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold h-11"
+                  type="button"
+                  onClick={() => setForgotPasswordOpen(false)}
+                  variant="outline"
+                  className="flex-1 border-white/10 text-slate-300 hover:bg-white/5 rounded-xl text-xs h-11"
                 >
-                  Close Window
+                  Close
+                </Button>
+                <Button
+                  type="submit"
+                  className="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs shadow-md shadow-amber-500/20 h-11"
+                >
+                  Request Support Info
                 </Button>
               </div>
-            ) : (
-              <form onSubmit={handleForgotPassword} className="space-y-3.5 sm:space-y-4">
-                <div className="space-y-1">
-                  <label className="text-xs font-semibold text-slate-300">Email Address</label>
-                  <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                    <Input
-                      type="email"
-                      placeholder="you@example.com"
-                      value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      className="pl-10 h-11 sm:h-12 text-base sm:text-sm bg-slate-950 border-white/10 text-white placeholder:text-slate-600 rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex gap-2 pt-1">
-                  <Button
-                    type="button"
-                    onClick={() => setForgotPasswordOpen(false)}
-                    variant="outline"
-                    className="flex-1 border-white/10 text-slate-300 hover:bg-white/5 rounded-xl text-xs h-11"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs shadow-md shadow-amber-500/20 h-11"
-                  >
-                    Send Reset Link
-                  </Button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Google Account Selector Luxury Modal (Fallback/Simulated) */}
-      {showGoogleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
-          <div 
-            className="absolute inset-0 bg-black/70 backdrop-blur-md animate-fade-in" 
-            onClick={() => !googleLoading && setShowGoogleModal(false)} 
-          />
-          
-          <div className="relative z-10 w-full max-w-sm max-h-[90dvh] overflow-y-auto bg-slate-900 border border-white/10 p-5 sm:p-6 rounded-2xl sm:rounded-3xl shadow-2xl animate-scale-in text-white">
-            <div className="text-center mb-5 sm:mb-6">
-              <svg className="w-8 h-8 mx-auto mb-2" viewBox="0 0 24 24">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-              </svg>
-              <h3 className="font-bold text-base">Sign in with Google</h3>
-              <p className="text-slate-400 text-xs mt-0.5">to continue to Kashmir Curators</p>
-            </div>
-
-            {googleLoading ? (
-              <div className="flex flex-col items-center py-6 gap-2">
-                <Loader2 className="w-7 h-7 text-amber-400 animate-spin" />
-                <p className="text-xs text-slate-300 font-medium">Authenticating {selectedGoogleEmail}...</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {[
-                  { name: 'Zahid Riyaz', email: 'zahid@gmail.com', avatar: 'ZR' },
-                  { name: 'Traveler Curators', email: 'traveler@kashmirconnect.com', avatar: 'TC' },
-                ].map((account) => (
-                  <button
-                    key={account.email}
-                    onClick={() => handleSelectGoogleAccount(account)}
-                    className="w-full p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 text-left flex items-center gap-3 transition-all"
-                  >
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-extrabold text-xs shrink-0">
-                      {account.avatar}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-white truncate">{account.name}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{account.email}</p>
-                    </div>
-                  </button>
-                ))}
-                
-                <button
-                  onClick={() => setShowGoogleModal(false)}
-                  className="w-full py-2.5 text-center text-xs font-bold text-slate-500 hover:text-slate-300 transition-colors mt-2"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
+            </form>
           </div>
         </div>
       )}

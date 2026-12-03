@@ -126,7 +126,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
             onClick={() => setShowAdvisoryModal(true)}
             className="hidden md:flex items-center gap-2 px-3 py-2 rounded-2xl bg-sky-950/70 hover:bg-sky-900/80 border border-sky-500/40 text-sky-200 text-xs font-bold shadow-xl backdrop-blur-xl transition-all"
           >
-            <Snowflake className="w-4 h-4 text-sky-400 animate-spin duration-[10000ms]" />
+            <Snowflake className="w-4 h-4 text-sky-400 animate-[spin_10s_linear_infinite]" />
             <span className="truncate max-w-[160px] text-[11px]">
               {advisory.location ? `${advisory.location.split('—')[0].trim()}: Chains Advisory` : 'Tangmarg: Chains Mandatory'}
             </span>

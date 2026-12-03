@@ -521,7 +521,9 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       try {
         const u = await p.user.findUnique({ where: { id: req.user.id } });
         if (u) validUserId = req.user.id;
-      } catch {}
+      } catch {
+        validUserId = null;
+      }
     }
 
     const initialLifecycle = (receptionEmail && dispatchEmailImmediately !== false) ? 'SENT_TO_HOTEL' : 'NEW';
@@ -1008,25 +1010,37 @@ export const deleteReservation = async (req: AuthRequest, res: Response) => {
   }
 };
 
+const findPublicReservationByLookup = async (p: any, lookupKey: string) => {
+  return p.hotelReservation.findFirst({
+    where: {
+      OR: [
+        { secureToken: lookupKey },
+        { id: lookupKey, secureToken: null },
+      ],
+    },
+    include: { hotel: true },
+  });
+};
+
+const maskPhoneForPublicView = (phone?: string | null): string | null => {
+  if (!phone) return null;
+  const trimmed = String(phone).trim();
+  if (trimmed.length <= 4) return '****';
+  return `${trimmed.slice(0, 3)}****${trimmed.slice(-4)}`;
+};
+
 // Retrieve reservation details for secure public web confirmations
 export const getPublicReservation = async (req: Request, res: Response) => {
   try {
     const p = prisma as any;
-    const lookupKey = req.params.tokenOrId || req.params.id;
+    const rawLookup = req.params.tokenOrId || req.params.id;
+    const lookupKey = Array.isArray(rawLookup) ? rawLookup[0] : rawLookup;
 
     if (!lookupKey) {
       return res.status(400).json({ error: 'Missing reservation identifier or token' });
     }
 
-    const reservation = await p.hotelReservation.findFirst({
-      where: {
-        OR: [
-          { secureToken: lookupKey },
-          { id: lookupKey }
-        ]
-      },
-      include: { hotel: true }
-    });
+    const reservation = await findPublicReservationByLookup(p, lookupKey);
 
     if (!reservation) {
       return res.status(404).json({ error: 'Reservation details not found or link is invalid' });
@@ -1034,9 +1048,19 @@ export const getPublicReservation = async (req: Request, res: Response) => {
 
     const isExpired = reservation.tokenExpiresAt ? new Date() > new Date(reservation.tokenExpiresAt) : false;
 
+    if (isExpired) {
+      return res.status(410).json({
+        isExpired: true,
+        id: reservation.id,
+        hotelName: reservation.hotel.name,
+        status: reservation.status,
+        error: 'Confirmation link has expired. Please contact Kashmir Curators Operations.',
+      });
+    }
+
     // Return non-sensitive particulars for public reception view
     res.json({
-      isExpired,
+      isExpired: false,
       id: reservation.id,
       secureToken: reservation.secureToken,
       bookingReference: reservation.bookingReference,
@@ -1044,10 +1068,8 @@ export const getPublicReservation = async (req: Request, res: Response) => {
       hotelLocation: reservation.hotel.location,
       hotelImage: reservation.hotel.image,
       hotelContactName: reservation.hotel.contactName,
-      hotelContactEmail: reservation.hotel.contactEmail,
-      hotelContactPhone: reservation.hotel.contactPhone,
       guestName: reservation.guestName,
-      guestPhone: reservation.guestPhone,
+      guestPhone: maskPhoneForPublicView(reservation.guestPhone),
       checkIn: reservation.checkIn,
       checkOut: reservation.checkOut,
       nights: calculateNights(reservation.checkIn, reservation.checkOut),
@@ -1064,8 +1086,6 @@ export const getPublicReservation = async (req: Request, res: Response) => {
       confirmationDeadline: reservation.confirmationDeadline,
       tokenExpiresAt: reservation.tokenExpiresAt,
       receptionContact: reservation.receptionContact,
-      receptionEmail: reservation.receptionEmail,
-      receptionPhone: reservation.receptionPhone,
       hotelConfirmationNumber: reservation.hotelConfirmationNumber,
       confirmedRoomType: reservation.confirmedRoomType,
       confirmedRoomsCount: reservation.confirmedRoomsCount,
@@ -1095,13 +1115,11 @@ export const getPublicReservation = async (req: Request, res: Response) => {
 export const receptionConfirmAvailability = async (req: Request, res: Response) => {
   try {
     const p = prisma as any;
-    const lookupKey = req.params.tokenOrId || req.params.id;
+    const rawLookup = req.params.tokenOrId || req.params.id;
+    const lookupKey = Array.isArray(rawLookup) ? rawLookup[0] : String(rawLookup || '');
     const { receptionistName, notes } = req.body;
 
-    const existing = await p.hotelReservation.findFirst({
-      where: { OR: [{ secureToken: lookupKey }, { id: lookupKey }] },
-      include: { hotel: true }
-    });
+    const existing = await findPublicReservationByLookup(p, lookupKey);
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
@@ -1156,7 +1174,8 @@ export const receptionConfirmAvailability = async (req: Request, res: Response) 
 export const receptionConfirmBooking = async (req: Request, res: Response) => {
   try {
     const p = prisma as any;
-    const lookupKey = req.params.tokenOrId || req.params.id;
+    const rawLookup = req.params.tokenOrId || req.params.id;
+    const lookupKey = Array.isArray(rawLookup) ? rawLookup[0] : String(rawLookup || '');
     const {
       hotelConfirmationNumber,
       confirmedRoomType,
@@ -1173,10 +1192,7 @@ export const receptionConfirmBooking = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Hotel Booking Confirmation Reference is required' });
     }
 
-    const existing = await p.hotelReservation.findFirst({
-      where: { OR: [{ secureToken: lookupKey }, { id: lookupKey }] },
-      include: { hotel: true }
-    });
+    const existing = await findPublicReservationByLookup(p, lookupKey);
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
@@ -1256,7 +1272,8 @@ export const confirmPublicReservation = async (req: Request, res: Response) => {
 export const receptionOfferAlternative = async (req: Request, res: Response) => {
   try {
     const p = prisma as any;
-    const lookupKey = req.params.tokenOrId || req.params.id;
+    const rawLookup = req.params.tokenOrId || req.params.id;
+    const lookupKey = Array.isArray(rawLookup) ? rawLookup[0] : String(rawLookup || '');
     const {
       alternativeRoomType,
       alternativeTariff,
@@ -1265,10 +1282,7 @@ export const receptionOfferAlternative = async (req: Request, res: Response) => 
       respondedBy
     } = req.body;
 
-    const existing = await p.hotelReservation.findFirst({
-      where: { OR: [{ secureToken: lookupKey }, { id: lookupKey }] },
-      include: { hotel: true }
-    });
+    const existing = await findPublicReservationByLookup(p, lookupKey);
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
@@ -1328,15 +1342,16 @@ export const receptionOfferAlternative = async (req: Request, res: Response) => 
 export const rejectPublicReservation = async (req: Request, res: Response) => {
   try {
     const p = prisma as any;
-    const lookupKey = req.params.tokenOrId || req.params.id;
+    const rawLookup = req.params.tokenOrId || req.params.id;
+    const lookupKey = Array.isArray(rawLookup) ? rawLookup[0] : String(rawLookup || '');
     const { reason, respondedBy } = req.body;
 
-    const existing = await p.hotelReservation.findFirst({
-      where: { OR: [{ secureToken: lookupKey }, { id: lookupKey }] },
-      include: { hotel: true }
-    });
+    const existing = await findPublicReservationByLookup(p, lookupKey);
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
+    if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
+      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Kashmir Curators.' });
+    }
 
     let history = [];
     try { history = JSON.parse(existing.auditLogs || '[]'); } catch (e) { history = []; }
@@ -1385,19 +1400,20 @@ export const rejectPublicReservation = async (req: Request, res: Response) => {
 export const receptionRequestClarification = async (req: Request, res: Response) => {
   try {
     const p = prisma as any;
-    const lookupKey = req.params.tokenOrId || req.params.id;
+    const rawLookup = req.params.tokenOrId || req.params.id;
+    const lookupKey = Array.isArray(rawLookup) ? rawLookup[0] : String(rawLookup || '');
     const { question, respondedBy } = req.body;
 
     if (!question) {
       return res.status(400).json({ error: 'Question or query is required' });
     }
 
-    const existing = await p.hotelReservation.findFirst({
-      where: { OR: [{ secureToken: lookupKey }, { id: lookupKey }] },
-      include: { hotel: true }
-    });
+    const existing = await findPublicReservationByLookup(p, lookupKey);
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
+    if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
+      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Kashmir Curators.' });
+    }
 
     let history = [];
     try { history = JSON.parse(existing.auditLogs || '[]'); } catch (e) { history = []; }

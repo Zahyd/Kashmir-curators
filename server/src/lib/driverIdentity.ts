@@ -126,7 +126,7 @@ export async function getDriverIdentityForUser(
   const portalType = String(reqUser.portalType || '').toUpperCase();
   const accessKey = String(reqUser.accessKey || reqUser.employeeCode || '').trim().toUpperCase();
 
-  let user = await p.user.findUnique({ where: { id: reqUser.id } }).catch(() => null);
+  const user = await p.user.findUnique({ where: { id: reqUser.id } }).catch(() => null);
 
   if (!user && portalType === 'DRIVER' && accessKey) {
     const keyRecord = await p.portalAccessKey

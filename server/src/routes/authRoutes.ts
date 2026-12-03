@@ -55,7 +55,7 @@ router.post('/login', login);
  * @swagger
  * /api/auth/google-login:
  *   post:
- *     summary: Google OAuth backend sign in / signup bypass
+ *     summary: Google OAuth token verification and sign in
  *     tags: [Auth]
  *     requestBody:
  *       required: true
@@ -63,11 +63,9 @@ router.post('/login', login);
  *         application/json:
  *           schema:
  *             type: object
- *             required: [email, name]
  *             properties:
- *               email: { type: string }
- *               name: { type: string }
- *               image: { type: string }
+ *               credentialToken: { type: string }
+ *               accessToken: { type: string }
  *     responses:
  *       200:
  *         description: Login successful

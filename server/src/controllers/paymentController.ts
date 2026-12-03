@@ -70,7 +70,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
     
     // Support custom or fallback fields for testing flexibility
     const paymentId = payload?.payment?.entity?.id || req.body.paymentId;
-    const orderId = payload?.payment?.entity?.order_id || req.body.orderId || 'MOCK_ORDER_123';
+    const orderId = payload?.payment?.entity?.order_id || req.body.orderId || paymentId;
     const rawAmount = payload?.payment?.entity?.amount || req.body.amount || 0;
     const amount = rawAmount / 100 || rawAmount; // Razorpay sends amount in paise
     const bookingId = req.body.bookingId || payload?.payment?.entity?.notes?.bookingId;
@@ -91,7 +91,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
       return res.status(200).json({ status: 'ignored', reason: 'already_processed' });
     }
 
-    // 3. Find booking either via direct bookingId, targeted inquiryId lookup, or orderId fallback (no full-table scan)
+    // 3. Find booking either via direct bookingId, targeted inquiryId lookup, or orderId lookup (no full-table scan)
     let targetBooking = null;
     if (bookingId) {
       targetBooking = await prisma.booking.findUnique({ where: { id: bookingId } });
@@ -126,7 +126,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
           });
         }
       }
-    } else {
+    } else if (orderId) {
       // Targeted query instead of full-table scan
       targetBooking = await prisma.booking.findFirst({
         where: {
@@ -139,24 +139,13 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
     }
 
     if (!targetBooking) {
-      // If no booking found, create a placeholder booking so the ledger isn't orphaned
-      console.log(`No active booking found for orderId ${orderId}. Resolving ledger records...`);
-      // Find a user to bind to or use a mock user ID
-      const firstUser = await prisma.user.findFirst();
-      if (!firstUser) {
-        return res.status(400).json({ error: 'No user registered to bind orphan ledger' });
-      }
-      
-      targetBooking = await prisma.booking.create({
-        data: {
-          userId: firstUser.id,
-          type: 'package',
-          itemName: `Unlinked Order - ${orderId}`,
-          bookingDate: new Date(),
-          totalAmount: amount,
-          details: JSON.stringify({ razorpayOrderId: orderId }),
-          status: 'pending'
-        }
+      // Never attach an unlinked payment webhook to an arbitrary first user in the database
+      console.warn(`[PaymentWebhook] Unlinked payment received (paymentId=${paymentId}, orderId=${orderId || 'N/A'}); awaiting manual reconciliation.`);
+      return res.status(202).json({
+        status: 'unlinked',
+        reason: 'matching_booking_not_found',
+        paymentId,
+        orderId: orderId || null,
       });
     }
 
@@ -453,7 +442,9 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
             if (Array.isArray(parsed)) {
               amount = parsed.reduce((sum: number, day: any) => sum + (Number(day.cost) || 0), 0);
             }
-          } catch (e) {}
+          } catch {
+            // Ignore malformed JSON quoteData and use default estimate
+          }
         }
         if (!amount || amount <= 0) {
           amount = 6450;

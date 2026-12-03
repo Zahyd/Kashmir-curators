@@ -180,7 +180,9 @@ export const createBooking = async (req: any, res: Response) => {
       try {
         const detailsParsed = typeof details === 'string' ? JSON.parse(details) : (details || {});
         travelers = detailsParsed.travelers || '2';
-      } catch (e) {}
+      } catch {
+        // Fallback to default traveler count if details JSON is invalid
+      }
       req.io.emit('new-live-curation', {
         id: booking.id,
         message: `${booking.type === 'package' ? 'Luxury package' : booking.type === 'hotel' ? 'Premium hotel' : 'Chauffeur cab'} secured: ${booking.itemName}`,
@@ -292,7 +294,9 @@ export const updateBookingStatus = async (req: any, res: Response) => {
         try {
           const detailsParsed = booking.details ? JSON.parse(booking.details) : {};
           travelers = detailsParsed.travelers || '2';
-        } catch (e) {}
+        } catch {
+          // Fallback to default traveler count if details JSON is invalid
+        }
         req.io.emit('new-live-curation', {
           id: booking.id,
           message: `${booking.type === 'package' ? 'Luxury package' : booking.type === 'hotel' ? 'Premium hotel' : 'Chauffeur cab'} secured: ${booking.itemName}`,
@@ -332,6 +336,13 @@ export const deleteBooking = async (req: any, res: Response) => {
   }
 };
 
+const maskGuestDisplayName = (rawName?: string | null): string => {
+  const parts = String(rawName || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'Explorer';
+  const first = parts[0];
+  return first.length <= 2 ? `${first[0]}***` : `${first.slice(0, Math.min(4, first.length))}***`;
+};
+
 export const getRecentBookings = async (req: Request, res: Response) => {
   try {
     const bookings = await prisma.booking.findMany({
@@ -349,7 +360,14 @@ export const getRecentBookings = async (req: Request, res: Response) => {
 
     const inquiries = await prisma.inquiry.findMany({
       take: 5,
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        destination: true,
+        travelers: true,
+        customerName: true,
+        createdAt: true
+      }
     });
 
     const formattedBookings = bookings.map(b => {
@@ -357,11 +375,13 @@ export const getRecentBookings = async (req: Request, res: Response) => {
       try {
         const detailsParsed = b.details ? JSON.parse(b.details) : {};
         travelers = detailsParsed.travelers || '2';
-      } catch (e) {}
+      } catch {
+        // Fallback to default traveler count
+      }
       return {
         id: b.id,
         message: `${b.type === 'package' ? 'Luxury package' : b.type === 'hotel' ? 'Premium hotel' : 'Chauffeur cab'} secured: ${b.itemName}`,
-        details: `${travelers} Guests from ${b.user?.name || 'Explorer'}`,
+        details: `${travelers} Guests from ${maskGuestDisplayName(b.user?.name)}`,
         createdAt: b.createdAt
       };
     });
@@ -370,7 +390,7 @@ export const getRecentBookings = async (req: Request, res: Response) => {
       return {
         id: i.id,
         message: `Expedition to ${i.destination} curated`,
-        details: `${i.travelers} Travelers • for ${i.customerName}`,
+        details: `${i.travelers} Travelers • for ${maskGuestDisplayName(i.customerName)}`,
         createdAt: i.createdAt
       };
     });

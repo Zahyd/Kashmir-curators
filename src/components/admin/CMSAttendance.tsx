@@ -68,7 +68,9 @@ export default function CMSAttendance() {
     let portalKey = '';
     try {
       portalKey = JSON.parse(localStorage.getItem('hospitality_session') || '{}').accessKey || '';
-    } catch {}
+    } catch {
+      portalKey = '';
+    }
 
     const token = 
       localStorage.getItem('teamToken') || 

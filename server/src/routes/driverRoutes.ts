@@ -151,17 +151,17 @@ function buildActiveTripPayload(resRecord: any) {
     (pickupLower.includes('airport') || pickupLower.includes('sxr')
       ? {
           type: 'FLIGHT',
-          flightNumber: '6E-502',
-          airline: 'IndiGo',
-          status: 'Live Tracking Synced',
+          flightNumber: resRecord.flightNumber || 'Pending',
+          airline: resRecord.airline || 'Srinagar SXR Arrival',
+          status: 'Arrival Scheduled',
           terminal: 'SXR Arrival Gate',
         }
       : pickupLower.includes('railway') || pickupLower.includes('nowgam')
         ? {
             type: 'TRAIN',
-            trainNumber: '22439',
-            trainName: 'Vande Bharat Express',
-            status: 'Platform Synced',
+            trainNumber: resRecord.trainNumber || 'Pending',
+            trainName: resRecord.trainName || 'Kashmir Rail Arrival',
+            status: 'Arrival Scheduled',
             station: 'Nowgam Terminal',
           }
         : {
@@ -184,17 +184,17 @@ function buildActiveTripPayload(resRecord: any) {
     id: resRecord.id,
     voucherReference: resRecord.voucherReference,
     passengerName: resRecord.passengerName || resRecord.user?.name || resRecord.inquiry?.customerName || 'Priority Guest',
-    passengerPhone: resRecord.passengerPhone || resRecord.user?.phone || resRecord.inquiry?.phone || '+91 98111 22334',
+    passengerPhone: resRecord.passengerPhone || resRecord.user?.phone || resRecord.inquiry?.phone || '',
     travelerCount: resRecord.travelersCount || 2,
     luggageCount: resRecord.luggageCount || 2,
     pickupLocation: resRecord.pickupLocation,
     dropLocation: resRecord.dropLocation,
     distanceKm: resRecord.estimatedDistanceKm || (String(resRecord.dropLocation).toLowerCase().includes('gulmarg') ? 52 : 24),
     estimatedDuration: `${Math.max(20, Number(resRecord.estimatedDurationMin) || 45)} mins`,
-    fareAmount: Number(resRecord.agreedFare || resRecord.contractRate || resRecord.totalCost || resRecord.offeredFare || 2400),
+    fareAmount: Number(resRecord.agreedFare || resRecord.contractRate || resRecord.totalCost || resRecord.offeredFare || 0),
     counterOfferAmount: resRecord.counterOfferFare || undefined,
     counterOfferReason: resRecord.counterOfferReason || undefined,
-    securityPin: resRecord.securityPin || (resRecord.voucherReference ? String(resRecord.voucherReference).slice(-4) : '4821'),
+    securityPin: resRecord.securityPin || (resRecord.voucherReference ? String(resRecord.voucherReference).slice(-4) : ''),
     arrivalTelemetry,
     status: resRecord.status,
     stage: stageMap[String(resRecord.status).toUpperCase()] || 'ACCEPTED',
@@ -305,7 +305,7 @@ router.post('/onboard', async (req: Request, res: Response) => {
 
     const hashedPassword = await bcrypt.hash(String(password), 10);
     const normalizedPlate = vehicleRegNo ? String(vehicleRegNo).trim().toUpperCase() : 'PENDING-PLATE';
-    const employeeCode = `DRV-${Math.floor(1000 + Math.random() * 9000)}`;
+    const employeeCode = `DRV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 
     const user = await p.user.create({
       data: {
@@ -329,14 +329,14 @@ router.post('/onboard', async (req: Request, res: Response) => {
         attendance: 'Off Duty',
         licenseExpiry: licenseExpiry || '2028-12-31',
         policeVerification: 'Pending',
-        aadhaar: aadhaar ? String(aadhaar).trim() : 'PENDING-KYC',
+        aadhaar: aadhaar ? String(aadhaar).trim() : null,
         experience: experience !== undefined ? Number(experience) : 3,
         languages: languages || 'English, Kashmiri, Urdu',
-        emergencyContact: emergencyContact || phone || '+919876543219',
+        emergencyContact: emergencyContact || phone || null,
         psvBadgeNumber: psvBadgeNumber || null,
         unionName: unionName || null,
         unionBadgeNumber: unionBadgeNumber || null,
-        upiId: upiId || 'kashmir.driver@okaxis',
+        upiId: upiId ? String(upiId).trim() : null,
         kycDocuments: kycDocuments
           ? typeof kycDocuments === 'string'
             ? kycDocuments

@@ -214,7 +214,9 @@ router.post('/concierge-chat', authenticateToken, async (req: any, res: Response
       if (userRecord?.uploadedDocuments) {
         userDossier = JSON.parse(userRecord.uploadedDocuments);
       }
-    } catch {}
+    } catch {
+      userDossier = {};
+    }
 
     const liveContext = {
       customer: {

@@ -145,7 +145,7 @@ export default function Packages() {
           <img 
             src={heroImage} 
             alt="Kashmir Expeditions" 
-            className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter contrast-125 scale-105 transition-transform duration-[10000ms]"
+            className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter contrast-125 scale-105 transition-transform [transition-duration:10000ms]"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#05080a]/90 via-[#05080a]/70 to-[#05080a] dark:block hidden" />
           <div className="absolute inset-0 bg-gradient-to-b from-white/95 via-white/80 to-[#F8F8F9] dark:hidden block" />

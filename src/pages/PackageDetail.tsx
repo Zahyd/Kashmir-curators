@@ -85,7 +85,7 @@ export default function PackageDetail() {
       if (!c) return false;
       const role = (c.role || '').toLowerCase();
       const bio = (c.bio || '').toLowerCase();
-      const keywords = dest.split(/[\s\-\,]+/g).filter(k => k.length > 2);
+      const keywords = dest.split(/[\s,-]+/g).filter(k => k.length > 2);
       return keywords.some(kw => role.includes(kw) || bio.includes(kw));
     });
     

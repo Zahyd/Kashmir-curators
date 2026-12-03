@@ -14,7 +14,7 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'operations', 'financ
     const actionFilter = req.query.action as string;
     const search = (req.query.search as string || '').trim().toLowerCase();
 
-    let whereClause: any = {};
+    const whereClause: any = {};
     if (actionFilter && actionFilter !== 'ALL') {
       whereClause.action = { contains: actionFilter, mode: 'insensitive' };
     }

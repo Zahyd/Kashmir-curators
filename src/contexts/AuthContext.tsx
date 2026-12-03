@@ -65,11 +65,8 @@ interface AuthContextType {
   bookings: Booking[];
   inquiries: Inquiry[];
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  loginWithGoogle: (name: string, email: string, image?: string) => Promise<{ success: boolean; error?: string }>;
   loginWithGoogleRealtime: (params: { credentialToken?: string; accessToken?: string }) => Promise<{ success: boolean; error?: string }>;
   signup: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  sendOtp: (phone: string) => Promise<{ success: boolean; error?: string }>;
-  verifyOtp: (phone: string, otp: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
   addBooking: (booking: any) => Promise<void>;
   cancelBooking: (bookingId: string) => Promise<void>;
@@ -199,30 +196,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const loginWithGoogle = async (name: string, email: string, image?: string) => {
-    try {
-      const response = await fetch(`${API_URL}/auth/google-login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, image })
-      });
-      
-      const data = await response.json();
-      if (response.ok) {
-        setUser(data.user);
-        setToken(data.token);
-        localStorage.setItem('auth_token', data.token);
-        fetchBookings(data.token);
-        fetchInquiries(data.token, data.user?.role);
-        return { success: true };
-      } else {
-        return { success: false, error: data.error };
-      }
-    } catch (error) {
-      return { success: false, error: 'Network error' };
-    }
-  };
-
   const loginWithGoogleRealtime = async (params: { credentialToken?: string; accessToken?: string }) => {
     try {
       const response = await fetch(`${API_URL}/auth/google-realtime`, {
@@ -273,28 +246,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       return { success: false, error: 'Network error' };
     }
-  };
-
-  const sendOtp = async (phone: string) => {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    if (phone.length < 10) return { success: false, error: 'Invalid phone' };
-    return { success: true };
-  };
-
-  const verifyOtp = async (phone: string, otp: string) => {
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    if (otp !== '123456') return { success: false, error: 'Invalid OTP' };
-    
-    // Mock user for OTP
-    const mockUser = {
-      id: 'mock-id-phone',
-      name: `User ${phone.slice(-4)}`,
-      email: `${phone}@mock.com`,
-      role: 'user'
-    };
-    
-    setUser(mockUser);
-    return { success: true };
   };
 
   const logout = () => {
@@ -467,11 +418,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       bookings,
       inquiries,
       login,
-      loginWithGoogle,
       loginWithGoogleRealtime,
       signup,
-      sendOtp,
-      verifyOtp,
       logout,
       addBooking,
       cancelBooking,

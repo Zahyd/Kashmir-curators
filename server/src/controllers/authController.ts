@@ -36,14 +36,14 @@ export const register = async (req: Request, res: Response) => {
 
     const token = jwt.sign({ id: user.id, email: user.email, role: user.role, organizationId: (user as any).organizationId || undefined }, JWT_SECRET, { expiresIn: '7d', algorithm: 'HS256' });
     
-    // Asynchronously synchronize user account into Neon Hosted Better Auth
-    const neonAuthUrl = process.env.NEON_AUTH_BASE_URL || 'https://ep-purple-shadow-ao7lc51d.neonauth.c-2.ap-southeast-1.aws.neon.tech/neondb/auth';
+    // Synchronize user account into Neon Hosted Better Auth when configured
+    const neonAuthUrl = process.env.NEON_AUTH_BASE_URL;
     if (neonAuthUrl) {
       fetch(`${neonAuthUrl}/sign-up/email`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Origin': 'https://kashmir-curators.vercel.app'
+          'Origin': process.env.FRONTEND_URL || 'https://kashmir-curators.vercel.app'
         },
         body: JSON.stringify({ email, password, name })
       }).catch(neonErr => console.warn('Neon Better Auth background sync notice:', neonErr));
@@ -118,16 +118,6 @@ export const getMe = async (req: any, res: Response) => {
   }
 };
 
-
-import { Twilio } from 'twilio';
-import { WhatsAppWorkflowEngine } from '../services/whatsappService';
-
-// Twilio Client initialization
-const accountSid = process.env.TWILIO_ACCOUNT_SID;
-const authToken = process.env.TWILIO_AUTH_TOKEN;
-const serviceSid = process.env.TWILIO_SERVICE_SID;
-
-const twilioClient = accountSid && authToken ? new Twilio(accountSid, authToken) : null;
 
 // Store real OTPs inside the PostgreSQL 'Verification' database model
 export const teamSendOtp = async (req: Request, res: Response) => {
@@ -234,6 +224,9 @@ export const teamSendOtp = async (req: Request, res: Response) => {
   }
 };
 
+const MAX_OTP_ATTEMPTS = 5;
+const otpFailureCounts = new Map<string, number>();
+
 export const teamVerifyOtp = async (req: Request, res: Response) => {
   const { code, otp } = req.body;
 
@@ -241,10 +234,12 @@ export const teamVerifyOtp = async (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Employee ID and verification code are required' });
   }
 
+  const normalizedCode = String(code).trim().toUpperCase();
+
   try {
     // 1. Query the database Verification record for this employee
     const record = await prisma.verification.findFirst({
-      where: { identifier: code.toUpperCase() },
+      where: { identifier: normalizedCode },
       orderBy: { createdAt: 'desc' }
     });
 
@@ -254,16 +249,27 @@ export const teamVerifyOtp = async (req: Request, res: Response) => {
 
     // 2. Enforce expiration checks
     if (new Date() > record.expiresAt) {
+      otpFailureCounts.delete(normalizedCode);
       await prisma.verification.delete({ where: { id: record.id } });
       return res.status(400).json({ error: 'Security verification code has expired. Please request a new one.' });
     }
 
-    // 3. Enforce code equivalence (real live database check) — NO master OTP bypass
+    // 3. Enforce code equivalence with bounded attempts — NO master OTP bypass
     if (otp !== record.value) {
+      const nextAttempts = (otpFailureCounts.get(normalizedCode) || 0) + 1;
+      if (nextAttempts >= MAX_OTP_ATTEMPTS) {
+        otpFailureCounts.delete(normalizedCode);
+        await prisma.verification.delete({ where: { id: record.id } }).catch(() => {});
+        return res.status(429).json({
+          error: 'Too many invalid OTP attempts. Verification code invalidated — please request a new code.',
+        });
+      }
+      otpFailureCounts.set(normalizedCode, nextAttempts);
       return res.status(400).json({ error: 'Invalid verification OTP code' });
     }
 
-    // 4. Verification successful: Clean up the database record
+    // 4. Verification successful: Clean up failure counter and database record
+    otpFailureCounts.delete(normalizedCode);
     await prisma.verification.delete({ where: { id: record.id } });
 
     // 5. Retrieve the full verified user details from database
@@ -486,16 +492,22 @@ export const updateProfile = async (req: any, res: Response) => {
 };
 
 /**
- * SECURITY: googleLogin now requires a valid Google credential token.
- * It verifies the token server-side before minting a JWT.
- * Plain { email, name } payloads are NO LONGER accepted.
+ * Shared verified Google OAuth handler supporting both Google ID tokens and OAuth2 access tokens.
+ * Plain { email, name } payloads without a verified Google token are strictly rejected.
  */
-export const googleLogin = async (req: Request, res: Response) => {
-  const { credentialToken, accessToken, email: rawEmail, name: rawName, image } = req.body;
+async function handleVerifiedGoogleAuth(
+  req: Request,
+  res: Response,
+  options: { failureStatus: number; failureMessage: string; requireNameInToken: boolean }
+) {
+  const { credentialToken, accessToken, name: rawName, image } = req.body || {};
 
-  // Require at least one verifiable Google token
   if (!credentialToken && !accessToken) {
-    return res.status(400).json({ error: 'A valid Google credential token or access token is required.' });
+    return res.status(400).json({
+      error: options.requireNameInToken
+        ? 'Token is required'
+        : 'A valid Google credential token or access token is required.',
+    });
   }
 
   try {
@@ -504,17 +516,15 @@ export const googleLogin = async (req: Request, res: Response) => {
     let picture = '';
 
     if (accessToken) {
-      // Verify via Google UserInfo API
-      const response = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`);
+      const response = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${encodeURIComponent(accessToken)}`);
       if (!response.ok) {
         return res.status(401).json({ error: 'Invalid Google access token' });
       }
-      const data = await response.json();
-      email = data.email;
-      name = data.name;
+      const data: any = await response.json();
+      email = data.email || '';
+      name = data.name || '';
       picture = data.picture || '';
     } else {
-      // Verify via google-auth-library (ID Token flow)
       const ticket = await googleClient.verifyIdToken({
         idToken: credentialToken,
         audience: process.env.GOOGLE_CLIENT_ID,
@@ -528,8 +538,8 @@ export const googleLogin = async (req: Request, res: Response) => {
       picture = payload.picture || '';
     }
 
-    if (!email) {
-      return res.status(400).json({ error: 'Failed to retrieve email from Google token' });
+    if (!email || (options.requireNameInToken && !name)) {
+      return res.status(400).json({ error: 'Failed to retrieve user details from Google' });
     }
 
     let user = await prisma.user.findUnique({ where: { email } });
@@ -540,8 +550,8 @@ export const googleLogin = async (req: Request, res: Response) => {
           email,
           name: name || rawName || email.split('@')[0],
           image: picture || image || null,
-          role: 'user'
-        }
+          role: 'user',
+        },
       });
     }
 
@@ -551,7 +561,7 @@ export const googleLogin = async (req: Request, res: Response) => {
       { expiresIn: '7d', algorithm: 'HS256' }
     );
 
-    res.json({
+    return res.json({
       user: {
         id: user.id,
         email: user.email,
@@ -560,92 +570,29 @@ export const googleLogin = async (req: Request, res: Response) => {
         phone: user.phone || undefined,
         image: user.image,
         employeeCode: (user as any).employeeCode || undefined,
-        organizationId: (user as any).organizationId || undefined
+        organizationId: (user as any).organizationId || undefined,
       },
-      token
+      token,
     });
   } catch (error: any) {
-    console.error('Google login error:', error.message || error);
-    res.status(500).json({ error: 'Google login failed' });
+    console.error('Google authentication error:', error.message || error);
+    return res.status(options.failureStatus).json({ error: options.failureMessage });
   }
+}
+
+export const googleLogin = async (req: Request, res: Response) => {
+  return handleVerifiedGoogleAuth(req, res, {
+    failureStatus: 500,
+    failureMessage: 'Google login failed',
+    requireNameInToken: false,
+  });
 };
 
 export const googleRealtimeLogin = async (req: Request, res: Response) => {
-  const { credentialToken, accessToken } = req.body;
-
-  if (!credentialToken && !accessToken) {
-    return res.status(400).json({ error: 'Token is required' });
-  }
-
-  try {
-    let email = '';
-    let name = '';
-    let picture = '';
-
-    if (accessToken) {
-      // 1. Verify via Google UserInfo API (standard token flow)
-      const response = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`);
-      if (!response.ok) {
-        throw new Error('Failed to fetch userinfo from Google');
-      }
-      const data = await response.json();
-      email = data.email;
-      name = data.name;
-      picture = data.picture || '';
-    } else {
-      // 2. Verify via google-auth-library (ID Token flow)
-      const ticket = await googleClient.verifyIdToken({
-        idToken: credentialToken,
-        audience: process.env.GOOGLE_CLIENT_ID,
-      });
-      const payload = ticket.getPayload();
-      if (!payload) throw new Error('Invalid ID token payload');
-      email = payload.email || '';
-      name = payload.name || '';
-      picture = payload.picture || '';
-    }
-
-    if (!email || !name) {
-      return res.status(400).json({ error: 'Failed to retrieve user details from Google' });
-    }
-
-    // 3. Fetch or create user in database
-    let user = await prisma.user.findUnique({ where: { email } });
-
-    if (!user) {
-      user = await prisma.user.create({
-        data: {
-          email,
-          name,
-          image: picture || null,
-          role: 'user'
-        }
-      });
-    }
-
-    // 4. Issue local JWT session
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role, organizationId: (user as any).organizationId || undefined },
-      JWT_SECRET,
-      { expiresIn: '7d', algorithm: 'HS256' }
-    );
-
-    res.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        phone: user.phone || undefined,
-        image: user.image,
-        employeeCode: (user as any).employeeCode || undefined,
-        organizationId: (user as any).organizationId || undefined
-      },
-      token
-    });
-  } catch (error: any) {
-    console.error('Google auth verification failed:', error.message || error);
-    res.status(401).json({ error: 'Google authentication verification failed' });
-  }
+  return handleVerifiedGoogleAuth(req, res, {
+    failureStatus: 401,
+    failureMessage: 'Google authentication verification failed',
+    requireNameInToken: true,
+  });
 };
 

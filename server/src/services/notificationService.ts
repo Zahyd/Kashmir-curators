@@ -272,7 +272,9 @@ export const notificationService = {
           try {
             const detailsParsed = data.details ? (typeof data.details === 'string' ? JSON.parse(data.details) : data.details) : {};
             travelers = detailsParsed.travelers || '2';
-          } catch (e) {}
+          } catch {
+            travelers = '2';
+          }
           io.emit('new-live-curation', {
             id: data.id,
             message: `${data.type === 'package' ? 'Luxury package' : data.type === 'hotel' ? 'Premium hotel' : 'Chauffeur cab'} secured: ${data.itemName}`,

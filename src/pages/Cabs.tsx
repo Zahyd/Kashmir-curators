@@ -871,7 +871,7 @@ export default function Cabs() {
     const key1 = `${pLoc}-${dLoc}`;
     const key2 = `${dLoc}-${pLoc}`;
 
-    let match = Object.keys(routeLookup).find(k => k.toLowerCase() === key1 || k.toLowerCase() === key2);
+    const match = Object.keys(routeLookup).find(k => k.toLowerCase() === key1 || k.toLowerCase() === key2);
     if (match) {
       return routeLookup[match];
     }
@@ -1269,7 +1269,7 @@ export default function Cabs() {
               <img 
                 src={heroImage} 
                 alt="Kashmir 4x4 & Luxury Cabs" 
-                className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter contrast-125 scale-105 transition-transform duration-[10000ms]"
+                className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter contrast-125 scale-105 transition-transform [transition-duration:10000ms]"
               />
               <div className="absolute inset-0 bg-gradient-to-b from-[#05080a]/90 via-[#05080a]/70 to-[#05080a] dark:block hidden" />
               <div className="absolute inset-0 bg-gradient-to-b from-white/95 via-white/80 to-[#F8F8F9] dark:hidden block" />
@@ -1642,7 +1642,7 @@ export default function Cabs() {
                                 <img
                                   src={cab.image || ''}
                                   alt={cab.name}
-                                  className="relative max-w-full max-h-full object-contain transition-all duration-[750ms] group-hover:scale-105 group-hover:-translate-y-1 drop-shadow-md"
+                                  className="relative max-w-full max-h-full object-contain transition-all duration-700 group-hover:scale-105 group-hover:-translate-y-1 drop-shadow-md"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 dark:from-black/80 via-transparent to-transparent pointer-events-none" />
                                 <Badge className="absolute top-4 right-4 bg-slate-950/70 text-white border-none font-bold uppercase text-[8px] tracking-widest px-2.5 py-1 backdrop-blur-md">
@@ -2100,7 +2100,7 @@ export default function Cabs() {
                     strokeLinecap="round"
                     strokeDasharray="400"
                     strokeDashoffset={Math.max(0, 400 - Math.min(trackingStep, 4) * 100)}
-                    className="transition-all duration-[4000ms] ease-in-out"
+                    className="transition-all [transition-duration:4000ms] ease-in-out"
                   />
 
                   {/* Pickup Point */}
@@ -2117,7 +2117,7 @@ export default function Cabs() {
                   </text>
 
                   {/* Active Vehicle Dot/Car */}
-                  <g transform={`translate(${50 + Math.min(trackingStep, 4) * 75}, ${75 - (trackingStep > 0 && trackingStep < 4 ? (trackingStep === 2 ? 40 : 25) : 0)})`} className="transition-all duration-[4000ms] ease-in-out">
+                  <g transform={`translate(${50 + Math.min(trackingStep, 4) * 75}, ${75 - (trackingStep > 0 && trackingStep < 4 ? (trackingStep === 2 ? 40 : 25) : 0)})`} className="transition-all [transition-duration:4000ms] ease-in-out">
                     <circle cx="0" cy="0" r="10" fill="#f59e0b" className="shadow-lg" />
                     <Car className="w-3.5 h-3.5 text-black absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 shrink-0 transform -translate-y-[7px] -translate-x-[7px]" />
                   </g>

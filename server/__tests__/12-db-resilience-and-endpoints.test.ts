@@ -1,6 +1,9 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import express from 'express';
+import http from 'node:http';
 import {
   startTestServer,
   resetTestState,
@@ -186,5 +189,232 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
       true
     );
     assert.equal(isTransientDbError(new Error('Booking status is closed')), false);
+  });
+
+  it('hardens teamVerifyOtp against brute force, masks public bookings/recent PII, and enforces token lookup/expiry on public hospitality routes', async () => {
+    // 1. teamVerifyOtp invalidates OTP after 5 wrong guesses
+    await inMemoryPrisma.user.create({
+      data: {
+        email: 'sec-ops@kashmircurators.com',
+        name: 'Sec Ops',
+        role: 'operations',
+        employeeCode: 'SECOPS1',
+      },
+    });
+    await inMemoryPrisma.verification.create({
+      data: {
+        identifier: 'SECOPS1',
+        value: '741852',
+        expiresAt: new Date(Date.now() + 300_000),
+      },
+    });
+
+    for (let i = 0; i < 4; i++) {
+      const attempt = await srv.request('POST', '/api/auth/team-verify-otp', {
+        body: { code: 'SECOPS1', otp: '000000' },
+      });
+      assert.equal(attempt.status, 400);
+    }
+    const fifthAttempt = await srv.request('POST', '/api/auth/team-verify-otp', {
+      body: { code: 'SECOPS1', otp: '000000' },
+    });
+    assert.equal(fifthAttempt.status, 429);
+
+    // Original valid OTP is now invalidated
+    const postLockoutValid = await srv.request('POST', '/api/auth/team-verify-otp', {
+      body: { code: 'SECOPS1', otp: '741852' },
+    });
+    assert.equal(postLockoutValid.status, 400);
+
+    // 2. Public /api/bookings/recent masks full customer names
+    const traveler = await inMemoryPrisma.user.create({
+      data: {
+        email: 'aarav.kapoor@example.com',
+        name: 'Aarav Kapoor',
+        role: 'user',
+      },
+    });
+    await inMemoryPrisma.booking.create({
+      data: {
+        userId: traveler.id,
+        type: 'hotel',
+        itemName: 'Taj Dal View',
+        bookingDate: new Date(),
+        totalAmount: 24000,
+        details: JSON.stringify({ travelers: '2' }),
+        status: 'confirmed',
+      },
+    });
+    const recentRes = await srv.request('GET', '/api/bookings/recent');
+    assert.equal(recentRes.status, 200);
+    assert.ok(recentRes.body.length >= 1);
+    assert.equal(recentRes.body[0].details.includes('Kapoor'), false);
+    assert.equal(recentRes.body[0].details.includes('Aara***'), true);
+
+    // 3. Public hospitality portal requires secureToken when set, masks guestPhone, and enforces 410 on expiry
+    const hotel = await inMemoryPrisma.hotel.create({
+      data: {
+        name: 'Khyber Palace',
+        location: 'Gulmarg',
+        starRating: 5,
+        pricePerNight: 28000,
+        image: '/khyber.jpg',
+        description: 'Luxury',
+        amenities: '[]',
+        roomTypes: '[]',
+      },
+    });
+    const resRecord = await inMemoryPrisma.hotelReservation.create({
+      data: {
+        hotelId: hotel.id,
+        guestName: 'Ananya Sharma',
+        guestPhone: '+919876543210',
+        checkIn: new Date(Date.now() + 86400_000),
+        checkOut: new Date(Date.now() + 3 * 86400_000),
+        roomType: 'Suite',
+        roomsCount: 1,
+        mealPlan: 'MAP',
+        secureToken: 'tok-strict-lookup-991',
+        tokenExpiresAt: new Date(Date.now() + 86400_000),
+      },
+    });
+
+    // UUID guessing blocked when secureToken exists
+    const uuidLookup = await srv.request('GET', `/api/hospitality/public/${resRecord.id}`);
+    assert.equal(uuidLookup.status, 404);
+
+    // Valid token succeeds with masked phone
+    const tokenLookup = await srv.request('GET', `/api/hospitality/public/${resRecord.secureToken}`);
+    assert.equal(tokenLookup.status, 200);
+    assert.equal(tokenLookup.body.guestPhone, '+91****3210');
+
+    // Expired token returns 410 on GET and reject/clarification
+    await inMemoryPrisma.hotelReservation.update({
+      where: { id: resRecord.id },
+      data: { tokenExpiresAt: new Date(Date.now() - 60_000) },
+    });
+    const expiredGet = await srv.request('GET', `/api/hospitality/public/${resRecord.secureToken}`);
+    assert.equal(expiredGet.status, 410);
+    const expiredReject = await srv.request('POST', `/api/hospitality/public/${resRecord.secureToken}/reject`, {
+      body: { reason: 'Late response' },
+    });
+    assert.equal(expiredReject.status, 410);
+  });
+
+  it('verifies Meta webhook HMAC signatures, avoids orphan user binding on Razorpay webhooks, and stores CMS revisions in PostgreSQL', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const metaLeadRoutes = require('../src/routes/metaLeadRoutes').default;
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { handleRazorpayWebhook } = require('../src/controllers/paymentController');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const {
+      saveSiteContentSection,
+      getRevisions,
+      revertRevision,
+    } = require('../src/controllers/siteContentController');
+
+    const prevMetaSecret = process.env.META_APP_SECRET;
+    process.env.META_APP_SECRET = 'test_meta_app_secret_123';
+
+    const miniApp = express();
+    miniApp.use(
+      express.json({
+        verify: (req: any, _res, buf) => {
+          req.rawBody = buf;
+        },
+      })
+    );
+    miniApp.use('/meta', metaLeadRoutes);
+    miniApp.post('/razorpay-webhook', handleRazorpayWebhook);
+
+    const miniServer = http.createServer(miniApp);
+    await new Promise<void>((resolve) => miniServer.listen(0, '127.0.0.1', () => resolve()));
+    const port = (miniServer.address() as any).port;
+    const base = `http://127.0.0.1:${port}`;
+
+    try {
+      // Missing signature -> 401
+      const noSig = await fetch(`${base}/meta`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ object: 'page', entry: [] }),
+      });
+      assert.equal(noSig.status, 401);
+
+      // Valid HMAC SHA-256 signature -> 200
+      const rawPayload = JSON.stringify({ object: 'page', entry: [] });
+      const validSig =
+        'sha256=' +
+        crypto.createHmac('sha256', process.env.META_APP_SECRET!).update(rawPayload).digest('hex');
+      const okSig = await fetch(`${base}/meta`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': validSig },
+        body: rawPayload,
+      });
+      assert.equal(okSig.status, 200);
+
+      // Unlinked Razorpay webhook returns 202 without binding to unrelated first user
+      await inMemoryPrisma.user.create({
+        data: { email: 'unrelated-admin@example.com', name: 'Unrelated Admin', role: 'admin' },
+      });
+      const prevRazorSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+      process.env.RAZORPAY_WEBHOOK_SECRET = 'rzp_test_webhook_secret';
+      const webhookBody = JSON.stringify({
+        event: 'payment.captured',
+        payload: { payment: { entity: { id: 'pay_orphan_999', order_id: 'ord_missing_999', amount: 50000 } } },
+      });
+      const rzpSig = crypto
+        .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
+        .update(webhookBody)
+        .digest('hex');
+
+      const orphanRes = await fetch(`${base}/razorpay-webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': rzpSig },
+        body: webhookBody,
+      });
+      assert.equal(orphanRes.status, 202);
+      const orphanJson = (await orphanRes.json()) as any;
+      assert.equal(orphanJson.status, 'unlinked');
+      assert.equal((await inMemoryPrisma.booking.findMany()).length, 0);
+      if (prevRazorSecret === undefined) delete process.env.RAZORPAY_WEBHOOK_SECRET;
+      else process.env.RAZORPAY_WEBHOOK_SECRET = prevRazorSecret;
+
+      // CMS revision history persists in SiteContent table and reverts cleanly
+      const makeMockRes = () => {
+        let out: any = null;
+        return {
+          status() {
+            return this;
+          },
+          json(data: any) {
+            out = data;
+            return this;
+          },
+          getOut: () => out,
+        } as any;
+      };
+      await saveSiteContentSection(
+        { params: { sectionKey: 'hero' }, body: { title: 'Version One Title' } } as any,
+        makeMockRes()
+      );
+      await saveSiteContentSection(
+        { params: { sectionKey: 'hero' }, body: { title: 'Version Two Title' } } as any,
+        makeMockRes()
+      );
+      const revRes = makeMockRes();
+      await getRevisions({} as any, revRes);
+      const revisions = revRes.getOut();
+      assert.ok(Array.isArray(revisions) && revisions.length >= 1);
+      const revRow = await inMemoryPrisma.siteContent.findUnique({ where: { sectionKey: '__cms_revisions' } });
+      assert.ok(revRow);
+      const revertOut = makeMockRes();
+      await revertRevision({ body: { revisionId: revisions[0].id } } as any, revertOut);
+      assert.equal(revertOut.getOut().success, true);
+    } finally {
+      if (prevMetaSecret === undefined) delete process.env.META_APP_SECRET;
+      else process.env.META_APP_SECRET = prevMetaSecret;
+      await new Promise<void>((resolve) => miniServer.close(() => resolve()));
+    }
   });
 });

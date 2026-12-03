@@ -283,9 +283,9 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     const checkInDate = new Date(reservation.checkIn).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
     const bookingRef = reservation.bookingReference || reservation.id.slice(0, 8);
 
-    let urgencyLevel = attemptCount === 1 ? 'NORMAL' : attemptCount === 2 ? 'ELEVATED' : 'CRITICAL_URGENT';
+    const urgencyLevel = attemptCount === 1 ? 'NORMAL' : attemptCount === 2 ? 'ELEVATED' : 'CRITICAL_URGENT';
 
-    let subject = attemptCount === 1
+    const subject = attemptCount === 1
       ? `Follow-Up: Room Availability for ${guestName} (${bookingRef}) – Kashmir Curators`
       : attemptCount === 2
       ? `PRIORITY: Awaiting Hotel Confirmation for ${guestName} [${checkInDate}] – #${bookingRef}`
@@ -378,7 +378,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
 
     // Fallback Email Subject & Body
     let emailSubject = `Special Inquiry Hold: Your ${entity} Stays in Kashmir (${datesStr})`;
-    let emailHtml = `<!DOCTYPE html>
+    const emailHtml = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">

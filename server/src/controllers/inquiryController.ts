@@ -364,6 +364,14 @@ export const enrichLeadProfile = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Lead profile not found' });
     }
 
+    const terminalStages = new Set(['CONFIRMED', 'PAYMENT_RECEIVED', 'LOST', 'ARCHIVED']);
+    if (
+      terminalStages.has(String(existing.leadStage || '').toUpperCase()) &&
+      !(req as any).user
+    ) {
+      return res.status(403).json({ error: 'Confirmed or closed lead profiles require authentication to modify.' });
+    }
+
     const mergedInput = {
       travelStartDate: existing.travelStartDate,
       budgetRange: budgetRange || existing.budgetRange,

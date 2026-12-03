@@ -1,16 +1,9 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
-import fs from 'fs';
-import path from 'path';
 
-// Absolute path to fallback JSON data storage
-const fallbackFilePath = path.join(__dirname, '../data/siteContent.json');
-const revisionHistoryFilePath = path.join(__dirname, '../data/siteContentRevisions.json');
-
-// Ensure parent folder exists
-if (!fs.existsSync(path.dirname(fallbackFilePath))) {
-  fs.mkdirSync(path.dirname(fallbackFilePath), { recursive: true });
-}
+const CMS_REVISIONS_KEY = '__cms_revisions';
+let inMemoryContentStore: Record<string, any> = {};
+let inMemoryRevisions: any[] = [];
 
 // Comprehensive Initial Defaults matching existing Landing Page 100%
 export const defaultContent: Record<string, any> = {
@@ -418,45 +411,65 @@ export const defaultContent: Record<string, any> = {
   }
 };
 
-// Reads local cache JSON file
-const readFallback = (): Record<string, any> => {
-  try {
-    if (fs.existsSync(fallbackFilePath)) {
-      const data = fs.readFileSync(fallbackFilePath, 'utf-8');
-      const parsed = JSON.parse(data);
-      return { ...defaultContent, ...parsed };
-    }
-  } catch (e) {
-    console.error('Failed to read fallback site content file:', e);
-  }
-  return defaultContent;
-};
+const readFallback = (): Record<string, any> => ({
+  ...defaultContent,
+  ...inMemoryContentStore,
+});
 
-// Writes local cache JSON file
 const writeFallback = (data: Record<string, any>) => {
+  inMemoryContentStore = { ...data };
+};
+
+const loadRevisionsFromStore = async (): Promise<any[]> => {
   try {
-    fs.writeFileSync(fallbackFilePath, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (e) {
-    console.error('Failed to write fallback site content file:', e);
+    const row = await (prisma as any).siteContent.findUnique({
+      where: { sectionKey: CMS_REVISIONS_KEY },
+    });
+    const list = row?.content?.revisions;
+    if (Array.isArray(list)) {
+      inMemoryRevisions = list;
+      return list;
+    }
+  } catch {
+    // Fallback to in-memory cache when DB is unavailable
+  }
+  return inMemoryRevisions;
+};
+
+const saveRevisionsToStore = async (revisions: any[]): Promise<void> => {
+  inMemoryRevisions = revisions;
+  try {
+    await (prisma as any).siteContent.upsert({
+      where: { sectionKey: CMS_REVISIONS_KEY },
+      update: {
+        title: 'CMS Revision History',
+        content: { revisions },
+      },
+      create: {
+        sectionKey: CMS_REVISIONS_KEY,
+        title: 'CMS Revision History',
+        content: { revisions },
+      },
+    });
+  } catch {
+    // Kept in memory when DB write fails
   }
 };
 
-// Saves a revision snapshot for rollback
-const recordRevision = (sectionKey: string, oldData: any) => {
+// Saves a revision snapshot for rollback (persisted in PostgreSQL SiteContent)
+const recordRevision = async (sectionKey: string, oldData: any) => {
   try {
-    let revisions: any[] = [];
-    if (fs.existsSync(revisionHistoryFilePath)) {
-      revisions = JSON.parse(fs.readFileSync(revisionHistoryFilePath, 'utf-8') || '[]');
-    }
-    revisions.unshift({
-      id: 'rev_' + Date.now(),
-      sectionKey,
-      timestamp: new Date().toISOString(),
-      data: oldData
-    });
-    // Keep max 50 historical revisions
-    if (revisions.length > 50) revisions = revisions.slice(0, 50);
-    fs.writeFileSync(revisionHistoryFilePath, JSON.stringify(revisions, null, 2), 'utf-8');
+    const current = await loadRevisionsFromStore();
+    const updated = [
+      {
+        id: 'rev_' + Date.now(),
+        sectionKey,
+        timestamp: new Date().toISOString(),
+        data: oldData,
+      },
+      ...current,
+    ].slice(0, 50);
+    await saveRevisionsToStore(updated);
   } catch (e) {
     console.error('Failed to record CMS revision:', e);
   }
@@ -468,6 +481,7 @@ export const getSiteContent = async (req: Request, res: Response) => {
     if (dbItems && dbItems.length > 0) {
       const contentMap: Record<string, any> = {};
       dbItems.forEach((item: any) => {
+        if (!item?.sectionKey || String(item.sectionKey).startsWith('__')) return;
         contentMap[item.sectionKey] = {
           id: item.id,
           section_key: item.sectionKey,
@@ -477,12 +491,13 @@ export const getSiteContent = async (req: Request, res: Response) => {
           image_url: item.imageUrl,
         };
       });
-      
+
       const responseData = { ...defaultContent, ...contentMap };
+      writeFallback(responseData);
       return res.json(responseData);
     }
   } catch (dbError) {
-    console.log('Prisma siteContent table not loaded or migrated. Falling back to local cache.');
+    console.log('Prisma siteContent table not loaded or migrated. Using memory cache.');
   }
 
   const fallbackData = readFallback();
@@ -494,17 +509,34 @@ export const saveSiteContentSection = async (req: any, res: Response) => {
   const { title, subtitle, content, image_url } = req.body;
 
   // Track revision of existing state before save
+  let existingDbRow: any = null;
+  try {
+    existingDbRow = await (prisma as any).siteContent.findUnique({ where: { sectionKey } });
+  } catch {
+    existingDbRow = null;
+  }
+
   const currentFallback = readFallback();
-  if (currentFallback[sectionKey]) {
-    recordRevision(sectionKey, currentFallback[sectionKey]);
+  const previousSnapshot = existingDbRow
+    ? {
+        section_key: existingDbRow.sectionKey,
+        title: existingDbRow.title,
+        subtitle: existingDbRow.subtitle,
+        content: existingDbRow.content,
+        image_url: existingDbRow.imageUrl,
+      }
+    : currentFallback[sectionKey];
+
+  if (previousSnapshot) {
+    await recordRevision(sectionKey, previousSnapshot);
   }
 
   const updatedSection = {
     section_key: sectionKey,
-    title: title !== undefined ? title : (currentFallback[sectionKey]?.title || null),
-    subtitle: subtitle !== undefined ? subtitle : (currentFallback[sectionKey]?.subtitle || null),
-    content: content !== undefined ? content : (currentFallback[sectionKey]?.content || {}),
-    image_url: image_url !== undefined ? image_url : (currentFallback[sectionKey]?.image_url || null),
+    title: title !== undefined ? title : (previousSnapshot?.title || null),
+    subtitle: subtitle !== undefined ? subtitle : (previousSnapshot?.subtitle || null),
+    content: content !== undefined ? content : (previousSnapshot?.content || {}),
+    image_url: image_url !== undefined ? image_url : (previousSnapshot?.image_url || null),
   };
 
   try {
@@ -524,8 +556,8 @@ export const saveSiteContentSection = async (req: any, res: Response) => {
         imageUrl: updatedSection.image_url,
       },
     });
-  } catch (dbError) {
-    console.log('Prisma siteContent save bypassed. Saving to fallback local JSON store.');
+  } catch {
+    console.log('Prisma siteContent save bypassed. Using memory cache.');
   }
 
   currentFallback[sectionKey] = updatedSection;
@@ -561,7 +593,7 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
   for (const key of updatedKeys) {
     const sec = sections[key];
     if (currentFallback[key]) {
-      recordRevision(key, currentFallback[key]);
+      await recordRevision(key, currentFallback[key]);
     }
     currentFallback[key] = {
       section_key: key,
@@ -588,8 +620,8 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
           imageUrl: currentFallback[key].image_url,
         },
       });
-    } catch (e) {
-      // Handled by JSON fallback
+    } catch {
+      // Handled by memory fallback
     }
 
     if (req.io) {
@@ -611,10 +643,8 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
 
 export const getRevisions = async (req: Request, res: Response) => {
   try {
-    if (fs.existsSync(revisionHistoryFilePath)) {
-      const revisions = JSON.parse(fs.readFileSync(revisionHistoryFilePath, 'utf-8') || '[]');
-      return res.json(revisions);
-    }
+    const revisions = await loadRevisionsFromStore();
+    return res.json(revisions);
   } catch (e) {
     console.error('Failed to load revisions:', e);
   }
@@ -628,24 +658,39 @@ export const revertRevision = async (req: any, res: Response) => {
   }
 
   try {
-    if (fs.existsSync(revisionHistoryFilePath)) {
-      const revisions = JSON.parse(fs.readFileSync(revisionHistoryFilePath, 'utf-8') || '[]');
-      const target = revisions.find((r: any) => r.id === revisionId);
-      if (target) {
-        const { sectionKey, data } = target;
-        const currentFallback = readFallback();
-        currentFallback[sectionKey] = data;
-        writeFallback(currentFallback);
+    const revisions = await loadRevisionsFromStore();
+    const target = revisions.find((r: any) => r.id === revisionId);
+    if (target) {
+      const { sectionKey, data } = target;
+      const currentFallback = readFallback();
+      currentFallback[sectionKey] = data;
+      writeFallback(currentFallback);
 
-        if (req.io) {
-          req.io.emit('site-content-updated', {
-            sectionKey,
-            data
-          });
-        }
+      await (prisma as any).siteContent.upsert({
+        where: { sectionKey },
+        update: {
+          title: data.title ?? null,
+          subtitle: data.subtitle ?? null,
+          content: data.content ?? {},
+          imageUrl: data.image_url ?? null,
+        },
+        create: {
+          sectionKey,
+          title: data.title ?? null,
+          subtitle: data.subtitle ?? null,
+          content: data.content ?? {},
+          imageUrl: data.image_url ?? null,
+        },
+      }).catch(() => {});
 
-        return res.json({ success: true, message: `Reverted ${sectionKey} successfully`, section: data });
+      if (req.io) {
+        req.io.emit('site-content-updated', {
+          sectionKey,
+          data
+        });
       }
+
+      return res.json({ success: true, message: `Reverted ${sectionKey} successfully`, section: data });
     }
   } catch (e: any) {
     return res.status(500).json({ error: e.message });
@@ -664,7 +709,7 @@ export const resetToDefaults = async (req: any, res: Response) => {
 
   const currentFallback = readFallback();
   if (currentFallback[sectionKey]) {
-    recordRevision(sectionKey, currentFallback[sectionKey]);
+    await recordRevision(sectionKey, currentFallback[sectionKey]);
   }
 
   currentFallback[sectionKey] = targetDefault;
@@ -687,8 +732,8 @@ export const resetToDefaults = async (req: any, res: Response) => {
         imageUrl: targetDefault.image_url,
       },
     });
-  } catch (e) {
-    // Handled by JSON fallback
+  } catch {
+    // Handled by memory fallback
   }
 
   if (req.io) {

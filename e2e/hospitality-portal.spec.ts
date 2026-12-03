@@ -302,11 +302,11 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
     await collapseBtn.click();
     expect(await page.evaluate(() => localStorage.getItem('hospitality_sidebar_collapsed'))).toBe('true');
     await page.reload();
+    await expect(page.getByRole('heading', { name: /Unified Hotel Operations/i })).toBeVisible({ timeout: 15_000 });
     expect(await page.evaluate(() => localStorage.getItem('hospitality_sidebar_collapsed'))).toBe('true');
     const expandBtn = page.getByRole('button', { name: /Expand/i }).first();
-    if (await expandBtn.isVisible().catch(() => false)) {
-      await expandBtn.click();
-    }
+    await expect(expandBtn).toBeVisible({ timeout: 10_000 });
+    await expandBtn.click();
 
     // Ctrl+K command palette navigates cleanly
     await page.keyboard.press('Control+k');

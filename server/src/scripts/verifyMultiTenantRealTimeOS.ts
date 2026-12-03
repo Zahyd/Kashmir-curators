@@ -217,7 +217,9 @@ async function runVerification() {
         id: { in: [agencyOrg.id, hotelOrg.id, fleetOrg.id] }
       }
     }).catch(() => null);
-  } catch {}
+  } catch {
+    // Cleanup errors ignored in verification script
+  }
 
   console.log(`\n================================================================`);
   console.log(`🎉 ALL ${passedTests}/${totalTests} TESTS PASSED SUCCESSFULLY!`);

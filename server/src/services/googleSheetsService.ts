@@ -1,7 +1,17 @@
-import { google } from 'googleapis';
+import { JWT } from 'google-auth-library';
+import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 import env from '../config/env';
+
+// Load googleapis via dynamic createRequire so tsc does not parse 3M+ lines of unused API declarations
+type GoogleSheetsModule = {
+  sheets: (opts: { version: 'v4'; auth: JWT }) => any;
+};
+const dynamicRequire = createRequire(__filename);
+const loadGoogleModule = (): GoogleSheetsModule => {
+  return (dynamicRequire('googleapis') as { google: GoogleSheetsModule }).google;
+};
 
 class GoogleSheetsService {
   private sheets: any = null;
@@ -14,7 +24,7 @@ class GoogleSheetsService {
       throw new Error('GOOGLE_SPREADSHEET_ID is not configured in environment variables.');
     }
 
-    let auth: any = null;
+    let auth: JWT | null = null;
     const credsJsonEnv = env.GOOGLE_CREDS_JSON;
     const credsFilePath = path.join(__dirname, '../../google-credentials.json');
 
@@ -22,7 +32,7 @@ class GoogleSheetsService {
       console.log('[GoogleSheetsService] Authenticating via GOOGLE_CREDS_JSON environment variable.');
       try {
         const credentials = JSON.parse(credsJsonEnv);
-        auth = new google.auth.JWT({
+        auth = new JWT({
           email: credentials.client_email,
           key: credentials.private_key,
           scopes: ['https://www.googleapis.com/auth/spreadsheets']
@@ -34,7 +44,7 @@ class GoogleSheetsService {
       console.log('[GoogleSheetsService] Authenticating via google-credentials.json file.');
       try {
         const credentials = JSON.parse(fs.readFileSync(credsFilePath, 'utf8'));
-        auth = new google.auth.JWT({
+        auth = new JWT({
           email: credentials.client_email,
           key: credentials.private_key,
           scopes: ['https://www.googleapis.com/auth/spreadsheets']
@@ -46,6 +56,7 @@ class GoogleSheetsService {
       throw new Error('Google credentials not found. Set GOOGLE_CREDS_JSON or create google-credentials.json.');
     }
 
+    const google = loadGoogleModule();
     this.sheets = google.sheets({ version: 'v4', auth });
     return this.sheets;
   }

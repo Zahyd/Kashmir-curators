@@ -14,7 +14,6 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import EmergencyBanner from "./components/layout/EmergencyBanner";
 import PageLoading from "./components/layout/PageLoading";
 import ErrorBoundary from "./components/common/ErrorBoundary";
-import { useAntiTheft } from "./hooks/useAntiTheft";
 
 // Lazy-loaded routes for enterprise-grade performance & bundle optimization
 const Index = lazy(() => import("./pages/Index"));
@@ -38,7 +37,7 @@ const AgencyOnboardingPage = lazy(() => import("./modules/agents/pages/AgencyOnb
 const AgencyStatusPage = lazy(() => import("./modules/agents/pages/AgencyStatusPage"));
 const AgencySuccessPage = lazy(() => import("./modules/agents/pages/AgencySuccessPage"));
 const AgentPricingPage = lazy(() => import("./modules/agents/pages/AgentPricingPage"));
-import HospitalityDashboard from "./modules/hospitality/pages/HospitalityDashboard";
+const HospitalityDashboard = lazy(() => import("./modules/hospitality/pages/HospitalityDashboard"));
 const DriverDashboard = lazy(() => import("./modules/drivers/pages/DriverDashboard"));
 const SalesAuth = lazy(() => import("./pages/SalesAuth"));
 const SalesPortal = lazy(() => import("./pages/SalesPortal"));
@@ -59,8 +58,6 @@ const queryClient = new QueryClient({
 });
 
 const App = () => {
-  useAntiTheft();
-
   return (
     <QueryClientProvider client={queryClient}>
       <TeamAuthProvider>
@@ -96,7 +93,6 @@ const App = () => {
                         <Route path="/sales" element={<SalesAuth />} />
                         <Route path="/sales/" element={<SalesAuth />} />
                         <Route path="/payment-request/:paymentId" element={<PaymentRequest />} />
-                        <Route path="/hotel/confirm/:reservationId" element={<HotelConfirm />} />
                         <Route path="/hotel/confirm/:tokenOrId" element={<HotelConfirm />} />
                         <Route path="/reception/confirm/:tokenOrId" element={<HotelConfirm />} />
                         <Route path="/agent/apply" element={<AgencyOnboardingPage />} />

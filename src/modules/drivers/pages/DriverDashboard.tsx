@@ -233,7 +233,7 @@ export default function DriverDashboard() {
     (payload: Record<string, unknown>): DriverTrip => ({
       id: String(payload.reservationId || payload.tripId || payload.bookingId || ''),
       passengerName: String(payload.passengerName || 'Kashmir Guest'),
-      passengerPhone: String(payload.passengerPhone || '+91 98111 22334'),
+      passengerPhone: String(payload.passengerPhone || ''),
       travelerCount: Number(payload.travelerCount || payload.travelers || payload.travelersCount || 2),
       luggageCount: Number(payload.luggageCount || 2),
       pickupLocation: String(payload.pickupLocation || payload.pickup || 'Srinagar Airport (SXR)'),
@@ -242,8 +242,8 @@ export default function DriverDashboard() {
       estimatedDuration: String(
         payload.estimatedDuration || `${payload.estimatedDurationMin || 45} mins`
       ),
-      fareAmount: Number(payload.offeredFare || payload.fare || payload.fareAmount || 1800),
-      securityPin: String(payload.securityPin || '4821'),
+      fareAmount: Number(payload.offeredFare || payload.fare || payload.fareAmount || 0),
+      securityPin: String(payload.securityPin || ''),
       arrivalTelemetry: (payload.arrivalTelemetry as DriverTrip['arrivalTelemetry']) || {
         type: 'HOTEL',
         propertyName: String(payload.pickupLocation || payload.pickup || 'Srinagar Hub'),

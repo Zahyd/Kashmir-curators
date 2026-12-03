@@ -94,7 +94,9 @@ export const bookingAutomationService = {
       try {
         const details = JSON.parse(booking.details);
         inquiryId = details.inquiryId;
-      } catch (e) {}
+      } catch {
+        inquiryId = '';
+      }
 
       if (inquiryId) {
         await this.handleStageTransition(inquiryId, 'PAYMENT_RECEIVED', io);

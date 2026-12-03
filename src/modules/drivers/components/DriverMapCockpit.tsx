@@ -349,7 +349,7 @@ export const DriverMapCockpit: React.FC<DriverMapCockpitProps> = ({
           {/* Milestone 4: Tangmarg Snow Chain Checkpoint */}
           <g transform="translate(350, 390)">
             <rect x="-16" y="-14" width="32" height="28" rx="8" fill="#0F141C" stroke="#38BDF8" strokeWidth="2" />
-            <Snowflake className="w-4 h-4 text-sky-400 -translate-x-2 -translate-y-2 animate-spin duration-[12000ms]" />
+            <Snowflake className="w-4 h-4 text-sky-400 -translate-x-2 -translate-y-2 animate-[spin_12s_linear_infinite]" />
             <g transform="translate(20, -10)">
               <rect width="168" height="28" rx="6" fill="#0B131E" stroke="#38BDF8" strokeWidth="1" />
               <text x="8" y="12" fill="#38BDF8" fontSize="9" fontWeight="extrabold">TANGMARG CHECKPOINT</text>

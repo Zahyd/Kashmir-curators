@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import { MetaLeadAutomationService } from '../services/metaLeadService';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
@@ -8,8 +9,45 @@ import { withStrictTenantScope } from '../lib/tenant';
 const router = Router();
 const META_PORTAL_ROLES = ['admin', 'operations', 'sales', 'marketing'];
 
-const META_VERIFY_TOKEN = process.env.META_VERIFY_TOKEN || process.env.WHATSAPP_VERIFY_TOKEN || 'kashmir_curators_meta_2026';
+const META_VERIFY_TOKEN =
+  process.env.META_VERIFY_TOKEN ||
+  process.env.WHATSAPP_VERIFY_TOKEN ||
+  (process.env.NODE_ENV === 'production' ? '' : 'kashmir_curators_meta_dev_token');
 const META_PAGE_ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
+
+function verifyMetaWebhookSignature(req: Request): { valid: boolean; statusCode?: number; error?: string } {
+  const appSecret = process.env.META_APP_SECRET;
+  const allowUnverified = process.env.ALLOW_UNVERIFIED_META_WEBHOOK === 'true';
+
+  if (!appSecret) {
+    if (process.env.NODE_ENV === 'production' && !allowUnverified) {
+      return { valid: false, statusCode: 503, error: 'META_APP_SECRET is not configured for webhook verification' };
+    }
+    return { valid: true };
+  }
+
+  const signatureHeader = String(req.headers['x-hub-signature-256'] || '').trim();
+  if (!signatureHeader.startsWith('sha256=')) {
+    return { valid: false, statusCode: 401, error: 'Missing or malformed x-hub-signature-256 header' };
+  }
+
+  const rawBody = (req as any).rawBody
+    ? Buffer.isBuffer((req as any).rawBody)
+      ? (req as any).rawBody
+      : Buffer.from(String((req as any).rawBody), 'utf8')
+    : Buffer.from(JSON.stringify(req.body || {}), 'utf8');
+
+  const expectedHex = crypto.createHmac('sha256', appSecret).update(rawBody).digest('hex');
+  const providedHex = signatureHeader.slice('sha256='.length);
+
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+  const providedBuf = Buffer.from(providedHex, 'utf8');
+  if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
+    return { valid: false, statusCode: 401, error: 'Invalid Meta webhook signature' };
+  }
+
+  return { valid: true };
+}
 
 // ---------------------------------------------------------------------------
 // Helper: Geographic Origin, Flag, Currency & Timezone Detection
@@ -142,6 +180,9 @@ export function detectLeadOrigin(phone: string): {
 // 1. Meta Webhook Handshake Verification (GET /api/webhooks/meta-leads)
 // ---------------------------------------------------------------------------
 router.get('/', (req: Request, res: Response) => {
+  if (!META_VERIFY_TOKEN) {
+    return res.status(503).json({ error: 'Meta webhook verify token is not configured on server' });
+  }
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
@@ -161,12 +202,18 @@ router.get('/', (req: Request, res: Response) => {
 // 2. Inbound Meta Lead Receiver (POST /api/webhooks/meta-leads)
 // ---------------------------------------------------------------------------
 router.post('/', async (req: Request, res: Response) => {
-  // Acknowledge Meta immediately to prevent retry storms
+  const sigCheck = verifyMetaWebhookSignature(req);
+  if (!sigCheck.valid) {
+    console.warn(`[MetaLeadWebhook] Rejected inbound webhook: ${sigCheck.error}`);
+    return res.status(sigCheck.statusCode || 401).json({ error: sigCheck.error || 'Webhook verification failed' });
+  }
+
+  // Acknowledge Meta immediately after cryptographic verification to prevent retry storms
   res.status(200).json({ status: 'EVENT_RECEIVED' });
 
   try {
     const body = req.body;
-    console.log('[MetaLeadWebhook] Inbound webhook event:', JSON.stringify(body));
+    console.log('[MetaLeadWebhook] Inbound webhook event received:', body?.object || 'unknown');
 
     if (body.object === 'page') {
       for (const entry of body.entry || []) {
@@ -175,7 +222,7 @@ router.post('/', async (req: Request, res: Response) => {
             const leadgenId = change.value?.leadgen_id;
             console.log(`[MetaLeadWebhook] Received leadgen_id: ${leadgenId}`);
 
-            let extractedData: any = {
+            const extractedData: any = {
               leadgen_id: leadgenId,
               form_id: change.value?.form_id,
               page_id: change.value?.page_id,

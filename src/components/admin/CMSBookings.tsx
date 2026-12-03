@@ -679,7 +679,9 @@ export default function CMSBookings() {
                         ? JSON.parse(selectedBooking.details)
                         : selectedBooking.details;
                       inquiryId = parsed.inquiryId || "";
-                    } catch (e) {}
+                    } catch {
+                      inquiryId = "";
+                    }
                   }
                   if (!inquiryId) return null;
                   return (

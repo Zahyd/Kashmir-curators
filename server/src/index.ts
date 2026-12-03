@@ -160,7 +160,9 @@ const swaggerOptions = {
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+}
 app.use(cors(corsOptions));
 
 // Apply HTTP security headers with cross-origin resource sharing support
@@ -182,6 +184,30 @@ const limiter = rateLimit({
     ['/', '/health', '/health-check', '/db-check', '/api/health', '/api/health-check', '/api/db-check'].includes(req.path)
 });
 app.use(limiter);
+
+// Dedicated stricter limiter for sensitive authentication & portal-key verification endpoints
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many authentication attempts from this IP. Please try again later.' },
+  skip: () => process.env.NODE_ENV === 'test' || process.env.E2E_TEST === 'true',
+});
+app.use(
+  [
+    '/api/auth/login',
+    '/api/auth/register',
+    '/api/auth/team-login',
+    '/api/auth/team-send-otp',
+    '/api/auth/team-verify-otp',
+    '/api/auth/google-login',
+    '/api/auth/google-realtime',
+    '/api/hospitality/verify-access',
+    '/api/portal-keys/verify',
+  ],
+  authLimiter
+);
 
 // Defense-in-depth: automatically normalize duplicate /api/api to /api
 app.use((req, res, next) => {
