@@ -1,20 +1,24 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Star, MapPin, ArrowRight, Sparkles, TrendingUp,
-  Eye, CheckCircle2, ShieldCheck, MessageCircle, Globe
+  Star,
+  MapPin,
+  ArrowRight,
+  Sparkles,
+  TrendingUp,
+  Eye,
+  CheckCircle2,
+  ShieldCheck,
+  MessageCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useFeaturedPackages } from '@/hooks/useCMSData';
+import { useFeaturedPackages, CMSPackage } from '@/hooks/useCMSData';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 import { Badge } from '@/components/ui/badge';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { useCurrency, SUPPORTED_CURRENCIES, CurrencyCode } from '@/contexts/CurrencyContext';
-import {
-  Sheet,
-  SheetContent,
-} from '@/components/ui/sheet';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import srinagarImg from '@/assets/kashmir-hero-new.jpg';
 import gulmargImg from '@/assets/gulmarg.jpg';
 import pahalgamImg from '@/assets/pahalgam.jpg';
@@ -29,6 +33,9 @@ const FALLBACK_PACKAGES = [
     rating: 4.96,
     reviewCount: 48,
     image: srinagarImg,
+    highlights: ['Heated Stay', '4x4 Chauffeur', 'Shikara Cruise'],
+    inclusions: [],
+    itinerary: [],
   },
   {
     id: 'alpine-powder-expedition',
@@ -39,6 +46,9 @@ const FALLBACK_PACKAGES = [
     rating: 4.98,
     reviewCount: 36,
     image: gulmargImg,
+    highlights: ['Gondola Priority', '4x4 Snow Chains', 'Boutique Chalet'],
+    inclusions: [],
+    itinerary: [],
   },
   {
     id: 'lidder-shepherd-sanctuary',
@@ -49,6 +59,9 @@ const FALLBACK_PACKAGES = [
     rating: 4.94,
     reviewCount: 52,
     image: pahalgamImg,
+    highlights: ['Lidder Valley', 'Betaab Excursion', 'MAP Meals'],
+    inclusions: [],
+    itinerary: [],
   },
   {
     id: 'grand-five-valleys',
@@ -59,8 +72,40 @@ const FALLBACK_PACKAGES = [
     rating: 4.99,
     reviewCount: 64,
     image: 'https://images.unsplash.com/photo-1595932594611-6beec02f61aa?w=900',
+    highlights: ['All 5 Valleys', 'Dedicated Concierge', '24/7 SOS Shield'],
+    inclusions: [],
+    itinerary: [],
   },
 ];
+
+function parseStringList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((x) => typeof x === 'string' && x.trim() !== '');
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.filter((x) => typeof x === 'string' && x.trim() !== '');
+    } catch {
+      return value
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+  return [];
+}
+
+function parseItineraryList(value: unknown): Array<{ day: number; title: string; description: string }> {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
 
 export default function FeaturedPackages() {
   const navigate = useNavigate();
@@ -80,6 +125,10 @@ export default function FeaturedPackages() {
 
   const featuredPackages =
     Array.isArray(cmsPackages) && cmsPackages.length > 0 ? cmsPackages : FALLBACK_PACKAGES;
+
+  const peekHighlights = quickPeekPackage ? parseStringList(quickPeekPackage.highlights) : [];
+  const peekInclusions = quickPeekPackage ? parseStringList(quickPeekPackage.inclusions) : [];
+  const peekItinerary = quickPeekPackage ? parseItineraryList(quickPeekPackage.itinerary) : [];
 
   return (
     <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-slate-200/60 dark:border-white/5">
@@ -112,36 +161,19 @@ export default function FeaturedPackages() {
             </h2>
           </div>
 
-          <div className="flex flex-col sm:items-end gap-3">
-            <p className="text-[#4A5568] dark:text-white/60 text-sm sm:text-base max-w-md font-medium leading-relaxed lg:text-right">
-              {descriptionText}
-            </p>
-            {/* Inline Live Currency Preview Toggle */}
-            <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm self-start sm:self-end">
-              <Globe className="w-3.5 h-3.5 text-amber-500 ml-2" />
-              {(Object.keys(SUPPORTED_CURRENCIES) as CurrencyCode[]).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setCurrency(code)}
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold transition-all ${
-                    currency === code
-                      ? 'bg-[#111439] text-white dark:bg-amber-400 dark:text-black shadow-sm'
-                      : 'text-slate-500 dark:text-white/50 hover:text-[#111439] dark:hover:text-white'
-                  }`}
-                >
-                  {code}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="text-[#4A5568] dark:text-white/60 text-sm sm:text-base max-w-md font-medium leading-relaxed lg:text-right">
+            {descriptionText}
+          </p>
         </div>
 
         {/* Packages Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-7">
             {[...Array(4)].map((_, i) => (
-              <div key={i} className="bg-white dark:bg-[#0a0f12] border border-slate-200 dark:border-white/10 rounded-[2rem] p-6 space-y-4 shadow-sm">
+              <div
+                key={i}
+                className="bg-white dark:bg-[#0a0f12] border border-slate-200 dark:border-white/10 rounded-[2rem] p-6 space-y-4 shadow-sm"
+              >
                 <Skeleton className="h-60 w-full rounded-[1.5rem] bg-slate-100 dark:bg-white/5" />
                 <Skeleton className="h-7 w-3/4 bg-slate-100 dark:bg-white/5" />
                 <Skeleton className="h-4 w-1/2 bg-slate-100 dark:bg-white/5" />
@@ -150,15 +182,18 @@ export default function FeaturedPackages() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-7">
-            {featuredPackages.map((pkg: any, index: number) => {
+            {featuredPackages.map((pkg: CMSPackage | (typeof FALLBACK_PACKAGES)[number], index: number) => {
               const displayPrice = pkg.price ? Number(pkg.price) : 24500;
+              const cardHighlights = parseStringList(pkg.highlights);
+              const chipItems = cardHighlights.length > 0 ? cardHighlights.slice(0, 3) : ['Heated Stay', '4x4 Chauffeur', 'Shikara Cruise'];
+
               return (
                 <div
                   key={pkg.id}
                   className="group animate-fade-up flex flex-col justify-between h-full bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 rounded-[2rem] overflow-hidden transition-all duration-500 hover:border-amber-400/50 hover:shadow-2xl hover:shadow-amber-500/5 hover:-translate-y-1 shadow-md shadow-slate-900/5"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
-                  {/* Clickable Image Hub */}
+                  {/* Image */}
                   <div
                     onClick={() => setQuickPeekPackage(pkg)}
                     className="relative h-56 sm:h-64 overflow-hidden m-3 rounded-2xl cursor-pointer"
@@ -195,7 +230,7 @@ export default function FeaturedPackages() {
                     </div>
                   </div>
 
-                  {/* Content Hub */}
+                  {/* Body */}
                   <div className="p-5 pt-2 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-1 mb-2">
@@ -222,19 +257,18 @@ export default function FeaturedPackages() {
                       </h3>
 
                       <div className="flex flex-wrap gap-1.5 mb-4">
-                        <span className="text-[10px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white/70 px-2 py-0.5 rounded-md border border-slate-200 dark:border-white/5">
-                          ✦ Heated Stay
-                        </span>
-                        <span className="text-[10px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white/70 px-2 py-0.5 rounded-md border border-slate-200 dark:border-white/5">
-                          ✦ 4x4 Chauffeur
-                        </span>
-                        <span className="text-[10px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white/70 px-2 py-0.5 rounded-md border border-slate-200 dark:border-white/5">
-                          ✦ Shikara Cruise
-                        </span>
+                        {chipItems.map((chip) => (
+                          <span
+                            key={chip}
+                            className="text-[10px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white/70 px-2 py-0.5 rounded-md border border-slate-200 dark:border-white/5 truncate max-w-[160px]"
+                          >
+                            ✦ {chip}
+                          </span>
+                        ))}
                       </div>
                     </div>
 
-                    {/* Bottom Pricing & Actions */}
+                    {/* Footer Pricing & Actions */}
                     <div className="border-t border-slate-100 dark:border-white/10 pt-4">
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div>
@@ -303,7 +337,7 @@ export default function FeaturedPackages() {
               variant="outline"
               className="h-auto py-4 px-9 rounded-full border-slate-300 dark:border-white/20 text-[#111439] dark:text-white font-black text-xs uppercase tracking-[0.2em] hover:bg-white dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 group"
             >
-              Explore Entire Portfolio
+              {featuredPackagesSection?.viewAllText || 'Explore Entire Portfolio'}
               <ArrowRight className="w-4 h-4 ml-3 transition-transform group-hover:translate-x-1.5" />
             </Button>
           </Link>
@@ -361,7 +395,7 @@ export default function FeaturedPackages() {
                       <span className="text-xs text-white/50">/ couple</span>
                     </div>
                     <span className="text-[11px] text-emerald-400 block mt-1">
-                      ✓ Heated Stay, Shikara & 4x4 Chauffeur Included
+                      ✓ Heated Stay, Shikara &amp; 4x4 Chauffeur Included
                     </span>
                   </div>
 
@@ -370,7 +404,7 @@ export default function FeaturedPackages() {
                       Instant Lock
                     </Badge>
                     <div className="flex items-center gap-1">
-                      {(['INR', 'USD', 'EUR', 'GBP'] as CurrencyCode[]).map((c) => (
+                      {(Object.keys(SUPPORTED_CURRENCIES) as CurrencyCode[]).map((c) => (
                         <button
                           key={c}
                           type="button"
@@ -386,80 +420,55 @@ export default function FeaturedPackages() {
                   </div>
                 </div>
 
-                {/* Seasonal Rates Guide */}
+                {/* Live Highlights & Inclusions */}
                 <div>
                   <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-white/50 mb-3">
-                    Seasonal Price Guide ({currency})
-                  </h4>
-                  <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-                    <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                      <span className="text-[10px] text-white/50 block">❄️ Winter Snow</span>
-                      <span className="font-bold text-white font-mono mt-1 block tabular-nums">
-                        {formatPrice(quickPeekPackage.price || 24500)}
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                      <span className="text-[10px] text-white/50 block">🌷 Tulip Spring</span>
-                      <span className="font-bold text-amber-400 font-mono mt-1 block tabular-nums">
-                        {formatPrice(Math.round((quickPeekPackage.price || 24500) * 1.15))}
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                      <span className="text-[10px] text-white/50 block">☀️ Summer Valley</span>
-                      <span className="font-bold text-emerald-400 font-mono mt-1 block tabular-nums">
-                        {formatPrice(Math.round((quickPeekPackage.price || 24500) * 0.95))}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Key Curated Inclusions */}
-                <div>
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-white/50 mb-3">
-                    What Is Included
+                    Verified Inclusions &amp; Protocol
                   </h4>
                   <div className="space-y-2.5">
-                    <div className="flex items-start gap-3 text-xs text-white/80">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>Dedicated Toyota Innova Crysta / 4x4 vehicle with snow chains and police-verified chauffeur.</span>
-                    </div>
-                    <div className="flex items-start gap-3 text-xs text-white/80">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>Private heated Shikara sunset cruise on Nigeen or Dal Lake with hot Kashmiri Kahwa.</span>
-                    </div>
-                    <div className="flex items-start gap-3 text-xs text-white/80">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>Daily morning breakfast and authentic multi-course Kashmiri Wazwan dinners (MAP plan).</span>
-                    </div>
+                    {(peekInclusions.length > 0
+                      ? peekInclusions.slice(0, 5)
+                      : peekHighlights.length > 0
+                        ? peekHighlights.slice(0, 4)
+                        : [
+                            'Dedicated commercial 4x4 vehicle with snow chains and police-verified chauffeur.',
+                            'Private heated heritage houseboat or alpine suite accommodation (MAP meals).',
+                            'Sunset Shikara glide with Kashmiri saffron Kahwa welcome.',
+                          ]
+                    ).map((inc, idx) => (
+                      <div key={idx} className="flex items-start gap-3 text-xs text-white/80">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <span>{inc}</span>
+                      </div>
+                    ))}
                     <div className="flex items-start gap-3 text-xs text-white/80">
                       <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                      <span>24/7 Kashmir Corridor Disruption Shield — instant alternative rerouting if roads get blocked.</span>
+                      <span>24/7 Kashmir Flex Disruption Shield — guaranteed alternative rerouting if weather closes passes.</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Day-by-Day Summary */}
+                {/* Day-by-Day DB Itinerary */}
                 <div>
                   <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-white/50 mb-3">
                     Itinerary Route Preview
                   </h4>
                   <div className="p-4 rounded-2xl bg-black/40 border border-white/5 space-y-3 text-xs">
-                    <div className="flex items-center gap-3">
-                      <Badge className="bg-white/10 text-white font-mono text-[10px]">Day 1</Badge>
-                      <span className="text-white/80 font-medium">Srinagar Arrival, Houseboat Check-in & Shikara Sunset</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge className="bg-white/10 text-white font-mono text-[10px]">Day 2</Badge>
-                      <span className="text-white/80 font-medium">Gulmarg Alpine Meadows, Snow Slopes & Gondola Phase 2</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge className="bg-white/10 text-white font-mono text-[10px]">Day 3</Badge>
-                      <span className="text-white/80 font-medium">Pahalgam Valley of Shepherds, Betaab & Aru Valleys</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Badge className="bg-white/10 text-white font-mono text-[10px]">Day 4</Badge>
-                      <span className="text-white/80 font-medium">Doodhpathri Pine Meadows / Old Srinagar Craft Walk</span>
-                    </div>
+                    {(peekItinerary.length > 0
+                      ? peekItinerary.slice(0, 5)
+                      : [
+                          { day: 1, title: `Arrival at Srinagar & Heritage Stay Check-in` },
+                          { day: 2, title: `${quickPeekPackage.destination} Scenic Excursion & Sightseeing` },
+                          { day: 3, title: 'Alpine Valley Trails & Guided Local Discovery' },
+                        ]
+                    ).map((dayItem, idx) => (
+                      <div key={idx} className="flex items-start gap-3">
+                        <Badge className="bg-white/10 text-white font-mono text-[10px] shrink-0">
+                          Day {dayItem.day || idx + 1}
+                        </Badge>
+                        <span className="text-white/85 font-medium leading-relaxed">{dayItem.title}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

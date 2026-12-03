@@ -21,91 +21,30 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { useAgentPlans, FALLBACK_AGENT_PLANS } from '@/hooks/useAgentPlans';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 export const AgentPricingPage: React.FC = () => {
   const [billingCycle, setBillingCycle] = useState<'MONTHLY' | 'ANNUAL'>('MONTHLY');
+  const { data: apiPlans } = useAgentPlans();
+  const { formatPrice } = useCurrency();
+  const starterLeadLimit = (apiPlans && apiPlans.find((p) => p.code === 'STARTER')?.leadLimitPerMonth) || 15;
 
-  const plans = [
-    {
-      id: 'starter',
-      name: 'Starter Partner',
-      tagline: 'Ideal for independent travel consultants and emerging Kashmir agents',
-      monthlyPrice: '₹0',
-      annualPrice: '₹0',
-      periodText: 'Free Forever',
-      badge: null,
-      highlight: false,
-      features: [
-        'Up to 10 active CRM leads per month',
-        'Standard PDF itinerary generator',
-        'Retail tariff view & public availability',
-        'Community cab booking requests',
-        'Standard email & community support',
-        'Basic travel advisory radar alerts'
-      ],
-      notIncluded: [
-        'AI Sales Copilot & auto-pricing',
-        'Custom white-label logo branding',
-        'Direct wholesale B2B net rates',
-        'Priority 4x4 snow-chain cab dispatch',
-        'Multi-agent team seats'
-      ],
-      ctaText: 'Apply with Starter Plan',
-      ctaLink: '/agent/apply?plan=starter'
-    },
-    {
-      id: 'professional',
-      name: 'Professional DMC',
-      tagline: 'For established agencies scaling high-margin Kashmir holiday packages',
-      monthlyPrice: '₹2,999',
-      annualPrice: '₹2,399',
-      annualBillingTotal: '₹28,790 / year (save 20%)',
-      periodText: billingCycle === 'ANNUAL' ? '/ month, billed annually' : '/ month',
-      badge: 'Most Popular',
-      highlight: true,
-      features: [
-        'Unlimited CRM leads & 8-stage Kanban board',
-        'AI Sales Copilot & 60s auto-pricing generator',
-        'Full White-Label PDF quotes with agency logo & colors',
-        'Contracted wholesale net rates (5-star Gulmarg, houseboats, Pahalgam)*',
-        'Priority 1,200+ 4x4 commercial cab dispatch',
-        '3 Team Agent seats with activity tracking',
-        'WhatsApp click-to-chat client follow-ups',
-        'Live Road Radar corridor alerts (NH44, Sinthan, Gondola)'
-      ],
-      notIncluded: [
-        'Dedicated Key Account Manager',
-        'Custom domain client portal',
-        'Net 15 credit terms'
-      ],
-      ctaText: 'Apply with Professional Plan',
-      ctaLink: '/agent/apply?plan=professional'
-    },
-    {
-      id: 'enterprise',
-      name: 'Enterprise Network',
-      tagline: 'For multi-branch travel companies, consolidators, and large DMCs',
-      monthlyPrice: '₹7,999',
-      annualPrice: '₹6,399',
-      annualBillingTotal: '₹76,790 / year (save 20%)',
-      periodText: billingCycle === 'ANNUAL' ? '/ month, billed annually' : '/ month',
-      badge: 'Full Scale',
-      highlight: false,
-      features: [
-        'Everything in Professional Plan',
-        'Unlimited team agent seats & granular RBAC permissions',
-        'Dedicated Srinagar Key Account Operations Manager (24/7 direct phone)',
-        'Net 15-day supplier credit terms (subject to J&K compliance audit)',
-        'Custom domain client portal (e.g. quotes.youragency.com)',
-        'Direct B2B XML/REST inventory API feed',
-        'VIP on-ground airport escort & Gondola priority handling',
-        'Quarterly business reviews & volume rebate incentives'
-      ],
-      notIncluded: [],
-      ctaText: 'Apply with Enterprise Plan',
-      ctaLink: '/agent/apply?plan=enterprise'
-    }
-  ];
+  const plans = (apiPlans && apiPlans.length > 0 ? apiPlans : FALLBACK_AGENT_PLANS).map((p) => ({
+    ...p,
+    monthlyPrice: p.monthlyPriceInr === 0 ? formatPrice(0) : formatPrice(p.monthlyPriceInr),
+    annualPrice: p.annualPriceInr === 0 ? formatPrice(0) : formatPrice(p.annualPriceInr),
+    annualBillingTotal:
+      p.annualTotalInr > 0 ? `${formatPrice(p.annualTotalInr)} / year (save 20%)` : undefined,
+    periodText:
+      p.monthlyPriceInr === 0
+        ? p.periodLabel
+        : billingCycle === 'ANNUAL'
+          ? '/ month, billed annually'
+          : '/ month',
+    ctaText: `Apply with ${p.name.split(' ')[0]} Plan`,
+    ctaLink: `/agent/apply?plan=${p.id}`,
+  }));
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col selection:bg-amber-500 selection:text-black">
@@ -282,7 +221,7 @@ export const AgentPricingPage: React.FC = () => {
                 </tr>
                 <tr>
                   <td className="p-4 font-semibold text-foreground">Monthly Active Leads Limit</td>
-                  <td className="p-4 text-center text-muted-foreground">10 Leads</td>
+                  <td className="p-4 text-center text-muted-foreground">{starterLeadLimit} Leads</td>
                   <td className="p-4 text-center font-bold text-foreground bg-amber-500/5">Unlimited</td>
                   <td className="p-4 text-center font-bold text-foreground">Unlimited</td>
                 </tr>

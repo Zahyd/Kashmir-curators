@@ -6,6 +6,7 @@ import {
   verifyAgent,
   verifyAgentLicense,
   getAgentStats,
+  getAgentPlans,
   submitAgencyApplication,
   getApplicationStatus,
   getApplications,
@@ -39,7 +40,8 @@ const uploadLicense = multer({
 
 const AGENT_WORKSPACE_ROLES = ['agent', 'admin', 'operations'] as const;
 
-// Public Agency Onboarding & Application Status
+// Public Agency Onboarding, Plans & Application Status
+router.get('/plans', getAgentPlans);
 router.post('/apply', submitAgencyApplication);
 router.get('/application-status/:query', getApplicationStatus);
 

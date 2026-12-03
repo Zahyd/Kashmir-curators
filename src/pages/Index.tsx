@@ -16,15 +16,15 @@ import UnifiedClosingCta from '@/components/home/UnifiedClosingCta';
 import SeoMeta from '@/components/SeoMeta';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
+import { LandingContentProvider } from '@/contexts/LandingContentContext';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
-const Index = () => {
+const IndexContent = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { openLeadModal } = useLeadCapture();
   const { seo, pageSectionsOrder } = useLandingPageContent();
 
   useEffect(() => {
-    // Proactively invite visitor to curate trip if not authenticated and hasn't seen it
     if (isLoading) return;
 
     const hasSeen = localStorage.getItem('has_seen_lead_curation_invite');
@@ -32,10 +32,10 @@ const Index = () => {
       const timer = setTimeout(() => {
         openLeadModal({
           sourceCta: 'LANDING_PROACTIVE_INVITE',
-          intent: 'Plan My Kashmir Trip'
+          intent: 'Plan My Kashmir Trip',
         });
         localStorage.setItem('has_seen_lead_curation_invite', 'true');
-      }, 12000); // 12 seconds delay after land
+      }, 12000);
       return () => clearTimeout(timer);
     }
   }, [isAuthenticated, isLoading, openLeadModal]);
@@ -73,64 +73,66 @@ const Index = () => {
     }
   };
 
-  const activeSections = (pageSectionsOrder && pageSectionsOrder.length > 0)
-    ? [...pageSectionsOrder].filter(s => s.isVisible !== false).sort((a, b) => (a.order || 0) - (b.order || 0))
-    : [
-        { id: 'hero' },
-        { id: 'radar' },
-        { id: 'destinations' },
-        { id: 'featuredPackages' },
-        { id: 'fleet' },
-        { id: 'b2bPartner' },
-        { id: 'authenticity' },
-        { id: 'testimonials' },
-        { id: 'faqs' },
-        { id: 'closingCta' }
-      ];
+  const activeSections =
+    pageSectionsOrder && pageSectionsOrder.length > 0
+      ? [...pageSectionsOrder].filter((s) => s.isVisible !== false).sort((a, b) => (a.order || 0) - (b.order || 0))
+      : [
+          { id: 'hero' },
+          { id: 'radar' },
+          { id: 'destinations' },
+          { id: 'featuredPackages' },
+          { id: 'fleet' },
+          { id: 'b2bPartner' },
+          { id: 'authenticity' },
+          { id: 'testimonials' },
+          { id: 'faqs' },
+          { id: 'closingCta' },
+        ];
 
   return (
     <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white transition-colors">
-      <SeoMeta 
+      <SeoMeta
         title={seo.defaultTitle}
         description={seo.defaultDescription}
         keywords={seo.defaultKeywords}
         canonical={seo.canonicalBase}
         image={seo.ogImage}
         schema={{
-          "@context": "https://schema.org",
-          "@graph": [
+          '@context': 'https://schema.org',
+          '@graph': [
             {
-              "@type": "WebSite",
-              "@id": `${seo.canonicalBase}/#website`,
-              "url": seo.canonicalBase,
-              "name": seo.siteName,
-              "description": seo.defaultDescription
+              '@type': 'WebSite',
+              '@id': `${seo.canonicalBase}/#website`,
+              url: seo.canonicalBase,
+              name: seo.siteName,
+              description: seo.defaultDescription,
             },
             {
-              "@type": "Organization",
-              "@id": `${seo.canonicalBase}/#organization`,
-              "name": seo.siteName,
-              "url": seo.canonicalBase,
-              "logo": `${seo.canonicalBase}/logo.png`,
-              "sameAs": [
-                "https://facebook.com/kashmircurators",
-                "https://instagram.com/kashmircurators"
-              ]
-            }
-          ]
+              '@type': 'Organization',
+              '@id': `${seo.canonicalBase}/#organization`,
+              name: seo.siteName,
+              url: seo.canonicalBase,
+              logo: `${seo.canonicalBase}/logo.png`,
+              sameAs: ['https://facebook.com/kashmircurators', 'https://instagram.com/kashmircurators'],
+            },
+          ],
         }}
       />
-      
+
       <Navbar />
-      
-      <main>
-        {activeSections.map(s => renderSection(s.id))}
-      </main>
+
+      <main>{activeSections.map((s) => renderSection(s.id))}</main>
 
       <Footer />
       <FloatingActions />
     </div>
   );
 };
+
+const Index = () => (
+  <LandingContentProvider>
+    <IndexContent />
+  </LandingContentProvider>
+);
 
 export default Index;

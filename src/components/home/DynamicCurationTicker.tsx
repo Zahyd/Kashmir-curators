@@ -1,69 +1,73 @@
-import { useEffect, useState } from 'react';
-import { Sparkles, Compass, ShieldCheck } from 'lucide-react';
-import { SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
-import { io } from 'socket.io-client';
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Sparkles, Compass, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
-interface CuratedItem {
+interface CuratedTickerItem {
+  id: string;
   message: string;
   time: string;
-  type: 'booking' | 'curation' | 'fleet';
+  type: 'booking' | 'curation' | 'advisory' | 'warning';
+  href?: string;
 }
 
-const fallbackTickerItems: CuratedItem[] = [
-  { message: 'Gulmarg Alpine Heli-Skiing Portfolio secured for guest from London', time: '2m ago', type: 'curation' },
-  { message: 'Nigeen Lake Heritage Cedar Houseboat reserved for couple from Bengaluru', time: '12m ago', type: 'booking' },
-  { message: 'Toyota Fortuner 4x4 Snow Unit dispatched for SXR Airport VIP arrival', time: '25m ago', type: 'fleet' },
-  { message: 'Doodhpathri & Pahalgam 6D Private Circuit quoted via B2B Agency Desk', time: '38m ago', type: 'curation' },
-  { message: 'Sonamarg Thajiwas Glacier Expedition confirmed with Mountain Marshal', time: '1h ago', type: 'booking' },
-  { message: '42-room Seasonal Tariff synchronized on Kashmir Hotelier CRS', time: '2h ago', type: 'fleet' },
-];
+function formatRelativeTime(isoDate?: string): string {
+  if (!isoDate) return 'Live';
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoDate).getTime()) / 1000));
+  if (diffSec < 60) return 'Just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
 
 export default function DynamicCurationTicker() {
-  const { ticker } = useLandingPageContent();
-  const [items, setItems] = useState<CuratedItem[]>(() => {
-    if (ticker?.announcements && ticker.announcements.length > 0) {
-      return ticker.announcements.map((msg: string, i: number) => ({
-        message: msg,
-        time: `${(i + 1) * 10}m ago`,
-        type: i % 3 === 0 ? 'curation' : i % 3 === 1 ? 'booking' : 'fleet',
-      }));
+  const { ticker, recentBookings, advisories } = useLandingPageContent();
+
+  const items = useMemo<CuratedTickerItem[]>(() => {
+    const liveFeed: CuratedTickerItem[] = [];
+
+    // 1. Live anonymized guest bookings & inquiry curations from PostgreSQL + Socket.IO
+    if (Array.isArray(recentBookings) && recentBookings.length > 0) {
+      recentBookings.slice(0, 4).forEach((entry) => {
+        liveFeed.push({
+          id: `booking-${entry.id}`,
+          message: entry.details ? `${entry.message} (${entry.details})` : entry.message,
+          time: formatRelativeTime(entry.createdAt),
+          type: 'booking',
+        });
+      });
     }
-    return fallbackTickerItems;
-  });
 
-  useEffect(() => {
-    if (ticker?.announcements && ticker.announcements.length > 0) {
-      setItems(
-        ticker.announcements.map((msg: string, i: number) => ({
-          message: msg,
-          time: `${(i + 1) * 10}m ago`,
-          type: i % 3 === 0 ? 'curation' : i % 3 === 1 ? 'booking' : 'fleet',
-        }))
-      );
+    // 2. Live travel advisories from PostgreSQL + Socket.IO
+    if (Array.isArray(advisories) && advisories.length > 0) {
+      advisories.slice(0, 4).forEach((adv) => {
+        const isWarn = adv.severity === 'WARNING' || adv.severity === 'SEVERE' || adv.severity === 'CRITICAL_EMERGENCY';
+        liveFeed.push({
+          id: `adv-${adv.id}`,
+          message: `${adv.location}: ${adv.status} — ${adv.message}`,
+          time: formatRelativeTime(adv.lastUpdated),
+          type: isWarn ? 'warning' : 'advisory',
+          href: '/travel-status',
+        });
+      });
     }
-  }, [ticker?.announcements]);
 
-  useEffect(() => {
-    const socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
+    if (liveFeed.length > 0) {
+      return liveFeed;
+    }
 
-    socket.on('new-system-event', (event: { message: string; timestamp: string; type: string }) => {
-      if (event && event.message) {
-        const newItem: CuratedItem = {
-          message: event.message,
-          time: 'Just now',
-          type: event.type === 'CREATE' ? 'booking' : 'curation',
-        };
-        setItems((prev) => [newItem, ...prev.slice(0, 10)]);
-      }
-    });
+    // 3. CMS / system fallback only when DB feeds have zero records
+    const cmsAnnouncements: string[] = Array.isArray(ticker?.announcements) ? ticker.announcements : [];
+    return cmsAnnouncements.map((msg, idx) => ({
+      id: `cms-${idx}`,
+      message: msg,
+      time: 'Verified',
+      type: idx % 2 === 0 ? 'curation' : 'advisory',
+      href: '/travel-status',
+    }));
+  }, [recentBookings, advisories, ticker?.announcements]);
 
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
-
-  if (ticker?.isEnabled === false) {
+  if (ticker?.isEnabled === false || items.length === 0) {
     return null;
   }
 
@@ -95,21 +99,31 @@ export default function DynamicCurationTicker() {
       `}</style>
 
       <div className="flex w-max animate-marquee whitespace-nowrap gap-14 items-center">
-        {[...items, ...items].map((item, idx) => (
-          <div
-            key={idx}
-            className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-[#4A5568] dark:text-white/60 hover:text-[#111439] dark:hover:text-white transition-colors duration-300 cursor-default"
-          >
-            {item.type === 'booking' && <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
-            {item.type === 'curation' && <Sparkles className="w-4 h-4 text-amber-500 animate-pulse shrink-0" />}
-            {item.type === 'fleet' && <Compass className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />}
+        {[...items, ...items].map((item, idx) => {
+          const content = (
+            <div className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-[#4A5568] dark:text-white/60 hover:text-[#111439] dark:hover:text-white transition-colors duration-300">
+              {item.type === 'booking' && <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
+              {item.type === 'curation' && <Sparkles className="w-4 h-4 text-amber-500 animate-pulse shrink-0" />}
+              {item.type === 'advisory' && <Compass className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />}
+              {item.type === 'warning' && <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />}
 
-            <span className="text-[#111439] dark:text-white font-bold">{item.message}</span>
-            <span className="text-[9px] font-mono font-semibold text-slate-500 dark:text-white/50 bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 px-2.5 py-0.5 rounded-full tabular-nums">
-              {item.time}
-            </span>
-          </div>
-        ))}
+              <span className="text-[#111439] dark:text-white font-bold">{item.message}</span>
+              <span className="text-[9px] font-mono font-semibold text-slate-500 dark:text-white/50 bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 px-2.5 py-0.5 rounded-full tabular-nums">
+                {item.time}
+              </span>
+            </div>
+          );
+
+          return item.href ? (
+            <Link key={`${item.id}-${idx}`} to={item.href}>
+              {content}
+            </Link>
+          ) : (
+            <div key={`${item.id}-${idx}`} className="cursor-default">
+              {content}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

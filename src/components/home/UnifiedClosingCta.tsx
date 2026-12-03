@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Send, Loader2, ArrowRight, CheckCircle2,
-  Building2, Compass, ShieldCheck, BedDouble, Car
+  Send,
+  Loader2,
+  ArrowRight,
+  CheckCircle2,
+  Building2,
+  Compass,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,7 +16,7 @@ import { API_BASE_URL } from '@/lib/api';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
 export default function UnifiedClosingCta() {
-  const { closingCta } = useLandingPageContent();
+  const { closingCta, liveSummary } = useLandingPageContent();
   const [contactForm, setContactForm] = useState({
     name: '',
     phoneOrEmail: '',
@@ -56,7 +61,7 @@ export default function UnifiedClosingCta() {
 
       if (res.ok) {
         setIsSubmitted(true);
-        toast.success('Your request has been received! A senior curator will connect with you within 30 minutes.');
+        toast.success('Your request has been received! A senior curator will connect with you shortly.');
         setContactForm({ name: '', phoneOrEmail: '', message: '' });
       } else {
         toast.error('Failed to submit consultation request. Please try again.');
@@ -75,7 +80,7 @@ export default function UnifiedClosingCta() {
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
-          {/* Card 1: For Direct Travelers / Tourists */}
+          {/* Card 1: Direct Traveler Consultation (Integrated w/ Sales CRM) */}
           <div className="p-7 sm:p-10 md:p-12 rounded-[2.5rem] bg-white/[0.04] border border-white/10 flex flex-col justify-between relative overflow-hidden shadow-2xl">
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-6">
@@ -134,7 +139,7 @@ export default function UnifiedClosingCta() {
 
             <div className="pt-7 mt-7 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-white/50">
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" /> 100% Local Kashmir DMC
+                <ShieldCheck className="w-4 h-4 text-emerald-400" /> {closingCta.responseTimeText || '24/7 Local Kashmir DMC'}
               </span>
               <Link to="/planner" className="text-amber-400 hover:underline font-bold flex items-center gap-1">
                 Custom Trip Planner <ArrowRight className="w-3.5 h-3.5" />
@@ -142,24 +147,24 @@ export default function UnifiedClosingCta() {
             </div>
           </div>
 
-          {/* Card 2: For Travel Agencies, Hoteliers & Cab Fleet Owners */}
+          {/* Card 2: Single Focused B2B CRM Gateway */}
           <div className="p-7 sm:p-10 md:p-12 rounded-[2.5rem] bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-amber-400/25 flex flex-col justify-between relative overflow-hidden shadow-2xl">
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6">
                 <Building2 className="w-3.5 h-3.5" />
-                <span>For Agencies, Hotels & Fleets</span>
+                <span>For Travel Agencies &amp; Partners</span>
               </div>
               <h3 className="font-display text-3xl md:text-4xl font-black text-white leading-tight mb-4">
-                Scale On Kashmir’s <br />
+                Partner On Kashmir’s <br />
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-amber-300">
-                  Unified Travel Operating System
+                  B2B Travel Operating System
                 </span>
               </h3>
               <p className="text-white/65 text-sm md:text-base leading-relaxed mb-6">
-                Whether you are an outstation travel agency, a Dal Lake houseboat or alpine hotelier, or a 4x4 snow fleet owner — plug directly into verified demand and real-time ground telemetry.
+                Plug your agency, hotel, or fleet into live room inventory, AI itinerary quoting, and verified ground settlements.
               </p>
 
-              <div className="space-y-3 mb-7">
+              <div className="space-y-3 mb-8">
                 {points.map((pt: string, idx: number) => (
                   <div key={idx} className="flex items-start gap-3 text-xs text-white/80">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -168,33 +173,33 @@ export default function UnifiedClosingCta() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <Button asChild className="h-11 bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-[11px] rounded-xl shadow-lg shadow-emerald-500/20">
-                  <Link to="/agent" className="flex items-center justify-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5" />
-                    <span>Agencies</span>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  asChild
+                  className="flex-1 h-12 bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-xs rounded-xl shadow-lg shadow-emerald-500/20"
+                >
+                  <Link to="/agent/landing" className="flex items-center justify-center gap-2">
+                    <span>Explore Agency CRM</span>
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="border-white/20 hover:bg-white/10 text-white font-bold h-11 text-[11px] uppercase rounded-xl">
-                  <Link to="/hospitality" className="flex items-center justify-center gap-1.5">
-                    <BedDouble className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Hoteliers</span>
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="border-white/20 hover:bg-white/10 text-white font-bold h-11 text-[11px] uppercase rounded-xl">
-                  <Link to="/driver" className="flex items-center justify-center gap-1.5">
-                    <Car className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Fleet OS</span>
-                  </Link>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="flex-1 border-white/20 hover:bg-white/10 text-white font-bold h-12 text-xs uppercase rounded-xl"
+                >
+                  <Link to="/vendor">Register Property / Fleet</Link>
                 </Button>
               </div>
             </div>
 
             <div className="pt-7 mt-7 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-white/50">
-              <Link to="/vendor" className="text-emerald-400 hover:underline font-bold">
-                Register Property or Fleet →
+              <Link to="/agent/apply" className="text-emerald-400 hover:underline font-bold">
+                Apply for B2B Access →
               </Link>
-              <span className="text-emerald-400 font-mono font-bold">400+ Active B2B Partners</span>
+              <span className="text-emerald-400 font-mono font-bold">
+                {liveSummary?.hotelsCount || 0} Stays • {liveSummary?.cabsCount || 0} 4x4 Units Live
+              </span>
             </div>
           </div>
         </div>

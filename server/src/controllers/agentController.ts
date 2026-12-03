@@ -1440,3 +1440,97 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
     res.status(500).json({ error: 'Failed to load agency financial ledger' });
   }
 };
+
+/**
+ * GET /api/agents/plans
+ * Canonical B2B agency subscription tiers aligned with backend seat and lead enforcement.
+ */
+export const getAgentPlans = async (_req: Request, res: Response) => {
+  const starterLeads = getLeadLimitForPlan('STARTER') ?? 15;
+  const proSeats = getSeatLimitForPlan('PRO_DMC') ?? 3;
+
+  res.json({
+    plans: [
+      {
+        id: 'starter',
+        code: 'STARTER',
+        name: 'Starter Partner',
+        tagline: 'Ideal for independent travel consultants and emerging Kashmir agents',
+        monthlyPriceInr: 0,
+        annualPriceInr: 0,
+        annualTotalInr: 0,
+        periodLabel: 'Free Forever',
+        leadLimitPerMonth: starterLeads,
+        teamSeats: getSeatLimitForPlan('STARTER'),
+        highlight: false,
+        badge: null,
+        features: [
+          `Up to ${starterLeads} active CRM leads per month`,
+          'Standard PDF itinerary generator',
+          'Retail tariff view & public availability',
+          'Community cab booking requests',
+          'Standard email & community support',
+          'Live corridor travel advisory alerts'
+        ],
+        notIncluded: [
+          'AI Sales Copilot & auto-pricing',
+          'Custom white-label logo branding',
+          'Direct wholesale B2B net rates',
+          'Priority 4x4 snow-chain cab dispatch',
+          'Multi-agent team seats'
+        ]
+      },
+      {
+        id: 'professional',
+        code: 'PRO_DMC',
+        name: 'Professional DMC',
+        tagline: 'For established agencies scaling high-margin Kashmir holiday packages',
+        monthlyPriceInr: 2999,
+        annualPriceInr: 2399,
+        annualTotalInr: 28790,
+        periodLabel: '/ month',
+        leadLimitPerMonth: getLeadLimitForPlan('PRO_DMC'),
+        teamSeats: proSeats,
+        highlight: true,
+        badge: 'Most Popular',
+        features: [
+          'Unlimited CRM leads & 8-stage Kanban board',
+          'AI Sales Copilot & 60s auto-pricing generator',
+          'Full White-Label PDF quotes with agency logo & colors',
+          'Contracted wholesale net rates across partner estates & fleets*',
+          'Priority 4x4 commercial winter cab dispatch',
+          `${proSeats} Team Agent seats with activity tracking`,
+          'WhatsApp click-to-chat client follow-ups',
+          'Live Road Radar corridor alerts (NH44, Sinthan, Gondola)'
+        ],
+        notIncluded: [
+          'Dedicated Key Account Manager',
+          'Custom domain client portal',
+          'Net 15 credit terms'
+        ]
+      },
+      {
+        id: 'enterprise',
+        code: 'ENTERPRISE',
+        name: 'Enterprise Network',
+        tagline: 'For multi-branch travel companies, consolidators, and large DMCs',
+        monthlyPriceInr: 7999,
+        annualPriceInr: 6399,
+        annualTotalInr: 76790,
+        periodLabel: '/ month',
+        leadLimitPerMonth: getLeadLimitForPlan('ENTERPRISE'),
+        teamSeats: getSeatLimitForPlan('ENTERPRISE'),
+        highlight: false,
+        badge: null,
+        features: [
+          'Unlimited team seats & granular RBAC',
+          'Dedicated Srinagar Key Account Manager',
+          'Net 15-day supplier credit terms*',
+          'Custom domain client portal (quotes.agency.com)',
+          'Direct XML / REST inventory & webhook feed'
+        ],
+        notIncluded: []
+      }
+    ]
+  });
+};

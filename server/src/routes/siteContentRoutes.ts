@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { 
   getSiteContent, 
+  getLandingLiveSummary,
   saveSiteContentSection, 
   saveBatchSiteContent, 
   getRevisions, 
@@ -8,6 +9,7 @@ import {
   resetToDefaults 
 } from '../controllers/siteContentController';
 import { authenticateToken } from '../middleware/authMiddleware';
+import { cacheResponse } from '../lib/cache';
 
 const router = Router();
 
@@ -19,6 +21,15 @@ const router = Router();
  *     tags: [SiteContent]
  */
 router.get('/', getSiteContent);
+
+/**
+ * @swagger
+ * /api/site-content/live-summary:
+ *   get:
+ *     summary: Fetch live database inventory counts, floor tariffs, and road advisory summary
+ *     tags: [SiteContent]
+ */
+router.get('/live-summary', cacheResponse(60), getLandingLiveSummary);
 
 /**
  * @swagger

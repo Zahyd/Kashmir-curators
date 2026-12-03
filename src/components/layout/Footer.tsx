@@ -1,14 +1,23 @@
-import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Mail, Phone, MapPin, Facebook, Instagram, Twitter, Youtube,
-  ShieldCheck, Globe, Headphones, Building2, Car, BedDouble
+  Mail,
+  Phone,
+  MapPin,
+  Facebook,
+  Instagram,
+  Twitter,
+  Youtube,
+  ShieldCheck,
+  Globe,
+  Headphones,
+  Building2,
+  Car,
+  BedDouble,
 } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { io } from 'socket.io-client';
-import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { useCurrency, SUPPORTED_CURRENCIES, CurrencyCode } from '@/contexts/CurrencyContext';
+import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
 const DEFAULT_COLLECTIONS = [
   { label: 'Signature Packages', href: '/packages' },
@@ -29,7 +38,7 @@ const DEFAULT_GEOGRAPHY = [
 ];
 
 const B2B_ECOSYSTEM = [
-  { label: 'Travel Agency Workspace', href: '/agent', icon: Building2 },
+  { label: 'Travel Agency CRM', href: '/agent/landing', icon: Building2 },
   { label: 'Agency Net Pricing', href: '/agent/pricing', icon: Globe },
   { label: 'Hotelier CRS Portal', href: '/hospitality', icon: BedDouble },
   { label: 'Cab Fleet & Driver OS', href: '/driver', icon: Car },
@@ -39,71 +48,15 @@ const B2B_ECOSYSTEM = [
 export default function Footer() {
   const { openCallbackModal } = useLeadCapture();
   const { currency, setCurrency } = useCurrency();
-  const [socialLinks, setSocialLinks] = useState({
-    facebook: '',
-    instagram: '',
-    twitter: '',
-    youtube: '',
-  });
-
-  const [footerInfo, setFooterInfo] = useState({
-    description:
-      'Kashmir’s luxury concierge & B2B Travel Operating System. Connecting discerning travelers, verified heritage estates, 4x4 snow fleets, and 400+ partner agencies since 2012.',
-    address: 'Watergam, Rafiabad, Sopore, 193303',
-    phone: '+91 91037 98448',
-    email: 'Zahidreyaz44123@gmail.com',
-    copyright: `© ${new Date().getFullYear()} The Kashmir Curators`,
-  });
-
-  useEffect(() => {
-    const fetchContent = async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/site-content`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.socialMedia?.content) {
-            setSocialLinks(data.socialMedia.content);
-          }
-          if (data.footer?.content) {
-            setFooterInfo((prev) => ({
-              ...prev,
-              ...(data.footer.content as Record<string, string>),
-            }));
-          }
-        }
-      } catch (err) {
-        console.error('Failed to fetch footer content', err);
-      }
-    };
-    fetchContent();
-
-    const socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
-
-    socket.on('site-content-updated', (payload) => {
-      if (payload.sectionKey === 'socialMedia' && payload.data?.content) {
-        setSocialLinks(payload.data.content);
-      }
-      if (payload.sectionKey === 'footer' && payload.data?.content) {
-        setFooterInfo((prev) => ({
-          ...prev,
-          ...(payload.data.content as Record<string, string>),
-        }));
-      }
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
+  const { footer: footerInfo, socialMedia: socialLinks } = useLandingPageContent();
 
   return (
     <footer className="bg-[#05080a] text-white border-t border-white/10 relative overflow-hidden transition-colors">
-      {/* Background Subtle Gradient Glow */}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-amber-500/5 blur-[140px] opacity-40 pointer-events-none" />
 
       <div className="container mx-auto px-4 sm:px-6 py-14 md:py-20 relative z-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 md:gap-8">
-          {/* Col 1: Heritage Brand (4 cols on lg) */}
+          {/* Col 1: Brand Identity */}
           <div className="sm:col-span-2 lg:col-span-4 space-y-6">
             <Link to="/" className="flex items-center group inline-block">
               <Logo className="h-12 sm:h-14 w-auto transition-transform duration-500 group-hover:scale-105" isDarkBg={true} />
@@ -171,7 +124,7 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Col 2: Traveler Collections (2 cols on lg) */}
+          {/* Col 2: Traveler Suite */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400/90 mb-4">
               Traveler Suite
@@ -196,7 +149,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Col 3: Prime Geography (2 cols on lg) */}
+          {/* Col 3: Signature Valleys */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400/90 mb-4">
               Signature Valleys
@@ -216,7 +169,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Col 4: B2B Stakeholder Portals (2 cols on lg) */}
+          {/* Col 4: B2B Partner OS */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="text-[10px] font-black uppercase tracking-[0.25em] text-emerald-400/90 mb-4">
               B2B Partner OS
@@ -239,7 +192,7 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Col 5: Valley HQ Liaison (2 cols on lg) */}
+          {/* Col 5: Valley HQ */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400/90 mb-4">
               Valley HQ
@@ -290,7 +243,7 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Legal, Currency & Trust Verification Bar */}
+        {/* Legal, Currency & Verification Bar */}
         <div className="border-t border-white/10 mt-14 pt-8 flex flex-col lg:flex-row justify-between items-center gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 order-2 lg:order-1 text-center sm:text-left">
             <p className="text-white/40 text-[11px] font-semibold">
@@ -306,7 +259,6 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2.5 order-1 lg:order-2">
-            {/* Compact Currency Switcher */}
             <div className="flex items-center gap-1 p-1 rounded-full bg-white/5 border border-white/10">
               {(Object.keys(SUPPORTED_CURRENCIES) as CurrencyCode[]).map((code) => (
                 <button
@@ -314,9 +266,7 @@ export default function Footer() {
                   type="button"
                   onClick={() => setCurrency(code)}
                   className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold transition-all ${
-                    currency === code
-                      ? 'bg-amber-400 text-black'
-                      : 'text-white/50 hover:text-white'
+                    currency === code ? 'bg-amber-400 text-black' : 'text-white/50 hover:text-white'
                   }`}
                 >
                   {code}
@@ -326,7 +276,7 @@ export default function Footer() {
 
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>J&K Tourism Approved</span>
+              <span>J&amp;K Tourism Approved</span>
             </div>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-amber-400 text-[10px] font-black uppercase tracking-wider">
               <Globe className="w-3.5 h-3.5" />

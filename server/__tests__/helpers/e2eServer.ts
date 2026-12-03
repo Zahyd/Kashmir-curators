@@ -35,6 +35,11 @@ const dashboardRoutes = require('../../src/routes/dashboardRoutes').default;
 const cabRoutes = require('../../src/routes/cabRoutes').default;
 const driverRoutes = require('../../src/routes/driverRoutes').default;
 const portalAccessRoutes = require('../../src/routes/portalAccessRoutes').default;
+const packageRoutes = require('../../src/routes/packageRoutes').default;
+const weatherRoutes = require('../../src/routes/weatherRoutes').default;
+const testimonialRoutes = require('../../src/routes/testimonialRoutes').default;
+const faqRoutes = require('../../src/routes/faqRoutes').default;
+const flightRoutes = require('../../src/routes/flightRoutes').default;
 
 async function seedBaselineData() {
   resetTestState();
@@ -980,6 +985,104 @@ async function seedBaselineData() {
         provider: 'SIMULATION',
         attempts: 1
       }
+    }),
+    inMemoryPrisma.package.create({
+      data: {
+        id: 'pkg-e2e-1',
+        name: 'Royal Dal Sanctuary & Gulmarg Alpine 5N',
+        destination: 'Srinagar • Gulmarg',
+        duration: '5 Nights / 6 Days',
+        price: 32500,
+        originalPrice: 38000,
+        rating: 4.97,
+        reviewCount: 42,
+        image: 'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1200',
+        highlights: JSON.stringify(['Nigeen Cedar Suite', '4x4 Snow Chauffeur', 'Gondola Phase 2']),
+        inclusions: JSON.stringify(['Heated luxury houseboat', 'Private 4x4 Innova Crysta', 'Daily breakfast & Wazwan dinner']),
+        exclusions: JSON.stringify(['Personal airfare', 'Gondola ticket fees']),
+        itinerary: JSON.stringify([
+          { day: 1, title: 'Srinagar Airport Meet & Nigeen Houseboat Check-in', description: 'Private sunset Shikara glide.' },
+          { day: 2, title: 'Gulmarg Snow Slopes & Gondola Phase 2', description: 'Guided alpine excursion with heated 4x4 standby.' }
+        ]),
+        bestSeason: 'Dec – May',
+        difficulty: 'Relaxed',
+        isActive: true,
+        isFeatured: true
+      }
+    }),
+    inMemoryPrisma.package.create({
+      data: {
+        id: 'pkg-e2e-2',
+        name: 'Pahalgam Lidder & Doodhpathri Pine Escape',
+        destination: 'Pahalgam • Doodhpathri',
+        duration: '4 Nights / 5 Days',
+        price: 27900,
+        originalPrice: 32000,
+        rating: 4.92,
+        reviewCount: 28,
+        image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900',
+        highlights: JSON.stringify(['Aru & Betaab', 'Lidder Cottages', 'Shaliganga Meadows']),
+        inclusions: JSON.stringify(['4-Star riverside lodge', 'Private SUV', 'MAP dining']),
+        exclusions: JSON.stringify(['Pony rides']),
+        itinerary: JSON.stringify([
+          { day: 1, title: 'Srinagar to Pahalgam via Pampore Saffron Route', description: 'Check-in along Lidder River.' }
+        ]),
+        bestSeason: 'Mar – Nov',
+        difficulty: 'Easy',
+        isActive: true,
+        isFeatured: true
+      }
+    }),
+    inMemoryPrisma.travelAdvisory.create({
+      data: {
+        id: 'adv-e2e-1',
+        location: 'NH44 Srinagar Expressway',
+        status: 'Open',
+        severity: 'NORMAL',
+        category: 'ROAD_HIGHWAY',
+        message: 'Two-way tourist corridor flowing clear across Jawahar Tunnel and Qazigund.',
+        isVerified: true,
+        emergencyModeActive: false
+      }
+    }),
+    inMemoryPrisma.travelAdvisory.create({
+      data: {
+        id: 'adv-e2e-2',
+        location: 'Tangmarg – Gulmarg Pass',
+        status: 'Caution',
+        severity: 'WARNING',
+        category: 'WEATHER_SNOW',
+        message: 'Anti-skid 4x4 snow chains enforced beyond Tangmarg checkpost.',
+        isVerified: true,
+        emergencyModeActive: false
+      }
+    }),
+    inMemoryPrisma.testimonial.create({
+      data: {
+        id: 'test-e2e-1',
+        name: 'Kabir & Meera Singhania',
+        location: 'Mumbai',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300',
+        rating: 5,
+        content: 'Seamless Gulmarg 4x4 dispatch and real-time ground concierge coordination from arrival to departure.',
+        packageName: 'Royal Dal Sanctuary & Gulmarg Alpine 5N',
+        isActive: true
+      }
+    }),
+    inMemoryPrisma.agencyApplication.create({
+      data: {
+        id: 'app-e2e-1',
+        applicationRef: 'KCB2B-2026-E2E',
+        agencyName: 'Himalayan Horizon Travels',
+        authorizedPerson: 'Zoya Farooq',
+        email: 'desk@himalayanhorizon.test',
+        phone: '+919876500112',
+        location: 'New Delhi, India',
+        businessCategory: 'TOUR_OPERATOR',
+        status: 'DOCUMENTS_VERIFIED',
+        selectedPlan: 'PRO_DMC',
+        billingCycle: 'ANNUAL'
+      }
     })
   ]);
 }
@@ -1048,6 +1151,11 @@ async function start() {
   app.use('/api/site-content', siteContentRoutes);
   app.use('/api/advisories', advisoryRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/packages', packageRoutes);
+  app.use('/api/weather', weatherRoutes);
+  app.use('/api/testimonials', testimonialRoutes);
+  app.use('/api/faqs', faqRoutes);
+  app.use('/api/flights', flightRoutes);
 
   app.get('/health-check', (_req, res) => {
     res.json({ status: 'ok', mode: 'e2e-in-memory' });

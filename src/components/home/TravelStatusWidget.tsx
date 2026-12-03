@@ -1,37 +1,22 @@
-import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Compass, Snowflake, Mountain, ArrowRight, Car, Sparkles, Trees } from 'lucide-react';
+import { ShieldCheck, ArrowRight, Snowflake, Sun, Cloud } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { API_BASE_URL } from '@/lib/api';
+import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
 const FALLBACK_CORRIDORS = [
-  { location: 'NH-44 & Srinagar SXR', status: 'Open', severity: 'NORMAL', message: 'Airport expressway & Dal Lake circuits clear for all vehicles.', icon: Car },
-  { location: 'Gulmarg Gondola Ph 1 & 2', status: 'Open', severity: 'NORMAL', message: 'Cable car operating on schedule; 4x4 snow chains ready at Tangmarg.', icon: Mountain },
-  { location: 'Pahalgam Lidder Circuit', status: 'Open', severity: 'NORMAL', message: 'Aru, Betaab & Chandanwari routes verified safe for tourist transit.', icon: Compass },
-  { location: 'Sonamarg & Zojila Pass', status: 'Caution', severity: 'WARNING', message: 'High-altitude window active; escorted 4x4 movement recommended.', icon: Snowflake },
-  { location: 'Doodhpathri Meadows', status: 'Open', severity: 'NORMAL', message: 'Smooth tarmac corridor from Srinagar; serene zero-crowd conditions.', icon: Trees },
+  { location: 'NH-44 & Srinagar SXR', status: 'Open', severity: 'NORMAL', message: 'Airport expressway & Dal Lake circuits clear for all vehicles.' },
+  { location: 'Gulmarg Gondola Ph 1 & 2', status: 'Open', severity: 'NORMAL', message: 'Cable car operating on schedule; 4x4 snow chains ready at Tangmarg.' },
+  { location: 'Pahalgam Lidder Circuit', status: 'Open', severity: 'NORMAL', message: 'Aru, Betaab & Chandanwari routes verified safe for tourist transit.' },
+  { location: 'Sonamarg & Zojila Pass', status: 'Caution', severity: 'WARNING', message: 'High-altitude window active; escorted 4x4 movement recommended.' },
+  { location: 'Doodhpathri Meadows', status: 'Open', severity: 'NORMAL', message: 'Smooth tarmac corridor from Srinagar; serene zero-crowd conditions.' },
 ];
 
 export default function TravelStatusWidget() {
-  const [corridors, setCorridors] = useState<any[]>(FALLBACK_CORRIDORS);
+  const { advisories, weatherAlerts } = useLandingPageContent();
 
-  useEffect(() => {
-    const fetchStatus = async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/advisories`);
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setCorridors(data.slice(0, 5));
-          }
-        }
-      } catch {
-        // Use verified fallback telemetry
-      }
-    };
-    fetchStatus();
-  }, []);
+  const corridors =
+    Array.isArray(advisories) && advisories.length > 0 ? advisories.slice(0, 5) : FALLBACK_CORRIDORS;
 
   return (
     <section className="py-12 md:py-16 bg-white dark:bg-[#05080a] border-b border-slate-200 dark:border-white/10 relative overflow-hidden transition-colors">
@@ -43,18 +28,37 @@ export default function TravelStatusWidget() {
               <span>Ground Operations Telemetry</span>
             </div>
             <h3 className="font-display text-2xl md:text-3xl font-black text-[#111439] dark:text-white tracking-tight">
-              Live Kashmir Corridor & Gondola Status
+              Live Kashmir Corridor &amp; Weather Radar
             </h3>
             <p className="text-xs sm:text-sm text-[#4A5568] dark:text-white/60 mt-1">
-              Real-time road clearance, snow conditions, and mountain pass verification across all 5 signature valleys.
+              Real-time highway clearance, Gondola status, and valley temperatures synced directly from our Srinagar dispatch desk.
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {Array.isArray(weatherAlerts) &&
+              weatherAlerts.slice(0, 3).map((w) => (
+                <div
+                  key={w.destination}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8F8F9] dark:bg-white/[0.05] border border-slate-200 dark:border-white/10 text-[11px] font-bold text-[#111439] dark:text-white/90"
+                  title={w.marketingHook}
+                >
+                  {w.isSnowing ? (
+                    <Snowflake className="w-3.5 h-3.5 text-sky-500" />
+                  ) : w.temperature > 15 ? (
+                    <Sun className="w-3.5 h-3.5 text-amber-500" />
+                  ) : (
+                    <Cloud className="w-3.5 h-3.5 text-slate-400" />
+                  )}
+                  <span>{w.destination}</span>
+                  <span className="font-mono text-amber-600 dark:text-amber-400">{w.temperature}°C</span>
+                </div>
+              ))}
+
             <Link to="/travel-status">
               <Button
                 variant="outline"
-                className="border-slate-200 dark:border-white/15 hover:border-amber-400/50 text-[#111439] dark:text-white bg-white dark:bg-[#0a0f12] font-bold text-xs uppercase tracking-wider rounded-xl h-11 px-5 shadow-sm"
+                className="border-slate-200 dark:border-white/15 hover:border-amber-400/50 text-[#111439] dark:text-white bg-white dark:bg-[#0a0f12] font-bold text-xs uppercase tracking-wider rounded-xl h-10 px-4 shadow-sm"
               >
                 <span>Full Valley Radar</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1.5 text-amber-500" />
@@ -64,15 +68,16 @@ export default function TravelStatusWidget() {
         </div>
 
         {/* Live Corridors Status Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-8">
-          {corridors.map((c, i) => {
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          {corridors.map((c: any, i: number) => {
             const isCaution = c.severity === 'WARNING' || c.status === 'Caution';
             const isClosed =
               c.severity === 'CRITICAL_EMERGENCY' || c.severity === 'SEVERE' || c.status === 'Closed';
             return (
-              <div
+              <Link
                 key={c.id || c.location || i}
-                className="p-4 rounded-2xl bg-[#F8F8F9] dark:bg-[#0a0f14] border border-slate-200/80 dark:border-white/10 hover:border-amber-400/40 hover:shadow-md transition-all"
+                to="/travel-status"
+                className="p-4 rounded-2xl bg-[#F8F8F9] dark:bg-[#0a0f14] border border-slate-200/80 dark:border-white/10 hover:border-amber-400/40 hover:shadow-md transition-all block"
               >
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="text-xs font-bold text-[#111439] dark:text-white truncate">
@@ -99,32 +104,9 @@ export default function TravelStatusWidget() {
                 <p className="text-[11px] text-[#4A5568] dark:text-white/60 line-clamp-2 leading-relaxed">
                   {c.message || 'Pass clear and accessible for tourist light motor vehicles.'}
                 </p>
-              </div>
+              </Link>
             );
           })}
-        </div>
-
-        {/* Kashmir Flex Booking Protection Banner */}
-        <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-slate-50 via-white to-slate-50 dark:from-[#0a0f14] dark:via-[#0d141b] dark:to-[#0a0f14] border border-slate-200 dark:border-white/10 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4 text-left">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <h5 className="font-bold text-[#111439] dark:text-white text-sm">
-                Protected by Kashmir Flex Disruption Protocol
-              </h5>
-              <p className="text-xs text-[#4A5568] dark:text-white/60 mt-0.5">
-                100% wallet refund or instant alternate valley rerouting if snow or road closures affect your itinerary — for both direct guests and B2B agencies.
-              </p>
-            </div>
-          </div>
-
-          <Link to="/packages" className="w-full sm:w-auto">
-            <Button className="w-full sm:w-auto bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-black font-black text-xs uppercase tracking-wider px-5 h-10 rounded-xl shrink-0 shadow-md">
-              Explore Protected Trips
-            </Button>
-          </Link>
         </div>
       </div>
     </section>

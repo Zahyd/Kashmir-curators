@@ -1,18 +1,55 @@
-import { useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Car, Users, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Car, Users, ArrowRight, ShieldCheck, Snowflake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useCabs } from '@/hooks/useCMSData';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { useQueryClient } from '@tanstack/react-query';
-import { io } from 'socket.io-client';
-import { SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
+
+const DEFAULT_VEHICLES = [
+  {
+    id: 'default-sedan',
+    name: 'Luxury Sedan (Dzire / Etios)',
+    type: 'Premium Sedan',
+    capacity: 4,
+    pricePerKm: 14,
+    basePrice: 1500,
+    image: '/images/tourist_sedan.png',
+    fourWheelDrive: false,
+    snowChains: false,
+    unionVerified: true,
+    features: ['Climate Control AC', 'Leather Seating', 'Luggage Boot', 'Local Chauffeur'],
+  },
+  {
+    id: 'default-innova',
+    name: 'Toyota Innova Crysta Luxury',
+    type: 'Luxury VIP SUV',
+    capacity: 7,
+    pricePerKm: 25,
+    basePrice: 3500,
+    image: '/images/tourist_innova.png',
+    fourWheelDrive: false,
+    snowChains: true,
+    unionVerified: true,
+    features: ['Plush Captain Chairs', 'Tri-Zone Climate AC', 'Ski Carrier', 'Bottled Water'],
+  },
+  {
+    id: 'default-fortuner',
+    name: 'Toyota Fortuner 4x4 Elite',
+    type: '4x4 Luxury SUV',
+    capacity: 7,
+    pricePerKm: 35,
+    basePrice: 5000,
+    image: '/images/tourist_fortuner.png',
+    fourWheelDrive: true,
+    snowChains: true,
+    unionVerified: true,
+    features: ['4WD Snow Chain Certified', 'High-Altitude Heating', 'Emergency Oxygen', 'Mountain Marshal'],
+  },
+];
 
 export default function FleetSection() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { data: dbCabs = [], isLoading } = useCabs();
   const { content } = useLandingPageContent();
   const { formatPrice } = useCurrency();
@@ -24,95 +61,20 @@ export default function FleetSection() {
     meta.description ||
     'Mountain-certified 4WDs, executive sedans, and luxury cruisers engineered for Gulmarg snow passes and seamless valley transit.';
 
-  useEffect(() => {
-    const socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
-
-    const refreshFleet = () => {
-      queryClient.invalidateQueries({ queryKey: ['cms-cabs'] });
-    };
-
-    socket.on('cabs-updated', refreshFleet);
-    socket.on('fleet-updated', refreshFleet);
-    socket.on('site-content-updated', (data: any) => {
-      if (!data || !data.sectionKey || data.sectionKey === 'cabs') {
-        refreshFleet();
-      }
-    });
-    socket.on('new-system-event', (data: any) => {
-      if (
-        data?.booking?.entityType === 'cab' ||
-        data?.message?.toLowerCase().includes('cab') ||
-        data?.message?.toLowerCase().includes('fleet') ||
-        data?.message?.toLowerCase().includes('vehicle')
-      ) {
-        refreshFleet();
-      }
-    });
-
-    return () => {
-      socket.disconnect();
-    };
-  }, [queryClient]);
-
-  const defaultVehicles = [
-    {
-      id: 'default-sedan',
-      name: 'Luxury Sedan (Dzire / Etios)',
-      type: 'Premium Sedan',
-      capacity: 4,
-      pricePerKm: 14,
-      basePrice: 1500,
-      image: '/images/tourist_sedan.png',
-      features: ['Climate Control AC', 'Leather Seating', 'Luggage Boot', 'Local Chauffeur'],
-    },
-    {
-      id: 'default-innova',
-      name: 'Toyota Innova Crysta Luxury',
-      type: 'Luxury VIP SUV',
-      capacity: 7,
-      pricePerKm: 25,
-      basePrice: 3500,
-      image: '/images/tourist_innova.png',
-      features: ['Plush Captain Chairs', 'Tri-Zone Climate AC', 'Ski Carrier', 'Bottled Water'],
-    },
-    {
-      id: 'default-fortuner',
-      name: 'Toyota Fortuner 4x4 Elite',
-      type: '4x4 Luxury SUV',
-      capacity: 7,
-      pricePerKm: 35,
-      basePrice: 5000,
-      image: '/images/tourist_fortuner.png',
-      features: ['4WD Snow Chain Certified', 'High-Altitude Heating', 'Emergency Oxygen', 'Mountain Marshal'],
-    },
-  ];
-
   const vehiclesToDisplay =
     dbCabs.length > 0
       ? dbCabs.map((cab) => {
+          const lower = cab.name?.toLowerCase() || '';
           let fallbackImg = '/images/tourist_innova.png';
-          if (
-            cab.name?.toLowerCase().includes('sedan') ||
-            cab.name?.toLowerCase().includes('dzire') ||
-            cab.name?.toLowerCase().includes('etios')
-          ) {
+          if (lower.includes('sedan') || lower.includes('dzire') || lower.includes('etios')) {
             fallbackImg = '/images/tourist_sedan.png';
-          } else if (cab.name?.toLowerCase().includes('ertiga')) {
+          } else if (lower.includes('ertiga')) {
             fallbackImg = '/images/tourist_ertiga.png';
-          } else if (cab.name?.toLowerCase().includes('fortuner')) {
+          } else if (lower.includes('fortuner')) {
             fallbackImg = '/images/tourist_fortuner.png';
-          } else if (
-            cab.name?.toLowerCase().includes('tempo') ||
-            cab.name?.toLowerCase().includes('traveller') ||
-            cab.name?.toLowerCase().includes('urbania')
-          ) {
+          } else if (lower.includes('tempo') || lower.includes('traveller') || lower.includes('urbania')) {
             fallbackImg = '/images/tourist_tempo.png';
           }
-
-          const finalImage =
-            cab.image && typeof cab.image === 'string' && cab.image.trim() !== ''
-              ? cab.image.trim()
-              : fallbackImg;
 
           let parsedFeatures: string[] = [];
           if (Array.isArray(cab.features)) {
@@ -133,14 +95,17 @@ export default function FleetSection() {
             capacity: cab.capacity || 4,
             pricePerKm: cab.pricePerKm || 0,
             basePrice: cab.basePrice || 0,
-            image: finalImage,
+            fourWheelDrive: Boolean(cab.fourWheelDrive),
+            snowChains: cab.snowChains ?? true,
+            unionVerified: cab.unionVerified ?? true,
+            image: cab.image && cab.image.trim() !== '' ? cab.image.trim() : fallbackImg,
             features:
               parsedFeatures.length > 0
                 ? parsedFeatures
                 : ['Climate Control AC', 'Professional Chauffeur', 'Valley Certified'],
           };
         })
-      : defaultVehicles;
+      : DEFAULT_VEHICLES;
 
   return (
     <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-slate-200/60 dark:border-white/5">
@@ -148,7 +113,7 @@ export default function FleetSection() {
       <div className="absolute bottom-0 right-1/4 w-[500px] h-[350px] bg-sky-500/5 blur-[160px] rounded-full pointer-events-none" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
-        {/* Section Header */}
+        {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-14 animate-fade-up">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-5">
@@ -200,7 +165,10 @@ export default function FleetSection() {
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-96 rounded-[2rem] bg-white dark:bg-white/5 animate-pulse border border-slate-200 dark:border-white/5" />
+              <div
+                key={i}
+                className="h-96 rounded-[2rem] bg-white dark:bg-white/5 animate-pulse border border-slate-200 dark:border-white/5"
+              />
             ))}
           </div>
         ) : (
@@ -226,6 +194,12 @@ export default function FleetSection() {
                     <Badge className="absolute top-3.5 right-3.5 bg-slate-950/80 text-white border-none font-bold uppercase text-[9px] tracking-widest px-3 py-1 backdrop-blur-md">
                       {cab.type}
                     </Badge>
+                    {(cab.fourWheelDrive || cab.snowChains) && (
+                      <Badge className="absolute top-3.5 left-3.5 bg-sky-500/90 text-white border-none font-bold uppercase text-[9px] tracking-wider px-2.5 py-1 flex items-center gap-1">
+                        <Snowflake className="w-3 h-3" />
+                        <span>{cab.fourWheelDrive ? '4x4 Snow Ready' : 'Snow Chains'}</span>
+                      </Badge>
+                    )}
                   </div>
 
                   <div className="space-y-3">
@@ -240,7 +214,7 @@ export default function FleetSection() {
                       </span>
                       <span className="flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                        Union & Police Verified
+                        {cab.unionVerified ? 'Union & Police Verified' : 'Verified Permit'}
                       </span>
                     </div>
 

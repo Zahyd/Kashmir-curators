@@ -891,20 +891,65 @@ export function createInMemoryPrisma() {
       async count(args: { where?: Row } = {}) {
         return db[model].filter((r) => matchesWhere(model, r, args.where)).length;
       },
-      async aggregate(args: { where?: Row; _sum?: Record<string, boolean> }) {
+      async aggregate(args: {
+        where?: Row;
+        _sum?: Record<string, boolean>;
+        _min?: Record<string, boolean>;
+        _max?: Record<string, boolean>;
+        _avg?: Record<string, boolean>;
+        _count?: boolean | Record<string, boolean>;
+      }) {
         const rows = db[model].filter((r) => matchesWhere(model, r, args.where));
         const _sum: Record<string, number | null> = {};
+        const _min: Record<string, number | null> = {};
+        const _max: Record<string, number | null> = {};
+        const _avg: Record<string, number | null> = {};
+
         if (args._sum) {
           for (const [field, enabled] of Object.entries(args._sum)) {
             if (!enabled) continue;
-            if (rows.length === 0) {
-              _sum[field] = null;
-            } else {
-              _sum[field] = rows.reduce((acc, r) => acc + (Number(r[field]) || 0), 0);
-            }
+            _sum[field] = rows.length === 0 ? null : rows.reduce((acc, r) => acc + (Number(r[field]) || 0), 0);
           }
         }
-        return { _sum };
+        if (args._min) {
+          for (const [field, enabled] of Object.entries(args._min)) {
+            if (!enabled) continue;
+            const nums = rows.map((r) => Number(r[field])).filter((n) => !Number.isNaN(n));
+            _min[field] = nums.length === 0 ? null : Math.min(...nums);
+          }
+        }
+        if (args._max) {
+          for (const [field, enabled] of Object.entries(args._max)) {
+            if (!enabled) continue;
+            const nums = rows.map((r) => Number(r[field])).filter((n) => !Number.isNaN(n));
+            _max[field] = nums.length === 0 ? null : Math.max(...nums);
+          }
+        }
+        if (args._avg) {
+          for (const [field, enabled] of Object.entries(args._avg)) {
+            if (!enabled) continue;
+            const nums = rows.map((r) => Number(r[field])).filter((n) => !Number.isNaN(n));
+            _avg[field] = nums.length === 0 ? null : nums.reduce((a, b) => a + b, 0) / nums.length;
+          }
+        }
+
+        const out: Record<string, any> = { _sum, _min, _max, _avg };
+        if (args._count) {
+          if (args._count === true) {
+            out._count = rows.length;
+          } else {
+            const countObj: Record<string, number> = {};
+            for (const [field, enabled] of Object.entries(args._count)) {
+              if (!enabled) continue;
+              countObj[field] =
+                field === '_all'
+                  ? rows.length
+                  : rows.filter((r) => r[field] !== null && r[field] !== undefined).length;
+            }
+            out._count = countObj;
+          }
+        }
+        return out;
       },
     };
   }

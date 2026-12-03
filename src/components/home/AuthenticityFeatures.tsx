@@ -1,4 +1,4 @@
-import { Compass, ShieldCheck, HeartHandshake, Sparkles, Crown, Zap, Globe, Shield, Lock, Award } from 'lucide-react';
+import { Compass, ShieldCheck, HeartHandshake, Sparkles, Crown, Zap, Globe, Shield } from 'lucide-react';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
 const ICON_MAP: Record<string, any> = {
@@ -12,30 +12,23 @@ const ICON_MAP: Record<string, any> = {
   Sparkles,
 };
 
-const TRUST_SIGNALS = [
-  { label: 'Department of Tourism', value: 'J&K Govt. Registered', icon: Award },
-  { label: 'Safety & Police Liaison', value: 'Verified 4x4 Chauffeurs', icon: ShieldCheck },
-  { label: 'Payment Architecture', value: 'Razorpay & Stripe Escrow', icon: Lock },
-  { label: 'Disruption Coverage', value: '100% Kashmir Flex Shield', icon: Sparkles },
-];
-
 export default function AuthenticityFeatures() {
   const { authenticity } = useLandingPageContent();
 
   const badgeText = authenticity?.badgeText || 'The Curators Standard';
-  const title = authenticity?.title || 'IMPECCABLE CRAFTSMANSHIP';
+  const title = authenticity?.title || 'Impeccable Craftsmanship';
   const subtitle =
     authenticity?.subtitle ||
-    "We don't just plan travel; we engineer operating certainty across the Himalayas. Every stay, chauffeur, and mountain pass is audited for luxury, privacy, and resilience.";
+    "We don't just plan travel; we engineer operating certainty across the Himalayas. Every estate, chauffeur, and pass is audited for luxury and safety.";
   const features = authenticity?.features || [];
 
   return (
     <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-slate-200/60 dark:border-white/5">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-gradient-to-b from-amber-400/5 via-transparent to-transparent opacity-40 pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-gradient-to-b from-amber-400/5 via-transparent to-transparent opacity-30 pointer-events-none" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
         <div className="flex flex-col items-center text-center mb-16 animate-fade-up">
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-6">
+          <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-6">
             <Crown className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#111439] dark:text-white">
               {badgeText}
@@ -60,7 +53,7 @@ export default function AuthenticityFeatures() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {features.map((feature: any, index: number) => {
             const Icon = ICON_MAP[feature.icon] || Globe;
             return (
@@ -96,31 +89,6 @@ export default function AuthenticityFeatures() {
                       </span>
                     </div>
                   </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Institutional Trust Signals Bar */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {TRUST_SIGNALS.map((signal) => {
-            const Icon = signal.icon;
-            return (
-              <div
-                key={signal.label}
-                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0a0f14] border border-slate-200/80 dark:border-white/10 flex items-center gap-3.5 shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <span className="block text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-white/45 truncate">
-                    {signal.label}
-                  </span>
-                  <span className="block text-xs sm:text-sm font-bold text-[#111439] dark:text-white truncate">
-                    {signal.value}
-                  </span>
                 </div>
               </div>
             );

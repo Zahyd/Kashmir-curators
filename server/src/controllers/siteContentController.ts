@@ -749,3 +749,97 @@ export const resetToDefaults = async (req: any, res: Response) => {
     section: targetDefault
   });
 };
+
+/**
+ * GET /api/site-content/live-summary
+ * Exposes public PostgreSQL inventory counts, floor tariffs, and live corridor telemetry.
+ */
+export const getLandingLiveSummary = async (_req: Request, res: Response) => {
+  try {
+    const [
+      packagesAgg,
+      hotelsAgg,
+      cabsAgg,
+      approvedAgentsCount,
+      testimonialsAgg,
+      advisories,
+    ] = await Promise.all([
+      prisma.package.aggregate({
+        where: { isActive: true },
+        _count: { _all: true },
+        _min: { price: true },
+        _avg: { rating: true },
+      }),
+      prisma.hotel.aggregate({
+        where: { isActive: true },
+        _count: { _all: true },
+        _min: { pricePerNight: true },
+        _avg: { rating: true },
+      }),
+      prisma.cab.aggregate({
+        where: { isActive: true },
+        _count: { _all: true },
+        _min: { pricePerKm: true },
+      }),
+      prisma.agentProfile.count({
+        where: { status: 'APPROVED' },
+      }),
+      prisma.testimonial.aggregate({
+        where: { isActive: true },
+        _count: { _all: true },
+        _avg: { rating: true },
+      }),
+      prisma.travelAdvisory.findMany({
+        take: 6,
+        orderBy: [{ emergencyModeActive: 'desc' }, { lastUpdated: 'desc' }],
+        select: {
+          id: true,
+          location: true,
+          status: true,
+          severity: true,
+          category: true,
+          message: true,
+          emergencyModeActive: true,
+          lastUpdated: true,
+        },
+      }),
+    ]);
+
+    const ratingCandidates = [
+      testimonialsAgg._avg.rating,
+      packagesAgg._avg.rating,
+      hotelsAgg._avg.rating,
+    ].filter((val): val is number => typeof val === 'number' && val > 0);
+
+    const averageRating =
+      ratingCandidates.length > 0
+        ? Number((ratingCandidates.reduce((sum, v) => sum + v, 0) / ratingCandidates.length).toFixed(2))
+        : 4.95;
+
+    const minPackagePrice =
+      packagesAgg._min.price && packagesAgg._min.price > 0 ? packagesAgg._min.price : 24500;
+    const minHotelPrice =
+      hotelsAgg._min.pricePerNight && hotelsAgg._min.pricePerNight > 0 ? hotelsAgg._min.pricePerNight : 4500;
+    const minCabPerKm =
+      cabsAgg._min.pricePerKm && cabsAgg._min.pricePerKm > 0 ? cabsAgg._min.pricePerKm : 14;
+
+    res.json({
+      packagesCount: packagesAgg._count._all,
+      hotelsCount: hotelsAgg._count._all,
+      cabsCount: cabsAgg._count._all,
+      approvedAgentsCount,
+      testimonialsCount: testimonialsAgg._count._all,
+      averageRating,
+      minPackagePrice,
+      minHotelPrice,
+      minCabPerKm,
+      advisoriesCount: advisories.length,
+      emergencyModeActive: advisories.some((a) => a.emergencyModeActive),
+      advisories,
+      syncedAt: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    console.error('Failed to compute landing live summary:', error?.message || error);
+    res.status(500).json({ error: 'Failed to load live landing telemetry' });
+  }
+};

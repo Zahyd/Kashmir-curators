@@ -411,6 +411,70 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
       const revertOut = makeMockRes();
       await revertRevision({ body: { revisionId: revisions[0].id } } as any, revertOut);
       assert.equal(revertOut.getOut().success, true);
+
+      // Live landing summary aggregates active DB inventory cleanly & /api/agents/plans exposes canonical tier limits
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { getLandingLiveSummary } = require('../src/controllers/siteContentController');
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const { getAgentPlans } = require('../src/controllers/agentController');
+
+      await inMemoryPrisma.package.create({
+        data: {
+          name: 'Test Alpine Escape',
+          destination: 'Gulmarg',
+          duration: '4N/5D',
+          price: 21000,
+          originalPrice: 25000,
+          rating: 4.8,
+          reviewCount: 10,
+          image: 'https://example.com/pkg.jpg',
+          highlights: '["Gondola"]',
+          inclusions: '["Stay"]',
+          exclusions: '[]',
+          itinerary: '[]',
+          bestSeason: 'Winter',
+          difficulty: 'Easy',
+          isActive: true,
+        },
+      });
+      await inMemoryPrisma.hotel.create({
+        data: {
+          name: 'Test Nigeen Heritage',
+          location: 'Srinagar',
+          starRating: 5,
+          rating: 4.9,
+          pricePerNight: 5500,
+          image: 'https://example.com/h.jpg',
+          description: 'Heritage houseboat',
+          amenities: '[]',
+          roomTypes: '[]',
+          isActive: true,
+        },
+      });
+      await inMemoryPrisma.travelAdvisory.create({
+        data: {
+          location: 'NH44',
+          status: 'Open',
+          severity: 'NORMAL',
+          message: 'Smooth traffic',
+        },
+      });
+
+      const liveOut = makeMockRes();
+      await getLandingLiveSummary({} as any, liveOut);
+      const summary = liveOut.getOut();
+      assert.equal(summary.packagesCount, 1);
+      assert.equal(summary.hotelsCount, 1);
+      assert.equal(summary.minPackagePrice, 21000);
+      assert.equal(summary.minHotelPrice, 5500);
+      assert.ok(Array.isArray(summary.advisories) && summary.advisories.length === 1);
+
+      const plansOut = makeMockRes();
+      await getAgentPlans({} as any, plansOut);
+      const plansPayload = plansOut.getOut();
+      assert.ok(Array.isArray(plansPayload.plans) && plansPayload.plans.length === 3);
+      const starter = plansPayload.plans.find((p: any) => p.code === 'STARTER');
+      assert.equal(starter.leadLimitPerMonth, 15);
     } finally {
       if (prevMetaSecret === undefined) delete process.env.META_APP_SECRET;
       else process.env.META_APP_SECRET = prevMetaSecret;

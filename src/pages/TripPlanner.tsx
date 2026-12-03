@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Plane, CalendarDays, Wallet, Users, Loader2, Sparkles, Compass, 
   Building, CheckCircle2, ArrowRight, Camera, Video, Heart, Utensils,
@@ -64,20 +64,67 @@ const ITINERARY_PRESETS: Record<string, { title: string; days: { title: string; 
 
 export default function TripPlanner() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, isAuthenticated, token } = useAuth();
   const { openLeadModal, openCallbackModal } = useLeadCapture();
+
+  const flightsRequested = searchParams.get('flights') === 'true';
+  const initialOrigin = (searchParams.get('origin') || 'DEL').toUpperCase();
+  const defaultFutureDate = new Date(Date.now() + 7 * 86400_000).toISOString().split('T')[0];
+  const initialFlightDate = searchParams.get('date') || defaultFutureDate;
+  const initialTravelersParam = searchParams.get('travelers') || '2';
+
+  const [flightOrigin, setFlightOrigin] = useState(initialOrigin);
+  const flightDate = initialFlightDate;
+  const [flightOffers, setFlightOffers] = useState<any[]>([]);
+  const [flightSimulated, setFlightSimulated] = useState(false);
+  const [flightsLoading, setFlightsLoading] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
   const [activeTab, setActiveTab] = useState<'itinerary' | 'hotels' | 'cabs' | 'addons'>('itinerary');
   const [showItinerary, setShowItinerary] = useState(false);
-  
-  // Selection States
-  const [formData, setFormData] = useState({
-    destination: 'full-tour',
-    duration: '5',
-    accommodation: '4-star',
-    budget: 'Luxury',
-    travelers: 'Couple'
+
+  const fetchInboundFlights = useCallback(async (originCode: string, dateStr: string, adultsStr: string) => {
+    setFlightsLoading(true);
+    try {
+      const adultsNum = Math.max(1, parseInt(adultsStr, 10) || 2);
+      const res = await fetch(
+        `${API_BASE_URL}/flights/search?origin=${encodeURIComponent(originCode)}&destination=SXR&date=${encodeURIComponent(dateStr)}&adults=${adultsNum}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setFlightOffers(Array.isArray(data?.offers) ? data.offers : []);
+        setFlightSimulated(Boolean(data?.isSimulation));
+      }
+    } catch {
+      toast.error('Failed to retrieve flight schedules');
+    } finally {
+      setFlightsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (flightsRequested) {
+      fetchInboundFlights(initialOrigin, initialFlightDate, initialTravelersParam);
+    }
+  }, [flightsRequested, initialOrigin, initialFlightDate, initialTravelersParam, fetchInboundFlights]);
+
+  // Selection States (initialized from query params when navigated from Hero)
+  const [formData, setFormData] = useState(() => {
+    const destParam = (searchParams.get('destination') || '').toLowerCase();
+    const mappedDest = ['srinagar', 'gulmarg', 'pahalgam', 'sonamarg'].includes(destParam)
+      ? destParam
+      : 'full-tour';
+    const pax = parseInt(initialTravelersParam, 10) || 2;
+    const mappedTravelers = pax === 1 ? 'Solo' : pax === 2 ? 'Couple' : pax <= 5 ? 'Family' : 'Group';
+    return {
+      destination: mappedDest,
+      duration: '5',
+      accommodation: '4-star',
+      budget: 'Luxury',
+      travelers: mappedTravelers,
+    };
   });
 
   // Customizer selections
@@ -207,18 +254,118 @@ export default function TripPlanner() {
 
       <main className="flex-1 pt-24 pb-20">
         
+        {/* Inbound Flight Search Results Panel (shown when opened via Hero Flights tab) */}
+        {(flightsRequested || flightOffers.length > 0) && (
+          <div className="container mx-auto px-6 max-w-5xl mb-10 animate-fade-in">
+            <div className="rounded-3xl bg-white dark:bg-[#0a0f14] border border-slate-200 dark:border-white/10 p-6 sm:p-8 shadow-lg">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-white/10">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                    <Plane className="w-4 h-4" />
+                    <span>Srinagar (SXR) Inbound Flight Results</span>
+                    {flightSimulated && (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px]">
+                        Estimated Schedule
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-white/60 mt-1">
+                    Route: <strong>{flightOrigin} → SXR</strong> on <strong>{flightDate}</strong>
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={flightOrigin}
+                    onValueChange={(val) => {
+                      setFlightOrigin(val);
+                      fetchInboundFlights(val, flightDate, initialTravelersParam);
+                    }}
+                  >
+                    <SelectTrigger className="w-36 h-9 text-xs font-bold rounded-xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['DEL', 'BOM', 'BLR', 'HYD', 'MAA', 'CCU', 'ATQ'].map((code) => (
+                        <SelectItem key={code} value={code}>
+                          From {code}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={flightsLoading}
+                    onClick={() => fetchInboundFlights(flightOrigin, flightDate, initialTravelersParam)}
+                    className="h-9 text-xs font-bold rounded-xl"
+                  >
+                    {flightsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Refresh'}
+                  </Button>
+                </div>
+              </div>
+
+              {flightsLoading ? (
+                <div className="py-10 text-center text-xs text-slate-500 dark:text-white/60 flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+                  <span>Querying inbound routes to Srinagar (SXR)...</span>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-5">
+                  {flightOffers.slice(0, 6).map((offer) => (
+                    <div
+                      key={offer.offerId}
+                      className="p-4 rounded-2xl bg-[#F8F8F9] dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-[#111439] dark:text-white">{offer.airlineName}</span>
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white/80">
+                          {offer.stops === 0 ? 'Non-Stop' : `${offer.stops} Stop`}
+                        </span>
+                      </div>
+                      <div className="text-xs font-mono text-slate-600 dark:text-white/70">
+                        {String(offer.departureTime || '').slice(11, 16)} {offer.originCode} →{' '}
+                        {String(offer.arrivalTime || '').slice(11, 16)} {offer.destinationCode}
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-white/10">
+                        <span className="font-black font-mono text-amber-600 dark:text-amber-400">
+                          ₹{Number(offer.totalAmount || 0).toLocaleString('en-IN')}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            openLeadModal({
+                              sourceCta: 'FLIGHT_PLANNER_BUNDLE',
+                              intent: `Bundle ${offer.airlineName} (${offer.originCode}→SXR on ${flightDate}) with Kashmir Tour`,
+                            })
+                          }
+                          className="h-7 px-2.5 text-[11px] font-bold text-amber-600 dark:text-amber-400"
+                        >
+                          Bundle Trip →
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Step 1: Initial Parameters intake (if itinerary not generated yet) */}
         {!showItinerary ? (
           <div className="container mx-auto px-6 max-w-5xl">
             <div className="text-center mb-16 animate-fade-up">
-              <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 mb-6">
+              <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 mb-6">
                 <Compass className="w-3.5 h-3.5 text-kashmir-gold" />
-                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/60">Bespoke Curation Console</span>
+                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-600 dark:text-white/60">Bespoke Curation Console</span>
               </div>
-              <h1 className="font-display text-5xl md:text-8xl font-black text-white tracking-tighter mb-6 uppercase">
+              <h1 className="font-display text-5xl md:text-8xl font-black text-[#111439] dark:text-white tracking-tighter mb-6 uppercase">
                 AI TRIP <span className="text-kashmir-gold italic">PLANNER</span>
               </h1>
-              <p className="text-white/40 text-lg max-w-2xl mx-auto font-medium">
+              <p className="text-slate-600 dark:text-white/40 text-lg max-w-2xl mx-auto font-medium">
                 Design your odyssey. Select your parameters below and our instant curation engine will hand-craft a dynamic package with real-time pricing.
               </p>
             </div>
