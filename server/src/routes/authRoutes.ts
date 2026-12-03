@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { register, login, getMe, teamLogin, teamSendOtp, teamVerifyOtp, updateProfile, googleLogin, googleRealtimeLogin } from '../controllers/authController';
+import { register, login, getMe, getPortalAccess, teamLogin, teamSendOtp, teamVerifyOtp, updateProfile, googleLogin, googleRealtimeLogin } from '../controllers/authController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from '../lib/auth';
@@ -106,6 +106,7 @@ router.post('/google-realtime', googleRealtimeLogin);
  *         description: User profile retrieved
  */
 router.get('/me', authenticateToken, getMe);
+router.get('/portal-access', authenticateToken, getPortalAccess);
 router.put('/profile', authenticateToken, updateProfile);
 router.post('/team-login', teamLogin);
 router.post('/team-send-otp', teamSendOtp);

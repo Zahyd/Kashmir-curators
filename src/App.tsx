@@ -14,6 +14,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import EmergencyBanner from "./components/layout/EmergencyBanner";
 import PageLoading from "./components/layout/PageLoading";
 import ErrorBoundary from "./components/common/ErrorBoundary";
+import PortalRouteGuard from "./components/auth/PortalRouteGuard";
 
 // Lazy-loaded routes for enterprise-grade performance & bundle optimization
 const Index = lazy(() => import("./pages/Index"));
@@ -38,7 +39,9 @@ const AgencyStatusPage = lazy(() => import("./modules/agents/pages/AgencyStatusP
 const AgencySuccessPage = lazy(() => import("./modules/agents/pages/AgencySuccessPage"));
 const AgentPricingPage = lazy(() => import("./modules/agents/pages/AgentPricingPage"));
 const HospitalityDashboard = lazy(() => import("./modules/hospitality/pages/HospitalityDashboard"));
+const HospitalityLandingPage = lazy(() => import("./modules/hospitality/pages/HospitalityLandingPage"));
 const DriverDashboard = lazy(() => import("./modules/drivers/pages/DriverDashboard"));
+const ChauffeurLandingPage = lazy(() => import("./modules/drivers/pages/ChauffeurLandingPage"));
 const SalesAuth = lazy(() => import("./pages/SalesAuth"));
 const SalesPortal = lazy(() => import("./pages/SalesPortal"));
 const PaymentRequest = lazy(() => import("./pages/PaymentRequest"));
@@ -82,14 +85,28 @@ const App = () => {
                         <Route path="/cabs" element={<Cabs />} />
                         <Route path="/auth" element={<Auth />} />
                         <Route path="/profile" element={<Profile />} />
-                        <Route path="/admin" element={<Admin />} />
+                        <Route
+                          path="/admin"
+                          element={
+                            <PortalRouteGuard portal="admin" fallbackPath="/sales/auth">
+                              <Admin />
+                            </PortalRouteGuard>
+                          }
+                        />
                         <Route path="/planner" element={<TripPlanner />} />
                         <Route path="/itinerary/:inquiryId" element={<PublicItinerary />} />
                         <Route path="/blog" element={<BlogList />} />
                         <Route path="/blog/:slug" element={<BlogPost />} />
                         <Route path="/sales/auth" element={<SalesAuth />} />
                         <Route path="/sales/login" element={<SalesAuth />} />
-                        <Route path="/sales/portal" element={<SalesPortal />} />
+                        <Route
+                          path="/sales/portal"
+                          element={
+                            <PortalRouteGuard portal="sales" fallbackPath="/sales/auth">
+                              <SalesPortal />
+                            </PortalRouteGuard>
+                          }
+                        />
                         <Route path="/sales" element={<SalesAuth />} />
                         <Route path="/sales/" element={<SalesAuth />} />
                         <Route path="/payment-request/:paymentId" element={<PaymentRequest />} />
@@ -100,18 +117,78 @@ const App = () => {
                         <Route path="/agent/pricing" element={<AgentPricingPage />} />
                         <Route path="/agent/success" element={<AgencySuccessPage />} />
                         <Route path="/agent/landing" element={<AgentLandingPage />} />
-                        <Route path="/agent" element={<AgentDashboard />} />
-                        <Route path="/agent/*" element={<AgentDashboard />} />
-                        <Route path="/hospitality" element={<HospitalityDashboard />} />
-                        <Route path="/hospitality/*" element={<HospitalityDashboard />} />
-                        <Route path="/driver" element={<DriverDashboard />} />
-                        <Route path="/driver/*" element={<DriverDashboard />} />
-                        <Route path="/drivers" element={<DriverDashboard />} />
+                        <Route
+                          path="/agent"
+                          element={
+                            <PortalRouteGuard portal="agent" fallbackPath="/agent/landing">
+                              <AgentDashboard />
+                            </PortalRouteGuard>
+                          }
+                        />
+                        <Route
+                          path="/agent/*"
+                          element={
+                            <PortalRouteGuard portal="agent" fallbackPath="/agent/landing">
+                              <AgentDashboard />
+                            </PortalRouteGuard>
+                          }
+                        />
+                        <Route path="/hospitality/landing" element={<HospitalityLandingPage />} />
+                        <Route path="/hospitality/overview" element={<HospitalityLandingPage />} />
+                        <Route
+                          path="/hospitality"
+                          element={
+                            <PortalRouteGuard portal="hospitality" allowUnauthenticatedGate fallbackPath="/hospitality/landing">
+                              <HospitalityDashboard />
+                            </PortalRouteGuard>
+                          }
+                        />
+                        <Route
+                          path="/hospitality/*"
+                          element={
+                            <PortalRouteGuard portal="hospitality" allowUnauthenticatedGate fallbackPath="/hospitality/landing">
+                              <HospitalityDashboard />
+                            </PortalRouteGuard>
+                          }
+                        />
+                        <Route path="/driver/landing" element={<ChauffeurLandingPage />} />
+                        <Route path="/chauffeur/landing" element={<ChauffeurLandingPage />} />
+                        <Route
+                          path="/driver"
+                          element={
+                            <PortalRouteGuard portal="driver" allowUnauthenticatedGate fallbackPath="/driver/landing">
+                              <DriverDashboard />
+                            </PortalRouteGuard>
+                          }
+                        />
+                        <Route
+                          path="/driver/*"
+                          element={
+                            <PortalRouteGuard portal="driver" allowUnauthenticatedGate fallbackPath="/driver/landing">
+                              <DriverDashboard />
+                            </PortalRouteGuard>
+                          }
+                        />
+                        <Route
+                          path="/drivers"
+                          element={
+                            <PortalRouteGuard portal="driver" allowUnauthenticatedGate fallbackPath="/driver/landing">
+                              <DriverDashboard />
+                            </PortalRouteGuard>
+                          }
+                        />
                         <Route path="/travel-status" element={<TravelStatusPage />} />
                         <Route path="/vendor" element={<VendorPortal />} />
                         <Route path="/vendor/auth" element={<VendorPortal />} />
                         <Route path="/vendor/onboard" element={<VendorPortal />} />
-                        <Route path="/vendor/portal" element={<VendorPortal />} />
+                        <Route
+                          path="/vendor/portal"
+                          element={
+                            <PortalRouteGuard portal="vendor" allowUnauthenticatedGate fallbackPath="/vendor">
+                              <VendorPortal />
+                            </PortalRouteGuard>
+                          }
+                        />
                         <Route path="/partner" element={<VendorPortal />} />
                         <Route path="/safety-card/:token" element={<TravelStatusPage />} />
                         <Route path="/about" element={<About />} />

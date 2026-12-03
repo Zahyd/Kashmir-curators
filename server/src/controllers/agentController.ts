@@ -5,7 +5,9 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
 import { DEFAULT_TENANT_ID, withTenantScope } from '../lib/tenant';
-import { resolvePreservedPartnerRole } from '../lib/roleUtils';
+import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
+import { emitPermissionSync } from '../lib/portalAccess';
+import { notificationService } from '../services/notificationService';
 
 const CNAME_TARGET = 'cname.kashmircurators.vercel.app';
 
@@ -265,12 +267,21 @@ export const submitAgencyApplication = async (req: Request, res: Response): Prom
     documentUrl,
     selectedPlan = 'STARTER',
     billingCycle = 'MONTHLY',
-    userId
-  } = req.body;
+    userId: bodyUserId
+  } = req.body || {};
 
   if (!agencyName || !authorizedPerson || !email || !phone || !location) {
     return res.status(400).json({ error: 'Agency name, contact person, email, phone, and location are required.' });
   }
+
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ error: 'Please provide a valid business email address.' });
+  }
+
+  const authUser = (req as any).user;
+  const isAdminCaller = authUser && ['admin', 'operations'].includes(String(authUser.role || '').toLowerCase());
+  const resolvedUserId = isAdminCaller ? (bodyUserId || null) : (authUser?.id || bodyUserId || null);
 
   try {
     const year = new Date().getFullYear();
@@ -280,11 +291,11 @@ export const submitAgencyApplication = async (req: Request, res: Response): Prom
     const application = await prisma.agencyApplication.create({
       data: {
         applicationRef,
-        agencyName: agencyName.trim(),
-        authorizedPerson: authorizedPerson.trim(),
-        email: email.trim().toLowerCase(),
-        phone: phone.trim(),
-        location: location.trim(),
+        agencyName: String(agencyName).trim(),
+        authorizedPerson: String(authorizedPerson).trim(),
+        email: normalizedEmail,
+        phone: String(phone).trim(),
+        location: String(location).trim(),
         websiteOrSocial: websiteOrSocial?.trim() || null,
         businessCategory,
         tourismLicenseNo: tourismLicenseNo?.trim() || null,
@@ -292,10 +303,30 @@ export const submitAgencyApplication = async (req: Request, res: Response): Prom
         documentUrl: documentUrl || null,
         selectedPlan,
         billingCycle,
-        userId: userId || null,
+        userId: resolvedUserId,
         status: 'SUBMITTED'
       }
     });
+
+    if (resolvedUserId) {
+      await prisma.notification.create({
+        data: {
+          userId: String(resolvedUserId),
+          title: 'Agency Partner Application Submitted',
+          message: `Application ${applicationRef} for ${application.agencyName} is pending Admin verification.`,
+          type: 'INFO',
+          link: '/agent/landing'
+        }
+      }).catch(() => null);
+    }
+
+    await prisma.auditLog.create({
+      data: {
+        userId: String(resolvedUserId || authUser?.id || application.id),
+        action: 'SUBMIT_AGENCY_APPLICATION',
+        details: JSON.stringify({ applicationId: application.id, applicationRef, agencyName: application.agencyName, email: normalizedEmail })
+      }
+    }).catch(() => null);
 
     const ioRef = realtimeBus.getIo((req as any).io);
     realtimeBus.publish(
@@ -305,8 +336,12 @@ export const submitAgencyApplication = async (req: Request, res: Response): Prom
         application,
         message: `New Agency Application received: ${agencyName} (${location}) by ${authorizedPerson}`
       },
-      { io: ioRef, userIds: userId ? [String(userId)] : undefined }
+      { io: ioRef, userIds: resolvedUserId ? [String(resolvedUserId)] : undefined }
     );
+
+    if (resolvedUserId) {
+      await emitPermissionSync(ioRef, String(resolvedUserId), 'AGENCY_APPLICATION_SUBMITTED', { applicationRef });
+    }
 
     res.status(201).json({
       success: true,
@@ -384,95 +419,205 @@ export const getApplications = async (req: AuthRequest, res: Response): Promise<
  * PATCH /api/agents/applications/:id/review
  * Admin review: approve, reject, or request documents
  */
+const ALLOWED_AGENCY_REVIEW_STATUSES = new Set([
+  'SUBMITTED',
+  'UNDER_REVIEW',
+  'DOCUMENTS_VERIFIED',
+  'NEEDS_INFO',
+  'APPROVED',
+  'REJECTED',
+  'SUSPENDED',
+  'REVOKED',
+]);
+
 export const reviewApplication = async (req: AuthRequest, res: Response): Promise<any> => {
   const { id } = req.params;
-  const { status, adminRemarks, commissionPct = 10.0 } = req.body;
+  const { status, adminRemarks, commissionPct = 10.0 } = req.body || {};
+  const normalizedStatus = String(status || '').trim().toUpperCase();
+
+  if (!ALLOWED_AGENCY_REVIEW_STATUSES.has(normalizedStatus)) {
+    return res.status(400).json({ error: `Invalid application review status '${status}'` });
+  }
 
   try {
     const application = await prisma.agencyApplication.findUnique({ where: { id: id as string } });
     if (!application) return res.status(404).json({ error: 'Application not found' });
 
-    const updated = await prisma.agencyApplication.update({
-      where: { id: id as string },
-      data: {
-        status,
-        adminRemarks: adminRemarks || undefined,
-        reviewedAt: new Date()
-      }
-    });
+    const txResult = await prisma.$transaction(async (tx: any) => {
+      const updated = await tx.agencyApplication.update({
+        where: { id: id as string },
+        data: {
+          status: normalizedStatus,
+          adminRemarks: adminRemarks || undefined,
+          reviewedAt: new Date()
+        }
+      });
 
-    if (status === 'APPROVED' && application.userId) {
-      const agentCode = `AGT-${application.agencyName.toUpperCase().replace(/\s+/g, '-').slice(0, 8)}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const linkedUser = application.userId
+        ? await tx.user.findUnique({ where: { id: application.userId } })
+        : await tx.user.findUnique({ where: { email: String(application.email || '').trim().toLowerCase() } });
 
       let agencyOrgId: string | null = null;
-      try {
-        const agencySlug = application.agencyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + `-${Math.floor(100 + Math.random() * 900)}`;
-        const createdOrg = await prisma.organization.create({
-          data: {
-            name: application.agencyName,
-            slug: agencySlug,
-            type: 'AGENCY',
-            tier: application.selectedPlan || 'STARTER',
-            status: 'ACTIVE',
-            email: application.email,
-            phone: application.phone,
-            city: application.location,
-            settings: JSON.stringify({
-              tourismLicenseNo: application.tourismLicenseNo,
-              gstin: application.gstin,
-              commissionPct: parseFloat(String(commissionPct)) || 10.0
-            })
+      let existingProfile: any = null;
+
+      if (linkedUser) {
+        if (!application.userId) {
+          await tx.agencyApplication.update({
+            where: { id: application.id },
+            data: { userId: linkedUser.id }
+          });
+        }
+        existingProfile = await tx.agentProfile.findUnique({ where: { userId: linkedUser.id } });
+
+        if (normalizedStatus === 'APPROVED') {
+          agencyOrgId =
+            existingProfile?.organizationId ||
+            (linkedUser.organizationId && linkedUser.organizationId !== DEFAULT_TENANT_ID
+              ? linkedUser.organizationId
+              : null);
+
+          if (!agencyOrgId) {
+            const matchedOrg = await tx.organization.findFirst({
+              where: {
+                OR: [
+                  { email: String(application.email || '').trim().toLowerCase() },
+                  { name: application.agencyName }
+                ]
+              }
+            });
+            agencyOrgId = matchedOrg?.id || null;
           }
-        });
-        agencyOrgId = createdOrg.id;
-      } catch {
-        const existingOrg = await prisma.organization.findFirst({ where: { name: application.agencyName } });
-        agencyOrgId = existingOrg?.id || null;
+
+          if (!agencyOrgId) {
+            const slugBase = application.agencyName
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/(^-|-$)/g, '') || 'partner';
+            const createdOrg = await tx.organization.create({
+              data: {
+                name: application.agencyName,
+                slug: `${slugBase}-${Math.floor(100 + Math.random() * 900)}`,
+                type: 'AGENCY',
+                tier: application.selectedPlan || 'STARTER',
+                status: 'ACTIVE',
+                email: application.email,
+                phone: application.phone,
+                city: application.location,
+                settings: JSON.stringify({
+                  tourismLicenseNo: application.tourismLicenseNo,
+                  gstin: application.gstin,
+                  commissionPct: parseFloat(String(commissionPct)) || 10.0
+                })
+              }
+            });
+            agencyOrgId = createdOrg.id;
+          }
+
+          await tx.user.update({
+            where: { id: linkedUser.id },
+            data: {
+              role: resolvePreservedPartnerRole(linkedUser.role, 'agent'),
+              organizationId: agencyOrgId || undefined
+            }
+          });
+
+          const agentCode =
+            existingProfile?.agentCode ||
+            `AGT-${application.agencyName.toUpperCase().replace(/\s+/g, '-').slice(0, 8)}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+          await tx.agentProfile.upsert({
+            where: { userId: linkedUser.id },
+            update: {
+              companyName: application.agencyName,
+              licenseNumber: application.tourismLicenseNo,
+              commissionPct: parseFloat(String(commissionPct)) || 10.0,
+              status: 'APPROVED',
+              plan: application.selectedPlan,
+              billingCycle: application.billingCycle,
+              applicationRef: application.applicationRef,
+              organizationId: agencyOrgId || undefined
+            },
+            create: {
+              userId: linkedUser.id,
+              companyName: application.agencyName,
+              licenseNumber: application.tourismLicenseNo,
+              agentCode,
+              commissionPct: parseFloat(String(commissionPct)) || 10.0,
+              status: 'APPROVED',
+              plan: application.selectedPlan,
+              billingCycle: application.billingCycle,
+              applicationRef: application.applicationRef,
+              organizationId: agencyOrgId || undefined
+            }
+          });
+        } else if (['REJECTED', 'SUSPENDED', 'REVOKED'].includes(normalizedStatus)) {
+          if (existingProfile) {
+            await tx.agentProfile.update({
+              where: { id: existingProfile.id },
+              data: { status: normalizedStatus }
+            });
+          }
+          if (!isStaffRole(linkedUser.role)) {
+            await tx.user.update({
+              where: { id: linkedUser.id },
+              data: { role: 'user' }
+            });
+          }
+        }
+
+        await tx.notification.create({
+          data: {
+            userId: linkedUser.id,
+            title: `Agency Application ${normalizedStatus.replace(/_/g, ' ')}`,
+            message:
+              normalizedStatus === 'APPROVED'
+                ? `Welcome ${application.agencyName}! Your B2B Agent Command Desk is now active.`
+                : `Your agency application ${application.applicationRef} was updated to ${normalizedStatus}.${adminRemarks ? ` Note: ${adminRemarks}` : ''}`,
+            type: normalizedStatus === 'APPROVED' ? 'SUCCESS' : normalizedStatus === 'REJECTED' ? 'WARNING' : 'INFO',
+            link: normalizedStatus === 'APPROVED' ? '/agent' : '/agent/landing'
+          }
+        }).catch(() => null);
       }
 
-      const existingApplicant = await prisma.user.findUnique({
-        where: { id: application.userId },
-        select: { role: true }
-      });
-
-      await prisma.user.update({
-        where: { id: application.userId },
+      await tx.auditLog.create({
         data: {
-          role: resolvePreservedPartnerRole(existingApplicant?.role, 'agent'),
-          organizationId: agencyOrgId || undefined
+          userId: String(req.user?.id || linkedUser?.id || application.id),
+          action: 'REVIEW_AGENCY_APPLICATION',
+          details: JSON.stringify({
+            applicationId: application.id,
+            applicationRef: application.applicationRef,
+            status: normalizedStatus,
+            linkedUserId: linkedUser?.id || null,
+            organizationId: agencyOrgId
+          })
         }
-      });
+      }).catch(() => null);
 
-      await prisma.agentProfile.upsert({
-        where: { userId: application.userId },
-        update: {
-          companyName: application.agencyName,
-          licenseNumber: application.tourismLicenseNo,
-          commissionPct: parseFloat(String(commissionPct)) || 10.0,
-          status: 'APPROVED',
-          plan: application.selectedPlan,
-          billingCycle: application.billingCycle,
-          applicationRef: application.applicationRef,
-          organizationId: agencyOrgId || undefined
-        },
-        create: {
-          userId: application.userId,
-          companyName: application.agencyName,
-          licenseNumber: application.tourismLicenseNo,
-          agentCode,
-          commissionPct: parseFloat(String(commissionPct)) || 10.0,
-          status: 'APPROVED',
-          plan: application.selectedPlan,
-          billingCycle: application.billingCycle,
-          applicationRef: application.applicationRef,
-          organizationId: agencyOrgId || undefined
-        }
-      });
+      return { updated, linkedUserId: linkedUser?.id || null, linkedEmail: linkedUser?.email || application.email, agencyOrgId };
+    });
 
-      publishWorkspaceUpdate(req, application.userId, agencyOrgId, 'verification', { status: 'APPROVED' });
+    if (txResult.linkedEmail && ['APPROVED', 'REJECTED', 'SUSPENDED', 'REVOKED', 'NEEDS_INFO'].includes(normalizedStatus)) {
+      notificationService
+        .sendTrackedEmail({
+          emailType: 'AGENCY_APPLICATION_REVIEW',
+          to: txResult.linkedEmail,
+          recipientName: application.authorizedPerson,
+          subject: `Kashmir Curators B2B Partner Status: ${normalizedStatus}`,
+          html: `<p>Hello ${application.authorizedPerson},</p><p>Your agency application <strong>${application.applicationRef}</strong> for <strong>${application.agencyName}</strong> has been updated to <strong>${normalizedStatus}</strong>.</p>${adminRemarks ? `<p>Remarks: ${adminRemarks}</p>` : ''}`,
+          idempotencyKey: `agency-review-${application.id}-${normalizedStatus}`,
+        })
+        .catch(() => null);
     }
 
-    res.json({ success: true, application: updated });
+    if (txResult.linkedUserId) {
+      publishWorkspaceUpdate(req, txResult.linkedUserId, txResult.agencyOrgId, 'verification', { status: normalizedStatus });
+      await emitPermissionSync((req as any).io, txResult.linkedUserId, 'AGENCY_APPLICATION_REVIEWED', {
+        status: normalizedStatus,
+        applicationRef: application.applicationRef
+      });
+    }
+
+    res.json({ success: true, application: txResult.updated });
   } catch (error) {
     console.error('reviewApplication error:', error);
     res.status(500).json({ error: 'Failed to review application' });
@@ -480,39 +625,78 @@ export const reviewApplication = async (req: AuthRequest, res: Response): Promis
 };
 
 export const registerAgent = async (req: AuthRequest, res: Response) => {
-  const { companyName, licenseNumber, commissionPct } = req.body;
+  const { companyName, licenseNumber, commissionPct, phone, location } = req.body || {};
   try {
-    const userId = req.user.id;
-    const agentCode = `AGT-${String(companyName || 'PARTNER').toUpperCase().replace(/\s+/g, '-').slice(0, 8)}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const userId = String(req.user.id);
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, phone: true, role: true }
+    });
+    if (!existingUser) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const existingProfile = await prisma.agentProfile.findUnique({ where: { userId } });
+    const isStaff = isStaffRole(existingUser.role);
+    const nextStatus = existingProfile?.status === 'APPROVED' || isStaff ? 'APPROVED' : 'PENDING';
+    const agentCode =
+      existingProfile?.agentCode ||
+      `AGT-${String(companyName || 'PARTNER').toUpperCase().replace(/\s+/g, '-').slice(0, 8)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const profile = await prisma.agentProfile.upsert({
       where: { userId },
       update: {
-        companyName,
+        companyName: companyName || existingProfile?.companyName || existingUser.name,
         licenseNumber,
-        commissionPct: parseFloat(commissionPct) || 0.0
+        commissionPct: parseFloat(commissionPct) || existingProfile?.commissionPct || 0.0,
+        status: nextStatus
       },
       create: {
         userId,
-        companyName,
+        companyName: companyName || existingUser.name,
         licenseNumber,
         agentCode,
         commissionPct: parseFloat(commissionPct) || 0.0,
-        status: 'PENDING'
+        status: nextStatus
       }
     });
 
-    const existingUser = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true }
-    });
+    // SECURITY: Never promote a normal customer ('user') to 'agent' on self-registration!
+    // Preserve staff roles ('admin'/'operations') and already-approved partners cleanly.
+    if (isStaff) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { role: resolvePreservedPartnerRole(existingUser.role, 'agent') }
+      });
+    } else if (nextStatus === 'PENDING') {
+      const existingOpenApp = await prisma.agencyApplication.findFirst({
+        where: { userId, status: { in: ['SUBMITTED', 'UNDER_REVIEW', 'DOCUMENTS_VERIFIED'] } }
+      });
+      if (!existingOpenApp) {
+        await prisma.agencyApplication.create({
+          data: {
+            applicationRef: `KCB2B-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+            agencyName: String(companyName || existingUser.name || 'Agency Applicant').trim(),
+            authorizedPerson: existingUser.name,
+            email: existingUser.email.toLowerCase(),
+            phone: String(phone || existingUser.phone || '+919906000000').trim(),
+            location: String(location || 'Srinagar').trim(),
+            tourismLicenseNo: licenseNumber || null,
+            userId,
+            status: 'SUBMITTED'
+          }
+        }).catch(() => null);
+      }
+    }
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: { role: resolvePreservedPartnerRole(existingUser?.role, 'agent') }
-    });
+    await emitPermissionSync((req as any).io, userId, 'AGENT_REGISTRATION_SUBMITTED', { status: profile.status });
 
-    res.status(201).json({ message: 'B2B Agent profile submitted and pending verification.', profile });
+    res.status(201).json({
+      message: nextStatus === 'APPROVED'
+        ? 'B2B Agent profile active.'
+        : 'B2B Agent application submitted and awaiting Admin verification.',
+      profile
+    });
   } catch (error) {
     console.error('registerAgent error:', error);
     res.status(500).json({ error: 'Failed to submit agent profile.' });
@@ -629,26 +813,75 @@ export const getAgents = async (_req: AuthRequest, res: Response) => {
 
 export const verifyAgent = async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
-  const { status, commissionPct } = req.body;
+  const { status, commissionPct } = req.body || {};
+  const normalizedStatus = String(status || '').trim().toUpperCase();
+  if (!['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED', 'REVOKED'].includes(normalizedStatus)) {
+    return res.status(400).json({ error: 'Invalid verification status' });
+  }
+
   try {
-    const updated = await prisma.agentProfile.update({
-      where: { id: id as string },
-      data: {
-        status,
-        commissionPct: commissionPct !== undefined ? parseFloat(commissionPct) : undefined
+    const txResult = await prisma.$transaction(async (tx: any) => {
+      const existing = await tx.agentProfile.findUnique({ where: { id: id as string } });
+      if (!existing) return null;
+
+      const updated = await tx.agentProfile.update({
+        where: { id: id as string },
+        data: {
+          status: normalizedStatus,
+          commissionPct: commissionPct !== undefined ? parseFloat(commissionPct) : undefined
+        }
+      });
+
+      const linkedUser = await tx.user.findUnique({
+        where: { id: existing.userId },
+        select: { id: true, role: true, email: true, organizationId: true }
+      });
+
+      if (linkedUser) {
+        if (normalizedStatus === 'APPROVED') {
+          await tx.user.update({
+            where: { id: linkedUser.id },
+            data: { role: resolvePreservedPartnerRole(linkedUser.role, 'agent') }
+          });
+        } else if (['REJECTED', 'SUSPENDED', 'REVOKED'].includes(normalizedStatus) && !isStaffRole(linkedUser.role)) {
+          await tx.user.update({
+            where: { id: linkedUser.id },
+            data: { role: 'user' }
+          });
+        }
+
+        await tx.notification.create({
+          data: {
+            userId: linkedUser.id,
+            title: `B2B Agent Access ${normalizedStatus}`,
+            message:
+              normalizedStatus === 'APPROVED'
+                ? 'Your B2B Agent workspace has been verified and activated.'
+                : `Your B2B Agent access status is now ${normalizedStatus}.`,
+            type: normalizedStatus === 'APPROVED' ? 'SUCCESS' : 'WARNING',
+            link: normalizedStatus === 'APPROVED' ? '/agent' : '/agent/landing'
+          }
+        }).catch(() => null);
       }
+
+      await tx.auditLog.create({
+        data: {
+          userId: String(req.user.id),
+          action: 'VERIFY_AGENT',
+          details: JSON.stringify({ agentProfileId: id, targetUserId: existing.userId, status: normalizedStatus, commissionPct })
+        }
+      }).catch(() => null);
+
+      return updated;
     });
 
-    await prisma.auditLog.create({
-      data: {
-        userId: req.user.id as string,
-        action: 'VERIFY_AGENT',
-        details: JSON.stringify({ agentProfileId: id, status, commissionPct })
-      }
-    });
+    if (!txResult) {
+      return res.status(404).json({ error: 'Agent profile not found.' });
+    }
 
-    publishWorkspaceUpdate(req, updated.userId, updated.organizationId, 'verification', { status, profile: updated });
-    res.json({ message: `Agent status updated to ${status}`, updated });
+    publishWorkspaceUpdate(req, txResult.userId, txResult.organizationId, 'verification', { status: normalizedStatus, profile: txResult });
+    await emitPermissionSync((req as any).io, txResult.userId, 'AGENT_STATUS_UPDATED', { status: normalizedStatus });
+    res.json({ message: `Agent status updated to ${normalizedStatus}`, updated: txResult });
   } catch (error) {
     console.error('verifyAgent error:', error);
     res.status(500).json({ error: 'Failed to verify agent.' });

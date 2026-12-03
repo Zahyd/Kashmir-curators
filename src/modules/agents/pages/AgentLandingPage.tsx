@@ -33,6 +33,8 @@ import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 import { usePackages } from '@/hooks/useCMSData';
 import { useAgentPlans } from '@/hooks/useAgentPlans';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
 
 const CRM_WORKBENCH_TABS = [
   { id: 'kanban', label: '8-Stage Sales Kanban', icon: Layers },
@@ -124,6 +126,10 @@ const AgentLandingContent: React.FC = () => {
   const { data: packages = [] } = usePackages();
   const { data: plans = [] } = useAgentPlans();
   const { formatPrice } = useCurrency();
+  const { user, portalAccess } = useAuth();
+  const agentRouting = resolvePortalRouting({ authUser: user, portalAccess });
+  const agentPortalResolution = agentRouting.resolvePortal('agent');
+  const agentProfile = portalAccess?.partnerProfiles?.agent || null;
 
   const activePackage = useMemo(() => {
     if (!Array.isArray(packages) || packages.length === 0) return null;
@@ -250,6 +256,28 @@ const AgentLandingContent: React.FC = () => {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40rem] h-[20rem] bg-amber-500/10 dark:bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+          {user && !agentPortalResolution.allowed && (
+            <div
+              data-testid="agent-landing-status-banner"
+              className="max-w-3xl mx-auto mb-6 rounded-2xl border border-amber-500/35 bg-amber-50/90 dark:bg-amber-950/25 px-4 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start sm:items-center gap-2.5 text-xs text-slate-800 dark:text-slate-200">
+                <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+                <span>
+                  Signed in as <strong>{user.name}</strong> ({agentRouting.badgeLabel}).{' '}
+                  {agentProfile?.status && agentProfile.status !== 'NONE'
+                    ? `Your agency application status is ${agentProfile.status}${agentProfile.applicationRef ? ` (${agentProfile.applicationRef})` : ''}.`
+                    : 'Submit an agency application for J&K Tourism / GSTIN verification to unlock wholesale net B2B rates.'}
+                </span>
+              </div>
+              <Link to="/agent/apply" className="shrink-0">
+                <Button size="sm" className="h-8 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">
+                  {agentProfile?.status && agentProfile.status !== 'NONE' ? 'Update Application' : 'Apply Now'}
+                </Button>
+              </Link>
+            </div>
+          )}
+
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/40 text-amber-900 dark:text-amber-300 text-xs sm:text-sm font-bold mb-6 shadow-sm">
             <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span>Official Jammu &amp; Kashmir B2B Travel Operating System</span>

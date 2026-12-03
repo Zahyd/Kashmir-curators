@@ -167,7 +167,9 @@ async function agentRequest<T>(path: string, options: RequestInit = {}, explicit
 
   if (!res.ok) {
     const errObj = parsed as { error?: string; message?: string } | null;
-    throw new Error(errObj?.error || errObj?.message || `Request failed (${res.status})`);
+    const apiErr = new Error(errObj?.error || errObj?.message || `Request failed (${res.status})`) as Error & { status?: number };
+    apiErr.status = res.status;
+    throw apiErr;
   }
   return parsed as T;
 }

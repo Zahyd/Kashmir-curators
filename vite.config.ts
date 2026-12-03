@@ -28,34 +28,47 @@ export default defineConfig(({ mode }) => ({
   build: {
     sourcemap: false,
     chunkSizeWarningLimit: 800,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
-              return 'vendor-react';
-            }
-            if (id.includes('jspdf') || id.includes('html2canvas')) {
-              return 'vendor-pdf';
-            }
-            if (id.includes('@dnd-kit')) {
-              return 'vendor-dnd';
-            }
-            if (id.includes('lucide-react')) {
-              return 'vendor-icons';
-            }
-            if (id.includes('@radix-ui') || id.includes('cmdk') || id.includes('vaul')) {
-              return 'vendor-ui';
-            }
-            if (id.includes('recharts')) {
-              return 'vendor-charts';
-            }
-          }
-        }
-      }
-    }
+        codeSplitting: {
+          groups: [
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run[\\/]router)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: 'vendor-icons',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'vendor-ui',
+              test: /[\\/]node_modules[\\/](@radix-ui|cmdk|vaul)[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'vendor-dnd',
+              test: /[\\/]node_modules[\\/]@dnd-kit[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-charts',
+              test: /[\\/]node_modules[\\/](recharts|react-smooth|recharts-scale|d3-[^\\/]+|victory-vendor)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-pdf',
+              test: /[\\/]node_modules[\\/](jspdf|html2canvas|canvg|dompurify)[\\/]/,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
   },
   resolve: {
+    dedupe: ['react', 'react-dom'],
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },

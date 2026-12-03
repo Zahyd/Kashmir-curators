@@ -1048,6 +1048,7 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
     await opsPage.goto(`${PORTAL_URL}?tab=attendance`);
     await deskPage.goto(`${PORTAL_URL}?tab=attendance`);
     await expect(opsPage.getByRole('heading', { name: /Employee Operations/i })).toBeVisible({ timeout: 15_000 });
+    await expect(opsPage.getByText(/Live (WS|Real-Time CRS)/i).first()).toBeVisible({ timeout: 15_000 });
     await deskPage.getByRole('button', { name: /Clock In Shift/i }).click();
 
     await expect(opsPage.getByText(/Amina Hospitality Desk/i).first()).toBeVisible({ timeout: 10_000 });
@@ -1055,6 +1056,7 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
     // Flow 4: Context A creates a seasonal tariff -> Context B sees live tariff update without reload
     await deskPage.goto(`${PORTAL_URL}?tab=tariffs`);
     await expect(deskPage.getByRole('heading', { name: /Seasonal Tariffs/i })).toBeVisible({ timeout: 15_000 });
+    await expect(deskPage.getByText(/Live (WS|Real-Time CRS)/i).first()).toBeVisible({ timeout: 15_000 });
 
     const liveTariffRes = await opsPage.request.post(`${API_ORIGIN}/api/hotels/operations/tariffs`, {
       headers: { Authorization: `Bearer ${adminToken}` },

@@ -33,19 +33,59 @@ export function configureSocketServer(io: any) {
       if (token) {
         const secrets = [process.env.JWT_SECRET, process.env.BETTER_AUTH_SECRET].filter(Boolean) as string[];
         for (const secret of secrets) {
+          let decoded: any = null;
           try {
-            const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] }) as any;
-            if (decoded) {
+            decoded = jwt.verify(token, secret, { algorithms: ['HS256'] }) as any;
+          } catch {
+            decoded = null;
+          }
+          if (!decoded) continue;
+
+          if (decoded.accessKey && (prisma as any).portalAccessKey) {
+            const keyRec = await (prisma as any).portalAccessKey
+              .findUnique({ where: { accessKey: String(decoded.accessKey).trim().toUpperCase() } })
+              .catch(() => null);
+            if (!keyRec || keyRec.status !== 'ACTIVE' || (keyRec.expiresAt && new Date() > new Date(keyRec.expiresAt))) {
+              return next(new Error('PORTAL_KEY_REVOKED'));
+            }
+            socket.data.user = {
+              ...decoded,
+              organizationId: keyRec.organizationId || decoded.organizationId,
+              propertyScope: keyRec.propertyScope || decoded.propertyScope || 'ALL',
+              code: keyRec.accessKey,
+              employeeCode: keyRec.accessKey,
+            };
+            return next();
+          }
+
+          if (decoded.id && (prisma as any).user) {
+            const dbUser = await (prisma as any).user
+              .findUnique({
+                where: { id: String(decoded.id) },
+                select: { id: true, email: true, name: true, role: true, employeeCode: true, organizationId: true },
+              })
+              .catch(() => null);
+            if (dbUser) {
               socket.data.user = {
                 ...decoded,
-                code: decoded.code || decoded.employeeCode,
-                employeeCode: decoded.employeeCode || decoded.code,
+                id: dbUser.id,
+                email: dbUser.email,
+                name: dbUser.name,
+                role: dbUser.role || 'user',
+                code: dbUser.employeeCode || decoded.code,
+                employeeCode: dbUser.employeeCode || decoded.employeeCode,
+                organizationId: dbUser.organizationId || undefined,
               };
               return next();
             }
-          } catch {
-            // Try next secret or DB session
           }
+
+          socket.data.user = {
+            ...decoded,
+            code: decoded.code || decoded.employeeCode,
+            employeeCode: decoded.employeeCode || decoded.code,
+          };
+          return next();
         }
 
         // Check Better Auth database session token
@@ -61,9 +101,9 @@ export function configureSocketServer(io: any) {
             id: session.user.id,
             email: session.user.email,
             name: session.user.name,
-            role: session.user.role,
-            code: session.user.employeeCode,
-            employeeCode: session.user.employeeCode,
+            role: session.user.role || 'user',
+            code: session.user.employeeCode || undefined,
+            employeeCode: session.user.employeeCode || undefined,
             organizationId: session.user.organizationId || undefined,
           };
           return next();

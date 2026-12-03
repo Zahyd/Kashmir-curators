@@ -11,6 +11,15 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/ui/Logo';
+import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
+
+function sanitizeInternalRedirect(raw?: string | null): string {
+  const val = String(raw || '').trim();
+  if (!val || !val.startsWith('/') || val.startsWith('//') || val.startsWith('/\\')) {
+    return '';
+  }
+  return val;
+}
 
 type UserRoleOption = 'traveler' | 'agent' | 'hotel' | 'driver';
 
@@ -27,6 +36,8 @@ export default function Auth() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { 
+    user,
+    portalAccess,
     login, 
     loginWithGoogleRealtime, 
     signup, 
@@ -35,7 +46,7 @@ export default function Auth() {
     isAdmin 
   } = useAuth();
   
-  const redirectParam = searchParams.get('redirect') || '';
+  const redirectParam = sanitizeInternalRedirect(searchParams.get('redirect'));
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
 
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
@@ -170,14 +181,28 @@ export default function Auth() {
     }
   };
 
-  // Redirect once authenticated
+  // Redirect once authenticated using permission-aware portal routing & safe internal redirect paths
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isLoading) {
+      const routing = resolvePortalRouting({ authUser: user, portalAccess });
       const defaultRedirect = isAdmin ? '/admin' : '/profile';
-      const redirect = redirectParam || defaultRedirect;
-      navigate(redirect);
+      if (redirectParam.startsWith('/agent')) {
+        navigate(routing.resolvePortal('agent').destination, { replace: true });
+      } else if (redirectParam.startsWith('/hospitality')) {
+        navigate(routing.resolvePortal('hospitality').destination, { replace: true });
+      } else if (redirectParam.startsWith('/driver')) {
+        navigate(routing.resolvePortal('driver').destination, { replace: true });
+      } else if (redirectParam.startsWith('/vendor')) {
+        navigate(routing.resolvePortal('vendor').destination, { replace: true });
+      } else if (redirectParam.startsWith('/admin')) {
+        navigate(routing.canSeeAdminLink ? '/admin' : '/profile', { replace: true });
+      } else if (redirectParam.startsWith('/sales')) {
+        navigate(routing.canSeeSalesLink ? '/sales/portal' : '/profile', { replace: true });
+      } else {
+        navigate(redirectParam || defaultRedirect, { replace: true });
+      }
     }
-  }, [isAuthenticated, isAdmin, navigate, redirectParam]);
+  }, [isAuthenticated, isLoading, isAdmin, user, portalAccess, navigate, redirectParam]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -273,6 +298,7 @@ export default function Auth() {
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <Link to="/" className="flex items-center shrink-0 group">
             <Logo className="h-8 sm:h-10 w-auto transition-transform group-hover:scale-105" isDarkBg={true} />
+            <span className="sr-only">Kashmir Curators Travel Agency Home</span>
           </Link>
           
           <Link 

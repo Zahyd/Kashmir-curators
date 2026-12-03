@@ -43,7 +43,7 @@ const LISTEN_EVENTS: HospitalityRealtimeEventName[] = [
 export interface UseHospitalityRealtimeOptions {
   enabled: boolean;
   hotelId?: string;
-  onEvent?: (eventName: HospitalityRealtimeEventName, payload: any) => void;
+  onEvent?: (eventName: HospitalityRealtimeEventName, payload: Record<string, unknown>) => void;
 }
 
 export function useHospitalityRealtime({
@@ -56,15 +56,19 @@ export function useHospitalityRealtime({
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const onEventRef = useRef(onEvent);
+  const hotelIdRef = useRef(hotelId);
   const lastJoinedHotelRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     onEventRef.current = onEvent;
   }, [onEvent]);
 
+  useEffect(() => {
+    hotelIdRef.current = hotelId;
+  }, [hotelId]);
+
   const token = getHospitalityToken();
   const portalKey = getHospitalityPortalKey();
-  const authKey = `${enabled}:${token || ''}:${portalKey || ''}`;
 
   useEffect(() => {
     if (!enabled || isSearchBot || (!token && !portalKey)) {
@@ -151,14 +155,19 @@ export function useHospitalityRealtime({
 
     const joinRooms = () => {
       closeSse();
-      setConnectionStatus('connected');
-      socket.emit('join-hospitality');
+      // Mark "connected" only after the server ACKs join-hospitality so live room subscriptions are active.
+      socket.emit('join-hospitality', (res?: { ok?: boolean }) => {
+        if (res?.ok) {
+          setConnectionStatus('connected');
+          sendHeartbeat();
+        }
+      });
       socket.emit('join-admin');
-      if (hotelId && hotelId !== 'ALL') {
-        socket.emit('join-hotel', hotelId);
-        lastJoinedHotelRef.current = hotelId;
+      const activeHotelId = hotelIdRef.current;
+      if (activeHotelId && activeHotelId !== 'ALL') {
+        socket.emit('join-hotel', activeHotelId);
+        lastJoinedHotelRef.current = activeHotelId;
       }
-      sendHeartbeat();
     };
 
     socket.on('connect', joinRooms);
@@ -179,9 +188,9 @@ export function useHospitalityRealtime({
       }
     });
 
-    const handlers = new Map<string, (payload: any) => void>();
+    const handlers = new Map<string, (payload: Record<string, unknown>) => void>();
     for (const ev of LISTEN_EVENTS) {
-      const fn = (payload: any) => {
+      const fn = (payload: Record<string, unknown>) => {
         setLastEventAt(new Date().toISOString());
         onEventRef.current?.(ev, payload);
       };
@@ -213,7 +222,7 @@ export function useHospitalityRealtime({
       window.removeEventListener('pagehide', teardown);
       teardown();
     };
-  }, [authKey]);
+  }, [enabled, token, portalKey]);
 
   // Dynamically switch hotel room membership when hotel switcher changes
   useEffect(() => {

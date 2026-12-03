@@ -6,6 +6,15 @@ import { resolveOrProvisionDriverForPortalKey } from '../lib/driverIdentity';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
+// Tracks explicitly deleted user IDs within the running process so orphaned JWTs fail immediately
+const revokedUserIds = new Set<string>();
+export function markUserSessionRevoked(userId?: string | null) {
+  if (userId) revokedUserIds.add(String(userId));
+}
+export function clearUserSessionRevoked(userId?: string | null) {
+  if (userId) revokedUserIds.delete(String(userId));
+}
+
 // SECURITY: Only cryptographically certified secrets from the environment are permitted
 const JWT_SECRETS = [process.env.JWT_SECRET, process.env.BETTER_AUTH_SECRET].filter(Boolean) as string[];
 
@@ -153,8 +162,9 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
           id: sessionRecord.user.id,
           email: sessionRecord.user.email,
           name: sessionRecord.user.name,
-          role: sessionRecord.user.role || 'hospitality',
-          code: sessionRecord.user.employeeCode || 'ADMIN001',
+          role: sessionRecord.user.role || 'user',
+          code: sessionRecord.user.employeeCode || undefined,
+          employeeCode: sessionRecord.user.employeeCode || undefined,
           organizationId: sessionRecord.user.organizationId || undefined
         };
         syncTenantContext(req);
@@ -165,19 +175,92 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     }
   }
 
-  // 4. JWT Verification across known secrets (restricted to HS256)
+  // 4. JWT Verification across known secrets (restricted to HS256) with live DB revalidation
   for (const candidate of candidates) {
     for (const secret of JWT_SECRETS) {
+      let decoded: any = null;
       try {
-        const decoded = jwt.verify(candidate, secret, { algorithms: ['HS256'] }) as any;
-        if (decoded) {
-          req.user = decoded;
+        decoded = jwt.verify(candidate, secret, { algorithms: ['HS256'] }) as any;
+      } catch {
+        decoded = null;
+      }
+      if (!decoded) continue;
+
+      if (decoded.id && revokedUserIds.has(String(decoded.id))) {
+        if (isOptional) return next();
+        return res.status(401).json({ error: 'Account session revoked or removed.' });
+      }
+
+      // Live revalidation for Portal Access Key JWT sessions (immediate revocation & expiry enforcement)
+      if (decoded.accessKey && p.portalAccessKey) {
+        const keyRecord = await p.portalAccessKey
+          .findUnique({ where: { accessKey: String(decoded.accessKey).trim().toUpperCase() } })
+          .catch(() => null);
+        if (!keyRecord || keyRecord.status !== 'ACTIVE' || (keyRecord.expiresAt && new Date() > new Date(keyRecord.expiresAt))) {
+          if (isOptional) return next();
+          return res.status(403).json({
+            error: keyRecord?.status === 'REVOKED'
+              ? 'This Portal Access Key has been revoked. Access denied.'
+              : 'Portal Access Key is invalid or expired. Please re-authenticate.',
+            code: 'PORTAL_KEY_REVOKED'
+          });
+        }
+        let resolvedRole = mapPortalRole(keyRecord.portalType);
+        let driverProfileId = decoded.driverProfileId;
+        if (String(keyRecord.portalType).toUpperCase() === 'DRIVER') {
+          const driverIdentity = await resolveOrProvisionDriverForPortalKey(keyRecord).catch(() => null);
+          if (driverIdentity?.user) {
+            resolvedRole = driverIdentity.user.role || 'driver';
+            driverProfileId = driverIdentity.driverProfile?.id || driverProfileId;
+          }
+        }
+        req.user = {
+          ...decoded,
+          role: resolvedRole,
+          portalType: keyRecord.portalType,
+          propertyScope: keyRecord.propertyScope || 'ALL',
+          organizationId: keyRecord.organizationId || decoded.organizationId || undefined,
+          driverProfileId,
+        };
+        syncTenantContext(req);
+        return next();
+      }
+
+      // Live DB user revalidation so role changes, partner approvals, and revocations take immediate effect
+      if (decoded.id && p.user) {
+        const dbUser = await p.user
+          .findUnique({
+            where: { id: String(decoded.id) },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              role: true,
+              employeeCode: true,
+              organizationId: true,
+            }
+          })
+          .catch(() => null);
+
+        if (dbUser) {
+          req.user = {
+            ...decoded,
+            id: dbUser.id,
+            email: dbUser.email,
+            name: dbUser.name,
+            role: dbUser.role || 'user',
+            employeeCode: dbUser.employeeCode || undefined,
+            code: dbUser.employeeCode || decoded.code || undefined,
+            organizationId: dbUser.organizationId || undefined,
+          };
           syncTenantContext(req);
           return next();
         }
-      } catch {
-        // Continue trying next secret/candidate
       }
+
+      req.user = decoded;
+      syncTenantContext(req);
+      return next();
     }
   }
 

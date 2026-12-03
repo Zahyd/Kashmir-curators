@@ -40,8 +40,8 @@ const DEFAULT_GEOGRAPHY = [
 const B2B_ECOSYSTEM = [
   { label: 'Travel Agency CRM', href: '/agent/landing', icon: Building2 },
   { label: 'Agency Net Pricing', href: '/agent/pricing', icon: Globe },
-  { label: 'Hotelier CRS Portal', href: '/hospitality', icon: BedDouble },
-  { label: 'Cab Fleet & Driver OS', href: '/driver', icon: Car },
+  { label: 'Hotelier CRS Portal', href: '/hospitality/landing', icon: BedDouble },
+  { label: 'Cab Fleet & Driver OS', href: '/driver/landing', icon: Car },
   { label: 'Partner Onboarding', href: '/vendor', icon: ShieldCheck },
 ];
 
@@ -60,6 +60,7 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-4 space-y-6">
             <Link to="/" className="flex items-center group inline-block">
               <Logo className="h-12 sm:h-14 w-auto transition-transform duration-500 group-hover:scale-105" isDarkBg={true} />
+              <span className="sr-only">Kashmir Curators Travel Agency Home</span>
             </Link>
             <p className="text-white/60 font-medium leading-relaxed max-w-sm text-xs sm:text-sm">
               {footerInfo.description}

@@ -4,6 +4,7 @@ import { io, Socket } from 'socket.io-client';
 
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
 import { neonAuth } from '@/lib/neonAuth';
+import type { ServerPortalAccessContext } from '@/lib/portalRoutingEngine';
 
 const API_URL = API_BASE_URL;
 
@@ -28,6 +29,7 @@ interface Profile {
   employeeCode?: string;
   organizationId?: string;
   uploadedDocuments?: string;
+  portalAccess?: ServerPortalAccessContext | null;
 }
 
 interface Inquiry {
@@ -64,6 +66,7 @@ interface AuthContextType {
   isDriver: boolean;
   bookings: Booking[];
   inquiries: Inquiry[];
+  portalAccess: ServerPortalAccessContext | null;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   loginWithGoogleRealtime: (params: { credentialToken?: string; accessToken?: string }) => Promise<{ success: boolean; error?: string }>;
   signup: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
@@ -72,6 +75,7 @@ interface AuthContextType {
   cancelBooking: (bookingId: string) => Promise<void>;
   refreshBookings: () => Promise<void>;
   refreshInquiries: () => Promise<void>;
+  refreshUserProfile: () => Promise<void>;
   sendSupportRequest: (message: string) => void;
   updateProfile: (profileData: { name?: string; phone?: string; uploadedDocuments?: string }) => Promise<{ success: boolean; error?: string }>;
   updateInquiry: (inquiryId: string, inquiryData: { feedback?: string }) => Promise<{ success: boolean; error?: string }>;
@@ -82,24 +86,34 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [portalAccess, setPortalAccess] = useState<ServerPortalAccessContext | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [socket, setSocket] = useState<Socket | null>(null);
 
-  // Initialize socket when user changes
+  // Initialize authenticated socket when user/token changes & keep permissions synced in real time
   useEffect(() => {
-    if (user && !socket) {
-      const newSocket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
+    const activeToken = token || (() => {
+      try {
+        return localStorage.getItem('auth_token');
+      } catch {
+        return null;
+      }
+    })();
+
+    if (user && activeToken) {
+      const newSocket = io(SOCKET_URL, {
+        ...DEFAULT_SOCKET_OPTIONS,
+        auth: { token: activeToken },
+      });
       setSocket(newSocket);
 
       newSocket.on('connect', () => {
-        console.log('Connected to WebSocket');
         newSocket.emit('join-user', user.id);
       });
 
       newSocket.on('booking-updated', (data) => {
-        console.log('Real-time booking update received:', data);
         refreshBookings();
         toast.info(`Booking updated: ${data.booking.itemName}`, {
           description: `Status changed to ${data.booking.status}`,
@@ -109,8 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       newSocket.on('new-system-event', (data) => {
         if (data.booking?.entityType === 'inquiry' && data.booking.email === user.email) {
-          console.log('Real-time inquiry update received:', data);
-          fetchInquiries(token || localStorage.getItem('auth_token') || '');
+          fetchInquiries(activeToken);
           toast.success(`Proposal Status Update`, {
             description: data.message,
             icon: '✨'
@@ -118,7 +131,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       });
 
+      const handlePermissionSyncEvent = (payload?: { reason?: string; status?: string; approvalStatus?: string }) => {
+        void fetchUserProfile(activeToken);
+        const statusWord = String(payload?.status || payload?.approvalStatus || '').toUpperCase();
+        if (statusWord === 'APPROVED' || statusWord === 'VERIFIED') {
+          toast.success('Partner access activated', {
+            description: 'Your operational permissions have been refreshed automatically.',
+          });
+        } else if (['REJECTED', 'SUSPENDED', 'REVOKED'].includes(statusWord)) {
+          toast.warning('Partner access status changed', {
+            description: `Updated status: ${statusWord.replace(/_/g, ' ')}.`,
+          });
+        }
+      };
+
+      newSocket.on('permissions-updated', handlePermissionSyncEvent);
+      newSocket.on('partner-status-updated', handlePermissionSyncEvent);
+      newSocket.on('driver-kyc-reviewed', handlePermissionSyncEvent);
+      newSocket.on('agent-workspace-updated', (payload: { section?: string; status?: string }) => {
+        if (payload?.section === 'verification' || payload?.section === 'subscription') {
+          handlePermissionSyncEvent(payload);
+        }
+      });
+
+      const handleBeforeUnload = () => {
+        newSocket.disconnect();
+      };
+      window.addEventListener('beforeunload', handleBeforeUnload);
+
       return () => {
+        window.removeEventListener('beforeunload', handleBeforeUnload);
         newSocket.disconnect();
         setSocket(null);
       };
@@ -126,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       socket.disconnect();
       setSocket(null);
     }
-  }, [user]);
+  }, [user?.id, token]);
 
   useEffect(() => {
     const savedToken = localStorage.getItem('auth_token');
@@ -139,22 +181,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const fetchUserProfile = async (authToken: string) => {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
     try {
       const response = await fetch(`${API_URL}/auth/me`, {
-        headers: { 'Authorization': `Bearer ${authToken}` }
+        headers: { 'Authorization': `Bearer ${authToken}` },
+        signal: controller.signal,
       });
       if (response.ok) {
         const userData = await response.json();
         setUser(userData);
+        setPortalAccess(userData?.portalAccess || null);
         fetchBookings(authToken);
         fetchInquiries(authToken, userData?.role);
-      } else {
+      } else if (response.status === 401 || response.status === 403 || response.status === 404) {
         logout();
       }
     } catch (error) {
       console.error('Failed to fetch profile', error);
     } finally {
+      window.clearTimeout(timeoutId);
       setIsLoading(false);
+    }
+  };
+
+  const refreshUserProfile = async () => {
+    const activeToken = token || localStorage.getItem('auth_token');
+    if (activeToken) {
+      await fetchUserProfile(activeToken);
     }
   };
 
@@ -184,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         setUser(data.user);
         setToken(data.token);
+        setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
         localStorage.setItem('auth_token', data.token);
         fetchBookings(data.token);
         fetchInquiries(data.token, data.user?.role);
@@ -208,6 +263,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         setUser(data.user);
         setToken(data.token);
+        setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
         localStorage.setItem('auth_token', data.token);
         fetchBookings(data.token);
         fetchInquiries(data.token, data.user?.role);
@@ -252,6 +308,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     neonAuth.signOut().catch(() => {});
     setUser(null);
     setToken(null);
+    setPortalAccess(null);
     setBookings([]);
     setInquiries([]);
     localStorage.removeItem('auth_token');
@@ -412,11 +469,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isSales: user?.role === 'sales',
       isOperations: user?.role === 'operations',
       isFinance: user?.role === 'finance',
-      isAgent: user?.role === 'agent',
-      isSupplier: user?.role === 'supplier',
-      isDriver: user?.role === 'driver',
+      isAgent: Boolean(portalAccess?.portals?.agent?.allowed && user?.role === 'agent') || (!portalAccess && user?.role === 'agent'),
+      isSupplier: Boolean(portalAccess?.portals?.vendor?.allowed && user?.role === 'supplier') || (!portalAccess && user?.role === 'supplier'),
+      isDriver: Boolean(portalAccess?.portals?.driver?.allowed && user?.role === 'driver') || (!portalAccess && user?.role === 'driver'),
       bookings,
       inquiries,
+      portalAccess,
       login,
       loginWithGoogleRealtime,
       signup,
@@ -425,6 +483,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelBooking,
       refreshBookings,
       refreshInquiries,
+      refreshUserProfile,
       sendSupportRequest,
       updateProfile,
       updateInquiry,

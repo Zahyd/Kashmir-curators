@@ -13,6 +13,8 @@ export function Logo({ className, isHero, isDarkBg = false, ...props }: LogoProp
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 650 140"
+      aria-hidden="true"
+      focusable="false"
       className={cn("w-auto", className)}
       {...props}
     >

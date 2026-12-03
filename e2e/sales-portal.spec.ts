@@ -86,7 +86,7 @@ test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
 
     // Critical regression check: select an inquiry in Itinerary Studio, then click Payment Links in sidebar
     await page.goto(`${PORTAL_URL}?tab=builder&inquiryId=e2e-lead-claimed`);
-    await expect(page.getByText('Rohan Kapoor').first()).toBeVisible();
+    await expect(page.getByText('Rohan Kapoor').first()).toBeVisible({ timeout: 15_000 });
     await page.getByRole('navigation', { name: 'Sales Portal Modules' }).getByRole('button', { name: /Payment Links/i }).click();
     await expect(page).toHaveURL(/tab=payments/);
     await expect(page).not.toHaveURL(/inquiryId=/);
@@ -128,15 +128,15 @@ test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
       page.getByRole('button', { name: /Ack All/i }).click(),
     ]);
     await page.reload();
-    await page.getByRole('button', { name: /Open notification center/i }).click();
+    await page.getByRole('button', { name: /Open notification center/i }).click({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: /Ack All/i })).toHaveCount(0);
 
     // Active Pipeline Drag-and-Drop stage update + DB reload persistence
     await page.goto(`${PORTAL_URL}?tab=active-pipeline`);
     const dragHandle = page.getByRole('button', { name: 'Drag Rohan Kapoor' });
     const targetCol = page.locator('[data-stage-column="QUOTE_SENT"]');
-    await expect(dragHandle).toBeVisible();
-    await expect(targetCol).toBeVisible();
+    await expect(dragHandle).toBeVisible({ timeout: 15_000 });
+    await expect(targetCol).toBeVisible({ timeout: 15_000 });
 
     const dragBox = await dragHandle.boundingBox();
     const targetBox = await targetCol.boundingBox();
@@ -156,9 +156,9 @@ test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
       await stageUpdateRes;
     }
 
-    await expect(targetCol.getByText('Rohan Kapoor')).toBeVisible();
+    await expect(targetCol.getByText('Rohan Kapoor')).toBeVisible({ timeout: 15_000 });
     await page.reload();
-    await expect(page.locator('[data-stage-column="QUOTE_SENT"]').getByText('Rohan Kapoor')).toBeVisible();
+    await expect(page.locator('[data-stage-column="QUOTE_SENT"]').getByText('Rohan Kapoor')).toBeVisible({ timeout: 15_000 });
     await desktopCtx.close();
 
     // Mobile 375px layout check

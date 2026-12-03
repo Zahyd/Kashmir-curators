@@ -29,8 +29,8 @@ import {
   getAgentCreditLedger
 } from '../controllers/agentController';
 import { createCRMLead } from '../controllers/crmController';
-import { authenticateToken } from '../middleware/authMiddleware';
-import { authorizeRoles } from '../middleware/roleMiddleware';
+import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
+import { authorizeRoles, requireApprovedAgentOrStaff, requireApprovedAgentIfApplicable } from '../middleware/roleMiddleware';
 
 const router = Router();
 const uploadLicense = multer({
@@ -39,22 +39,25 @@ const uploadLicense = multer({
 });
 
 const AGENT_WORKSPACE_ROLES = ['agent', 'admin', 'operations'] as const;
+const agentWorkspaceGuard = [authorizeRoles(...AGENT_WORKSPACE_ROLES), requireApprovedAgentOrStaff] as const;
 
 // Public Agency Onboarding, Plans & Application Status
 router.get('/plans', getAgentPlans);
-router.post('/apply', submitAgencyApplication);
+router.post('/apply', optionalAuthenticate, submitAgencyApplication);
 router.get('/application-status/:query', getApplicationStatus);
 
 // Real-Time Agent SSE Stream & Diagnostics
-router.get('/stream', sseQueryTokenBridge, authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), streamAgentEvents);
-router.get('/realtime/health', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), getAgentRealtimeHealth);
+router.get('/stream', sseQueryTokenBridge, authenticateToken, ...agentWorkspaceGuard, streamAgentEvents);
+router.get('/realtime/health', authenticateToken, ...agentWorkspaceGuard, getAgentRealtimeHealth);
 
-// Agent Profile, Stats & Accreditation
+// Agent Profile Registration (pending application — does NOT elevate customer role until Admin approval)
 router.post('/register', authenticateToken, registerAgent);
-router.get('/stats', authenticateToken, getAgentStats);
+// Protected Agent Workspace Telemetry & Operations
+router.get('/stats', authenticateToken, ...agentWorkspaceGuard, getAgentStats);
 router.post(
   '/verify-license',
   authenticateToken,
+  ...agentWorkspaceGuard,
   (req, res, next) => {
     if (req.is('multipart/form-data')) {
       return uploadLicense.single('licenseFile')(req, res, next);
@@ -65,26 +68,26 @@ router.post(
 );
 
 // Persisted B2B Agent Leads & Workspace Operations
-router.post('/leads', authenticateToken, authorizeRoles('agent', 'admin', 'operations', 'sales', 'marketing'), createCRMLead);
+router.post('/leads', authenticateToken, authorizeRoles('agent', 'admin', 'operations', 'sales', 'marketing'), requireApprovedAgentIfApplicable, createCRMLead);
 
-router.get('/branding', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), getAgentBranding);
-router.put('/branding', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), updateAgentBranding);
+router.get('/branding', authenticateToken, ...agentWorkspaceGuard, getAgentBranding);
+router.put('/branding', authenticateToken, ...agentWorkspaceGuard, updateAgentBranding);
 
-router.get('/team', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), getAgentTeamSeats);
-router.post('/team', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), createAgentTeamSeat);
-router.delete('/team/:memberId', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), deleteAgentTeamSeat);
+router.get('/team', authenticateToken, ...agentWorkspaceGuard, getAgentTeamSeats);
+router.post('/team', authenticateToken, ...agentWorkspaceGuard, createAgentTeamSeat);
+router.delete('/team/:memberId', authenticateToken, ...agentWorkspaceGuard, deleteAgentTeamSeat);
 
-router.get('/supply', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), getAgentSupply);
-router.post('/supply/hold', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), holdAgentSupplyRate);
+router.get('/supply', authenticateToken, ...agentWorkspaceGuard, getAgentSupply);
+router.post('/supply/hold', authenticateToken, ...agentWorkspaceGuard, holdAgentSupplyRate);
 
-router.get('/api-feed', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), getAgentApiFeed);
-router.post('/api-keys/regenerate', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), regenerateAgentApiKey);
+router.get('/api-feed', authenticateToken, ...agentWorkspaceGuard, getAgentApiFeed);
+router.post('/api-keys/regenerate', authenticateToken, ...agentWorkspaceGuard, regenerateAgentApiKey);
 
-router.get('/domain', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), getAgentDomain);
-router.put('/domain', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), updateAgentDomain);
-router.post('/domain/verify', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), verifyAgentDomain);
+router.get('/domain', authenticateToken, ...agentWorkspaceGuard, getAgentDomain);
+router.put('/domain', authenticateToken, ...agentWorkspaceGuard, updateAgentDomain);
+router.post('/domain/verify', authenticateToken, ...agentWorkspaceGuard, verifyAgentDomain);
 
-router.get('/credit', authenticateToken, authorizeRoles(...AGENT_WORKSPACE_ROLES), getAgentCreditLedger);
+router.get('/credit', authenticateToken, ...agentWorkspaceGuard, getAgentCreditLedger);
 
 // Admin Review & Oversight
 router.get('/applications', authenticateToken, authorizeRoles('admin', 'operations'), getApplications);

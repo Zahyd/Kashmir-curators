@@ -5,7 +5,8 @@ import { bookingAutomationService } from '../services/bookingAutomationService';
 import { notificationService } from '../services/notificationService';
 import { canAccessTenantRecord, withStrictTenantScope, buildTenantNotificationUserId } from '../lib/tenant';
 import { realtimeBus } from '../lib/realtimeBus';
-import { resolvePreservedPartnerRole } from '../lib/roleUtils';
+import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
+import { emitPermissionSync } from '../lib/portalAccess';
 const Stripe = require('stripe');
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -906,9 +907,30 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
   }
 
   try {
+    const existingSubscriber = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, name: true, organizationId: true, agentProfile: true }
+    });
+    if (!existingSubscriber) {
+      return res.status(404).json({ error: 'User account not found' });
+    }
+
+    const subscriberRole = String(existingSubscriber.role || '').toLowerCase();
+    const hasApprovedPartner =
+      isStaffRole(subscriberRole) ||
+      subscriberRole === 'agent' ||
+      existingSubscriber.agentProfile?.status === 'APPROVED';
+
+    if (!hasApprovedPartner) {
+      return res.status(403).json({
+        error: 'Approved B2B agency partner verification is required before activating a workspace plan.',
+        code: 'PARTNER_APPROVAL_REQUIRED'
+      });
+    }
+
     const normalizedPlan = (planId === 'PROFESSIONAL' || planId === 'PRO_DMC') ? 'PRO_DMC' : planId;
 
-    // 1. Upsert AgentProfile with new plan and APPROVED status
+    // 1. Upsert AgentProfile with new plan (preserving APPROVED status for verified partner/staff)
     const profile = await prisma.agentProfile.upsert({
       where: { userId },
       update: {
@@ -927,14 +949,10 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
       }
     });
 
-    // 2. Grant B2B agent role unless the user already holds a staff/admin role
-    const existingSubscriber = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true }
-    });
+    // 2. Preserve existing staff/admin roles cleanly
     await prisma.user.update({
       where: { id: userId },
-      data: { role: resolvePreservedPartnerRole(existingSubscriber?.role, 'agent') }
+      data: { role: resolvePreservedPartnerRole(existingSubscriber.role, 'agent') }
     });
 
     // 3. Record transaction in TransactionLedger
@@ -967,6 +985,7 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
       booking: { id: profile.id, userId, entityType: 'agent_subscription', plan: normalizedPlan },
       timestamp: new Date().toISOString()
     }, { io: ioRef, tenantId: upgradeTenantId, userIds: [String(userId)] });
+    await emitPermissionSync(ioRef, userId, 'AGENT_SUBSCRIPTION_UPGRADED', { plan: normalizedPlan });
 
     return res.status(200).json({
       success: true,

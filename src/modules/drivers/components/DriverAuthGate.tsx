@@ -756,6 +756,15 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
             )}
           </form>
         )}
+
+        <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
+          <a href="/driver/landing" className="text-sky-400 hover:underline font-medium">
+            ← Chauffeur Fleet Overview
+          </a>
+          <a href="/" className="hover:text-white transition-colors">
+            Main Storefront
+          </a>
+        </div>
       </div>
     </div>
   );

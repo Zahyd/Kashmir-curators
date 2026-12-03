@@ -4,6 +4,8 @@ import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { resolveOrProvisionDriverForPortalKey } from '../lib/driverIdentity';
+import { emitPermissionSync } from '../lib/portalAccess';
+import { realtimeBus } from '../lib/realtimeBus';
 
 // SECURITY: JWT_SECRET is mandatory — fail fast if unconfigured
 const JWT_SECRET = process.env.JWT_SECRET!;
@@ -282,6 +284,45 @@ export const toggleKeyStatus = async (req: AuthRequest, res: Response) => {
       where: { id },
       data: { status: newStatus }
     });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: String(req.user?.id || existing.userId || existing.id),
+        action: 'PORTAL_KEY_STATUS_TOGGLED',
+        details: JSON.stringify({
+          portalKeyId: updated.id,
+          accessKey: updated.accessKey,
+          portalType: updated.portalType,
+          previousStatus: existing.status,
+          newStatus,
+        })
+      }
+    }).catch(() => null);
+
+    const ioRef = realtimeBus.getIo((req as any).io);
+    realtimeBus.publish(
+      'portal-key-status-updated',
+      {
+        accessKey: updated.accessKey,
+        portalType: updated.portalType,
+        status: newStatus,
+        userId: updated.userId || null,
+        timestamp: new Date().toISOString(),
+      },
+      {
+        io: ioRef,
+        userIds: updated.userId ? [String(updated.userId)] : undefined,
+        tenantId: updated.organizationId || null,
+      }
+    );
+
+    if (updated.userId) {
+      await emitPermissionSync(ioRef, updated.userId, 'PORTAL_KEY_STATUS_CHANGED', {
+        accessKey: updated.accessKey,
+        portalType: updated.portalType,
+        status: newStatus,
+      });
+    }
 
     res.json({
       success: true,

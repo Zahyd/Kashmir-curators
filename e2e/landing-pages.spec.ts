@@ -29,6 +29,9 @@ test.describe('Main Travel OS & B2B CRM Landing Pages E2E', () => {
   }) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await stubExternalAssets(ctx);
+    await ctx.addInitScript(() => {
+      localStorage.setItem('has_seen_lead_curation_invite', 'true');
+    });
     const page = await ctx.newPage();
 
     const errors: string[] = [];
@@ -62,7 +65,11 @@ test.describe('Main Travel OS & B2B CRM Landing Pages E2E', () => {
     await expect(page.getByText(/Royal Dal Sanctuary & Gulmarg Alpine 5N/i).first()).toBeVisible();
 
     // 5. Featured Package Quick Peek displays real DB itinerary
-    await page.getByRole('button', { name: /Quick Peek/i }).first().click();
+    const royalPackageCard = page
+      .locator('div.group')
+      .filter({ hasText: /Royal Dal Sanctuary & Gulmarg Alpine 5N/i })
+      .first();
+    await royalPackageCard.getByRole('button', { name: /Quick Peek/i }).click();
     await expect(page.getByText(/Srinagar Airport Meet & Nigeen Houseboat Check-in/i)).toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
 
@@ -87,6 +94,9 @@ test.describe('Main Travel OS & B2B CRM Landing Pages E2E', () => {
   }) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await stubExternalAssets(ctx);
+    await ctx.addInitScript(() => {
+      localStorage.setItem('has_seen_lead_curation_invite', 'true');
+    });
     const page = await ctx.newPage();
 
     const errors: string[] = [];

@@ -113,6 +113,9 @@ export const HospitalityAuthGate: React.FC<HospitalityAuthGateProps> = ({
               <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
               Live Socket.IO + PostgreSQL
             </span>
+            <a href="/hospitality/landing" className="text-primary hover:underline font-medium">
+              Hospitality Overview
+            </a>
             <a href="/auth" className="text-primary hover:underline font-medium">
               Staff Team Sign-In
             </a>

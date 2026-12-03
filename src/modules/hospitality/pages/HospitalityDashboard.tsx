@@ -294,10 +294,14 @@ export const HospitalityDashboard: React.FC = () => {
             Your active account role (<span className="font-semibold text-foreground uppercase">{user?.role || teamUser?.role || 'unauthorized'}</span>) is not authorized for the Hospitality Operations Dashboard. Only authorized hospitality, operations, finance, sales, and admin staff may enter.
           </p>
           <div className="flex flex-wrap gap-3">
+            <Button onClick={() => navigate('/hospitality/landing')} className="gap-2">
+              Explore Hospitality Overview
+            </Button>
             <Button variant="outline" onClick={() => navigate('/')} className="gap-2">
               <ArrowLeft className="h-4 w-4" /> Return Home
             </Button>
             <Button
+              variant="ghost"
               onClick={() => {
                 if (isTeamAuthenticated) teamLogout();
                 else authLogout();

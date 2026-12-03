@@ -157,7 +157,7 @@ describe('Admin Login, Staff Role Preservation & RBAC Guarding', () => {
       const adminAfterSub = await inMemoryPrisma.user.findUnique({ where: { id: adminUser.id } });
       assert.equal(adminAfterSub.role, 'admin', 'verifySubscriptionPayment must preserve existing admin role');
 
-      // 4. Regular 'user' still upgrades to 'agent' on verifySubscriptionPayment
+      // 4. Regular 'user' MUST NOT self-escalate to 'agent' via verifySubscriptionPayment before Admin approval
       const subTravelerRes = await reqJson(
         baseUrl,
         'POST',
@@ -165,9 +165,28 @@ describe('Admin Login, Staff Role Preservation & RBAC Guarding', () => {
         { planId: 'PRO_DMC', billingCycle: 'MONTHLY' },
         travelerToken
       );
-      assert.equal(subTravelerRes.status, 200);
+      assert.equal(subTravelerRes.status, 403, 'Unapproved customer cannot self-escalate via subscription payment');
       const travelerAfterSub = await inMemoryPrisma.user.findUnique({ where: { id: travelerUser.id } });
-      assert.equal(travelerAfterSub.role, 'agent', 'Non-staff user must still upgrade to agent role');
+      assert.equal(travelerAfterSub.role, 'user', 'Unapproved customer role must remain user');
+
+      // Approved partner agent upgrades plan cleanly
+      const approvedAgent = await inMemoryPrisma.user.create({
+        data: {
+          id: 'u-approved-agent-1',
+          email: 'approved-agent@kashmir.com',
+          name: 'Approved Partner',
+          role: 'agent',
+        },
+      });
+      const approvedToken = makeToken('agent', approvedAgent.id);
+      const subAgentRes = await reqJson(
+        baseUrl,
+        'POST',
+        '/api/payments/razorpay/verify-subscription',
+        { planId: 'PRO_DMC', billingCycle: 'MONTHLY' },
+        approvedToken
+      );
+      assert.equal(subAgentRes.status, 200);
     } finally {
       process.env.NODE_ENV = prevEnv;
     }

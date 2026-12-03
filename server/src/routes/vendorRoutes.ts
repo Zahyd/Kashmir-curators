@@ -10,7 +10,8 @@ import {
   getVendorBookings,
   requestVendorPayout,
   reportGroundDisruption,
-  getVendorDashboardStats
+  getVendorDashboardStats,
+  verifyVendor
 } from '../controllers/vendorController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
@@ -31,5 +32,6 @@ router.get('/bookings', authenticateToken, authorizeRoles('admin', 'operations',
 router.post('/payout-request', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), requestVendorPayout);
 router.post('/report-disruption', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), reportGroundDisruption);
 router.get('/stats', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), getVendorDashboardStats);
+router.patch('/:id/verify', authenticateToken, authorizeRoles('admin', 'operations'), verifyVendor);
 
 export default router;

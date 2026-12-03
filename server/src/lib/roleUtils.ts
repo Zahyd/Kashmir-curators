@@ -47,7 +47,7 @@ export function isAdminDashboardRole(role?: string | null): boolean {
  */
 export function resolvePreservedPartnerRole(
   existingRole?: string | null,
-  partnerRole: 'agent' | 'supplier' = 'agent'
+  partnerRole: 'agent' | 'supplier' | 'driver' = 'agent'
 ): string {
   const normalized = normalizeRole(existingRole);
   if (STAFF_ROLES.has(normalized)) {

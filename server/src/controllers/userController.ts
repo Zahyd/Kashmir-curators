@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord } from '../lib/tenant';
+import { markUserSessionRevoked } from '../middleware/authMiddleware';
+import { emitPermissionSync } from '../lib/portalAccess';
 
 const isPrivilegedTeamManager = (user: any): boolean =>
   ['admin', 'director'].includes(String(user?.role || '').toLowerCase());
@@ -172,6 +174,14 @@ export const deleteUser = async (req: Request, res: Response) => {
     await prisma.user.delete({
       where: { id: id as string }
     });
+    markUserSessionRevoked(String(id));
+    await prisma.auditLog.create({
+      data: {
+        userId: String(adminUser.id || existing.id),
+        action: 'DELETE_USER',
+        details: JSON.stringify({ deletedUserId: id, email: existing.email, role: existing.role })
+      }
+    }).catch(() => null);
     res.json({ success: true, message: 'Profile successfully removed' });
   } catch (error: any) {
     console.error('Failed to delete user:', error);
@@ -186,7 +196,7 @@ export const updateUser = async (req: Request, res: Response) => {
   }
 
   const { id } = req.params;
-  const { name, phone, role, leadCapacity } = req.body;
+  const { name, phone, role, leadCapacity, employeeCode, organizationId } = req.body;
 
   try {
     const existing = await prisma.user.findUnique({ where: { id: id as string } });
@@ -202,10 +212,32 @@ export const updateUser = async (req: Request, res: Response) => {
       data: {
         ...(name && { name }),
         ...(phone !== undefined && { phone }),
-        ...(role && { role: role.toLowerCase() }),
-        ...(leadCapacity !== undefined && { leadCapacity: parseInt(leadCapacity) })
+        ...(role && { role: String(role).trim().toLowerCase() }),
+        ...(leadCapacity !== undefined && { leadCapacity: parseInt(leadCapacity) }),
+        ...(employeeCode !== undefined && { employeeCode: employeeCode ? String(employeeCode).trim().toUpperCase() : null }),
+        ...(organizationId !== undefined && { organizationId: organizationId || null }),
       }
     });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: String(adminUser.id || updated.id),
+        action: 'UPDATE_USER_ROLE',
+        details: JSON.stringify({
+          targetUserId: updated.id,
+          previousRole: existing.role,
+          nextRole: updated.role,
+          employeeCode: updated.employeeCode,
+          organizationId: (updated as any).organizationId || null,
+        })
+      }
+    }).catch(() => null);
+
+    await emitPermissionSync((req as any).io, updated.id, 'ADMIN_USER_UPDATE', {
+      previousRole: existing.role,
+      nextRole: updated.role,
+    });
+
     res.json(updated);
   } catch (error: any) {
     console.error('Failed to update user profile:', error);

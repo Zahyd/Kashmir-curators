@@ -6,6 +6,9 @@ import { whatsappService } from '../services/whatsappService';
 import { withTenantScope, withStrictTenantScope, resolveWriteTenantId } from '../lib/tenant';
 import { parseCabFeaturesArray } from '../lib/cabBackfill';
 import { broadcastDriverEvent } from '../lib/driverRealtime';
+import { isStaffRole, resolvePreservedPartnerRole } from '../lib/roleUtils';
+import { emitPermissionSync } from '../lib/portalAccess';
+import { notificationService } from '../services/notificationService';
 
 const p = prisma as any;
 
@@ -959,58 +962,121 @@ export const reviewDriverApplication = async (req: any, res: Response) => {
       updateProfileData.status = 'OFFLINE';
     }
 
-    const updatedProfile = await p.driverProfile.update({
-      where: { id: profile.id },
-      data: updateProfileData,
+    const txResult = await prisma.$transaction(async (tx: any) => {
+      const updatedProfile = await tx.driverProfile.update({
+        where: { id: profile.id },
+        data: updateProfileData,
+      });
+
+      if (profile.userId) {
+        if (normalizedAction === 'APPROVE') {
+          await tx.user.update({
+            where: { id: profile.userId },
+            data: { role: resolvePreservedPartnerRole(profile.user?.role, 'driver') },
+          });
+        } else {
+          const nextUserData: Record<string, any> = { isOnline: false };
+          if (!isStaffRole(profile.user?.role)) {
+            nextUserData.role = 'user';
+          }
+          await tx.user.update({ where: { id: profile.userId }, data: nextUserData }).catch(() => null);
+        }
+      }
+
+      let approvedVehiclesCount = 0;
+      if (normalizedAction === 'APPROVE' && approvePendingVehicles) {
+        const pendingCabs = await tx.cab.findMany({
+          where: { driverProfileId: profile.id, verificationStatus: 'PENDING_APPROVAL' },
+        });
+        for (const cab of pendingCabs) {
+          await tx.cab.update({
+            where: { id: cab.id },
+            data: {
+              verificationStatus: 'APPROVED',
+              isActive: true,
+              unionVerified: true,
+              approvedAt: new Date(),
+            },
+          });
+          approvedVehiclesCount += 1;
+        }
+      }
+
+      let issuedKey: string | null = null;
+      if (normalizedAction === 'APPROVE' && issuePortalKey && profile.userId) {
+        const existingKey = await tx.portalAccessKey
+          .findFirst({ where: { userId: profile.userId, portalType: 'DRIVER', status: 'ACTIVE' } })
+          .catch(() => null);
+        if (existingKey) {
+          issuedKey = existingKey.accessKey;
+        } else {
+          const code = `KC-DRV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+          await tx.portalAccessKey.create({
+            data: {
+              portalType: 'DRIVER',
+              accessKey: code,
+              assignedName: profile.user?.name || 'Verified Chauffeur',
+              assignedContact: profile.user?.phone || profile.user?.email || null,
+              designation: 'Approved Partner Chauffeur',
+              propertyScope: 'ALL',
+              userId: profile.userId,
+              status: 'ACTIVE',
+              createdByName: req.user?.name || 'Admin',
+            },
+          });
+          issuedKey = code;
+        }
+      }
+
+      if (profile.userId) {
+        await tx.notification
+          .create({
+            data: {
+              userId: profile.userId,
+              title: `Chauffeur KYC ${nextApprovalStatus.replace(/_/g, ' ')}`,
+              message:
+                normalizedAction === 'APPROVE'
+                  ? `Welcome ${profile.user?.name || 'Partner'}! Your Chauffeur Dispatch Cockpit is now unlocked.`
+                  : `Your Chauffeur KYC status was updated to ${nextApprovalStatus}.${updateProfileData.rejectionReason ? ` Reason: ${updateProfileData.rejectionReason}` : ''}`,
+              type: normalizedAction === 'APPROVE' ? 'SUCCESS' : 'WARNING',
+              link: normalizedAction === 'APPROVE' ? '/driver' : '/driver/landing',
+            },
+          })
+          .catch(() => null);
+      }
+
+      await tx.auditLog
+        .create({
+          data: {
+            userId: String(req.user?.id || profile.userId || profile.id),
+            action: `DRIVER_KYC_${normalizedAction}`,
+            details: JSON.stringify({
+              driverProfileId: profile.id,
+              targetUserId: profile.userId || null,
+              approvalStatus: nextApprovalStatus,
+              approvedVehiclesCount,
+              portalKeyIssued: Boolean(issuedKey),
+            }),
+          },
+        })
+        .catch(() => null);
+
+      return { updatedProfile, approvedVehiclesCount, issuedKey };
     });
 
-    if (normalizedAction !== 'APPROVE' && profile.userId) {
-      await p.user.update({ where: { id: profile.userId }, data: { isOnline: false } }).catch(() => null);
-    }
+    const { updatedProfile, approvedVehiclesCount, issuedKey } = txResult;
 
-    let approvedVehiclesCount = 0;
-    if (normalizedAction === 'APPROVE' && approvePendingVehicles) {
-      const pendingCabs = await p.cab.findMany({
-        where: { driverProfileId: profile.id, verificationStatus: 'PENDING_APPROVAL' },
-      });
-      for (const cab of pendingCabs) {
-        await p.cab.update({
-          where: { id: cab.id },
-          data: {
-            verificationStatus: 'APPROVED',
-            isActive: true,
-            unionVerified: true,
-            approvedAt: new Date(),
-          },
-        });
-        approvedVehiclesCount += 1;
-      }
-    }
-
-    let issuedKey: string | null = null;
-    if (normalizedAction === 'APPROVE' && issuePortalKey && profile.userId) {
-      const existingKey = await p.portalAccessKey
-        .findFirst({ where: { userId: profile.userId, portalType: 'DRIVER', status: 'ACTIVE' } })
+    if (profile.user?.email) {
+      notificationService
+        .sendTrackedEmail({
+          emailType: 'DRIVER_KYC_REVIEW',
+          to: profile.user.email,
+          recipientName: profile.user.name || 'Partner',
+          subject: `Kashmir Curators Fleet KYC: ${nextApprovalStatus}`,
+          html: `<p>Hello ${profile.user.name || 'Partner'},</p><p>Your chauffeur compliance review is now <strong>${nextApprovalStatus}</strong>.</p>${issuedKey ? `<p>Portal Key: <strong>${issuedKey}</strong></p>` : ''}`,
+          idempotencyKey: `driver-kyc-${profile.id}-${nextApprovalStatus}`,
+        })
         .catch(() => null);
-      if (existingKey) {
-        issuedKey = existingKey.accessKey;
-      } else {
-        const code = `KC-DRV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-        await p.portalAccessKey.create({
-          data: {
-            portalType: 'DRIVER',
-            accessKey: code,
-            assignedName: profile.user?.name || 'Verified Chauffeur',
-            assignedContact: profile.user?.phone || profile.user?.email || null,
-            designation: 'Approved Partner Chauffeur',
-            propertyScope: 'ALL',
-            userId: profile.userId,
-            status: 'ACTIVE',
-            createdByName: req.user?.name || 'Admin',
-          },
-        });
-        issuedKey = code;
-      }
     }
 
     if (req.io && profile.userId) {
@@ -1043,6 +1109,10 @@ export const reviewDriverApplication = async (req: any, res: Response) => {
         },
         { targetUserIds: [profile.userId], targetDriverProfileIds: [profile.id] }
       );
+      await emitPermissionSync(req.io, profile.userId, `DRIVER_KYC_${normalizedAction}`, {
+        approvalStatus: nextApprovalStatus,
+        portalKey: issuedKey,
+      });
     }
 
     res.json({

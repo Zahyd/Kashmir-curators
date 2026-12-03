@@ -9,6 +9,7 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { getDriverIdentityForUser } from '../lib/driverIdentity';
 import { addDriverSseClient, broadcastDriverEvent } from '../lib/driverRealtime';
 import { parseCabFeaturesArray } from '../lib/cabBackfill';
+import { emitPermissionSync } from '../lib/portalAccess';
 
 const router = Router();
 const p = prisma as any;
@@ -474,13 +475,8 @@ router.post('/apply', authenticateToken, async (req: any, res: Response) => {
       return res.status(404).json({ error: 'User account not found' });
     }
 
-    const staffRoles = new Set(['admin', 'operations', 'sales', 'hospitality', 'agent', 'supplier']);
-    const currentRole = String(existingUser.role || '').toLowerCase();
-    // Preserve staff/admin roles per RBAC rule! Only promote standard tourist accounts.
-    if (!staffRoles.has(currentRole) && currentRole !== 'driver') {
-      await p.user.update({ where: { id: userId }, data: { role: 'driver' } });
-    }
-
+    // SECURITY: Customer accounts NEVER self-escalate to 'driver' on /apply before Admin KYC approval.
+    // Staff roles ('admin', 'operations', etc.) and existing approved drivers keep their verified roles untouched.
     let profile: any;
     if (existingUser.driverProfile) {
       profile = await p.driverProfile.update({
@@ -515,6 +511,32 @@ router.post('/apply', authenticateToken, async (req: any, res: Response) => {
         },
       });
     }
+
+    await p.notification
+      .create({
+        data: {
+          userId,
+          title: 'Chauffeur KYC Application Received',
+          message: `Your chauffeur dossier (${profile.vehicleRegNo}) is queued for Command Desk compliance review.`,
+          type: 'INFO',
+          link: '/driver/landing',
+        },
+      })
+      .catch(() => null);
+
+    await p.auditLog
+      .create({
+        data: {
+          userId,
+          action: 'SUBMIT_DRIVER_KYC_APPLICATION',
+          details: JSON.stringify({ driverProfileId: profile.id, vehicleRegNo: profile.vehicleRegNo, approvalStatus: profile.approvalStatus }),
+        },
+      })
+      .catch(() => null);
+
+    await emitPermissionSync(getActiveIo(req), userId, 'DRIVER_KYC_SUBMITTED', {
+      approvalStatus: profile.approvalStatus,
+    });
 
     res.status(201).json({ success: true, driverProfile: profile });
   } catch (error: any) {

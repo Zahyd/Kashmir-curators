@@ -92,7 +92,10 @@ const REALTIME_EVENTS = [
   'employee-attendance-updated',
   'employee-presence-refresh',
   'presence:roster',
-  'notification:acked'
+  'notification:acked',
+  'permissions-updated',
+  'partner-status-updated',
+  'portal-key-status-updated'
 ] as const;
 
 // Permission map: what each role can access
@@ -385,6 +388,21 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
               lastSeenAt: data?.timestamp || new Date().toISOString(),
             },
           }));
+        }
+      }
+
+      if (eventName === 'portal-key-status-updated' && data?.status === 'REVOKED') {
+        const storedKey = (() => {
+          try {
+            return localStorage.getItem('hospitality_portal_key') || '';
+          } catch {
+            return '';
+          }
+        })();
+        if (storedKey && data?.accessKey && storedKey.toUpperCase() === String(data.accessKey).toUpperCase()) {
+          localStorage.removeItem('hospitality_portal_token');
+          localStorage.removeItem('hospitality_portal_session');
+          toast.error('Portal Access Key has been revoked by Superadmin.');
         }
       }
 

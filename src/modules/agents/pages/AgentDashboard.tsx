@@ -43,6 +43,7 @@ import ItineraryBuilder, { BuilderInquiry } from '@/components/sales/ItineraryBu
 import { useRazorpay } from '@/hooks/useRazorpay';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import PageLoading from '@/components/layout/PageLoading';
+import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
 import {
   agentApi,
   AgentBranding,
@@ -67,7 +68,8 @@ interface RealtimeLeadSocketPayload {
 }
 
 export const AgentDashboard: React.FC = () => {
-  const { user, token, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, token, isAuthenticated, isLoading: authLoading, portalAccess, refreshUserProfile } = useAuth();
+  const agentPermission = resolvePortalRouting({ authUser: user, portalAccess }).resolvePortal('agent');
   useRazorpay();
   const [activeTab, setActiveTab] = useState<AgentTab>('overview');
 
@@ -129,6 +131,7 @@ export const AgentDashboard: React.FC = () => {
   }, [user?.organizationId, agentStats?.organization?.id]);
 
   const fetchData = useCallback(async () => {
+    if (!agentPermission.allowed) return;
     const authToken = token || localStorage.getItem('auth_token') || '';
     if (!authToken) return;
 
@@ -139,6 +142,13 @@ export const AgentDashboard: React.FC = () => {
         agentApi.getStats(authToken),
         agentApi.getCreditLedger(authToken)
       ]);
+
+      const rejectedWithAuthError = [leadsRes, statsRes, creditRes].some(
+        (r) => r.status === 'rejected' && [401, 403].includes(Number((r.reason as { status?: number } | undefined)?.status))
+      );
+      if (rejectedWithAuthError) {
+        void refreshUserProfile();
+      }
 
       if (leadsRes.status === 'fulfilled' && Array.isArray(leadsRes.value)) {
         setLeads(leadsRes.value);
@@ -178,7 +188,7 @@ export const AgentDashboard: React.FC = () => {
 
   // Primary Real-Time Engine: Authenticated Socket.IO + Heartbeat + SSE Fallback
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !agentPermission.allowed) return;
     const authToken = token || localStorage.getItem('auth_token') || '';
     if (!authToken) return;
 
@@ -263,13 +273,22 @@ export const AgentDashboard: React.FC = () => {
       'agent-workspace-updated'
     ];
     silentSyncEvents.forEach((evt) => {
-      socket.on(evt, () => {
+      socket.on(evt, (payload?: { section?: string }) => {
         if (evt === 'PAYMENT_CONFIRMED') {
           toast.success('Real-Time Payment Confirmed');
+        }
+        if (evt === 'agent-workspace-updated' && (payload?.section === 'verification' || payload?.section === 'subscription')) {
+          void refreshUserProfile();
         }
         scheduleRealtimeSync();
       });
     });
+
+    const handlePermissionEvent = () => {
+      void refreshUserProfile();
+    };
+    socket.on('permissions-updated', handlePermissionEvent);
+    socket.on('partner-status-updated', handlePermissionEvent);
 
     socket.on('new-system-event', (data: RealtimeLeadSocketPayload) => {
       if (
@@ -299,9 +318,16 @@ export const AgentDashboard: React.FC = () => {
         'LEAD_STAGE_UPDATED',
         'PAYMENT_CONFIRMED',
         'agent-workspace-updated',
+        'permissions-updated',
+        'partner-status-updated',
         'new-system-event'
       ].forEach((evtName) => {
-        eventSource?.addEventListener(evtName, () => scheduleRealtimeSync());
+        eventSource?.addEventListener(evtName, () => {
+          if (evtName === 'permissions-updated' || evtName === 'partner-status-updated' || evtName === 'agent-workspace-updated') {
+            void refreshUserProfile();
+          }
+          scheduleRealtimeSync();
+        });
       });
     } catch {
       // Ignore if EventSource unavailable
@@ -316,7 +342,7 @@ export const AgentDashboard: React.FC = () => {
       setRealtimeStatus('offline');
       setRealtimeMode('offline');
     };
-  }, [user?.id, user?.organizationId, token, isAuthenticated, fetchData, scheduleRealtimeSync]);
+  }, [user?.id, user?.organizationId, token, isAuthenticated, agentPermission.allowed, fetchData, scheduleRealtimeSync, refreshUserProfile]);
 
   if (authLoading) {
     return (
@@ -327,7 +353,7 @@ export const AgentDashboard: React.FC = () => {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !agentPermission.allowed) {
     return <AgentLandingPage />;
   }
 

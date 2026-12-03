@@ -27,6 +27,9 @@ export const getOrganizations = async (req: TenantRequest, res: Response): Promi
       ];
     }
 
+    const userRole = String(req.user?.role || '').toLowerCase();
+    const isPlatformAdmin = ['admin', 'operations'].includes(userRole);
+
     const organizations = await prisma.organization.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -43,7 +46,18 @@ export const getOrganizations = async (req: TenantRequest, res: Response): Promi
       }
     });
 
-    res.json({ organizations });
+    const sanitized = organizations.map((org: any) => {
+      const canViewSensitive = isPlatformAdmin || (req.user?.organizationId && req.user.organizationId === org.id);
+      if (canViewSensitive) return org;
+      return {
+        ...org,
+        email: undefined,
+        phone: undefined,
+        settings: undefined
+      };
+    });
+
+    res.json({ organizations: sanitized });
   } catch (error: any) {
     console.warn('getOrganizations fallback notice:', error.message);
     res.json({ organizations: [DEFAULT_TENANT] });

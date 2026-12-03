@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { 
   Menu, X, User, LogOut, ChevronDown, Sparkles, LayoutDashboard, 
   Building2, Car, Compass, Headphones, Sun, Moon,
-  Package, ArrowRight, Globe, BedDouble, Briefcase
+  Package, ArrowRight, Globe, BedDouble, Briefcase, Loader2, ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/Logo';
@@ -21,6 +21,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import AiTripCuratorModal from '@/components/planner/AiTripCuratorModal';
+import { resolvePortalRouting, type PortalKey } from '@/lib/portalRoutingEngine';
+import { getHospitalitySession } from '@/modules/hospitality/utils/hospitalityAuth';
 
 const navLinks = [
   { href: '/packages', label: 'Itineraries' },
@@ -29,48 +31,82 @@ const navLinks = [
   { href: '/travel-status', label: 'Road Radar', isLive: true },
 ];
 
-const b2bPortals = [
-  {
-    href: '/agent',
-    label: 'Travel Agency OS',
-    desc: 'Wholesale net rates & 90s white-label quotes',
+const PORTAL_META: Record<PortalKey, { navTitle: string; dropdownTitle: string; icon: typeof Briefcase; accent: string }> = {
+  agent: {
+    navTitle: 'Travel Agency OS',
+    dropdownTitle: 'B2B Agent Portal',
     icon: Briefcase,
     accent: 'text-amber-500',
   },
-  {
-    href: '/hospitality',
-    label: 'Hoteliers & CRS Desk',
-    desc: 'Live inventory, seasonal tariffs & reception',
+  hospitality: {
+    navTitle: 'Hoteliers & CRS Desk',
+    dropdownTitle: 'Hospitality CRS Desk',
     icon: BedDouble,
     accent: 'text-emerald-500',
   },
-  {
-    href: '/driver',
-    label: 'Cab Fleet & Chauffeurs',
-    desc: 'Dispatch cockpit & snow-pass compliance',
+  driver: {
+    navTitle: 'Cab Fleet & Chauffeurs',
+    dropdownTitle: 'Chauffeur Cockpit',
     icon: Car,
     accent: 'text-sky-500',
   },
-  {
-    href: '/vendor',
-    label: 'Partner Onboarding',
-    desc: 'Register your agency, hotel, or fleet',
+  vendor: {
+    navTitle: 'Partner Onboarding',
+    dropdownTitle: 'Partner Onboarding',
     icon: Building2,
     accent: 'text-purple-500',
   },
-];
+  sales: {
+    navTitle: 'SalesPro Concierge',
+    dropdownTitle: 'SalesPro Concierge',
+    icon: Sparkles,
+    accent: 'text-amber-500',
+  },
+  admin: {
+    navTitle: 'Director Command Deck',
+    dropdownTitle: 'Director Command Deck',
+    icon: ShieldCheck,
+    accent: 'text-rose-500',
+  },
+};
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const location = useLocation();
-  const { user, isAuthenticated, logout } = useAuth();
-  const { teamUser } = useTeamAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading, portalAccess, logout } = useAuth();
+  const { teamUser, teamLogout } = useTeamAuth();
   const { openLeadModal, openCallbackModal } = useLeadCapture();
   const { isDark, toggleTheme } = useTheme();
   const { currency, config, setCurrency } = useCurrency();
   const [aiCuratorOpen, setAiCuratorOpen] = useState(false);
+
+  const hospSession = getHospitalitySession();
+  const hasDriverPortalSession = (() => {
+    try {
+      return Boolean(localStorage.getItem('driver_portal_token'));
+    } catch {
+      return false;
+    }
+  })();
+
+  const portalRouting = resolvePortalRouting({
+    authUser: user,
+    teamUser,
+    portalAccess,
+    hasHospitalitySession: Boolean(hospSession?.accessKey),
+    hospitalitySessionRole: hospSession?.role,
+    hasDriverPortalSession,
+    driverApprovalStatus: portalAccess?.partnerProfiles?.driver?.approvalStatus,
+  });
+
+  const handleSignOut = () => {
+    logout();
+    if (teamUser) {
+      teamLogout();
+    }
+  };
 
   useEffect(() => {
     let lastY = window.scrollY;
@@ -133,6 +169,7 @@ export default function Navbar() {
               isDarkBg={isDark}
               className="h-8 xl:h-9 w-auto transition-transform duration-300 group-hover:scale-105"
             />
+            <span className="sr-only">Kashmir Curators Travel Agency Home</span>
           </Link>
 
           {/* 2. Center: Navigation Links & B2B Travel OS Dropdown */}
@@ -202,24 +239,45 @@ export default function Navbar() {
                     Built for agencies, hoteliers & cab fleets
                   </p>
                 </div>
-                {b2bPortals.map((portal) => {
-                  const Icon = portal.icon;
+                {portalRouting.navbarEcosystemLinks.map((portal) => {
+                  const meta = PORTAL_META[portal.portal];
+                  const Icon = meta.icon;
                   return (
                     <DropdownMenuItem
-                      key={portal.href}
+                      key={portal.portal}
                       asChild
                       className="rounded-xl p-2.5 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
                     >
-                      <Link to={portal.href} className="flex items-start gap-3">
+                      <Link
+                        to={portal.destination}
+                        data-testid={`navbar-partner-${portal.portal}`}
+                        className="flex items-start gap-3"
+                      >
                         <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center justify-center shrink-0 mt-0.5">
-                          <Icon className={cn('w-4 h-4', portal.accent)} />
+                          <Icon className={cn('w-4 h-4', meta.accent)} />
                         </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                            {portal.label}
-                          </p>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
+                              {meta.navTitle}
+                            </p>
+                            {isAuthenticated && (
+                              <span
+                                className={cn(
+                                  'text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full border shrink-0',
+                                  portal.allowed
+                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                    : portal.badgeTone === 'amber'
+                                      ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                                      : 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-400/20'
+                                )}
+                              >
+                                {portal.allowed ? 'Active' : 'Overview'}
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
-                            {portal.desc}
+                            {portal.subtitle}
                           </p>
                         </div>
                       </Link>
@@ -237,13 +295,13 @@ export default function Navbar() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  aria-label="Select display currency"
                   className="hidden md:inline-flex items-center gap-1 h-8 xl:h-9 px-2 xl:px-2.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-slate-800 dark:text-white hover:border-amber-400/50 transition-all text-[10px] font-mono font-bold whitespace-nowrap"
                   title="Switch live pricing currency"
                 >
                   <Globe className="w-3 h-3 text-amber-500 shrink-0" />
                   <span>{config.code}</span>
                   <span className="text-slate-400 dark:text-white/40">{config.symbol.trim()}</span>
+                  <span className="sr-only">Switch display currency</span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -321,33 +379,57 @@ export default function Navbar() {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="h-8 sm:h-9 px-2 sm:px-3 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white hover:bg-slate-200 dark:hover:bg-white/10 gap-1.5 sm:gap-2 group shrink-0"
+                    data-testid="navbar-profile-trigger"
+                    className="h-8 sm:h-9 px-2 sm:px-3 rounded-full bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white hover:bg-slate-200 dark:hover:bg-white/10 gap-1.5 sm:gap-2 group shrink-0 focus-visible:ring-2 focus-visible:ring-amber-500"
                   >
                     <div className="w-5 h-5 rounded-full bg-amber-500/20 flex items-center justify-center border border-amber-500/30 shrink-0">
-                      <User className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                      {isAuthLoading ? (
+                        <Loader2 className="h-3 w-3 text-amber-600 dark:text-amber-400 animate-spin" />
+                      ) : (
+                        <User className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                      )}
                     </div>
                     <span className="hidden min-[420px]:inline-block text-[10px] font-bold uppercase tracking-wider max-w-[70px] sm:max-w-[95px] truncate">
                       {(user?.name || teamUser?.name || 'Account').split(' ')[0]}
                     </span>
+                    <span className="sr-only">Account and portal menu</span>
                     <ChevronDown className="h-3 w-3 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-white transition-colors shrink-0" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
-                  className="w-64 bg-white/95 dark:bg-[#0F141C]/95 backdrop-blur-2xl border-slate-200 dark:border-white/10 text-slate-800 dark:text-white rounded-2xl p-2 mt-3 shadow-2xl"
+                  data-testid="profile-dropdown-menu"
+                  className="w-72 bg-white/95 dark:bg-[#0F141C]/95 backdrop-blur-2xl border-slate-200 dark:border-white/10 text-slate-800 dark:text-white rounded-2xl p-2 mt-3 shadow-2xl"
                 >
                   <div className="px-3 py-2.5 mb-1 border-b border-slate-200/80 dark:border-white/10">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-black text-slate-900 dark:text-white truncate">
                         {user?.name || teamUser?.name || 'Traveler'}
                       </p>
-                      <span className="text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25 shrink-0">
-                        {teamUser ? teamUser.role : user?.role && user.role !== 'user' ? user.role : 'Explorer'}
+                      <span
+                        data-testid="dropdown-role-badge"
+                        className={cn(
+                          'text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border shrink-0',
+                          portalRouting.badgeTone === 'admin'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                            : portalRouting.badgeTone === 'staff'
+                              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30'
+                              : portalRouting.badgeTone === 'partner'
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                : 'bg-slate-200/70 dark:bg-white/10 text-slate-700 dark:text-slate-300 border-slate-300/60 dark:border-white/15'
+                        )}
+                      >
+                        {isAuthLoading ? 'Syncing…' : portalRouting.badgeLabel}
                       </span>
                     </div>
                     {(user?.email || teamUser?.code) && (
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5 font-mono">
                         {user?.email || `ID: ${teamUser?.code}`}
+                      </p>
+                    )}
+                    {portalRouting.organizationName && (
+                      <p className="text-[10px] text-amber-600 dark:text-amber-400 truncate mt-0.5">
+                        {portalRouting.organizationName}
                       </p>
                     )}
                   </div>
@@ -375,58 +457,88 @@ export default function Navbar() {
                     </div>
                   )}
 
-                  {((isAuthenticated && ['agent', 'supplier', 'hotel', 'driver', 'admin'].includes(user?.role || '')) || !!teamUser) && (
-                    <>
-                      <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10 mx-2 my-1.5" />
-                      <p className="px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
-                        Operational Portals
-                      </p>
-                      {(user?.role === 'agent' || user?.role === 'admin' || !!teamUser) && (
-                        <DropdownMenuItem asChild className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
-                          <Link to="/agent" className="flex items-center gap-2.5">
-                            <Building2 className="w-4 h-4 text-emerald-500" />
-                            <span className="text-xs font-medium">B2B Agent Portal</span>
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      {(user?.role === 'hotel' || user?.role === 'admin' || !!teamUser) && (
-                        <DropdownMenuItem asChild className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
-                          <Link to="/hospitality" className="flex items-center gap-2.5">
-                            <BedDouble className="w-4 h-4 text-amber-500" />
-                            <span className="text-xs font-medium">Hospitality CRS Desk</span>
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      {(user?.role === 'driver' || user?.role === 'admin' || !!teamUser) && (
-                        <DropdownMenuItem asChild className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
-                          <Link to="/driver" className="flex items-center gap-2.5">
-                            <Car className="w-4 h-4 text-blue-500" />
-                            <span className="text-xs font-medium">Chauffeur Cockpit</span>
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      {teamUser && (teamUser.role === 'sales' || teamUser.role === 'admin') && (
-                        <DropdownMenuItem asChild className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
-                          <Link to="/sales/portal" className="flex items-center gap-2.5">
-                            <Sparkles className="w-4 h-4 text-amber-500" />
-                            <span className="text-xs font-medium">SalesPro Concierge</span>
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                      {teamUser && ['admin', 'operations'].includes(teamUser.role) && (
-                        <DropdownMenuItem asChild className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
-                          <Link to="/admin" className="flex items-center gap-2.5">
-                            <LayoutDashboard className="w-4 h-4 text-purple-500" />
-                            <span className="text-xs font-medium">Director Command Deck</span>
-                          </Link>
-                        </DropdownMenuItem>
-                      )}
-                    </>
+                  <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10 mx-2 my-1.5" />
+                  <p
+                    data-testid="dropdown-operational-portals-heading"
+                    className="px-3 py-1 text-[9px] font-bold uppercase tracking-wider text-slate-400"
+                  >
+                    Operational Portals
+                  </p>
+
+                  {portalRouting.dropdownOperationalPortals.map((portal) => {
+                    const meta = PORTAL_META[portal.portal];
+                    const Icon = meta.icon;
+                    return (
+                      <DropdownMenuItem
+                        key={portal.portal}
+                        asChild
+                        className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+                      >
+                        <Link
+                          to={portal.destination}
+                          data-testid={`dropdown-portal-${portal.portal}`}
+                          className="flex items-center justify-between gap-2 w-full"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <Icon className={cn('w-4 h-4 shrink-0', meta.accent)} />
+                            <div className="min-w-0">
+                              <span className="text-xs font-medium block truncate">{meta.dropdownTitle}</span>
+                              {!portal.allowed && (
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">
+                                  {portal.ctaLabel}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <span
+                            className={cn(
+                              'text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full border shrink-0',
+                              portal.allowed
+                                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                                : portal.badgeTone === 'rose'
+                                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30'
+                                  : portal.badgeTone === 'amber'
+                                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                                    : 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-400/20'
+                            )}
+                          >
+                            {portal.allowed ? 'Desk' : portal.badgeTone === 'rose' ? 'Revoked' : portal.badgeTone === 'amber' ? 'Pending' : 'Landing'}
+                          </span>
+                        </Link>
+                      </DropdownMenuItem>
+                    );
+                  })}
+
+                  {portalRouting.canSeeSalesLink && (
+                    <DropdownMenuItem asChild className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
+                      <Link
+                        to={portalRouting.portals.sales.destination}
+                        data-testid="dropdown-portal-sales"
+                        className="flex items-center gap-2.5"
+                      >
+                        <Sparkles className="w-4 h-4 text-amber-500" />
+                        <span className="text-xs font-medium">SalesPro Concierge</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+
+                  {portalRouting.canSeeAdminLink && (
+                    <DropdownMenuItem asChild className="rounded-xl py-2 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
+                      <Link
+                        to={portalRouting.portals.admin.destination}
+                        data-testid="dropdown-portal-admin"
+                        className="flex items-center gap-2.5"
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-purple-500" />
+                        <span className="text-xs font-medium">Director Command Deck</span>
+                      </Link>
+                    </DropdownMenuItem>
                   )}
 
                   <DropdownMenuSeparator className="bg-slate-200 dark:bg-white/10 mx-2 my-1.5" />
                   <DropdownMenuItem
-                    onClick={logout}
+                    onClick={handleSignOut}
+                    data-testid="dropdown-signout"
                     className="rounded-xl py-2 hover:bg-rose-50 dark:hover:bg-rose-950/20 text-rose-500 cursor-pointer flex items-center gap-2.5"
                   >
                     <LogOut className="h-4 w-4" />
@@ -556,18 +668,20 @@ export default function Navbar() {
                 B2B Travel Operating System
               </p>
               <div className="grid grid-cols-2 gap-2">
-                {b2bPortals.map((portal) => {
-                  const Icon = portal.icon;
+                {portalRouting.navbarEcosystemLinks.map((portal) => {
+                  const meta = PORTAL_META[portal.portal];
+                  const Icon = meta.icon;
                   return (
                     <Link
-                      key={portal.href}
-                      to={portal.href}
+                      key={portal.portal}
+                      to={portal.destination}
+                      data-testid={`mobile-portal-${portal.portal}`}
                       onClick={() => setIsOpen(false)}
                       className="p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <Icon className={cn('w-3.5 h-3.5 shrink-0', portal.accent)} />
-                        <span className="text-[11px] font-bold truncate">{portal.label}</span>
+                        <Icon className={cn('w-3.5 h-3.5 shrink-0', meta.accent)} />
+                        <span className="text-[11px] font-bold truncate">{meta.navTitle}</span>
                       </div>
                       <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />
                     </Link>

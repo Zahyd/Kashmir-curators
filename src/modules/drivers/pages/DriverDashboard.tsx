@@ -295,6 +295,10 @@ export default function DriverDashboard() {
       void loadCockpitData();
     });
 
+    sock.on('permissions-updated', () => {
+      void loadCockpitData();
+    });
+
     sock.on('VEHICLE_VERIFIED', (data: { plateNumber?: string; status?: string }) => {
       toast.info(`Vehicle ${data.plateNumber || ''} ${data.status || 'Updated'}`);
       void loadCockpitData();
