@@ -6,6 +6,7 @@ import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { usePackages } from '@/hooks/useCMSData';
 import { useLandingPageContent, DEFAULT_DESTINATIONS, DestinationItem } from '@/hooks/useLandingPageContent';
+import { optimizeImageUrl } from '@/lib/imageOptimizer';
 
 const DESTINATION_ENRICHMENT: Record<string, { altitude: string; driveTime: string; startingPriceInr: number }> = {
   srinagar: { altitude: '1,585m', driveTime: '20 min from SXR', startingPriceInr: 18500 },
@@ -119,9 +120,14 @@ export default function DestinationsGrid() {
               )} animate-fade-up transition-all duration-700 hover:border-amber-400/60 hover:shadow-2xl hover:scale-[1.008]`}
               style={{ animationDelay: `${index * 80}ms` }}
             >
-              <div
-                className="absolute inset-0 bg-cover bg-center transition-transform duration-1000 group-hover:scale-105"
-                style={{ backgroundImage: `url(${dest.image})` }}
+              <img
+                src={optimizeImageUrl(dest.image, index === 0 ? 960 : 640)}
+                alt={`${dest.name} — ${dest.tagline}`}
+                width={index === 0 ? 960 : 640}
+                height={index === 0 ? 540 : 320}
+                loading={index < 2 ? 'eager' : 'lazy'}
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10 opacity-85 transition-opacity duration-500 group-hover:opacity-95" />
 
@@ -146,9 +152,9 @@ export default function DestinationsGrid() {
                   </span>
                 </div>
 
-                <h4 className="font-display text-2xl sm:text-3xl md:text-4xl font-black text-white mb-2">
+                <h3 className="font-display text-2xl sm:text-3xl md:text-4xl font-black text-white mb-2">
                   {dest.name}
-                </h4>
+                </h3>
 
                 <p className="text-white/75 text-xs sm:text-sm font-medium mb-4 max-w-md line-clamp-2">
                   {dest.desc}
@@ -170,10 +176,10 @@ export default function DestinationsGrid() {
             <div className="inline-flex items-center gap-2 text-amber-600 dark:text-amber-400 text-[10px] font-black uppercase tracking-widest">
               <Compass className="w-3.5 h-3.5" /> Untouched Borderlands &amp; Permit Circuits
             </div>
-            <h4 className="text-xl md:text-2xl font-black uppercase text-[#111439] dark:text-white tracking-tight">
+            <h3 className="text-xl md:text-2xl font-black uppercase text-[#111439] dark:text-white tracking-tight">
               Craving Offbeat Kashmir?{' '}
               <span className="text-amber-600 dark:text-amber-400">Gurez, Bangus &amp; Warwan</span>
-            </h4>
+            </h3>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-white/55 max-w-xl">
               Beyond the classic five valleys, our native guides secure frontier permits, satellite-backed logistics, and boutique wooden homestays.
             </p>

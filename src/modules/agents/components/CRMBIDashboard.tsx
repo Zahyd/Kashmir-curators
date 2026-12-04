@@ -11,7 +11,7 @@ import {
   AlertCircle,
   Radio
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -70,9 +70,16 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
 
   if (!metrics && isLoading) {
     return (
-      <div className="p-8 text-center text-muted-foreground">
-        <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-amber-500" />
-        <p className="text-xs">Loading live database pipeline analytics...</p>
+      <div className="space-y-6 min-h-[420px]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((idx) => (
+            <div key={idx} className="h-[132px] rounded-2xl border border-border/60 bg-card/60 animate-pulse p-6" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="h-[340px] rounded-2xl border border-border/60 bg-card/60 animate-pulse" />
+          <div className="h-[340px] rounded-2xl border border-border/60 bg-card/60 animate-pulse" />
+        </div>
       </div>
     );
   }
@@ -106,9 +113,9 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         {/* Total Pipeline Inquiries */}
         <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Total Inquiries
-            </CardTitle>
+            </h2>
             <div className="w-8 h-8 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
               <Users className="w-4 h-4" />
             </div>
@@ -128,9 +135,9 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         {/* Active Pipeline Value */}
         <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Active Pipeline Value
-            </CardTitle>
+            </h2>
             <div className="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-500">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -148,9 +155,9 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         {/* Confirmed Revenue */}
         <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Confirmed Revenue
-            </CardTitle>
+            </h2>
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
               <DollarSign className="w-4 h-4" />
             </div>
@@ -168,9 +175,9 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         {/* Conversion Rate */}
         <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Conversion Rate
-            </CardTitle>
+            </h2>
             <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
               <Award className="w-4 h-4" />
             </div>

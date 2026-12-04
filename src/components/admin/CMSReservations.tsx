@@ -37,7 +37,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
 import { API_BASE_URL } from '@/lib/api';
-import { jsPDF } from 'jspdf';
 import { cn } from '@/lib/utils';
 
 interface Hotel {
@@ -1130,7 +1129,8 @@ Kashmir Curators`;
   const totalMarginVal = reservations.reduce((sum, r) => sum + r.profitMargin, 0);
 
   // PDF Exporter using jsPDF (highly polished, single-page, dual-brand receipt)
-  const handleExportVoucherPDF = (resItem: HotelReservation) => {
+  const handleExportVoucherPDF = async (resItem: HotelReservation) => {
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF('p', 'mm', 'a4');
     
     // Core Layout Metrics
@@ -1300,7 +1300,8 @@ Kashmir Curators`;
     });
   };
 
-  const handleExportServiceVoucherPDF = (resItem: HotelReservation) => {
+  const handleExportServiceVoucherPDF = async (resItem: HotelReservation) => {
+    const { jsPDF } = await import('jspdf');
     const doc = new jsPDF('p', 'mm', 'a4');
     
     // Core Layout Metrics

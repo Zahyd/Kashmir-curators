@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import * as Sentry from '@sentry/node';
 import prisma from '../lib/prisma';
 import { extractTenantId, DEFAULT_TENANT_ID } from '../lib/tenant';
 import { resolveOrProvisionDriverForPortalKey } from '../lib/driverIdentity';
@@ -39,6 +40,17 @@ const syncTenantContext = (req: AuthRequest) => {
   const tenantId = extractTenantId(req);
   req.tenantId = tenantId;
   req.organizationId = tenantId || DEFAULT_TENANT_ID;
+  try {
+    if (req.user?.id) {
+      Sentry.setUser({
+        id: String(req.user.id),
+        segment: String(req.user.role || 'user'),
+      });
+    }
+    Sentry.setTag('tenantId', String(req.organizationId));
+  } catch {
+    // Non-blocking telemetry tag
+  }
 };
 
 export const authenticateToken = async (req: AuthRequest, res: Response, next: NextFunction, isOptional = false) => {

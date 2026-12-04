@@ -19,9 +19,10 @@ import { Badge } from '@/components/ui/badge';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { useCurrency, SUPPORTED_CURRENCIES, CurrencyCode } from '@/contexts/CurrencyContext';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
-import srinagarImg from '@/assets/kashmir-hero-new.jpg';
-import gulmargImg from '@/assets/gulmarg.jpg';
-import pahalgamImg from '@/assets/pahalgam.jpg';
+import { optimizeImageUrl } from '@/lib/imageOptimizer';
+import srinagarImg from '@/assets/kashmir-hero-new.webp';
+import gulmargImg from '@/assets/gulmarg.webp';
+import pahalgamImg from '@/assets/pahalgam.webp';
 
 const FALLBACK_PACKAGES = [
   {
@@ -113,9 +114,9 @@ export default function FeaturedPackages() {
   const { content, featuredPackagesSection } = useLandingPageContent();
   const { openLeadModal, openWhatsAppLead } = useLeadCapture();
   const { currency, setCurrency, formatPrice } = useCurrency();
-  const [quickPeekPackage, setQuickPeekPackage] = useState<any>(null);
+  const [quickPeekPackage, setQuickPeekPackage] = useState<CMSPackage | (typeof FALLBACK_PACKAGES)[number] | null>(null);
 
-  const meta = (content as any)?.featuredPackagesSection || {};
+  const meta = ((content as { featuredPackagesSection?: { badge?: string; heading?: string; description?: string } })?.featuredPackagesSection) || {};
   const badgeText = meta.badge || featuredPackagesSection?.badgeText || 'Seasonal Selections';
   const headingText = meta.heading || featuredPackagesSection?.title || 'Private Collections';
   const descriptionText =
@@ -199,8 +200,12 @@ export default function FeaturedPackages() {
                     className="relative h-56 sm:h-64 overflow-hidden m-3 rounded-2xl cursor-pointer"
                   >
                     <img
-                      src={pkg.image}
+                      src={optimizeImageUrl(pkg.image, 640)}
                       alt={pkg.name}
+                      width={480}
+                      height={256}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />

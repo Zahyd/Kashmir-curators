@@ -27,9 +27,9 @@ export default function TravelStatusWidget() {
               <ShieldCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>Ground Operations Telemetry</span>
             </div>
-            <h3 className="font-display text-2xl md:text-3xl font-black text-[#111439] dark:text-white tracking-tight">
+            <h2 className="font-display text-2xl md:text-3xl font-black text-[#111439] dark:text-white tracking-tight">
               Live Kashmir Corridor &amp; Weather Radar
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm text-[#4A5568] dark:text-white/60 mt-1">
               Real-time highway clearance, Gondola status, and valley temperatures synced directly from our Srinagar dispatch desk.
             </p>

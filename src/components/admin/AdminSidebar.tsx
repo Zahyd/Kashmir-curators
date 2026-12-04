@@ -34,7 +34,9 @@ import {
   UserCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useTeamAuth, ADMIN_SIDEBAR_ITEMS, ROLE_LABELS } from '@/contexts/TeamAuthContext';
+import { useTeamAuth, ADMIN_SIDEBAR_ITEMS, ROLE_LABELS, type TeamRole } from '@/contexts/TeamAuthContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { canAccessAdminDashboard } from '@/lib/rbac';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Logo } from '@/components/ui/Logo';
@@ -102,6 +104,7 @@ const allMenuItems: MenuItem[] = [
 
 export default function AdminSidebar({ activeSection, onSectionChange, isOpen, onClose, onOpenCommandPalette }: AdminSidebarProps) {
   const { teamUser, teamLogout, systemEvents } = useTeamAuth();
+  const { user: authUser, isAuthenticated: isAuthAuthenticated, logout: authLogout } = useAuth();
   const [newInquiries, setNewInquiries] = useState(0);
   const [newReviews, setNewReviews] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
@@ -119,7 +122,14 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
     setNewReviews(reviewEvents);
   }, [systemEvents]);
 
-  const role = teamUser?.role || 'admin';
+  const activeOperator = teamUser || (isAuthAuthenticated && authUser && canAccessAdminDashboard(authUser.role)
+    ? {
+        name: authUser.name || 'Director',
+        code: authUser.employeeCode || 'ADMIN',
+        role: String(authUser.role || 'admin').toLowerCase() as TeamRole,
+      }
+    : null);
+  const role = (activeOperator?.role || 'admin') as TeamRole;
   const allowedItems = ADMIN_SIDEBAR_ITEMS[role] || ADMIN_SIDEBAR_ITEMS.admin;
 
   const dynamicMenuItems = useMemo(() => {
@@ -169,7 +179,9 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
           variant="ghost" 
           size="icon" 
           onClick={onClose}
-          className="lg:hidden absolute top-4 right-4 text-white/50 hover:text-white z-20 w-8 h-8 rounded-xl bg-white/5 border border-white/10"
+          aria-label="Close navigation drawer"
+          title="Close navigation drawer"
+          className="lg:hidden absolute top-4 right-4 text-white/65 hover:text-white z-20 w-8 h-8 rounded-xl bg-white/5 border border-white/10"
         >
           <X className="w-4 h-4" />
         </Button>
@@ -200,17 +212,20 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
             />
             {searchQuery ? (
               <button 
+                type="button"
+                aria-label="Clear module filter"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-md text-white/60 hover:text-white"
               >
-                <X className="w-3 h-3" />
+                <X className="w-3.5 h-3.5" />
               </button>
             ) : onOpenCommandPalette ? (
               <button
                 type="button"
+                aria-label="Open Command Palette"
                 onClick={onOpenCommandPalette}
                 title="Open Command Palette (Ctrl+K)"
-                className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[9px] font-mono text-white/50 hover:text-amber-300 hover:border-amber-400/40 transition-colors"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[28px] h-6 px-2 flex items-center justify-center rounded-md bg-white/[0.08] border border-white/15 text-[10px] font-mono text-white/75 hover:text-amber-300 hover:border-amber-400/40 transition-colors"
               >
                 ⌘K
               </button>
@@ -276,7 +291,7 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
             const itemsInCategory = menuItems.filter(i => i.category === category);
             return (
               <div key={category} className="space-y-1">
-                <div className="px-3 pt-1 pb-1 text-[8px] font-black uppercase tracking-[0.2em] text-white/35">
+                <div className="px-3 pt-1 pb-1 text-[9px] font-black uppercase tracking-[0.2em] text-white/60">
                   {category}
                 </div>
                 {itemsInCategory.map((item) => {
@@ -362,17 +377,17 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
             className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.02] border border-white/5 hover:border-amber-400/30 hover:bg-white/[0.05] transition-all cursor-pointer group"
           >
             <div className="w-8 h-8 rounded-lg bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 font-black text-xs shrink-0">
-              {teamUser?.name ? teamUser.name.charAt(0) : 'Z'}
+              {activeOperator?.name ? activeOperator.name.charAt(0) : 'Z'}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-white truncate group-hover:text-amber-200 transition-colors">
-                {teamUser?.name || 'Zahid Riyaz'}
+                {activeOperator?.name || 'Zahid Riyaz'}
               </p>
               <div className="flex items-center gap-1.5">
                 <span className="text-[8px] font-black uppercase tracking-widest text-amber-400">
                   {ROLE_LABELS[role] || 'Director'}
                 </span>
-                <span className="text-[8px] text-white/40 font-mono">• {teamUser?.code || 'ADMIN001'}</span>
+                <span className="text-[8px] text-white/65 font-mono">• {activeOperator?.code || 'ADMIN001'}</span>
               </div>
             </div>
           </div>
@@ -388,7 +403,10 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
             
             <Button 
               variant="ghost" 
-              onClick={teamLogout}
+              onClick={() => {
+                teamLogout();
+                if (isAuthAuthenticated) authLogout();
+              }}
               className="h-auto flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-red-500/5 border border-red-500/15 hover:bg-red-500/15 text-red-400 hover:text-red-300 transition-all text-[10px] font-bold uppercase tracking-wider"
             >
               <LogOut className="w-3 h-3" />

@@ -143,6 +143,7 @@ export function buildPgBossConnectionOptions(rawUrl: string) {
   const sslMode = (parsed.searchParams.get('sslmode') || '').toLowerCase();
   const isLoopback = ['localhost', '127.0.0.1', '::1'].includes(parsed.hostname.toLowerCase());
   const needsSsl = sslMode !== 'disable' && (sslMode !== '' || !isLoopback);
+  const enforceStrictTls = sslMode !== 'no-verify' && process.env.PG_SSL_REJECT_UNAUTHORIZED !== 'false';
 
   return {
     host: parsed.hostname,
@@ -150,7 +151,7 @@ export function buildPgBossConnectionOptions(rawUrl: string) {
     database: parsed.pathname.replace(/^\/+/, '') || 'postgres',
     user: decodeURIComponent(parsed.username || ''),
     password: decodeURIComponent(parsed.password || ''),
-    ssl: needsSsl ? { rejectUnauthorized: false } : false,
+    ssl: needsSsl ? { rejectUnauthorized: enforceStrictTls } : false,
     schema: 'pgboss',
     max: 3,
     connectionTimeoutMillis: 15000,
@@ -212,7 +213,7 @@ export interface DatabaseHealthReport {
 
 export interface QueryablePrismaClient {
   $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
-  $queryRawUnsafe: (query: string, ...values: unknown[]) => Promise<unknown>;
+  $queryRawUnsafe?: (query: string, ...values: unknown[]) => Promise<unknown>;
 }
 
 export async function checkDatabaseHealthWithClient(
@@ -223,9 +224,12 @@ export async function checkDatabaseHealthWithClient(
     await withDbRetry(() => client.$queryRaw`SELECT 1`, 2, 500);
     let schemaReady = true;
     try {
-      const cols = (await client.$queryRawUnsafe(
-        `SELECT COUNT(*)::int AS cnt FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('Cab', 'DriverProfile', 'CabReservation', 'CabDispatchOffer', 'DriverPayout', 'DriverSosAlert')`
-      )) as Array<{ cnt?: number }>;
+      const cols = (await client.$queryRaw`
+        SELECT COUNT(*)::int AS cnt
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+          AND table_name IN ('Cab', 'DriverProfile', 'CabReservation', 'CabDispatchOffer', 'DriverPayout', 'DriverSosAlert')
+      `) as Array<{ cnt?: number }>;
       schemaReady = Number(cols?.[0]?.cnt || 0) >= 6;
     } catch {
       schemaReady = false;

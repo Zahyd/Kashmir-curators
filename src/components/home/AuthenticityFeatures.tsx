@@ -34,7 +34,7 @@ export default function AuthenticityFeatures() {
               {badgeText}
             </span>
           </div>
-          <h3 className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-[#111439] dark:text-white mb-5 tracking-tight">
+          <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-[#111439] dark:text-white mb-5 tracking-tight">
             {title.includes(' ') ? (
               <>
                 {title.split(' ').slice(0, -1).join(' ')}{' '}
@@ -47,7 +47,7 @@ export default function AuthenticityFeatures() {
                 {title}
               </span>
             )}
-          </h3>
+          </h2>
           <p className="text-[#4A5568] dark:text-white/60 max-w-2xl mx-auto text-sm sm:text-lg font-medium leading-relaxed">
             {subtitle}
           </p>
@@ -74,9 +74,9 @@ export default function AuthenticityFeatures() {
                     </span>
                   </div>
 
-                  <h4 className="font-display text-xl sm:text-2xl font-black text-[#111439] dark:text-white mb-3 group-hover:translate-x-1 transition-transform duration-300">
+                  <h3 className="font-display text-xl sm:text-2xl font-black text-[#111439] dark:text-white mb-3 group-hover:translate-x-1 transition-transform duration-300">
                     {feature.title}
-                  </h4>
+                  </h3>
                   <p className="text-[#4A5568] dark:text-white/60 text-xs sm:text-sm font-medium leading-relaxed">
                     {feature.description}
                   </p>

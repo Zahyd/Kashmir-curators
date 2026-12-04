@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Zap,
@@ -58,7 +58,6 @@ import { LiveLeadQueue } from '@/components/sales/LiveLeadQueue';
 import { ActivePipelineKanban } from '@/components/sales/ActivePipelineKanban';
 import { TeamManagement } from '@/components/sales/TeamManagement';
 import { ClientDirectory } from '@/components/sales/ClientDirectory';
-import ItineraryBuilder from '@/components/sales/ItineraryBuilder';
 import InquiryVault from '@/components/sales/InquiryVault';
 import InquiryVaultHub from '@/components/sales/InquiryVaultHub';
 import PaymentPortal from '@/components/sales/PaymentPortal';
@@ -71,10 +70,12 @@ import LeadFormModal from '@/components/sales/LeadFormModal';
 import LeadCommandDrawer from '@/components/sales/LeadCommandDrawer';
 import SalesNotificationCenter from '@/components/sales/SalesNotificationCenter';
 import SalesCommandSearchModal from '@/components/sales/SalesCommandSearchModal';
-import SalesAnalyticsPanel from '@/components/sales/SalesAnalyticsPanel';
 import RecentActivityTimeline from '@/components/sales/RecentActivityTimeline';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import PageLoading from '@/components/layout/PageLoading';
+
+const ItineraryBuilder = lazy(() => import('@/components/sales/ItineraryBuilder'));
+const SalesAnalyticsPanel = lazy(() => import('@/components/sales/SalesAnalyticsPanel'));
 
 type PortalTab =
   | 'dashboard'
@@ -669,7 +670,7 @@ export default function SalesPortal() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              aria-label="Search commands and leads"
+              aria-label="Search leads, UTRs, docs"
               className="h-8 w-8 lg:w-auto lg:h-9 lg:px-3 rounded-lg lg:rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 flex items-center justify-center gap-2 transition-colors"
             >
               <Search className="w-3.5 h-3.5 text-amber-400" />
@@ -746,7 +747,11 @@ export default function SalesPortal() {
                           <span>{showAnalyticsOnDashboard ? 'Hide Revenue Analytics' : 'Show Revenue Analytics'}</span>
                         </button>
                       </div>
-                      {showAnalyticsOnDashboard && <SalesAnalyticsPanel />}
+                      {showAnalyticsOnDashboard && (
+                        <Suspense fallback={<PageLoading />}>
+                          <SalesAnalyticsPanel />
+                        </Suspense>
+                      )}
                     </div>
                   </div>
 
@@ -901,7 +906,9 @@ export default function SalesPortal() {
             {activeTab === 'builder' && (
               <div className="animate-in fade-in duration-300">
                 {selectedInquiry ? (
-                  <ItineraryBuilder inquiry={selectedInquiry} onBack={() => navigateToTab('active-pipeline', null)} />
+                  <Suspense fallback={<PageLoading />}>
+                    <ItineraryBuilder inquiry={selectedInquiry} onBack={() => navigateToTab('active-pipeline', null)} />
+                  </Suspense>
                 ) : (
                   <SelectionRequired
                     mode="builder"

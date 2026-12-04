@@ -45,6 +45,13 @@ interface PublicItineraryData {
   createdAt: string;
 }
 
+interface AgencyBrandingConfig {
+  companyName?: string;
+  logoUrl?: string;
+  phone?: string;
+  email?: string;
+}
+
 export default function PublicItinerary() {
   const { inquiryId } = useParams<{ inquiryId: string }>();
   const [itinerary, setItinerary] = useState<PublicItineraryData | null>(null);
@@ -52,7 +59,7 @@ export default function PublicItinerary() {
   const [loading, setLoading] = useState(true);
   const [expandedDay, setExpandedDay] = useState<number | null>(1); // Default expand day 1
   const [isPaying, setIsPaying] = useState(false);
-  const [agencyBranding, setAgencyBranding] = useState<any>(() => {
+  const [agencyBranding] = useState<AgencyBrandingConfig | null>(() => {
     try {
       const saved = localStorage.getItem('agent_branding');
       return saved ? JSON.parse(saved) : null;
@@ -98,13 +105,26 @@ export default function PublicItinerary() {
         throw new Error(data.error || 'Failed to initialize Razorpay payment');
       }
       if (data.sessionUrl) {
-        window.location.href = data.sessionUrl;
+        try {
+          const parsedCheckout = new URL(data.sessionUrl, window.location.origin);
+          const allowedPaymentHost =
+            parsedCheckout.origin === window.location.origin ||
+            /(^|\.)(razorpay\.com|rzp\.io|stripe\.com)$/i.test(parsedCheckout.hostname);
+          if (parsedCheckout.protocol === 'https:' && allowedPaymentHost) {
+            window.location.href = parsedCheckout.toString();
+          } else {
+            throw new Error('Untrusted checkout gateway URL');
+          }
+        } catch {
+          throw new Error('Invalid payment checkout redirect URL');
+        }
       } else {
         throw new Error('No session URL returned');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      toast.error('Payment error: ' + err.message, { id: toastId });
+      const message = err instanceof Error ? err.message : 'Unable to process payment';
+      toast.error('Payment error: ' + message, { id: toastId });
     } finally {
       setIsPaying(false);
     }
@@ -127,7 +147,7 @@ export default function PublicItinerary() {
             setDays(parsedDays);
           }
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(err);
         toast.error('Failed to load itinerary. Please verify link.');
       } finally {

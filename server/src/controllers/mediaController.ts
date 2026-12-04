@@ -23,7 +23,26 @@ const storage = new CloudinaryStorage({
   } as any,
 });
 
-export const upload = multer({ storage: storage });
+const ALLOWED_MEDIA_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
+export const upload = multer({
+  storage: storage,
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (!ALLOWED_MEDIA_MIME_TYPES.has(file.mimetype)) {
+      cb(new Error('Unsupported media MIME type'));
+      return;
+    }
+    cb(null, true);
+  },
+});
 
 export const uploadMedia = async (req: Request, res: Response) => {
   try {
@@ -84,10 +103,28 @@ export const getMedia = async (req: Request, res: Response) => {
 export const deleteMedia = async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
-    
+    const authUser = (req as any).user;
+    const role = String(authUser?.role || '').toLowerCase();
+    const isStaff = ['admin', 'operations', 'marketing', 'sales'].includes(role);
+
     const media = await prisma.media.findUnique({ where: { id } });
     if (!media) {
       return res.status(404).json({ error: 'Media not found' });
+    }
+
+    if (!isStaff) {
+      if (!authUser?.id) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+      const owner = await prisma.user.findUnique({
+        where: { id: String(authUser.id) },
+        select: { uploadedDocuments: true },
+      });
+      const docsRaw = String(owner?.uploadedDocuments || '');
+      const ownsMedia = Boolean(docsRaw && (docsRaw.includes(media.id) || docsRaw.includes(media.url)));
+      if (!ownsMedia) {
+        return res.status(403).json({ error: 'You do not have permission to delete this media item.' });
+      }
     }
 
     // Delete from Cloudinary

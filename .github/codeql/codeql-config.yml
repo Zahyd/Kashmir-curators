@@ -1,0 +1,14 @@
+name: "Kashmir Curators CodeQL Security Configuration"
+
+queries:
+  - uses: security-extended
+
+paths-ignore:
+  - dist
+  - server/dist
+  - coverage
+  - test-results
+  - playwright-report
+  - .lighthouseci
+  - scripts/run-lighthouse.mjs
+  - scripts/lhci-auth-hook.cjs

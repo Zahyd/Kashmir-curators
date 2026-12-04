@@ -40,6 +40,7 @@ const weatherRoutes = require('../../src/routes/weatherRoutes').default;
 const testimonialRoutes = require('../../src/routes/testimonialRoutes').default;
 const faqRoutes = require('../../src/routes/faqRoutes').default;
 const flightRoutes = require('../../src/routes/flightRoutes').default;
+const walletRoutes = require('../../src/routes/walletRoutes').default;
 
 async function seedBaselineData() {
   resetTestState();
@@ -1156,6 +1157,8 @@ async function start() {
   app.use('/api/testimonials', testimonialRoutes);
   app.use('/api/faqs', faqRoutes);
   app.use('/api/flights', flightRoutes);
+  app.use('/api/wallets', walletRoutes);
+  app.use('/api/wallet', walletRoutes);
 
   app.get('/health-check', (_req, res) => {
     res.json({ status: 'ok', mode: 'e2e-in-memory' });

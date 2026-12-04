@@ -130,7 +130,7 @@ export default function B2BPartnerSection() {
               <span className="text-[10px] font-mono tracking-widest text-amber-400 uppercase font-black">
                 Live Inventory Margin Estimator • {networkLabel}
               </span>
-              <h4 className="text-xl font-bold text-white mt-1">Interactive B2B Quote Simulator</h4>
+              <h3 className="text-xl font-bold text-white mt-1">Interactive B2B Quote Simulator</h3>
             </div>
 
             <div className="flex items-center gap-1 bg-black/60 p-1 rounded-xl border border-white/10 w-full sm:w-auto">
@@ -250,9 +250,9 @@ export default function B2BPartnerSection() {
                       <Badge className="bg-emerald-400 text-black font-black text-[10px] mb-2">
                         YOUR AGENCY BRANDING ONLY
                       </Badge>
-                      <h5 className="text-base font-bold text-white">
+                      <h4 className="text-base font-bold text-white">
                         {activePackage?.name || 'Kashmir Signature Luxury Circuit'}
-                      </h5>
+                      </h4>
                     </div>
                     <span className="text-xl font-black text-amber-400 font-mono tabular-nums">
                       {formatPrice(clientGrossInr)}{' '}

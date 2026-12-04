@@ -133,6 +133,7 @@ export default function RecentActivityTimeline({ onInspectLeadId, limit = 10 }: 
 
         <div className="flex items-center gap-2">
           <select
+            aria-label="Filter timeline events by type"
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value);
@@ -150,6 +151,7 @@ export default function RecentActivityTimeline({ onInspectLeadId, limit = 10 }: 
           <Button
             size="sm"
             variant="ghost"
+            aria-label="Refresh activity timeline"
             onClick={loadActivities}
             className="h-8 w-8 p-0 text-white/60 hover:text-white"
           >

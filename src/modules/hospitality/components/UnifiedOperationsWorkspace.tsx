@@ -559,26 +559,30 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       </div>
 
       {/* Reservations List */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden min-h-[460px]">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
+          <table className="w-full text-sm text-left lg:table-fixed">
             <thead className="bg-muted/60 text-xs uppercase text-muted-foreground border-b border-border">
               <tr>
-                <th className="py-3 px-4">Guest &amp; Reference</th>
-                <th className="py-3 px-4">Property &amp; Room</th>
-                <th className="py-3 px-4">Dates &amp; Pax</th>
-                <th className="py-3 px-4">Commercials</th>
-                <th className="py-3 px-4">CRS &amp; Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 lg:w-[19%]">Guest &amp; Reference</th>
+                <th className="py-3 px-4 lg:w-[20%]">Property &amp; Room</th>
+                <th className="py-3 px-4 lg:w-[13%]">Dates &amp; Pax</th>
+                <th className="py-3 px-4 lg:w-[13%]">Commercials</th>
+                <th className="py-3 px-4 lg:w-[15%]">CRS &amp; Status</th>
+                <th className="py-3 px-4 text-right lg:w-[20%]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-muted-foreground">
-                    Syncing live hospitality reservations...
-                  </td>
-                </tr>
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <tr key={`skeleton-${idx}`} className="animate-pulse">
+                    {Array.from({ length: 6 }).map((__, cellIdx) => (
+                      <td key={`cell-${idx}-${cellIdx}`} className="py-3.5 px-4 align-top">
+                        <div className="h-[68px] rounded-lg bg-muted/60 w-full" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
               ) : reservations.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-muted-foreground">

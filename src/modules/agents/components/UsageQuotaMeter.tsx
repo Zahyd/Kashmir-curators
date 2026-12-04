@@ -29,7 +29,7 @@ export const UsageQuotaMeter: React.FC<UsageQuotaMeterProps> = ({
   const pct = isPro ? 100 : Math.min(100, Math.round((leadsUsed / leadsLimit) * 100));
 
   return (
-    <div className="bg-card border border-border/70 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+    <div className="bg-card border border-border/70 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 min-h-[116px] sm:min-h-[84px]">
       {/* Left: Plan badge & Quota status */}
       <div className="space-y-1.5 flex-1">
         <div className="flex items-center gap-2">

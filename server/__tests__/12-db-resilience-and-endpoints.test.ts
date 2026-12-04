@@ -102,8 +102,8 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
 
   it('reports accurate health and schema readiness from checkDatabaseHealthWithClient', async () => {
     const healthy = await checkDatabaseHealthWithClient({
-      $queryRaw: async () => [{ '?column?': 1 }],
-      $queryRawUnsafe: async () => [{ cnt: 6 }],
+      $queryRaw: async (strings: TemplateStringsArray) =>
+        strings.join('').includes('COUNT') ? [{ cnt: 6 }] : [{ '?column?': 1 }],
     });
     assert.equal(healthy.ok, true);
     assert.equal(healthy.schemaReady, true);
@@ -114,7 +114,6 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
         err.code = 'P1001';
         throw err;
       },
-      $queryRawUnsafe: async () => [],
     });
     assert.equal(unhealthy.ok, false);
     assert.equal(unhealthy.schemaReady, false);
@@ -179,7 +178,7 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
     assert.equal(bossOpts.database, 'neondb');
     assert.equal(bossOpts.user, 'user@mail');
     assert.equal(bossOpts.password, 'p@ss#1');
-    assert.deepEqual(bossOpts.ssl, { rejectUnauthorized: false });
+    assert.deepEqual(bossOpts.ssl, { rejectUnauthorized: true });
 
     const localOpts = buildPgBossConnectionOptions('postgresql://postgres:pw@localhost:5432/kashmir_local');
     assert.equal(localOpts.ssl, false);

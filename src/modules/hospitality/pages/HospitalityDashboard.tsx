@@ -363,10 +363,10 @@ export const HospitalityDashboard: React.FC = () => {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Real-Time Command Header */}
-        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md px-4 sm:px-6 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
+        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md px-4 sm:px-6 py-3 min-h-[76px]">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-nowrap overflow-hidden">
                 <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
                   Unified Hotel Operations &amp; Reservation Dashboard
                 </h1>
@@ -374,10 +374,10 @@ export const HospitalityDashboard: React.FC = () => {
                   variant="outline"
                   className={
                     connectionStatus === 'connected'
-                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[11px] gap-1.5'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap'
                       : connectionStatus === 'reconnecting'
-                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px] gap-1.5'
-                        : 'bg-muted text-muted-foreground text-[11px] gap-1.5'
+                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap'
+                        : 'bg-muted text-muted-foreground text-[11px] gap-1.5 shrink-0 whitespace-nowrap'
                   }
                 >
                   {connectionStatus === 'connected' ? (
@@ -388,7 +388,7 @@ export const HospitalityDashboard: React.FC = () => {
                   ) : connectionStatus === 'reconnecting' ? (
                     <>
                       <Clock className="h-3 w-3 animate-pulse" />
-                      <span>Live Real-Time CRS Reconnecting</span>
+                      <span>CRS Reconnecting</span>
                     </>
                   ) : (
                     <>
@@ -398,7 +398,7 @@ export const HospitalityDashboard: React.FC = () => {
                   )}
                 </Badge>
                 {readOnlyMode && (
-                  <Badge variant="secondary" className="text-[11px]">
+                  <Badge variant="secondary" className="text-[11px] shrink-0 whitespace-nowrap">
                     Read-Only View
                   </Badge>
                 )}
@@ -409,21 +409,20 @@ export const HospitalityDashboard: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap xl:flex-nowrap shrink-0">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    aria-label="Filter by Property"
                     className="h-9 rounded-xl px-2.5 text-xs sm:text-sm font-medium gap-1.5 max-w-[220px]"
                   >
                     <Building2 className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span className="truncate">
                       {selectedHotelId === 'ALL'
-                        ? 'All Hotels & Houseboats'
-                        : hotels.find((h) => h.id === selectedHotelId)?.name || 'All Hotels & Houseboats'}
+                        ? 'All Properties'
+                        : hotels.find((h) => h.id === selectedHotelId)?.name || 'All Properties'}
                     </span>
                     <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   </Button>

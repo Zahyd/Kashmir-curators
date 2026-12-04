@@ -130,7 +130,7 @@ export const DirectorAiCopilot: React.FC<DirectorAiCopilotProps> = ({
   ];
 
   return (
-    <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 flex flex-col items-end">
+    <div className="fixed bottom-24 right-4 lg:bottom-6 sm:right-6 z-50 flex flex-col items-end">
       {open && (
         <div className="mb-3 w-[calc(100vw-2rem)] sm:w-[390px] h-[510px] max-h-[78vh] bg-[#070b0f]/95 backdrop-blur-2xl border border-amber-500/30 rounded-3xl shadow-[0_24px_80px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200 text-left">
           <div className="px-4 py-3 bg-gradient-to-r from-slate-900 via-[#0d1520] to-slate-900 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">

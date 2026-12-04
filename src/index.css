@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800;900&family=Great+Vibes&family=Pinyon+Script&family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -125,6 +123,12 @@
     -webkit-overflow-scrolling: touch;
     width: 100%;
     max-width: 100%;
+  }
+
+  /* Defer offscreen section style/layout computation for lower TBT */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 640px;
   }
 }
 

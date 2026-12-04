@@ -2,36 +2,50 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ShieldAlert, Phone, ExternalLink, X, ChevronRight, Sparkles } from 'lucide-react';
 import { io } from 'socket.io-client';
-import { API_BASE_URL, SOCKET_URL } from '@/lib/api';
+import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS, isSearchBot } from '@/lib/api';
+
+interface ActiveAdvisory {
+  id?: string;
+  location?: string;
+  message?: string;
+  severity?: string;
+  status?: string;
+  emergencyModeActive?: boolean;
+}
 
 export default function EmergencyBanner() {
-  const [activeAdvisory, setActiveAdvisory] = useState<any>(null);
+  const [activeAdvisory, setActiveAdvisory] = useState<ActiveAdvisory | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);
 
   useEffect(() => {
     fetchActiveAdvisories();
+    if (isSearchBot) return;
 
-    const socket = io(SOCKET_URL);
-    socket.on('emergency-mode-alert', (advisory) => {
-      setActiveAdvisory(advisory);
-      setIsDismissed(false);
-    });
-
-    socket.on('emergency-mode-toggled', (data) => {
-      if (data.active) {
-        setActiveAdvisory(data.advisory);
+    let socket: ReturnType<typeof io> | null = null;
+    const timer = window.setTimeout(() => {
+      socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
+      socket.on('emergency-mode-alert', (advisory) => {
+        setActiveAdvisory(advisory);
         setIsDismissed(false);
-      } else {
-        setActiveAdvisory(null);
-      }
-    });
+      });
 
-    socket.on('advisory-updated', () => {
-      fetchActiveAdvisories();
-    });
+      socket.on('emergency-mode-toggled', (data) => {
+        if (data.active) {
+          setActiveAdvisory(data.advisory);
+          setIsDismissed(false);
+        } else {
+          setActiveAdvisory(null);
+        }
+      });
+
+      socket.on('advisory-updated', () => {
+        fetchActiveAdvisories();
+      });
+    }, 1500);
 
     return () => {
-      socket.disconnect();
+      window.clearTimeout(timer);
+      socket?.disconnect();
     };
   }, []);
 
@@ -39,10 +53,10 @@ export default function EmergencyBanner() {
     try {
       const res = await fetch(`${API_BASE_URL}/advisories`);
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as ActiveAdvisory[];
         // Priority to emergencyModeActive, then CRITICAL_EMERGENCY, then SEVERE
-        const critical = data.find((a: any) => a.emergencyModeActive || a.severity === 'CRITICAL_EMERGENCY');
-        const severe = data.find((a: any) => a.severity === 'SEVERE' || a.status === 'Closed');
+        const critical = data.find((a) => a.emergencyModeActive || a.severity === 'CRITICAL_EMERGENCY');
+        const severe = data.find((a) => a.severity === 'SEVERE' || a.status === 'Closed');
         setActiveAdvisory(critical || severe || null);
       }
     } catch (err) {

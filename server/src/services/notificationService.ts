@@ -18,7 +18,7 @@ const transporter = process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD && 
         pass: process.env.GMAIL_APP_PASSWORD,
       },
       tls: {
-        rejectUnauthorized: false
+        minVersion: 'TLSv1.2'
       },
       connectionTimeout: 5000, // 5s connection timeout
       greetingTimeout: 5000,   // 5s greeting timeout

@@ -650,7 +650,7 @@ export default function Auth() {
               {/* Background Visual with Dark Gradient Vignette */}
               <div 
                 className="absolute inset-0 bg-cover bg-center -z-10 transition-transform duration-1000 scale-105"
-                style={{ backgroundImage: "url('/images/planner_hero.png')" }}
+                style={{ backgroundImage: "url('/images/planner_hero.webp')" }}
               >
                 <div className="absolute inset-0 bg-gradient-to-t from-[#070B12] via-[#070B12]/75 to-[#070B12]/40" />
               </div>

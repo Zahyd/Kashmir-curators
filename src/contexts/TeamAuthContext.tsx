@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { SOCKET_URL, DEFAULT_SOCKET_OPTIONS, isSearchBot } from '@/lib/api';
 import { canAccessAdminDashboard, canAccessSalesPortal, canAccessHospitalityPortal } from '@/lib/rbac';
 import { SalesInquiry, SalesNotificationItem } from '@/lib/salesApi';
+import { setSentryUserContext } from '@/lib/sentry';
 
 export type TeamRole = 'admin' | 'operations' | 'hospitality' | 'sales' | 'marketing' | 'finance';
 
@@ -473,6 +474,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       const { user, token } = await response.json();
       
       setTeamUser(user);
+      setSentryUserContext({ id: user?.id || user?.code, role: user?.role });
       localStorage.setItem('team_user', JSON.stringify(user));
       localStorage.setItem('teamToken', token);
       
@@ -542,6 +544,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       const { user, token } = await response.json();
       
       setTeamUser(user);
+      setSentryUserContext({ id: user?.id || user?.code, role: user?.role });
       localStorage.setItem('team_user', JSON.stringify(user));
       localStorage.setItem('teamToken', token);
       
@@ -561,6 +564,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       socketRef.current.disconnect();
       socketRef.current = null;
     }
+    setSentryUserContext(null);
     setTeamUser(null);
     setConnectionStatus('disconnected');
     setLatencyMs(null);

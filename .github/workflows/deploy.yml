@@ -1,0 +1,114 @@
+name: Kashmir Curators Controlled CD (Render + Vercel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_environment:
+        description: Target protected environment
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      confirm_migration:
+        description: Run Prisma schema push/migrate against target database (backward-compatible)
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-${{ inputs.target_environment }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-backend-and-frontend:
+    name: Staged Rollout (${{ inputs.target_environment }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target_environment }}
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout exact audited commit
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Verify Render deploy hook & backend URL secrets are configured
+        run: |
+          if [ -z "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
+            echo "::error::RENDER_DEPLOY_HOOK_URL secret is not configured in environment '${{ inputs.target_environment }}'."
+            exit 1
+          fi
+          if [ -z "${{ secrets.VERCEL_DEPLOY_HOOK_URL }}" ] && [ -z "${{ secrets.VERCEL_TOKEN }}" ]; then
+            echo "::error::Either VERCEL_DEPLOY_HOOK_URL or VERCEL_TOKEN must be configured in environment '${{ inputs.target_environment }}'."
+            exit 1
+          fi
+
+      - name: Apply backward-compatible Prisma migrations (unpooled Neon URL)
+        if: inputs.confirm_migration && secrets.DATABASE_URL_UNPOOLED != ''
+        working-directory: server
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED }}
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          npm ci
+          npx prisma validate
+          npx prisma migrate deploy || npx prisma db push --skip-generate
+
+      - name: Trigger Render backend deployment & wait for readiness
+        env:
+          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://kashmir-curators-api.onrender.com' }}
+        run: |
+          curl -fsS -X POST "$RENDER_HOOK" > /dev/null
+          echo "Waiting for backend /health-check and /db-check to pass..."
+          for i in $(seq 1 36); do
+            if curl -fsS "${BACKEND_URL%/}/health-check" > /dev/null && curl -fsS "${BACKEND_URL%/}/db-check" > /dev/null; then
+              echo "Backend ready after attempt $i"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Backend failed readiness check after Render deploy trigger."
+          exit 1
+
+      - name: Deploy frontend to Vercel (only after backend readiness)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          VITE_APP_VERSION: ${{ github.sha }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            npm install --legacy-peer-deps
+            if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
+              export SENTRY_UPLOAD_SOURCEMAPS=true
+              npm run build
+              npx --yes @sentry/cli sourcemaps upload --release="$GITHUB_SHA" ./dist/assets
+              find ./dist -name '*.map' -delete
+            fi
+            npx --yes vercel pull --yes --environment=${{ inputs.target_environment }} --token="$VERCEL_TOKEN"
+            npx --yes vercel build --prod --token="$VERCEL_TOKEN"
+            npx --yes vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          elif [ -n "$VERCEL_HOOK" ]; then
+            curl -fsS -X POST "$VERCEL_HOOK" > /dev/null
+            sleep 45
+          fi
+
+      - name: Post-deployment smoke verification
+        env:
+          FRONTEND_URL: ${{ vars.FRONTEND_URL || 'https://kashmir-curators.vercel.app' }}
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://kashmir-curators-api.onrender.com' }}
+        run: node ./scripts/post-deploy-smoke.mjs

@@ -3,7 +3,7 @@ import { MessageCircle, Phone, X, Sparkles, Headphones, CalendarDays } from 'luc
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
-import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
+import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS, isSearchBot } from '@/lib/api';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 
 interface RecentCurationBooking {
@@ -59,23 +59,26 @@ export default function FloatingActions() {
     };
     fetchRecent();
 
-    // 2. Setup socket for real-time booking/inquiry curation alerts
-    const socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
+    // 2. Setup socket for real-time booking/inquiry curation alerts (skipped on search bots)
+    if (isSearchBot) return;
+    let socket: ReturnType<typeof io> | null = null;
+    const socketTimer = window.setTimeout(() => {
+      socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
 
-    socket.on('new-live-curation', (newBooking: RecentCurationBooking) => {
-      setBookings(prev => {
-        // Remove duplicate if same ID
-        const filtered = prev.filter(b => b.id !== newBooking.id);
-        const updated = [newBooking, ...filtered];
-        return updated.slice(0, 5);
+      socket.on('new-live-curation', (newBooking: RecentCurationBooking) => {
+        setBookings(prev => {
+          const filtered = prev.filter(b => b.id !== newBooking.id);
+          const updated = [newBooking, ...filtered];
+          return updated.slice(0, 5);
+        });
+        setSocialIdx(0);
+        setShowSocial(true);
       });
-      // Show immediately
-      setSocialIdx(0);
-      setShowSocial(true);
-    });
+    }, 1500);
 
     return () => {
-      socket.disconnect();
+      window.clearTimeout(socketTimer);
+      socket?.disconnect();
     };
   }, []);
 
@@ -188,6 +191,7 @@ export default function FloatingActions() {
         <Button
           variant="floating"
           size="iconLg"
+          aria-label={isOpen ? 'Close concierge quick actions' : 'Open concierge quick actions'}
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
             "shadow-gold transition-transform duration-300 bg-kashmir-gold text-black hover:bg-amber-400 hover:scale-105 shadow-[0_0_15px_rgba(212,175,55,0.35)]",

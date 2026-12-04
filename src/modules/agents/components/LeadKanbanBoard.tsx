@@ -409,7 +409,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
 
         <div className="flex items-center gap-2 flex-wrap">
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-            <SelectTrigger className="w-[160px] rounded-xl bg-background/50 text-xs h-10">
+            <SelectTrigger aria-label="Filter leads by travel theme" className="w-[160px] rounded-xl bg-background/50 text-xs h-10">
               <Filter className="w-3.5 h-3.5 mr-2 text-muted-foreground" />
               <SelectValue placeholder="All Themes" />
             </SelectTrigger>
@@ -423,7 +423,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
           </Select>
 
           <Select value={priorityFilter} onValueChange={setPriorityFilter}>
-            <SelectTrigger className="w-[130px] rounded-xl bg-background/50 text-xs h-10">
+            <SelectTrigger aria-label="Filter leads by priority" className="w-[130px] rounded-xl bg-background/50 text-xs h-10">
               <SelectValue placeholder="Priority" />
             </SelectTrigger>
             <SelectContent>

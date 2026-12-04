@@ -190,11 +190,12 @@ export default function NotificationBell() {
         size="icon" 
         onClick={() => setIsOpen(!isOpen)}
         className="relative text-foreground/80 hover:text-foreground bg-card hover:bg-muted/80 border border-border/80 rounded-2xl w-10 h-10 flex items-center justify-center shadow-sm transition-all focus:ring-2 focus:ring-amber-500/20"
+        aria-label="Operational Notifications & Alerts"
         title="Operational Notifications & Alerts"
       >
         <Bell className={cn("w-4 h-4 text-foreground/70 transition-transform", unreadCount > 0 && "animate-wiggle text-amber-500")} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-md border-2 border-background animate-pulse">
+          <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-md border-2 border-background animate-pulse">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}

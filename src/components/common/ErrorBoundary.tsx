@@ -1,7 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import * as Sentry from '@sentry/react';
 import { AlertTriangle, Home, RefreshCw, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { captureFrontendException } from '@/lib/sentry';
 
 export interface ErrorBoundaryProps {
   children?: ReactNode;
@@ -48,8 +48,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('[ErrorBoundary] Uncaught render error:', error, errorInfo);
     try {
-      Sentry.captureException(error, {
-        extra: { componentStack: errorInfo.componentStack },
+      captureFrontendException(error, {
+        area: this.props.variant || 'panel',
+        componentStack: errorInfo.componentStack,
       });
     } catch {
       // Ignore Sentry reporting errors if uninitialized

@@ -48,11 +48,26 @@ export const getSafetyCardByToken = async (req: Request, res: Response) => {
 export const createOrGetSafetyCard = async (req: any, res: Response) => {
   try {
     const { bookingId, passengerName, passengerPhone, travelerCount, emergencyContacts, bloodGroup, medicalNotes } = req.body;
+    const role = String(req.user?.role || '').toLowerCase();
+    const isPrivileged = ['admin', 'operations', 'sales', 'driver', 'hospitality'].includes(role);
+
+    if (bookingId) {
+      const booking = await prisma.booking.findUnique({
+        where: { id: String(bookingId) },
+        select: { id: true, userId: true },
+      });
+      if (!booking) {
+        return res.status(404).json({ error: 'Booking not found' });
+      }
+      if (!isPrivileged && booking.userId !== req.user?.id) {
+        return res.status(403).json({ error: 'Access denied for this booking safety card' });
+      }
+    }
 
     let existing = null;
     if (bookingId) {
       existing = await prisma.tripSafetyCard.findUnique({
-        where: { bookingId }
+        where: { bookingId: String(bookingId) }
       });
     }
 

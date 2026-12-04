@@ -3,6 +3,7 @@ import { Star, ChevronLeft, ChevronRight, Quote, MessageSquareQuote } from 'luci
 import { Button } from '@/components/ui/button';
 import { useTestimonials } from '@/hooks/useCMSData';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
+import { optimizeImageUrl } from '@/lib/imageOptimizer';
 import { cn } from '@/lib/utils';
 
 const FALLBACK_TESTIMONIALS = [
@@ -38,7 +39,7 @@ const FALLBACK_TESTIMONIALS = [
 export default function Testimonials() {
   const { data: cmsTestimonials = [], isLoading } = useTestimonials();
   const { content, testimonialsSection } = useLandingPageContent();
-  const meta = (content as any)?.testimonialsSection || {};
+  const meta = ((content as { testimonialsSection?: { badge?: string; heading?: string } })?.testimonialsSection) || {};
   const badgeText = meta.badge || testimonialsSection?.badgeText || 'Guest & Partner Voices';
   const headingText = meta.heading || testimonialsSection?.title || 'CURATED CHRONICLES';
   const [activeIndex, setActiveIndex] = useState(0);
@@ -141,8 +142,12 @@ export default function Testimonials() {
                     <div className="flex items-center gap-4 sm:gap-5">
                       <div className="relative shrink-0">
                         <img
-                          src={testimonial.avatar}
+                          src={optimizeImageUrl(testimonial.avatar, 160)}
                           alt={testimonial.name}
+                          width={64}
+                          height={64}
+                          loading="lazy"
+                          decoding="async"
                           className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-slate-200 dark:border-white/10 shadow-md"
                         />
                         <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 bg-amber-500 rounded-lg flex items-center justify-center border-2 border-white dark:border-[#0a0f14] shadow-sm">
@@ -150,9 +155,9 @@ export default function Testimonials() {
                         </div>
                       </div>
                       <div className="min-w-0">
-                        <h4 className="text-base sm:text-lg font-black text-[#111439] dark:text-white tracking-tight uppercase truncate">
+                        <h3 className="text-base sm:text-lg font-black text-[#111439] dark:text-white tracking-tight uppercase truncate">
                           {testimonial.name}
-                        </h4>
+                        </h3>
                         <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#4A5568] dark:text-white/55 truncate">
                           {testimonial.location} • {testimonial.tripType}
                         </p>

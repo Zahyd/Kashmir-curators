@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import {
   Users,
   RefreshCw,
@@ -39,10 +39,12 @@ import { AgencyTeamManager } from '../components/AgencyTeamManager';
 import { EnterpriseApiGateway } from '../components/EnterpriseApiGateway';
 import { CustomDomainCard } from '../components/CustomDomainCard';
 import { SupplierCreditCard } from '../components/SupplierCreditCard';
-import ItineraryBuilder, { BuilderInquiry } from '@/components/sales/ItineraryBuilder';
-import { useRazorpay } from '@/hooks/useRazorpay';
+import type { BuilderInquiry } from '@/components/sales/ItineraryBuilder';
+import { loadRazorpaySdk } from '@/hooks/useRazorpay';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import PageLoading from '@/components/layout/PageLoading';
+
+const ItineraryBuilder = lazy(() => import('@/components/sales/ItineraryBuilder'));
 import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
 import {
   agentApi,
@@ -70,7 +72,6 @@ interface RealtimeLeadSocketPayload {
 export const AgentDashboard: React.FC = () => {
   const { user, token, isAuthenticated, isLoading: authLoading, portalAccess, refreshUserProfile } = useAuth();
   const agentPermission = resolvePortalRouting({ authUser: user, portalAccess }).resolvePortal('agent');
-  useRazorpay();
   const [activeTab, setActiveTab] = useState<AgentTab>('overview');
 
   // Real-Time DB State
@@ -463,6 +464,7 @@ export const AgentDashboard: React.FC = () => {
     }
 
     const orderData = await orderRes.json();
+    await loadRazorpaySdk();
 
     return new Promise<void>((resolve, reject) => {
       const options = {
@@ -558,11 +560,11 @@ export const AgentDashboard: React.FC = () => {
         <main className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
           <ErrorBoundary variant="panel">
             {/* Top Command Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/50 pb-5">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/50 pb-5 min-h-[164px] sm:min-h-[92px]">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-nowrap overflow-hidden min-h-[26px]">
                   <span
-                    className={`w-2 h-2 rounded-full ${
+                    className={`w-2 h-2 rounded-full shrink-0 ${
                       realtimeStatus === 'connected'
                         ? 'bg-emerald-500 animate-pulse'
                         : realtimeStatus === 'reconnecting'
@@ -570,15 +572,15 @@ export const AgentDashboard: React.FC = () => {
                           : 'bg-slate-400'
                     }`}
                   />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap truncate">
                     B2B DMC Workspace
                   </span>
-                  <span className="text-[10px] bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
                     {currentPlan.replace('_', ' ')}
                   </span>
                   <Badge
                     variant="outline"
-                    className={`text-[10px] font-mono gap-1 ${
+                    className={`text-[10px] font-mono gap-1 whitespace-nowrap shrink-0 ${
                       realtimeStatus === 'connected'
                         ? 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5'
                         : 'border-amber-500/30 text-amber-600 dark:text-amber-400'
@@ -806,12 +808,14 @@ export const AgentDashboard: React.FC = () => {
             {activeTab === 'quotes' && (
               <div className="space-y-6">
                 {selectedLeadForQuote ? (
-                  <ItineraryBuilder
-                    inquiry={{ ...selectedLeadForQuote, status: (selectedLeadForQuote as { status?: string }).status || 'New' } as BuilderInquiry}
-                    onBack={() => setSelectedLeadForQuote(null)}
-                    agencyBranding={agencyBranding}
-                    planTier={currentPlan}
-                  />
+                  <Suspense fallback={<PageLoading />}>
+                    <ItineraryBuilder
+                      inquiry={{ ...selectedLeadForQuote, status: (selectedLeadForQuote as { status?: string }).status || 'New' } as BuilderInquiry}
+                      onBack={() => setSelectedLeadForQuote(null)}
+                      agencyBranding={agencyBranding}
+                      planTier={currentPlan}
+                    />
+                  </Suspense>
                 ) : (
                   <div className="space-y-6">
                     <div className="bg-card p-6 rounded-3xl border border-border/70 flex flex-col md:flex-row items-center justify-between gap-4">

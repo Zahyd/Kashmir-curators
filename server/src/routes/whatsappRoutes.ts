@@ -8,17 +8,19 @@ import {
   sendTemplateMessage 
 } from '../controllers/whatsappController';
 import { authenticateToken } from '../middleware/authMiddleware';
+import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
+const whatsappTeamRoles = authorizeRoles('admin', 'operations', 'sales', 'marketing', 'agent');
 
 // Meta Webhook Endpoints
 router.get('/', verifyWebhook);
 router.post('/', receiveMessage);
 
-// Team Inbox & Agent Messaging
-router.get('/conversations', authenticateToken, getConversations);
-router.get('/messages/:phone', authenticateToken, getMessagesByPhone);
-router.post('/send', authenticateToken, sendMessage);
-router.post('/send-template', authenticateToken, sendTemplateMessage);
+// Team Inbox & Agent Messaging (Strictly restricted to authorized staff & partner agents)
+router.get('/conversations', authenticateToken, whatsappTeamRoles, getConversations);
+router.get('/messages/:phone', authenticateToken, whatsappTeamRoles, getMessagesByPhone);
+router.post('/send', authenticateToken, whatsappTeamRoles, sendMessage);
+router.post('/send-template', authenticateToken, whatsappTeamRoles, sendTemplateMessage);
 
 export default router;

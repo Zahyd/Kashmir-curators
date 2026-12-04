@@ -11,10 +11,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   frontend-quality:
     name: Frontend Typecheck, Lint, Unit Tests & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,24 +36,42 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
-      - name: Strict ESLint verification on Portal & RBAC architecture
+      - name: Strict ESLint verification on Portal, Security & Performance architecture
         run: npm run lint:portal
 
       - name: Full repository ESLint advisory check
         run: npm run lint || echo "::notice::Legacy ESLint debt logged; strict portal lint gate enforced above."
 
-      - name: Frontend Vitest suite (Routing Engine, Dropdown, Route Guards)
+      - name: Frontend Vitest suite (Routing Engine, Sentry Scrubbing, Guards, XSS)
         run: npm run test:unit
 
       - name: Production Vite build
+        env:
+          VITE_APP_VERSION: ${{ github.sha }}
         run: npm run build
+
+      - name: Optional Sentry release & hidden source-map upload (when configured)
+        if: env.HAS_SENTRY_SECRETS == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          HAS_SENTRY_SECRETS: ${{ secrets.SENTRY_AUTH_TOKEN != '' && secrets.SENTRY_ORG != '' && secrets.SENTRY_PROJECT != '' }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+          SENTRY_UPLOAD_SOURCEMAPS: 'true'
+          VITE_APP_VERSION: ${{ github.sha }}
+        run: |
+          npm run build
+          npx --yes @sentry/cli releases new "$GITHUB_SHA" --finalize || true
+          npx --yes @sentry/cli sourcemaps upload --release="$GITHUB_SHA" ./dist/assets
+          find ./dist -name '*.map' -delete
 
       - name: Frontend production dependency security audit
         run: npm audit --omit=dev --audit-level=critical
 
   backend-security-and-integration:
-    name: Backend TypeScript Build, Security Audit & Integration Suite
+    name: Backend TypeScript Build, Schema & 15-Suite RBAC Integration
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -65,11 +87,17 @@ jobs:
         working-directory: server
         run: npm ci
 
+      - name: Validate Prisma schema & Neon configuration
+        working-directory: server
+        env:
+          DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
+        run: npx prisma validate
+
       - name: Generate Prisma client & compile TypeScript
         working-directory: server
         run: npm run build
 
-      - name: Run 14-suite backend integration & RBAC security tests
+      - name: Run 15-suite backend integration, RBAC & Sentry security tests
         working-directory: server
         env:
           NODE_ENV: test
@@ -85,6 +113,7 @@ jobs:
   e2e-and-a11y-regression:
     name: Full-Stack Playwright E2E, RBAC, Responsive & axe-core Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     needs: [frontend-quality, backend-security-and-integration]
     steps:
       - name: Checkout repository
@@ -119,4 +148,44 @@ jobs:
         with:
           name: playwright-regression-artifacts
           path: test-results/
+          retention-days: 14
+
+  lighthouse-ci:
+    name: Lighthouse CI Performance, Accessibility, SEO & CWV Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [frontend-quality, backend-security-and-integration]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install root and server dependencies
+        run: |
+          npm install --legacy-peer-deps
+          cd server && npm ci && npx prisma generate
+
+      - name: Run Lighthouse CI Desktop & Mobile Audits across all portals
+        env:
+          CI: 'true'
+          DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
+          JWT_SECRET: ci-lhci-jwt-signing-secret-32chars
+          BETTER_AUTH_SECRET: ci-lhci-better-auth-secret-32ch
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node ./scripts/run-lighthouse.mjs --profile=desktop --runs=2
+          node ./scripts/run-lighthouse.mjs --profile=mobile --runs=1
+
+      - name: Upload Lighthouse CI reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-ci-reports
+          path: .lighthouseci/
           retention-days: 14

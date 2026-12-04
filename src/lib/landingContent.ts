@@ -1,7 +1,7 @@
-import heroImage from '@/assets/kashmir-hero-new.jpg';
-import srinagarImg from '@/assets/kashmir-hero-new.jpg';
-import gulmargImg from '@/assets/gulmarg.jpg';
-import pahalgamImg from '@/assets/pahalgam.jpg';
+import heroImage from '@/assets/kashmir-hero-new.webp';
+import srinagarImg from '@/assets/kashmir-hero-new.webp';
+import gulmargImg from '@/assets/gulmarg.webp';
+import pahalgamImg from '@/assets/pahalgam.webp';
 
 export interface DestinationItem {
   id: string;

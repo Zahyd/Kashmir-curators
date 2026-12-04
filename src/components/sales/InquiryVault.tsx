@@ -172,6 +172,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
           </Badge>
 
           <select
+            aria-label="Filter documents by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="h-9 bg-[#07090E] border border-white/10 rounded-lg px-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"

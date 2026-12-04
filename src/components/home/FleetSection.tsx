@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { useCabs } from '@/hooks/useCMSData';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { optimizeImageUrl } from '@/lib/imageOptimizer';
 
 const DEFAULT_VEHICLES = [
   {
@@ -54,7 +55,7 @@ export default function FleetSection() {
   const { content } = useLandingPageContent();
   const { formatPrice } = useCurrency();
 
-  const meta = (content as any)?.fleetSection || {};
+  const meta = ((content as { fleetSection?: { badge?: string; heading?: string; description?: string } })?.fleetSection) || {};
   const badgeText = meta.badge || 'VIP Chauffeurs & 4x4 Fleet';
   const headingText = meta.heading || 'Chauffeur Class Fleet';
   const descriptionText =
@@ -185,8 +186,12 @@ export default function FleetSection() {
                   <div className="relative h-48 sm:h-52 overflow-hidden rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 flex items-center justify-center p-3 mb-5">
                     <div className="absolute bottom-3 w-4/5 h-6 bg-slate-950/20 dark:bg-black/60 blur-[14px] rounded-[100%]" />
                     <img
-                      src={cab.image}
+                      src={optimizeImageUrl(cab.image, 560)}
                       alt={cab.name}
+                      width={420}
+                      height={208}
+                      loading="lazy"
+                      decoding="async"
                       className="relative max-w-full max-h-full object-contain transition-all duration-700 group-hover:scale-105 group-hover:-translate-y-1 drop-shadow-md"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 dark:from-black/70 via-transparent to-transparent pointer-events-none" />

@@ -57,17 +57,17 @@ const IndexContent = () => {
         return <FeaturedPackages key="featuredPackages" />;
       case 'fleet':
       case 'cabs':
-        return <FleetSection key="fleet" />;
+        return <div key="fleet" className="cv-auto"><FleetSection /></div>;
       case 'b2bPartner':
-        return <B2BPartnerSection key="b2bPartner" />;
+        return <div key="b2bPartner" className="cv-auto"><B2BPartnerSection /></div>;
       case 'authenticity':
-        return <AuthenticityFeatures key="authenticity" />;
+        return <div key="authenticity" className="cv-auto"><AuthenticityFeatures /></div>;
       case 'testimonials':
-        return <Testimonials key="testimonials" />;
+        return <div key="testimonials" className="cv-auto"><Testimonials /></div>;
       case 'faqs':
-        return <FAQSection key="faqs" />;
+        return <div key="faqs" className="cv-auto"><FAQSection /></div>;
       case 'closingCta':
-        return <UnifiedClosingCta key="closingCta" />;
+        return <div key="closingCta" className="cv-auto"><UnifiedClosingCta /></div>;
       default:
         return null;
     }

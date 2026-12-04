@@ -17,8 +17,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { API_BASE_URL } from '@/lib/api';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import TripSafetyCardModal from '@/components/common/TripSafetyCardModal';
 import { ProfileHero } from '@/modules/customer-profile/components/ProfileHero';
 import { ProfileSidebar } from '@/modules/customer-profile/components/ProfileSidebar';
@@ -624,6 +622,10 @@ export default function Profile() {
       const actions = invoiceElement.querySelector('.invoice-actions');
       if (actions) actions.classList.add('hidden');
 
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
       const canvas = await html2canvas(invoiceElement, {
         scale: 2,
         useCORS: true,
@@ -663,6 +665,10 @@ export default function Profile() {
       const actions = slipElement.querySelector('.slip-actions');
       if (actions) actions.classList.add('hidden');
 
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas'),
+        import('jspdf'),
+      ]);
       const canvas = await html2canvas(slipElement, {
         scale: 2,
         useCORS: true,

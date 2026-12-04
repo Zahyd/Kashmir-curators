@@ -6,12 +6,14 @@ import {
   deleteFAQ 
 } from '../controllers/faqController';
 import { authenticateToken } from '../middleware/authMiddleware';
+import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
+const cmsEditorRoles = authorizeRoles('admin', 'operations', 'marketing');
 
 router.get('/', getFAQs);
-router.post('/', authenticateToken, createFAQ);
-router.patch('/:id', authenticateToken, updateFAQ);
-router.delete('/:id', authenticateToken, deleteFAQ);
+router.post('/', authenticateToken, cmsEditorRoles, createFAQ);
+router.patch('/:id', authenticateToken, cmsEditorRoles, updateFAQ);
+router.delete('/:id', authenticateToken, cmsEditorRoles, deleteFAQ);
 
 export default router;

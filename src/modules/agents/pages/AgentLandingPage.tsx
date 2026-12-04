@@ -246,14 +246,24 @@ const AgentLandingContent: React.FC = () => {
     <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-foreground flex flex-col selection:bg-amber-500 selection:text-black transition-colors">
       <Navbar />
 
+      <main>
       {/* 1. Hero Section — Clean Daylight Stripe & Obsidian Contrast */}
       <section className="relative pt-32 pb-20 md:pt-40 md:pb-24 overflow-hidden border-b border-border/50">
-        <div
-          className="absolute inset-0 bg-cover bg-center -z-10 opacity-20 dark:opacity-25"
-          style={{ backgroundImage: "url('/images/planner_hero.png')" }}
+        <img
+          src="/images/planner_hero.webp"
+          alt=""
+          aria-hidden="true"
+          width={1600}
+          height={900}
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 w-full h-full object-cover object-center -z-10 opacity-20 dark:opacity-25 pointer-events-none select-none"
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#F8F8F9]/95 via-[#F8F8F9]/85 to-[#F8F8F9] dark:from-[#05080a]/90 dark:via-[#05080a]/95 dark:to-[#05080a]" />
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40rem] h-[20rem] bg-amber-500/10 dark:bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div
+          className="absolute top-16 left-1/2 -translate-x-1/2 w-[40rem] h-[20rem] rounded-full pointer-events-none -z-10"
+          style={{ background: 'radial-gradient(closest-side, rgba(245, 158, 11, 0.14), transparent)' }}
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           {user && !agentPortalResolution.allowed && (
@@ -283,7 +293,8 @@ const AgentLandingContent: React.FC = () => {
             <span>Official Jammu &amp; Kashmir B2B Travel Operating System</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-display font-black text-[#111439] dark:text-white tracking-tight max-w-5xl mx-auto leading-[1.12]">
+          <div className="min-h-[280px] sm:min-h-0 flex flex-col justify-start">
+          <h1 className="text-[28px] sm:text-5xl lg:text-6xl font-display font-black text-[#111439] dark:text-white tracking-tight max-w-5xl mx-auto leading-[1.12]">
             Empower Your Travel Agency with <br className="hidden sm:inline" />
             <span className="bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 dark:from-amber-300 dark:via-amber-400 dark:to-yellow-500 bg-clip-text text-transparent">
               Direct Kashmir Net Tariffs &amp; AI CRM
@@ -292,10 +303,11 @@ const AgentLandingContent: React.FC = () => {
 
           <p className="text-base sm:text-xl text-[#4A5568] dark:text-slate-300 max-w-3xl mx-auto mt-6 leading-relaxed font-medium">
             Connect directly to{' '}
-            <strong className="text-[#111439] dark:text-white">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
-            <strong className="text-[#111439] dark:text-white">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}
-            <strong className="text-[#111439] dark:text-white">{liveSummary?.packagesCount || 'curated'} tour collections</strong>. Quote clients in 60 seconds with your own agency branding.
+            <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
+            <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}
+            <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.packagesCount || 'curated'} tour collections</strong>. Quote clients in 60 seconds with your own agency branding.
           </p>
+          </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-9">
             <Button
@@ -991,6 +1003,7 @@ const AgentLandingContent: React.FC = () => {
           </div>
         </div>
       </section>
+      </main>
 
       <Footer />
     </div>

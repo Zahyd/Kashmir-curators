@@ -1,14 +1,6 @@
 import 'dotenv/config';
 import './config/env'; // Strictly validate environment variables at server boot
-import * as Sentry from '@sentry/node';
-import { nodeProfilingIntegration } from '@sentry/profiling-node';
-
-Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-  integrations: [nodeProfilingIntegration()],
-  tracesSampleRate: 1.0,
-  profilesSampleRate: 1.0,
-});
+import Sentry from './instrument'; // Initialize Sentry + Prisma/HTTP tracing BEFORE Express loads
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
@@ -390,7 +382,9 @@ app.use('/api', (req, res) => {
 });
 
 // The error handler must be before any other error middleware and after all controllers
-Sentry.setupExpressErrorHandler(app);
+Sentry.setupExpressErrorHandler(app, {
+  shouldHandleError: (error: any) => Number(error?.status || error?.statusCode || 500) >= 500,
+});
 app.use(centralizedErrorHandler);
 
 import { cronService } from './services/cronService';

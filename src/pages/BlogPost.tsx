@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import DOMPurify from 'dompurify';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import SeoMeta from '@/components/SeoMeta';
@@ -7,9 +8,20 @@ import { Button } from '@/components/ui/button';
 import { Loader2, ArrowLeft } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/api';
 
+interface BlogPostData {
+  title: string;
+  excerpt: string;
+  seoKeywords?: string;
+  imageUrl?: string;
+  author: string;
+  createdAt: string;
+  updatedAt?: string;
+  content: string;
+}
+
 export default function BlogPost() {
   const { slug } = useParams();
-  const [post, setPost] = useState<any>(null);
+  const [post, setPost] = useState<BlogPostData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,6 +33,15 @@ export default function BlogPost() {
       })
       .catch(() => setLoading(false));
   }, [slug]);
+
+  const sanitizedContent = useMemo(
+    () =>
+      DOMPurify.sanitize(String(post?.content || ''), {
+        FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'style', 'form'],
+        FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
+      }),
+    [post?.content]
+  );
 
   if (loading) {
     return (
@@ -87,8 +108,8 @@ export default function BlogPost() {
             </div>
           )}
 
-          {/* Render markdown/HTML content securely */}
-          <div dangerouslySetInnerHTML={{ __html: post.content }} className="leading-relaxed text-lg text-slate-700 dark:text-slate-300" />
+          {/* Render markdown/HTML content securely via DOMPurify */}
+          <div dangerouslySetInnerHTML={{ __html: sanitizedContent }} className="leading-relaxed text-lg text-slate-700 dark:text-slate-300" />
         </article>
       </main>
 

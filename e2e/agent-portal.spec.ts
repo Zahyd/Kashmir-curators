@@ -57,8 +57,8 @@ test.describe('Kashmir Curators Agent Command Desk Real-Time E2E', () => {
 
     await page.goto('/agent');
 
-    await expect(page.getByText('Agent Command Desk')).toBeVisible();
-    await expect(page.getByText(/AGT-PARTNER-8647/)).toBeVisible();
+    await expect(page.getByText('Agent Command Desk')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/AGT-PARTNER-8647/)).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/LIVE \(WS/i)).toBeVisible({ timeout: 15000 });
 
     // Screenshot defect check: seeded 1 CLAIMED inquiry must appear accurately in Pipeline Stage Distribution

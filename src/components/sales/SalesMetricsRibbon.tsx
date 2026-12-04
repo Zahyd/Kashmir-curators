@@ -97,20 +97,20 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
       {/* 1. Unclaimed Leads & SLA Breaches */}
-      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between">
+      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
         <div>
-          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-wrap gap-1">
-            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-nowrap gap-1 min-h-[22px] overflow-hidden">
+            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 min-w-0">
               <Users className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span className="truncate">Unclaimed</span>
             </span>
             {metrics.slaBreachedCount > 0 ? (
-              <Badge className="bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[9px] sm:text-[10px] px-1.5 py-0.5 animate-pulse flex items-center gap-1">
+              <Badge className="bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[9px] sm:text-[10px] px-1.5 py-0.5 animate-pulse flex items-center gap-1 shrink-0 whitespace-nowrap">
                 <AlertTriangle className="w-2.5 h-2.5" />
                 {metrics.slaBreachedCount} Urg
               </Badge>
             ) : (
-              <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[9px] sm:text-[10px] px-1.5 py-0.5">
+              <Badge className="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[9px] sm:text-[10px] px-1.5 py-0.5 shrink-0 whitespace-nowrap">
                 SLA OK
               </Badge>
             )}
@@ -133,14 +133,14 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
       </Card>
 
       {/* 2. Active Pipeline Value */}
-      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-emerald-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between">
+      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-emerald-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
         <div>
-          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-wrap gap-1">
-            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-nowrap gap-1 min-h-[22px] overflow-hidden">
+            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 min-w-0">
               <IndianRupee className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
               <span className="truncate">Pipeline</span>
             </span>
-            <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] sm:text-[10px] px-1.5 py-0.5">
+            <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] sm:text-[10px] px-1.5 py-0.5 shrink-0 whitespace-nowrap">
               {metrics.activePipelineCount} Active
             </Badge>
           </div>
@@ -168,14 +168,14 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
       </Card>
 
       {/* 3. Monthly Conversion Rate */}
-      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between">
+      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
         <div>
-          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-wrap gap-1">
-            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-nowrap gap-1 min-h-[22px] overflow-hidden">
+            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 min-w-0">
               <TrendingUp className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span className="truncate">Conversion</span>
             </span>
-            <span className="text-[9px] sm:text-[10px] text-amber-400/80 font-mono">30D</span>
+            <span className="text-[9px] sm:text-[10px] text-amber-400/80 font-mono shrink-0">30D</span>
           </div>
           <div className="flex items-baseline justify-between mt-1">
             <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -198,16 +198,18 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
       </Card>
 
       {/* 4. Avg First Response Time */}
-      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-blue-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between">
+      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-blue-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
         <div>
-          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-wrap gap-1">
-            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-nowrap gap-1 min-h-[22px] overflow-hidden">
+            <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 min-w-0">
               <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
               <span className="truncate">First Resp</span>
             </span>
-            <button 
+            <button
+              type="button"
+              aria-label="Refresh sales metrics"
               onClick={() => { setLoading(true); fetchMetrics(); onRefreshNeeded?.(); }}
-              className="text-slate-400 hover:text-white transition-colors p-0.5"
+              className="text-slate-400 hover:text-white transition-colors p-0.5 shrink-0"
               title="Refresh metrics"
             >
               <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin text-amber-400' : ''}`} />

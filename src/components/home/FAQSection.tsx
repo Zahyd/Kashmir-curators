@@ -117,9 +117,9 @@ export default function FAQSection() {
                 <ShieldCheck className="w-7 h-7 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
-                <h4 className="text-lg sm:text-xl font-black text-[#111439] dark:text-white tracking-tight">
+                <h3 className="text-lg sm:text-xl font-black text-[#111439] dark:text-white tracking-tight">
                   Need Private Liaison or B2B Onboarding?
-                </h4>
+                </h3>
                 <p className="text-xs sm:text-sm font-medium text-[#4A5568] dark:text-white/60 mt-0.5">
                   Speak directly with our Srinagar Ground Operations Desk for custom permits, group charters, or agency rate cards.
                 </p>

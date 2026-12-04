@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import * as Sentry from '@sentry/node';
 import { CorrelatedRequest } from './requestCorrelation';
+import { scrubUrlQuery } from '../lib/sentryScrub';
 
 export interface ProblemDetails {
   type: string;
@@ -63,16 +64,27 @@ export const centralizedErrorHandler = (
     }
   }
 
-  // Report 5xx server errors to Sentry
+  // Report unhandled 5xx server errors to Sentry once (avoiding duplicates with setupExpressErrorHandler)
   if (status >= 500) {
-    Sentry.captureException(err, {
-      extra: {
-        correlationId,
-        url: req.originalUrl || req.url,
-        method: req.method,
-      },
-    });
-    console.error(`[Error] [${correlationId}] Unhandled server exception:`, err);
+    const alreadyCaptured = Boolean((res as any).sentry || err?.__sentryCaptured);
+    if (!alreadyCaptured) {
+      Sentry.withScope((scope) => {
+        scope.setTag('correlationId', correlationId);
+        if ((req as any).tenantId) {
+          scope.setTag('tenantId', String((req as any).tenantId));
+        }
+        scope.setExtras({
+          correlationId,
+          url: scrubUrlQuery(req.originalUrl || req.url),
+          method: req.method,
+        });
+        Sentry.captureException(err);
+      });
+      if (err && typeof err === 'object') {
+        err.__sentryCaptured = true;
+      }
+    }
+    console.error(`[Error] [${correlationId}] Unhandled server exception:`, err?.message || err);
   }
 
   const problemResponse: ProblemDetails = {

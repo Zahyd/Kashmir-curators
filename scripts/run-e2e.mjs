@@ -10,7 +10,8 @@ function killTree(pid) {
   if (!pid || pid <= 0) return;
   if (process.platform === 'win32') {
     try {
-      execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+      const taskkillExe = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+      execFileSync(taskkillExe, ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
     } catch {
       // Process already exited
     }

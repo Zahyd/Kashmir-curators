@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { 
   Menu, X, User, LogOut, ChevronDown, Sparkles, LayoutDashboard, 
@@ -20,9 +20,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import AiTripCuratorModal from '@/components/planner/AiTripCuratorModal';
 import { resolvePortalRouting, type PortalKey } from '@/lib/portalRoutingEngine';
 import { getHospitalitySession } from '@/modules/hospitality/utils/hospitalityAuth';
+
+const AiTripCuratorModal = lazy(() => import('@/components/planner/AiTripCuratorModal'));
 
 const navLinks = [
   { href: '/packages', label: 'Itineraries' },
@@ -109,7 +110,12 @@ export default function Navbar() {
   };
 
   useEffect(() => {
-    let lastY = window.scrollY;
+    let lastY = 0;
+    const rafId = window.requestAnimationFrame(() => {
+      const initialY = window.scrollY;
+      lastY = initialY;
+      setScrolled(initialY > 30);
+    });
 
     const handleScroll = () => {
       const currentY = window.scrollY;
@@ -133,7 +139,10 @@ export default function Navbar() {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -706,7 +715,11 @@ export default function Navbar() {
         )}
       </div>
 
-      <AiTripCuratorModal isOpen={aiCuratorOpen} onClose={() => setAiCuratorOpen(false)} />
+      {aiCuratorOpen && (
+        <Suspense fallback={null}>
+          <AiTripCuratorModal isOpen={aiCuratorOpen} onClose={() => setAiCuratorOpen(false)} />
+        </Suspense>
+      )}
     </nav>
   );
 }

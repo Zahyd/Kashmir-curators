@@ -229,11 +229,16 @@ router.post('/', async (req: Request, res: Response) => {
               created_time: change.value?.created_time
             };
 
-            // If Meta Graph token is configured, query the actual form submission
-            if (META_PAGE_ACCESS_TOKEN && leadgenId) {
+            // If Meta Graph token is configured, validate leadgenId and query via Bearer header
+            const safeLeadgenId = typeof leadgenId === 'string' || typeof leadgenId === 'number'
+              ? String(leadgenId).trim()
+              : '';
+            if (META_PAGE_ACCESS_TOKEN && /^[a-zA-Z0-9_-]{1,64}$/.test(safeLeadgenId)) {
               try {
-                const graphUrl = `https://graph.facebook.com/v19.0/${leadgenId}?access_token=${META_PAGE_ACCESS_TOKEN}`;
-                const graphRes = await fetch(graphUrl);
+                const graphUrl = `https://graph.facebook.com/v19.0/${encodeURIComponent(safeLeadgenId)}`;
+                const graphRes = await fetch(graphUrl, {
+                  headers: { Authorization: `Bearer ${META_PAGE_ACCESS_TOKEN}` },
+                });
                 if (graphRes.ok) {
                   const graphData = await graphRes.json();
                   for (const field of graphData.field_data || []) {

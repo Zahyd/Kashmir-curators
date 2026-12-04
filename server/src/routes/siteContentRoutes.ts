@@ -9,9 +9,11 @@ import {
   resetToDefaults 
 } from '../controllers/siteContentController';
 import { authenticateToken } from '../middleware/authMiddleware';
+import { authorizeRoles } from '../middleware/roleMiddleware';
 import { cacheResponse } from '../lib/cache';
 
 const router = Router();
+const cmsEditorRoles = authorizeRoles('admin', 'operations', 'marketing');
 
 /**
  * @swagger
@@ -38,7 +40,7 @@ router.get('/live-summary', cacheResponse(60), getLandingLiveSummary);
  *     summary: Get historical CMS revisions for rollback
  *     tags: [SiteContent]
  */
-router.get('/revisions', authenticateToken, getRevisions);
+router.get('/revisions', authenticateToken, cmsEditorRoles, getRevisions);
 
 /**
  * @swagger
@@ -47,7 +49,7 @@ router.get('/revisions', authenticateToken, getRevisions);
  *     summary: Save multiple site content sections simultaneously
  *     tags: [SiteContent]
  */
-router.post('/batch', authenticateToken, saveBatchSiteContent);
+router.post('/batch', authenticateToken, cmsEditorRoles, saveBatchSiteContent);
 
 /**
  * @swagger
@@ -56,7 +58,7 @@ router.post('/batch', authenticateToken, saveBatchSiteContent);
  *     summary: Revert a section to a previous revision
  *     tags: [SiteContent]
  */
-router.post('/revert', authenticateToken, revertRevision);
+router.post('/revert', authenticateToken, cmsEditorRoles, revertRevision);
 
 /**
  * @swagger
@@ -65,7 +67,7 @@ router.post('/revert', authenticateToken, revertRevision);
  *     summary: Reset a section to original default template
  *     tags: [SiteContent]
  */
-router.post('/reset/:sectionKey', authenticateToken, resetToDefaults);
+router.post('/reset/:sectionKey', authenticateToken, cmsEditorRoles, resetToDefaults);
 
 /**
  * @swagger
@@ -74,6 +76,6 @@ router.post('/reset/:sectionKey', authenticateToken, resetToDefaults);
  *     summary: Save or update a site content section (Admin only)
  *     tags: [SiteContent]
  */
-router.post('/:sectionKey', authenticateToken, saveSiteContentSection);
+router.post('/:sectionKey', authenticateToken, cmsEditorRoles, saveSiteContentSection);
 
 export default router;

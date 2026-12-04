@@ -569,7 +569,9 @@ async function handleVerifiedGoogleAuth(
     let picture = '';
 
     if (accessToken) {
-      const response = await fetch(`https://www.googleapis.com/oauth2/v3/userinfo?access_token=${encodeURIComponent(accessToken)}`);
+      const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${String(accessToken)}` },
+      });
       if (!response.ok) {
         return res.status(401).json({ error: 'Invalid Google access token' });
       }

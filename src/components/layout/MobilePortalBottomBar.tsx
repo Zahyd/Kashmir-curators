@@ -49,26 +49,26 @@ export default function MobilePortalBottomBar({
                 onSectionChange(tab.id);
               }}
               className={cn(
-                "flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 relative group active:scale-95 touch-manipulation select-none",
+                "flex flex-col items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-200 relative group active:scale-95 touch-manipulation select-none",
                 isActive
                   ? "text-amber-300 bg-amber-400/10 font-bold"
-                  : "text-white/50 hover:text-white hover:bg-white/[0.04]"
+                  : "text-white/70 hover:text-white hover:bg-white/[0.04]"
               )}
             >
               <div className="relative">
                 <Icon className={cn(
                   "w-4 h-4 transition-transform duration-200",
-                  isActive ? "text-amber-400 scale-110" : "text-white/50 group-hover:text-white"
+                  isActive ? "text-amber-400 scale-110" : "text-white/70 group-hover:text-white"
                 )} />
                 {tab.badge !== undefined && tab.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-black text-[8px] font-black flex items-center justify-center shadow-sm">
+                  <span aria-hidden="true" className="absolute -top-1.5 -right-2 min-w-[14px] h-3.5 px-1 rounded-full bg-amber-500 text-black text-[8px] font-black flex items-center justify-center shadow-sm">
                     {tab.badge > 99 ? '99+' : tab.badge}
                   </span>
                 )}
               </div>
               <span className={cn(
                 "text-[9px] uppercase tracking-wider mt-1 truncate max-w-full font-mono",
-                isActive ? "text-amber-300 font-extrabold" : "text-white/50"
+                isActive ? "text-amber-300 font-extrabold" : "text-white/70"
               )}>
                 {tab.label}
               </span>
@@ -83,21 +83,22 @@ export default function MobilePortalBottomBar({
         <button
           type="button"
           onClick={onMenuToggle}
+          aria-label="Open Full Navigation Menu"
           className={cn(
-            "flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 relative group active:scale-95 touch-manipulation select-none",
+            "flex flex-col items-center justify-center min-h-[44px] min-w-[44px] py-2 px-1 rounded-xl transition-all duration-200 relative group active:scale-95 touch-manipulation select-none",
             isSidebarOpen
               ? "text-amber-300 bg-amber-400/15 font-bold border border-amber-400/30"
-              : "text-white/50 hover:text-white hover:bg-white/[0.04]"
+              : "text-white/70 hover:text-white hover:bg-white/[0.04]"
           )}
         >
           {isSidebarOpen ? (
             <X className="w-4 h-4 text-amber-400" />
           ) : (
-            <Menu className="w-4 h-4 text-white/50 group-hover:text-white" />
+            <Menu className="w-4 h-4 text-white/70 group-hover:text-white" />
           )}
           <span className={cn(
             "text-[9px] uppercase tracking-wider mt-1 truncate font-mono",
-            isSidebarOpen ? "text-amber-300 font-extrabold" : "text-white/50"
+            isSidebarOpen ? "text-amber-300 font-extrabold" : "text-white/70"
           )}>
             {isSidebarOpen ? 'Close' : 'Menu'}
           </span>

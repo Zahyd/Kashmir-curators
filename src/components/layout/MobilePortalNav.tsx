@@ -26,7 +26,8 @@ export default function MobilePortalNav({
           variant="ghost" 
           size="icon" 
           onClick={onMenuToggle}
-          className="text-white hover:bg-white/10 rounded-xl w-9 h-9 sm:w-10 sm:h-10 border border-white/10 bg-white/[0.03] shrink-0"
+          className="text-white hover:bg-white/10 rounded-xl w-10 h-10 border border-white/10 bg-white/[0.03] shrink-0"
+          aria-label="Toggle Navigation Menu"
           title="Toggle Navigation Menu"
         >
           {isOpen ? <X className="w-4 h-4 text-amber-400" /> : <Menu className="w-4 h-4 text-amber-400" />}
@@ -39,7 +40,7 @@ export default function MobilePortalNav({
             </span>
           </div>
           {roleLabel && (
-            <p className="text-[8px] uppercase tracking-[0.2em] text-white/40 font-mono font-bold truncate mt-0.5">
+            <p className="text-[8px] uppercase tracking-[0.2em] text-white/65 font-mono font-bold truncate mt-0.5">
               {roleLabel} • Ground OS
             </p>
           )}
@@ -52,7 +53,8 @@ export default function MobilePortalNav({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-amber-400 hover:text-amber-300 hover:bg-white/[0.08] transition-colors"
+            className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-amber-400 hover:text-amber-300 hover:bg-white/[0.08] transition-colors"
+            aria-label="Open Command Search"
             title="Open Command Search (⌘K)"
           >
             <Search className="w-4 h-4" />

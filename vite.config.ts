@@ -26,8 +26,12 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [react()],
   build: {
-    sourcemap: false,
+    sourcemap: process.env.SENTRY_UPLOAD_SOURCEMAPS === 'true' ? 'hidden' : false,
     chunkSizeWarningLimit: 800,
+    modulePreload: {
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((dep) => !/(vendor-pdf|vendor-charts|vendor-dnd|vendor-sentry)/.test(dep)),
+    },
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -36,6 +40,21 @@ export default defineConfig(({ mode }) => ({
               name: 'vendor-react',
               test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run[\\/]router)[\\/]/,
               priority: 40,
+            },
+            {
+              name: 'vendor-sentry',
+              test: /[\\/]node_modules[\\/]@sentry(-internal)?[\\/]/,
+              priority: 35,
+            },
+            {
+              name: 'vendor-query',
+              test: /[\\/]node_modules[\\/]@tanstack[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'vendor-realtime',
+              test: /[\\/]node_modules[\\/](socket\.io-client|engine\.io-client|engine\.io-parser|socket\.io-parser)[\\/]/,
+              priority: 28,
             },
             {
               name: 'vendor-icons',

@@ -214,11 +214,11 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
 
       {/* Header */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 bg-[#0F141C]/90 p-4 rounded-xl border border-white/10 shadow-lg">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <h2 className="text-lg font-bold text-white tracking-wide">Live Inbound Lead Queue</h2>
-            <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs">
+        <div className="min-w-0 w-full md:w-auto">
+          <div className="flex items-center gap-2 flex-nowrap overflow-hidden min-h-[28px]">
+            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+            <h2 className="text-base sm:text-lg font-bold text-white tracking-wide truncate">Live Inbound Lead Queue</h2>
+            <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs shrink-0 whitespace-nowrap">
               {unclaimedLeads.length} Unclaimed
             </Badge>
           </div>
@@ -240,6 +240,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
 
           <div className="flex items-center gap-2">
             <select
+              aria-label="Filter leads by SLA priority"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value as 'ALL' | 'URGENT' | 'HIGH' | 'MEDIUM' | 'LOW')}
               className="h-9 bg-[#07090E] border border-white/10 rounded-lg px-2.5 text-xs text-slate-200"
@@ -262,6 +263,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
               variant="outline"
               onClick={() => { setLoading(true); fetchUnclaimedLeads(); }}
               className="border-white/10 text-slate-300 hover:text-white h-9 px-2.5 shrink-0"
+              aria-label="Refresh live lead queue"
               title="Refresh queue"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
@@ -271,8 +273,9 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
       </div>
 
       {/* Queue List */}
+      <div className="min-h-[300px]">
       {error && unclaimedLeads.length === 0 ? (
-        <div className="p-8 text-center text-rose-300 bg-rose-500/10 rounded-xl border border-rose-500/30 space-y-2">
+        <div className="p-8 text-center text-rose-300 bg-rose-500/10 rounded-xl border border-rose-500/30 space-y-2 min-h-[260px] flex flex-col items-center justify-center">
           <AlertCircle className="w-7 h-7 mx-auto text-rose-400" />
           <p className="text-sm font-semibold">{error}</p>
           <Button
@@ -288,12 +291,20 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
           </Button>
         </div>
       ) : loading && unclaimedLeads.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-[#0F141C]/60 rounded-xl border border-white/10">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-amber-400 mb-2" />
-          <p className="text-xs">Connecting to live sales stream...</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={`queue-skeleton-${idx}`}
+              className="h-[220px] rounded-xl border border-white/10 bg-[#0F141C]/60 animate-pulse p-4 space-y-3"
+            >
+              <div className="h-4 w-28 rounded bg-white/10" />
+              <div className="h-5 w-40 rounded bg-white/10" />
+              <div className="h-12 w-full rounded bg-white/5" />
+            </div>
+          ))}
         </div>
       ) : filteredLeads.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-[#0F141C]/60 rounded-xl border border-white/10">
+        <div className="p-12 text-center text-slate-400 bg-[#0F141C]/60 rounded-xl border border-white/10 min-h-[260px] flex flex-col items-center justify-center">
           <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2 opacity-80" />
           <p className="text-sm font-medium text-white">All Clear! No unclaimed inquiries in queue.</p>
           <p className="text-xs text-slate-400 mt-1">
@@ -413,6 +424,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
           })}
         </div>
       )}
+      </div>
     </div>
   );
 };

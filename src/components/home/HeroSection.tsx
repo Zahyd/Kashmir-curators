@@ -108,7 +108,10 @@ function HeroSelectField({
             {label}
           </span>
           <Select value={value} onValueChange={onValueChange}>
-            <SelectTrigger className="h-auto p-0 border-none bg-transparent text-[#111439] dark:text-white font-bold focus:ring-0 text-sm md:text-base [&>svg]:hidden w-full text-left truncate">
+            <SelectTrigger
+              aria-label={label}
+              className="h-auto p-0 border-none bg-transparent text-[#111439] dark:text-white font-bold focus:ring-0 text-sm md:text-base [&>svg]:hidden w-full text-left truncate"
+            >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
             <SelectContent className="bg-white dark:bg-[#0F141C] border-slate-200 dark:border-white/10 text-[#111439] dark:text-white rounded-2xl p-1.5 shadow-2xl z-50">
@@ -324,12 +327,15 @@ export default function HeroSection() {
 
   return (
     <section className="relative min-h-[92vh] flex items-center justify-center overflow-hidden bg-[#F8F8F9] dark:bg-[#05080a] pt-28 pb-20 transition-colors">
-      {/* Daylight Stripe Aurora Gradient Mesh & Obsidian Night Glow */}
+      {/* Daylight Stripe Aurora Gradient Mesh & Obsidian Night Glow (GPU-free gradients) */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-32 -left-40 w-[680px] h-[680px] rounded-full bg-gradient-to-br from-[#FFB800]/28 to-amber-400/10 dark:from-amber-500/15 dark:to-transparent blur-[130px]" />
-        <div className="absolute top-10 right-0 w-[720px] h-[620px] rounded-full bg-gradient-to-br from-[#00D4FF]/25 via-blue-500/15 to-transparent dark:from-emerald-500/10 dark:via-sky-500/10 blur-[140px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[550px] rounded-full bg-gradient-to-tr from-[#7928CA]/15 via-[#FF6584]/15 to-transparent dark:from-amber-400/5 dark:via-transparent blur-[150px]" />
-
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(680px 540px at 12% 10%, rgba(255,184,0,0.22), transparent 70%), radial-gradient(720px 520px at 88% 15%, rgba(0,212,255,0.20), transparent 70%), radial-gradient(850px 520px at 50% 55%, rgba(121,40,202,0.12), transparent 70%)',
+          }}
+        />
         <div
           className="absolute inset-0 bg-cover bg-bottom bg-no-repeat opacity-[0.05] dark:opacity-[0.14] mix-blend-multiply dark:mix-blend-luminosity"
           style={{ backgroundImage: `url(${hero.imageUrl})` }}
@@ -343,34 +349,25 @@ export default function HeroSection() {
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-8 sm:pt-14 sm:pb-12">
         <div className="flex flex-col items-center text-center">
           {/* Elite Signature Eyebrow Badge */}
-          <div className="inline-flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/90 dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/10 shadow-sm mb-8 animate-fade-up cursor-default">
+          <div className="inline-flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/90 dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/10 shadow-sm mb-8 cursor-default">
             <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
             <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#111439] dark:text-white">
               {hero.badgeText}
             </span>
           </div>
 
-          {/* Editorial Headline */}
+          {/* Editorial Headline (zero opacity-0 startup delay for instant LCP) */}
           <div className="max-w-5xl mb-8 space-y-4">
-            <h1
-              className="font-display text-3xl sm:text-5xl md:text-7xl lg:text-[5.5rem] font-black text-[#111439] dark:text-white leading-[1.03] tracking-tight animate-fade-up"
-              style={{ animationDelay: '80ms' }}
-            >
+            <h1 className="font-display text-3xl sm:text-5xl md:text-7xl lg:text-[5.5rem] font-black text-[#111439] dark:text-white leading-[1.03] tracking-tight">
               {renderStyledTitle(hero.title)}
             </h1>
-            <p
-              className="text-base sm:text-lg md:text-xl text-[#4A5568] dark:text-white/65 font-medium max-w-2xl mx-auto leading-relaxed animate-fade-up"
-              style={{ animationDelay: '150ms' }}
-            >
+            <p className="text-base sm:text-lg md:text-xl text-[#4A5568] dark:text-white/65 font-medium max-w-2xl mx-auto leading-relaxed">
               {hero.subtitle}
             </p>
           </div>
 
           {/* Single-Focus Primary Action Strip */}
-          <div
-            className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-4 mb-9 w-full max-w-xl sm:max-w-none px-2 animate-fade-up"
-            style={{ animationDelay: '220ms' }}
-          >
+          <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-4 mb-9 w-full max-w-xl sm:max-w-none px-2">
             <Button
               onClick={() => openLeadModal({ sourceCta: 'BUILD_ITINERARY', intent: 'Bespoke Itinerary' })}
               className="w-full sm:w-auto h-12 sm:h-13 px-7 rounded-full bg-[#111439] hover:bg-[#1a205a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-black text-xs uppercase tracking-widest shadow-xl shadow-[#111439]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2.5"
@@ -410,7 +407,7 @@ export default function HeroSection() {
           </div>
 
           {/* Command Search Module */}
-          <div className="w-full max-w-5xl animate-fade-up" style={{ animationDelay: '280ms' }}>
+          <div className="w-full max-w-5xl">
             <div className="inline-flex p-1.5 rounded-full bg-slate-100/90 dark:bg-white/[0.07] backdrop-blur-md border border-slate-200/80 dark:border-white/10 shadow-inner mb-5 overflow-x-auto max-w-full no-scrollbar">
               <div className="flex items-center gap-1">
                 {SEARCH_TABS.map((tab) => {

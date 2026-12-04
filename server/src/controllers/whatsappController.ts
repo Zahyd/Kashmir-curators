@@ -21,7 +21,7 @@ export const verifyWebhook = async (req: Request, res: Response): Promise<any> =
   if (mode && token) {
     if (mode === 'subscribe' && token === configVerifyToken) {
       console.log('[WhatsApp Controller: Webhook Verification] SUCCESS: Handshake verified successfully.');
-      return res.status(200).send(challenge);
+      return res.status(200).type('text/plain').send(String(challenge || ''));
     } else {
       console.warn('[WhatsApp Controller: Webhook Verification] WARNING: Handshake tokens mismatched.');
       return res.sendStatus(403);

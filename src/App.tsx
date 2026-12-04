@@ -8,13 +8,14 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { TeamAuthProvider } from "@/contexts/TeamAuthContext";
 import { LeadCaptureProvider } from "@/contexts/LeadCaptureContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
-import LeadCaptureModal from "@/components/leads/LeadCaptureModal";
-import CallbackRequestModal from "@/components/leads/CallbackRequestModal";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import EmergencyBanner from "./components/layout/EmergencyBanner";
 import PageLoading from "./components/layout/PageLoading";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import PortalRouteGuard from "./components/auth/PortalRouteGuard";
+
+const LeadCaptureModal = lazy(() => import("@/components/leads/LeadCaptureModal"));
+const CallbackRequestModal = lazy(() => import("@/components/leads/CallbackRequestModal"));
 
 // Lazy-loaded routes for enterprise-grade performance & bundle optimization
 const Index = lazy(() => import("./pages/Index"));
@@ -73,8 +74,10 @@ const App = () => {
                   <Sonner />
                   <BrowserRouter>
                     <EmergencyBanner />
-                    <LeadCaptureModal />
-                    <CallbackRequestModal />
+                    <Suspense fallback={null}>
+                      <LeadCaptureModal />
+                      <CallbackRequestModal />
+                    </Suspense>
                     <ErrorBoundary variant="page">
                       <Suspense fallback={<PageLoading fullScreen />}>
                         <Routes>

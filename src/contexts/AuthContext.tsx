@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
 import { neonAuth } from '@/lib/neonAuth';
 import type { ServerPortalAccessContext } from '@/lib/portalRoutingEngine';
+import { setSentryUserContext } from '@/lib/sentry';
 
 const API_URL = API_BASE_URL;
 
@@ -191,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         const userData = await response.json();
         setUser(userData);
+        setSentryUserContext({ id: userData?.id, role: userData?.role });
         setPortalAccess(userData?.portalAccess || null);
         fetchBookings(authToken);
         fetchInquiries(authToken, userData?.role);
@@ -198,7 +200,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout();
       }
     } catch (error) {
-      console.error('Failed to fetch profile', error);
+      if ((error as { name?: string })?.name !== 'AbortError') {
+        console.error('Failed to fetch profile', error);
+      }
     } finally {
       window.clearTimeout(timeoutId);
       setIsLoading(false);
@@ -237,6 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
       if (response.ok) {
         setUser(data.user);
+        setSentryUserContext({ id: data.user?.id, role: data.user?.role });
         setToken(data.token);
         setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
         localStorage.setItem('auth_token', data.token);
@@ -262,6 +267,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
       if (response.ok) {
         setUser(data.user);
+        setSentryUserContext({ id: data.user?.id, role: data.user?.role });
         setToken(data.token);
         setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
         localStorage.setItem('auth_token', data.token);
@@ -293,6 +299,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
       if (response.ok) {
         setUser(data.user);
+        setSentryUserContext({ id: data.user?.id, role: data.user?.role });
         setToken(data.token);
         localStorage.setItem('auth_token', data.token);
         return { success: true };
@@ -306,6 +313,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     neonAuth.signOut().catch(() => {});
+    setSentryUserContext(null);
     setUser(null);
     setToken(null);
     setPortalAccess(null);

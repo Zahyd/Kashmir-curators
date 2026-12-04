@@ -69,8 +69,6 @@ import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as UICalendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
 import { useHotels } from '@/hooks/useCMSData';
 import { cn } from '@/lib/utils';
 import { API_BASE_URL } from '@/lib/api';
@@ -1105,6 +1103,10 @@ ${signoff}`;
         throw new Error("No PDF pages found in DOM");
       }
 
+      const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
+        import('jspdf'),
+        import('html2canvas'),
+      ]);
       const pdf = new jsPDF('p', 'mm', 'a4');
 
       for (let i = 0; i < pageElements.length; i++) {
