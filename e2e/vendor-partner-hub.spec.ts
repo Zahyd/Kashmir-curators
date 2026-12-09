@@ -30,7 +30,7 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     expect(res.ok()).toBe(true);
   });
 
-  test('renders warm-ivory Sign in to Partner Hub default view cleanly with zero accessibility violations on desktop', async ({
+  test('renders Travel OS-aligned Sign in to Partner Hub default view cleanly with zero accessibility violations on desktop', async ({
     browser,
   }, testInfo) => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -62,19 +62,33 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     const imgLoaded = await photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
     expect(imgLoaded).toBe(true);
 
+    // Toggle between default Night Mode and Daylight Mode and verify both stay accessible
+    const themeToggle = page.getByRole('button', { name: /Toggle theme/i });
+    await expect(themeToggle).toBeVisible();
+
     // Keyboard navigation focus check
     await page.getByLabel(/Email address/i).focus();
     await expect(page.getByLabel(/Email address/i)).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: /Forgot password\?/i })).toBeFocused();
 
-    // Axe WCAG 2 A/AA check
-    const axe = await new AxeBuilder({ page })
+    // Axe WCAG 2 A/AA check in default Night Mode and Daylight Mode
+    const axeNight = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze();
-    expect(axe.violations).toEqual([]);
+    expect(axeNight.violations).toEqual([]);
 
     await captureArtifact(page, 'vendor-desktop-signin', testInfo);
+
+    await themeToggle.click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect(page.locator('nav > div')).toHaveCSS('background-color', /rgba?\(255,\s*255,\s*255/);
+    const axeLight = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    expect(axeLight.violations).toEqual([]);
+    await captureArtifact(page, 'vendor-desktop-signin-light', testInfo);
+    await themeToggle.click();
 
     expect(errors).toEqual([]);
     await ctx.close();
@@ -247,6 +261,8 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     await mobilePage.getByRole('button', { name: /^Sign in$/i }).click();
     await expect(mobilePage).toHaveURL(/\/vendor\/portal$/, { timeout: 15_000 });
     await expect(mobilePage.getByText('Partner Console • Kashmir Curators')).toBeVisible({ timeout: 15_000 });
+    await expect(mobilePage.getByText(/Vikram Malhotra|PAY-1788401/i)).toHaveCount(0);
+    await captureArtifact(mobilePage, 'vendor-mobile-console', testInfo);
 
     expect(mobileErrors).toEqual([]);
     await mobileCtx.close();

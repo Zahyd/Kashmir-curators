@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Loader2, LogOut, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, LogOut, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
+import Navbar from '@/components/layout/Navbar';
+import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { API_BASE_URL } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,7 +16,6 @@ import {
   createInitialApplicationDraft,
   getCategoryMeta,
 } from '../constants/partnerCategories';
-import { PartnerHubHeader } from './PartnerHubHeader';
 import { PartnerVisualPanel } from './PartnerVisualPanel';
 import { PartnerSignInForm } from './PartnerSignInForm';
 import { AccountRecoveryModal } from './AccountRecoveryModal';
@@ -285,9 +286,9 @@ export function PartnerHubPage() {
   const renderPrimaryColumn = () => {
     if (authLoading || (isAuthenticated && loadingApplication && !application)) {
       return (
-        <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-[#E4DDD0] bg-white p-8 text-center shadow-sm">
-          <Loader2 className="h-6 w-6 animate-spin text-[#14362B]" aria-hidden="true" />
-          <p className="mt-3 text-sm font-medium text-[#4B5952]">Checking partner account...</p>
+        <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0c1218]">
+          <Loader2 className="h-6 w-6 animate-spin text-amber-500" aria-hidden="true" />
+          <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">Checking partner account...</p>
         </div>
       );
     }
@@ -332,16 +333,16 @@ export function PartnerHubPage() {
 
     if (isAuthenticated && user) {
       return (
-        <section className="rounded-2xl border border-[#E4DDD0] bg-white p-5 shadow-sm sm:p-8">
-          <div className="mb-5 border-b border-[#EFEAE0] pb-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14362B]/25 bg-[#E6F1EC] px-3 py-1 text-xs font-semibold text-[#14362B]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0c1218] sm:p-8">
+          <div className="mb-5 border-b border-slate-200 pb-4 dark:border-white/10">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Signed in as {user.name || user.email}</span>
             </span>
-            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[#1A2420] sm:text-3xl">
+            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[#111439] dark:text-white sm:text-3xl">
               Partner Hub
             </h1>
-            <p className="mt-1.5 text-sm text-[#4B5952]">
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
               {alternatePortalShortcut
                 ? 'Your account already has active dashboard access, or you can apply with a business listing.'
                 : 'No partner application is linked to this account yet. Submit a three-step application to join our verified network.'}
@@ -352,7 +353,7 @@ export function PartnerHubPage() {
             {alternatePortalShortcut && (
               <Link
                 to={alternatePortalShortcut.to}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#14362B] px-5 text-sm font-semibold text-white hover:bg-[#0F2920]"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 text-sm font-bold text-slate-950 hover:bg-amber-400"
               >
                 <span>{alternatePortalShortcut.label}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -365,8 +366,8 @@ export function PartnerHubPage() {
               onClick={handleOpenApplication}
               className={
                 alternatePortalShortcut
-                  ? 'min-h-[48px] rounded-xl border-2 border-[#14362B] bg-white px-5 text-sm font-semibold text-[#14362B] hover:bg-[#FAF7F2]'
-                  : 'min-h-[48px] rounded-xl bg-[#14362B] px-6 text-sm font-semibold text-white hover:bg-[#0F2920]'
+                  ? 'min-h-[48px] rounded-xl border-2 border-[#111439] bg-white px-5 text-sm font-semibold text-[#111439] hover:bg-[#111439] hover:text-white dark:border-amber-400/70 dark:bg-transparent dark:text-amber-300 dark:hover:bg-amber-500 dark:hover:text-slate-950'
+                  : 'min-h-[48px] rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400'
               }
             >
               <span>Become a partner</span>
@@ -380,7 +381,7 @@ export function PartnerHubPage() {
                 logout();
                 setApplication(null);
               }}
-              className="min-h-[48px] rounded-xl px-4 text-sm font-semibold text-[#4B5952] hover:bg-[#F3EDE2] hover:text-[#1A2420]"
+              className="min-h-[48px] rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-[#111439] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
             >
               <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>Sign out</span>
@@ -404,22 +405,30 @@ export function PartnerHubPage() {
   };
 
   return (
-    <div className="partner-hub min-h-screen bg-[#FAF7F2] font-sans text-[#1A2420] flex flex-col selection:bg-[#14362B] selection:text-white">
-      <PartnerHubHeader />
+    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] font-sans text-[#111439] dark:text-white flex flex-col transition-colors selection:bg-amber-500 selection:text-black">
+      <Navbar />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 items-start px-4 py-6 sm:px-6 sm:py-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-slate-600 transition-colors hover:text-[#111439] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-300 dark:hover:text-amber-300"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Back to traveler site</span>
+          </Link>
+          <span className="inline-flex items-center rounded-full border border-amber-500/35 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-300">
+            Kashmir Curators • Partner Hub
+          </span>
+        </div>
+
         <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
           <div className="order-1 lg:col-span-7">{renderPrimaryColumn()}</div>
           <PartnerVisualPanel />
         </div>
       </main>
 
-      <footer className="border-t border-[#E4DDD0] bg-[#FAF7F2] px-4 py-5 text-center text-xs text-[#4B5952] sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 sm:flex-row">
-          <span>Kashmir Curators Partner Hub • Srinagar, Gulmarg &amp; Pahalgam</span>
-          <span>Need assistance? Call +91 91037 98448</span>
-        </div>
-      </footer>
+      <Footer />
 
       <AccountRecoveryModal
         open={recoveryOpen}

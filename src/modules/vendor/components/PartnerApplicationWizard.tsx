@@ -46,6 +46,17 @@ const CATEGORY_ICONS: Record<VendorCategoryId, typeof BedDouble> = {
   RESTAURANT: UtensilsCrossed,
 };
 
+const LABEL_CLASS = 'block text-sm font-semibold text-[#111439] dark:text-slate-200';
+const INPUT_CLASS =
+  'min-h-[44px] rounded-xl border-slate-300 bg-white text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 sm:text-sm';
+const SELECT_TRIGGER_CLASS =
+  'min-h-[44px] rounded-xl border-slate-300 bg-white text-base text-[#111439] focus:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white sm:text-sm';
+const SELECT_CONTENT_CLASS =
+  'border-slate-200 bg-white text-[#111439] dark:border-white/15 dark:bg-[#0c1218] dark:text-white';
+const SELECT_ITEM_CLASS =
+  'text-[#111439] focus:bg-amber-500/15 focus:text-[#111439] dark:text-white dark:focus:text-amber-300';
+const ERROR_TEXT_CLASS = 'text-xs font-medium text-rose-700 dark:text-rose-400';
+
 interface PartnerApplicationWizardProps {
   draft: PartnerApplicationDraft;
   onChangeDraft: (updater: (prev: PartnerApplicationDraft) => PartnerApplicationDraft) => void;
@@ -184,17 +195,17 @@ export function PartnerApplicationWizard({
   return (
     <section
       aria-labelledby="partner-apply-heading"
-      className="rounded-2xl border border-[#E4DDD0] bg-white p-5 shadow-sm sm:p-8"
+      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0c1218] sm:p-8"
     >
-      <div className="mb-6 border-b border-[#EFEAE0] pb-5">
+      <div className="mb-6 border-b border-slate-200 pb-5 dark:border-white/10">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#9A5B0B]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
             {mode === 'resubmit' ? 'Update application' : 'Partner application'}
           </p>
           <button
             type="button"
             onClick={onBackToSignIn}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#14362B] underline underline-offset-4 hover:bg-[#FAF7F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14362B]"
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#111439] underline underline-offset-4 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-amber-300 dark:hover:bg-white/10"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isAuthenticated ? 'Cancel' : 'Back to sign in'}</span>
@@ -203,7 +214,7 @@ export function PartnerApplicationWizard({
 
         <h1
           id="partner-apply-heading"
-          className="mt-1 font-display text-2xl font-bold tracking-tight text-[#1A2420] sm:text-3xl"
+          className="mt-1 font-display text-2xl font-bold tracking-tight text-[#111439] dark:text-white sm:text-3xl"
         >
           {mode === 'resubmit' ? 'Update your partner application' : 'Become a Kashmir Curators partner'}
         </h1>
@@ -219,27 +230,27 @@ export function PartnerApplicationWizard({
                 aria-current={isCurrent ? 'step' : undefined}
                 className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
                   isCurrent
-                    ? 'border-[#14362B] bg-[#FAF7F2]'
+                    ? 'border-amber-500 bg-amber-50/70 dark:border-amber-400/70 dark:bg-amber-500/10'
                     : isCompleted
-                      ? 'border-[#D6CEBF] bg-[#F3EDE2]/60'
-                      : 'border-[#EFEAE0] bg-white'
+                      ? 'border-emerald-500/40 bg-emerald-50/60 dark:border-emerald-400/30 dark:bg-emerald-500/10'
+                      : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02]'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       isCurrent
-                        ? 'bg-[#14362B] text-white'
+                        ? 'bg-amber-500 text-slate-950'
                         : isCompleted
-                          ? 'bg-[#D97706] text-white'
-                          : 'bg-[#EFEAE0] text-[#4B5952]'
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300'
                     }`}
                   >
                     {isCompleted ? <Check className="h-3 w-3" aria-hidden="true" /> : item.num}
                   </span>
                   <span
                     className={`truncate text-xs font-semibold sm:text-sm ${
-                      isCurrent ? 'text-[#14362B]' : 'text-[#4B5952]'
+                      isCurrent ? 'text-[#111439] dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {item.label}
@@ -256,8 +267,8 @@ export function PartnerApplicationWizard({
           role="alert"
           className={`mb-5 rounded-xl border px-4 py-3 text-sm ${
             submitConflictCode
-              ? 'border-[#D97706]/50 bg-[#FEF7EC] text-[#78350F]'
-              : 'border-rose-300 bg-rose-50 text-rose-900'
+              ? 'border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-500/10 dark:text-amber-200'
+              : 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200'
           }`}
         >
           <div className="flex items-start gap-2.5">
@@ -269,7 +280,7 @@ export function PartnerApplicationWizard({
                   type="button"
                   size="sm"
                   onClick={() => onConflictSignIn(effectiveEmail)}
-                  className="min-h-[38px] rounded-lg bg-[#14362B] px-3 text-xs font-semibold text-white hover:bg-[#0F2920]"
+                  className="min-h-[38px] rounded-lg bg-amber-500 px-3 text-xs font-bold text-slate-950 hover:bg-amber-400"
                 >
                   Sign in with {effectiveEmail}
                 </Button>
@@ -283,10 +294,10 @@ export function PartnerApplicationWizard({
       {step === 1 && (
         <div className="space-y-6">
           <div>
-            <h2 id="category-step-heading" className="font-display text-lg font-bold text-[#1A2420]">
+            <h2 id="category-step-heading" className="font-display text-lg font-bold text-[#111439] dark:text-white">
               Step 1: Choose your business category
             </h2>
-            <p className="mt-1 text-sm text-[#4B5952]">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               Pick the option that best matches what you operate in Kashmir.
             </p>
           </div>
@@ -306,29 +317,29 @@ export function PartnerApplicationWizard({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => handleSelectCategory(cat.id)}
-                  className={`flex min-h-[82px] w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14362B] ${
+                  className={`flex min-h-[82px] w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
                     isSelected
-                      ? 'border-2 border-[#14362B] bg-[#FAF7F2] shadow-sm'
-                      : 'border-[#E4DDD0] bg-white hover:border-[#C7BEB0] hover:bg-[#FAF7F2]/60'
+                      ? 'border-2 border-amber-500 bg-amber-50/70 shadow-sm dark:border-amber-400 dark:bg-amber-500/10'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/25 dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                       isSelected
-                        ? 'border-[#14362B] bg-[#14362B] text-white'
-                        : 'border-[#E4DDD0] bg-[#FAF7F2] text-[#14362B]'
+                        ? 'border-amber-500 bg-amber-500 text-slate-950'
+                        : 'border-slate-200 bg-slate-50 text-[#111439] dark:border-white/10 dark:bg-white/[0.04] dark:text-amber-400'
                     }`}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#1A2420]">{cat.label}</span>
+                      <span className="font-semibold text-[#111439] dark:text-white">{cat.label}</span>
                       {isSelected && (
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#D97706]" aria-hidden="true" />
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
                       )}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#4B5952]">{cat.summary}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{cat.summary}</p>
                   </div>
                 </button>
               );
@@ -339,7 +350,7 @@ export function PartnerApplicationWizard({
             <Button
               type="button"
               onClick={handleAdvanceFromStep1}
-              className="min-h-[48px] w-full rounded-xl bg-[#14362B] px-6 text-sm font-semibold text-white hover:bg-[#0F2920] sm:w-auto"
+              className="min-h-[48px] w-full rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400 sm:w-auto"
             >
               <span>Continue to details</span>
               <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
@@ -352,20 +363,20 @@ export function PartnerApplicationWizard({
       {step === 2 && selectedMeta && (
         <div className="space-y-6">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#1A2420]">
+            <h2 className="font-display text-lg font-bold text-[#111439] dark:text-white">
               Step 2: Business &amp; contact details
             </h2>
-            <p className="mt-1 text-sm text-[#4B5952]">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               Category selected:{' '}
-              <span className="font-semibold text-[#14362B]">{selectedMeta.label}</span>
+              <span className="font-semibold text-amber-700 dark:text-amber-300">{selectedMeta.label}</span>
             </p>
           </div>
 
           {/* Shared Business & Contact Fields */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="partner-company-name" className="block text-sm font-semibold text-[#1A2420]">
-                Business name <span className="text-rose-700">*</span>
+              <label htmlFor="partner-company-name" className={LABEL_CLASS}>
+                Business name <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <Input
                 id="partner-company-name"
@@ -374,16 +385,16 @@ export function PartnerApplicationWizard({
                 value={draft.companyName}
                 onChange={(e) => updateField('companyName', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.companyName)}
-                className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                className={INPUT_CLASS}
               />
               {fieldErrors.companyName && (
-                <p className="text-xs font-medium text-rose-700">{fieldErrors.companyName}</p>
+                <p className={ERROR_TEXT_CLASS}>{fieldErrors.companyName}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="partner-contact-person" className="block text-sm font-semibold text-[#1A2420]">
-                Contact person <span className="text-rose-700">*</span>
+              <label htmlFor="partner-contact-person" className={LABEL_CLASS}>
+                Contact person <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <Input
                 id="partner-contact-person"
@@ -392,16 +403,16 @@ export function PartnerApplicationWizard({
                 value={draft.contactPerson}
                 onChange={(e) => updateField('contactPerson', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.contactPerson)}
-                className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                className={INPUT_CLASS}
               />
               {fieldErrors.contactPerson && (
-                <p className="text-xs font-medium text-rose-700">{fieldErrors.contactPerson}</p>
+                <p className={ERROR_TEXT_CLASS}>{fieldErrors.contactPerson}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="partner-phone" className="block text-sm font-semibold text-[#1A2420]">
-                Phone or WhatsApp <span className="text-rose-700">*</span>
+              <label htmlFor="partner-phone" className={LABEL_CLASS}>
+                Phone or WhatsApp <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <Input
                 id="partner-phone"
@@ -411,16 +422,16 @@ export function PartnerApplicationWizard({
                 value={draft.phone}
                 onChange={(e) => updateField('phone', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.phone)}
-                className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                className={INPUT_CLASS}
               />
               {fieldErrors.phone && (
-                <p className="text-xs font-medium text-rose-700">{fieldErrors.phone}</p>
+                <p className={ERROR_TEXT_CLASS}>{fieldErrors.phone}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="partner-email" className="block text-sm font-semibold text-[#1A2420]">
-                Business email <span className="text-rose-700">*</span>
+              <label htmlFor="partner-email" className={LABEL_CLASS}>
+                Business email <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <Input
                 id="partner-email"
@@ -431,48 +442,41 @@ export function PartnerApplicationWizard({
                 value={effectiveEmail}
                 onChange={(e) => updateField('email', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.email)}
-                className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] disabled:bg-[#F3EDE2] disabled:opacity-90 sm:text-sm"
+                className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:opacity-90 dark:disabled:bg-white/[0.04]`}
               />
               {fieldErrors.email && (
-                <p className="text-xs font-medium text-rose-700">{fieldErrors.email}</p>
+                <p className={ERROR_TEXT_CLASS}>{fieldErrors.email}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="partner-location" className="block text-sm font-semibold text-[#1A2420]">
-                Primary valley or town <span className="text-rose-700">*</span>
+              <label htmlFor="partner-location" className={LABEL_CLASS}>
+                Primary valley or town <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <Select
                 value={draft.location}
                 onValueChange={(val) => updateField('location', val)}
               >
-                <SelectTrigger
-                  id="partner-location"
-                  className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] focus:ring-[#14362B] sm:text-sm"
-                >
+                <SelectTrigger id="partner-location" className={SELECT_TRIGGER_CLASS}>
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
-                <SelectContent className="border-[#D6CEBF] bg-white text-[#1A2420]">
+                <SelectContent className={SELECT_CONTENT_CLASS}>
                   {KASHMIR_LOCATIONS.map((loc) => (
-                    <SelectItem
-                      key={loc}
-                      value={loc}
-                      className="text-[#1A2420] focus:bg-[#FAF7F2] focus:text-[#14362B]"
-                    >
+                    <SelectItem key={loc} value={loc} className={SELECT_ITEM_CLASS}>
                       {loc}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               {fieldErrors.location && (
-                <p className="text-xs font-medium text-rose-700">{fieldErrors.location}</p>
+                <p className={ERROR_TEXT_CLASS}>{fieldErrors.location}</p>
               )}
             </div>
 
             {!isAuthenticated && (
               <div className="space-y-1.5">
-                <label htmlFor="partner-password" className="block text-sm font-semibold text-[#1A2420]">
-                  Account password <span className="text-rose-700">*</span>
+                <label htmlFor="partner-password" className={LABEL_CLASS}>
+                  Account password <span className="text-rose-600 dark:text-rose-400">*</span>
                 </label>
                 <Input
                   id="partner-password"
@@ -484,59 +488,52 @@ export function PartnerApplicationWizard({
                   value={draft.password}
                   onChange={(e) => updateField('password', e.target.value)}
                   aria-invalid={Boolean(fieldErrors.password)}
-                  className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                  className={INPUT_CLASS}
                 />
                 {fieldErrors.password && (
-                  <p className="text-xs font-medium text-rose-700">{fieldErrors.password}</p>
+                  <p className={ERROR_TEXT_CLASS}>{fieldErrors.password}</p>
                 )}
               </div>
             )}
           </div>
 
           {/* Conditional Category-Specific Fields */}
-          <div className="rounded-xl border border-[#D97706]/30 bg-[#FAF7F2] p-4 sm:p-5">
-            <h3 className="font-display text-base font-bold text-[#14362B]">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-50/50 p-4 dark:bg-amber-500/[0.05] sm:p-5">
+            <h3 className="font-display text-base font-bold text-[#111439] dark:text-amber-300">
               {selectedMeta.label} details
             </h3>
-            <p className="mt-0.5 text-xs text-[#4B5952]">
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
               Tailored information for our partner verification team.
             </p>
 
             {(draft.category === 'HOTEL' || draft.category === 'HOMESTAY') && (
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="partner-accommodation-type" className="block text-sm font-semibold text-[#1A2420]">
-                    Accommodation type <span className="text-rose-700">*</span>
+                  <label htmlFor="partner-accommodation-type" className={LABEL_CLASS}>
+                    Accommodation type <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <Select
                     value={draft.accommodationType}
                     onValueChange={(val) => updateField('accommodationType', val)}
                   >
-                    <SelectTrigger
-                      id="partner-accommodation-type"
-                      className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] focus:ring-[#14362B] sm:text-sm"
-                    >
+                    <SelectTrigger id="partner-accommodation-type" className={SELECT_TRIGGER_CLASS}>
                       <SelectValue placeholder="Choose accommodation type" />
                     </SelectTrigger>
-                    <SelectContent className="border-[#D6CEBF] bg-white text-[#1A2420]">
+                    <SelectContent className={SELECT_CONTENT_CLASS}>
                       {ACCOMMODATION_TYPE_OPTIONS[draft.category].map((opt) => (
-                        <SelectItem
-                          key={opt}
-                          value={opt}
-                          className="text-[#1A2420] focus:bg-[#FAF7F2] focus:text-[#14362B]"
-                        >
+                        <SelectItem key={opt} value={opt} className={SELECT_ITEM_CLASS}>
                           {opt}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   {fieldErrors.accommodationType && (
-                    <p className="text-xs font-medium text-rose-700">{fieldErrors.accommodationType}</p>
+                    <p className={ERROR_TEXT_CLASS}>{fieldErrors.accommodationType}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="partner-unit-count" className="block text-sm font-semibold text-[#1A2420]">
+                  <label htmlFor="partner-unit-count" className={LABEL_CLASS}>
                     Number of rooms or rooms/berths (optional)
                   </label>
                   <Input
@@ -548,10 +545,10 @@ export function PartnerApplicationWizard({
                     value={draft.unitCount}
                     onChange={(e) => updateField('unitCount', e.target.value)}
                     aria-invalid={Boolean(fieldErrors.unitCount)}
-                    className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                    className={INPUT_CLASS}
                   />
                   {fieldErrors.unitCount && (
-                    <p className="text-xs font-medium text-rose-700">{fieldErrors.unitCount}</p>
+                    <p className={ERROR_TEXT_CLASS}>{fieldErrors.unitCount}</p>
                   )}
                 </div>
               </div>
@@ -560,39 +557,32 @@ export function PartnerApplicationWizard({
             {draft.category === 'CAB' && (
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="partner-vehicle-type" className="block text-sm font-semibold text-[#1A2420]">
-                    Vehicle type <span className="text-rose-700">*</span>
+                  <label htmlFor="partner-vehicle-type" className={LABEL_CLASS}>
+                    Vehicle type <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <Select
                     value={draft.vehicleType}
                     onValueChange={(val) => updateField('vehicleType', val)}
                   >
-                    <SelectTrigger
-                      id="partner-vehicle-type"
-                      className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] focus:ring-[#14362B] sm:text-sm"
-                    >
+                    <SelectTrigger id="partner-vehicle-type" className={SELECT_TRIGGER_CLASS}>
                       <SelectValue placeholder="Choose vehicle type" />
                     </SelectTrigger>
-                    <SelectContent className="border-[#D6CEBF] bg-white text-[#1A2420]">
+                    <SelectContent className={SELECT_CONTENT_CLASS}>
                       {VEHICLE_TYPE_OPTIONS.map((opt) => (
-                        <SelectItem
-                          key={opt}
-                          value={opt}
-                          className="text-[#1A2420] focus:bg-[#FAF7F2] focus:text-[#14362B]"
-                        >
+                        <SelectItem key={opt} value={opt} className={SELECT_ITEM_CLASS}>
                           {opt}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   {fieldErrors.vehicleType && (
-                    <p className="text-xs font-medium text-rose-700">{fieldErrors.vehicleType}</p>
+                    <p className={ERROR_TEXT_CLASS}>{fieldErrors.vehicleType}</p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="partner-seating-capacity" className="block text-sm font-semibold text-[#1A2420]">
-                    Passenger seating capacity <span className="text-rose-700">*</span>
+                  <label htmlFor="partner-seating-capacity" className={LABEL_CLASS}>
+                    Passenger seating capacity <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <Input
                     id="partner-seating-capacity"
@@ -604,10 +594,10 @@ export function PartnerApplicationWizard({
                     value={draft.seatingCapacity}
                     onChange={(e) => updateField('seatingCapacity', e.target.value)}
                     aria-invalid={Boolean(fieldErrors.seatingCapacity)}
-                    className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                    className={INPUT_CLASS}
                   />
                   {fieldErrors.seatingCapacity && (
-                    <p className="text-xs font-medium text-rose-700">{fieldErrors.seatingCapacity}</p>
+                    <p className={ERROR_TEXT_CLASS}>{fieldErrors.seatingCapacity}</p>
                   )}
                 </div>
               </div>
@@ -618,39 +608,32 @@ export function PartnerApplicationWizard({
               draft.category === 'RESTAURANT') && (
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="partner-service-offered" className="block text-sm font-semibold text-[#1A2420]">
-                    Service offered <span className="text-rose-700">*</span>
+                  <label htmlFor="partner-service-offered" className={LABEL_CLASS}>
+                    Service offered <span className="text-rose-600 dark:text-rose-400">*</span>
                   </label>
                   <Select
                     value={draft.serviceOffered}
                     onValueChange={(val) => updateField('serviceOffered', val)}
                   >
-                    <SelectTrigger
-                      id="partner-service-offered"
-                      className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] focus:ring-[#14362B] sm:text-sm"
-                    >
+                    <SelectTrigger id="partner-service-offered" className={SELECT_TRIGGER_CLASS}>
                       <SelectValue placeholder="Select primary service" />
                     </SelectTrigger>
-                    <SelectContent className="border-[#D6CEBF] bg-white text-[#1A2420]">
+                    <SelectContent className={SELECT_CONTENT_CLASS}>
                       {SERVICE_OFFERED_OPTIONS[draft.category].map((opt) => (
-                        <SelectItem
-                          key={opt}
-                          value={opt}
-                          className="text-[#1A2420] focus:bg-[#FAF7F2] focus:text-[#14362B]"
-                        >
+                        <SelectItem key={opt} value={opt} className={SELECT_ITEM_CLASS}>
                           {opt}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   {fieldErrors.serviceOffered && (
-                    <p className="text-xs font-medium text-rose-700">{fieldErrors.serviceOffered}</p>
+                    <p className={ERROR_TEXT_CLASS}>{fieldErrors.serviceOffered}</p>
                   )}
                 </div>
 
                 {draft.category === 'GUIDE' && (
                   <div className="space-y-1.5">
-                    <label htmlFor="partner-languages" className="block text-sm font-semibold text-[#1A2420]">
+                    <label htmlFor="partner-languages" className={LABEL_CLASS}>
                       Languages spoken (optional)
                     </label>
                     <Input
@@ -658,14 +641,14 @@ export function PartnerApplicationWizard({
                       placeholder="e.g. English, Kashmiri, Hindi"
                       value={draft.languages}
                       onChange={(e) => updateField('languages', e.target.value)}
-                      className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                      className={INPUT_CLASS}
                     />
                   </div>
                 )}
 
                 {draft.category === 'ACTIVITY' && (
                   <div className="space-y-1.5">
-                    <label htmlFor="partner-session-duration" className="block text-sm font-semibold text-[#1A2420]">
+                    <label htmlFor="partner-session-duration" className={LABEL_CLASS}>
                       Typical session duration (optional)
                     </label>
                     <Input
@@ -673,14 +656,14 @@ export function PartnerApplicationWizard({
                       placeholder="e.g. 2 hours"
                       value={draft.sessionDuration}
                       onChange={(e) => updateField('sessionDuration', e.target.value)}
-                      className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                      className={INPUT_CLASS}
                     />
                   </div>
                 )}
 
                 {draft.category === 'RESTAURANT' && (
                   <div className="space-y-1.5">
-                    <label htmlFor="partner-dining-capacity" className="block text-sm font-semibold text-[#1A2420]">
+                    <label htmlFor="partner-dining-capacity" className={LABEL_CLASS}>
                       Dining capacity (optional)
                     </label>
                     <Input
@@ -691,7 +674,7 @@ export function PartnerApplicationWizard({
                       placeholder="e.g. 40"
                       value={draft.seatingCapacity}
                       onChange={(e) => updateField('seatingCapacity', e.target.value)}
-                      className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                      className={INPUT_CLASS}
                     />
                   </div>
                 )}
@@ -702,7 +685,7 @@ export function PartnerApplicationWizard({
           {/* Optional Rate & Verification Details */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <label htmlFor="partner-base-price" className="block text-sm font-semibold text-[#1A2420]">
+              <label htmlFor="partner-base-price" className={LABEL_CLASS}>
                 {selectedMeta.priceHint}
               </label>
               <Input
@@ -713,15 +696,15 @@ export function PartnerApplicationWizard({
                 value={draft.basePrice}
                 onChange={(e) => updateField('basePrice', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.basePrice)}
-                className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                className={INPUT_CLASS}
               />
               {fieldErrors.basePrice && (
-                <p className="text-xs font-medium text-rose-700">{fieldErrors.basePrice}</p>
+                <p className={ERROR_TEXT_CLASS}>{fieldErrors.basePrice}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="partner-gstin" className="block text-sm font-semibold text-[#1A2420]">
+              <label htmlFor="partner-gstin" className={LABEL_CLASS}>
                 GSTIN or license (optional)
               </label>
               <Input
@@ -729,12 +712,12 @@ export function PartnerApplicationWizard({
                 placeholder="e.g. 01ABCDE1234F1Z5"
                 value={draft.gstin}
                 onChange={(e) => updateField('gstin', e.target.value)}
-                className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                className={INPUT_CLASS}
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="partner-payout-upi" className="block text-sm font-semibold text-[#1A2420]">
+              <label htmlFor="partner-payout-upi" className={LABEL_CLASS}>
                 Payout UPI or bank (optional)
               </label>
               <Input
@@ -742,13 +725,13 @@ export function PartnerApplicationWizard({
                 placeholder="e.g. name@icici"
                 value={draft.payoutUpi}
                 onChange={(e) => updateField('payoutUpi', e.target.value)}
-                className="min-h-[44px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="partner-description" className="block text-sm font-semibold text-[#1A2420]">
+            <label htmlFor="partner-description" className={LABEL_CLASS}>
               Notes about your business (optional)
             </label>
             <Textarea
@@ -756,7 +739,7 @@ export function PartnerApplicationWizard({
               placeholder="Share key rooms, winter heating, snow-chain vehicles, or specialty dishes..."
               value={draft.description}
               onChange={(e) => updateField('description', e.target.value)}
-              className="min-h-[84px] rounded-xl border-[#D6CEBF] bg-white text-base text-[#1A2420] placeholder:text-[#6E7B73] focus-visible:ring-[#14362B] sm:text-sm"
+              className="min-h-[84px] rounded-xl border-slate-300 bg-white text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
             />
           </div>
 
@@ -768,7 +751,7 @@ export function PartnerApplicationWizard({
                 setStepError(null);
                 setStep(1);
               }}
-              className="min-h-[48px] rounded-xl border-[#C7BEB0] bg-white px-5 text-sm font-semibold text-[#1A2420] hover:bg-[#FAF7F2]"
+              className="min-h-[48px] rounded-xl border-slate-300 bg-white px-5 text-sm font-semibold text-[#111439] hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
             >
               <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>Back to category</span>
@@ -777,7 +760,7 @@ export function PartnerApplicationWizard({
             <Button
               type="button"
               onClick={handleAdvanceFromStep2}
-              className="min-h-[48px] rounded-xl bg-[#14362B] px-6 text-sm font-semibold text-white hover:bg-[#0F2920]"
+              className="min-h-[48px] rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400"
             >
               <span>Review application</span>
               <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
@@ -790,42 +773,42 @@ export function PartnerApplicationWizard({
       {step === 3 && selectedMeta && (
         <div className="space-y-6">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#1A2420]">
+            <h2 className="font-display text-lg font-bold text-[#111439] dark:text-white">
               Step 3: Review and submit
             </h2>
-            <p className="mt-1 text-sm text-[#4B5952]">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               Confirm your details before sending your application to our Srinagar verification team.
             </p>
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#E4DDD0] bg-[#FAF7F2] p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9A5B0B]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                   Business category
                 </h3>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs font-semibold text-[#14362B] underline underline-offset-4 hover:text-[#9A5B0B]"
+                  className="text-xs font-semibold text-[#111439] underline underline-offset-4 hover:text-amber-700 dark:text-amber-300 dark:hover:text-amber-200"
                 >
                   Edit category
                 </button>
               </div>
-              <p className="mt-1.5 text-base font-semibold text-[#1A2420]">
+              <p className="mt-1.5 text-base font-semibold text-[#111439] dark:text-white">
                 {selectedMeta.label}
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E4DDD0] bg-[#FAF7F2] p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#9A5B0B]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                   Business &amp; service details
                 </h3>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="text-xs font-semibold text-[#14362B] underline underline-offset-4 hover:text-[#9A5B0B]"
+                  className="text-xs font-semibold text-[#111439] underline underline-offset-4 hover:text-amber-700 dark:text-amber-300 dark:hover:text-amber-200"
                 >
                   Edit details
                 </button>
@@ -833,36 +816,36 @@ export function PartnerApplicationWizard({
 
               <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-[#4B5952]">Business name</dt>
-                  <dd className="font-semibold text-[#1A2420]">{draft.companyName}</dd>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Business name</dt>
+                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.companyName}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#4B5952]">Contact person</dt>
-                  <dd className="font-semibold text-[#1A2420]">{draft.contactPerson}</dd>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Contact person</dt>
+                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.contactPerson}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#4B5952]">Phone / WhatsApp</dt>
-                  <dd className="font-semibold text-[#1A2420]">{draft.phone}</dd>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Phone / WhatsApp</dt>
+                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.phone}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#4B5952]">Email</dt>
-                  <dd className="font-semibold text-[#1A2420]">{effectiveEmail}</dd>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Email</dt>
+                  <dd className="font-semibold text-[#111439] dark:text-white">{effectiveEmail}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-[#4B5952]">Location</dt>
-                  <dd className="font-semibold text-[#1A2420]">{draft.location}</dd>
+                  <dt className="text-xs text-slate-500 dark:text-slate-400">Location</dt>
+                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.location}</dd>
                 </div>
 
                 {(draft.category === 'HOTEL' || draft.category === 'HOMESTAY') && (
                   <>
                     <div>
-                      <dt className="text-xs text-[#4B5952]">Accommodation type</dt>
-                      <dd className="font-semibold text-[#1A2420]">{draft.accommodationType}</dd>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Accommodation type</dt>
+                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.accommodationType}</dd>
                     </div>
                     {draft.unitCount && (
                       <div>
-                        <dt className="text-xs text-[#4B5952]">Rooms / units</dt>
-                        <dd className="font-semibold text-[#1A2420]">{draft.unitCount}</dd>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">Rooms / units</dt>
+                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.unitCount}</dd>
                       </div>
                     )}
                   </>
@@ -871,12 +854,12 @@ export function PartnerApplicationWizard({
                 {draft.category === 'CAB' && (
                   <>
                     <div>
-                      <dt className="text-xs text-[#4B5952]">Vehicle type</dt>
-                      <dd className="font-semibold text-[#1A2420]">{draft.vehicleType}</dd>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Vehicle type</dt>
+                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.vehicleType}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-[#4B5952]">Seating capacity</dt>
-                      <dd className="font-semibold text-[#1A2420]">{draft.seatingCapacity} seats</dd>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Seating capacity</dt>
+                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.seatingCapacity} seats</dd>
                     </div>
                   </>
                 )}
@@ -886,25 +869,25 @@ export function PartnerApplicationWizard({
                   draft.category === 'RESTAURANT') && (
                   <>
                     <div>
-                      <dt className="text-xs text-[#4B5952]">Service offered</dt>
-                      <dd className="font-semibold text-[#1A2420]">{draft.serviceOffered}</dd>
+                      <dt className="text-xs text-slate-500 dark:text-slate-400">Service offered</dt>
+                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.serviceOffered}</dd>
                     </div>
                     {draft.languages && (
                       <div>
-                        <dt className="text-xs text-[#4B5952]">Languages</dt>
-                        <dd className="font-semibold text-[#1A2420]">{draft.languages}</dd>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">Languages</dt>
+                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.languages}</dd>
                       </div>
                     )}
                     {draft.sessionDuration && (
                       <div>
-                        <dt className="text-xs text-[#4B5952]">Session duration</dt>
-                        <dd className="font-semibold text-[#1A2420]">{draft.sessionDuration}</dd>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">Session duration</dt>
+                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.sessionDuration}</dd>
                       </div>
                     )}
                     {draft.seatingCapacity && (
                       <div>
-                        <dt className="text-xs text-[#4B5952]">Dining capacity</dt>
-                        <dd className="font-semibold text-[#1A2420]">{draft.seatingCapacity} seats</dd>
+                        <dt className="text-xs text-slate-500 dark:text-slate-400">Dining capacity</dt>
+                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.seatingCapacity} seats</dd>
                       </div>
                     )}
                   </>
@@ -912,28 +895,28 @@ export function PartnerApplicationWizard({
 
                 {draft.basePrice && (
                   <div>
-                    <dt className="text-xs text-[#4B5952]">Starting rate</dt>
-                    <dd className="font-semibold text-[#1A2420]">₹{Number(draft.basePrice).toLocaleString()}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-slate-400">Starting rate</dt>
+                    <dd className="font-semibold text-[#111439] dark:text-white">₹{Number(draft.basePrice).toLocaleString()}</dd>
                   </div>
                 )}
                 {draft.gstin && (
                   <div>
-                    <dt className="text-xs text-[#4B5952]">GSTIN / registration</dt>
-                    <dd className="font-semibold text-[#1A2420]">{draft.gstin}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-slate-400">GSTIN / registration</dt>
+                    <dd className="font-semibold text-[#111439] dark:text-white">{draft.gstin}</dd>
                   </div>
                 )}
                 {draft.payoutUpi && (
                   <div>
-                    <dt className="text-xs text-[#4B5952]">Payout UPI / bank</dt>
-                    <dd className="font-semibold text-[#1A2420]">{draft.payoutUpi}</dd>
+                    <dt className="text-xs text-slate-500 dark:text-slate-400">Payout UPI / bank</dt>
+                    <dd className="font-semibold text-[#111439] dark:text-white">{draft.payoutUpi}</dd>
                   </div>
                 )}
               </dl>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#D6CEBF] bg-white px-4 py-3 text-sm text-[#4B5952]">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#14362B]" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-950 dark:bg-emerald-500/10 dark:text-emerald-200">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
             <span>
               After submission, your application stays in review until our team verifies your business details. You can track live status updates here at any time.
             </span>
@@ -947,7 +930,7 @@ export function PartnerApplicationWizard({
                 setStepError(null);
                 setStep(2);
               }}
-              className="min-h-[48px] rounded-xl border-[#C7BEB0] bg-white px-5 text-sm font-semibold text-[#1A2420] hover:bg-[#FAF7F2]"
+              className="min-h-[48px] rounded-xl border-slate-300 bg-white px-5 text-sm font-semibold text-[#111439] hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
             >
               <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>Back to details</span>
@@ -957,7 +940,7 @@ export function PartnerApplicationWizard({
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="min-h-[48px] rounded-xl bg-[#14362B] px-6 text-sm font-semibold text-white hover:bg-[#0F2920] disabled:opacity-60"
+              className="min-h-[48px] rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-60"
             >
               {isSubmitting ? (
                 <>

@@ -140,7 +140,7 @@ export default function Footer() {
                     <span className="w-1.5 h-1.5 rounded-full bg-white/20 group-hover:bg-amber-400 group-hover:scale-125 transition-all" />
                     <span>{item.label}</span>
                     {item.isLive && (
-                      <span className="ml-1 px-1.5 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
+                      <span className="ml-1 px-1.5 py-0.5 rounded text-[8px] font-black uppercase bg-emerald-950/90 text-emerald-300 border border-emerald-400/40">
                         LIVE
                       </span>
                     )}
@@ -204,7 +204,7 @@ export default function Footer() {
                   <MapPin className="h-3.5 w-3.5 text-amber-400" />
                 </div>
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/40 block">Headquarters</span>
+                  <span className="text-[9px] font-black uppercase tracking-wider text-white/70 block">Headquarters</span>
                   <span className="text-[11px] font-medium text-white/80 leading-relaxed block mt-0.5">
                     {footerInfo.address}
                   </span>
@@ -216,7 +216,7 @@ export default function Footer() {
                   <Phone className="h-3.5 w-3.5 text-emerald-400" />
                 </div>
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/40 block">24/7 Helpline</span>
+                  <span className="text-[9px] font-black uppercase tracking-wider text-white/70 block">24/7 Helpline</span>
                   <a
                     href={`tel:${footerInfo.phone.replace(/\s+/g, '')}`}
                     className="text-[11px] font-bold text-white/90 hover:text-amber-400 transition-colors block mt-0.5"
@@ -231,7 +231,7 @@ export default function Footer() {
                   <Mail className="h-3.5 w-3.5 text-blue-400" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/40 block">Official Desk</span>
+                  <span className="text-[9px] font-black uppercase tracking-wider text-white/70 block">Official Desk</span>
                   <a
                     href={`mailto:${footerInfo.email}`}
                     className="text-[11px] font-bold text-white/90 hover:text-amber-400 transition-colors block mt-0.5 break-all"
@@ -247,7 +247,7 @@ export default function Footer() {
         {/* Legal, Currency & Verification Bar */}
         <div className="border-t border-white/10 mt-14 pt-8 flex flex-col lg:flex-row justify-between items-center gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 order-2 lg:order-1 text-center sm:text-left">
-            <p className="text-white/40 text-[11px] font-semibold">
+            <p className="text-white/70 text-[11px] font-semibold">
               {footerInfo.copyright} • All Rights Reserved.
             </p>
             <div className="flex items-center gap-5 text-[11px] font-bold text-white/60">
@@ -267,7 +267,7 @@ export default function Footer() {
                   type="button"
                   onClick={() => setCurrency(code)}
                   className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold transition-all ${
-                    currency === code ? 'bg-amber-400 text-black' : 'text-white/50 hover:text-white'
+                    currency === code ? 'bg-amber-400 text-black' : 'text-white/75 hover:text-white'
                   }`}
                 >
                   {code}

@@ -205,7 +205,7 @@ export default function Navbar() {
                   )}
                 </span>
                 {link.isLive && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[8px] font-mono font-bold border border-emerald-500/25">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-[8px] font-mono font-bold border border-emerald-500/30">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     LIVE
                   </span>
@@ -309,7 +309,7 @@ export default function Navbar() {
                 >
                   <Globe className="w-3 h-3 text-amber-500 shrink-0" />
                   <span>{config.code}</span>
-                  <span className="text-slate-400 dark:text-white/40">{config.symbol.trim()}</span>
+                  <span className="text-slate-600 dark:text-white/75">{config.symbol.trim()}</span>
                   <span className="sr-only">Switch display currency</span>
                 </button>
               </DropdownMenuTrigger>

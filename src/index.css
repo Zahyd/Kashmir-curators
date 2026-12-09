@@ -493,23 +493,6 @@ body.dark .logo-brand-title {
   fill: #FFFFFF !important;
 }
 
-/* Partner Hub (/vendor) warm ivory isolation against global Night Mode */
-.partner-hub footer,
-.partner-hub footer[class*="bg-"],
-html.dark .partner-hub footer,
-html.dark .partner-hub footer[class*="bg-"],
-body.dark .partner-hub footer {
-  background: #FAF7F2 !important;
-  background-color: #FAF7F2 !important;
-  background-image: none !important;
-  color: #4B5952 !important;
-  border-top: 1px solid #E4DDD0 !important;
-}
-html.dark .partner-hub .logo-brand-title,
-body.dark .partner-hub .logo-brand-title {
-  fill: #14362B !important;
-}
-
 /* Selection in Night Mode */
 html.dark *::selection {
   background-color: rgba(212, 175, 55, 0.3) !important;
