@@ -91,10 +91,14 @@ jobs:
         working-directory: server
         env:
           DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
+          DATABASE_URL_UNPOOLED: postgresql://test:test@127.0.0.1:5432/kashmir_test
         run: npx prisma validate
 
       - name: Generate Prisma client & compile TypeScript
         working-directory: server
+        env:
+          DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
+          DATABASE_URL_UNPOOLED: postgresql://test:test@127.0.0.1:5432/kashmir_test
         run: npm run build
 
       - name: Run 15-suite backend integration, RBAC & Sentry security tests
@@ -102,6 +106,7 @@ jobs:
         env:
           NODE_ENV: test
           DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
+          DATABASE_URL_UNPOOLED: postgresql://test:test@127.0.0.1:5432/kashmir_test
           JWT_SECRET: ci-ephemeral-jwt-signing-secret-32chars
           BETTER_AUTH_SECRET: ci-ephemeral-better-auth-secret-32c
         run: npm test
@@ -138,6 +143,7 @@ jobs:
         env:
           CI: 'true'
           DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
+          DATABASE_URL_UNPOOLED: postgresql://test:test@127.0.0.1:5432/kashmir_test
           JWT_SECRET: ci-e2e-jwt-signing-secret-32chars
           BETTER_AUTH_SECRET: ci-e2e-better-auth-secret-32ch
         run: npm run test:e2e
@@ -175,6 +181,7 @@ jobs:
         env:
           CI: 'true'
           DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
+          DATABASE_URL_UNPOOLED: postgresql://test:test@127.0.0.1:5432/kashmir_test
           JWT_SECRET: ci-lhci-jwt-signing-secret-32chars
           BETTER_AUTH_SECRET: ci-lhci-better-auth-secret-32ch
           CHROME_PATH: /usr/bin/google-chrome

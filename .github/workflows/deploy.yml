@@ -53,12 +53,16 @@ jobs:
           fi
 
       - name: Apply backward-compatible Prisma migrations (unpooled Neon URL)
-        if: inputs.confirm_migration && secrets.DATABASE_URL_UNPOOLED != ''
+        if: inputs.confirm_migration
         working-directory: server
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL_UNPOOLED }}
           DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
         run: |
+          if [ -z "$DATABASE_URL_UNPOOLED" ]; then
+            echo "::notice::DATABASE_URL_UNPOOLED secret is not configured in environment '${{ inputs.target_environment }}'; skipping migration step."
+            exit 0
+          fi
           npm ci
           npx prisma validate
           npx prisma migrate deploy || npx prisma db push --skip-generate

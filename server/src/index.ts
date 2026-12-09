@@ -100,6 +100,8 @@ const corsOptions: cors.CorsOptions = {
 };
 
 const app = express();
+// Trust the single reverse-proxy hop in front of the API (Render/load balancer) so req.ip and express-rate-limit read real client IPs without spoofing
+app.set('trust proxy', 1);
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   pingInterval: 20000,
