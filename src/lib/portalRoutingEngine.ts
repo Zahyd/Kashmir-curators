@@ -69,6 +69,8 @@ export interface ServerPortalAccessContext {
       companyName: string | null;
       type: string | null;
       status: string;
+      location?: string | null;
+      remarks?: string | null;
       verifiedListings: number;
       pendingListings: number;
     } | null;
@@ -325,18 +327,27 @@ export function resolvePortalRouting(params: {
     }
 
     if (portal === 'vendor') {
+      const serverSupplierStatus = String(
+        serverAccess?.partnerProfiles?.supplier?.status || serverPortal?.status || 'NONE'
+      ).toUpperCase();
       const vendorAllowed =
         effectiveAdminOps ||
-        Boolean(serverPortal?.allowed) ||
-        authRole === 'supplier' ||
-        authRole === 'vendor';
+        (serverPortal
+          ? Boolean(serverPortal.allowed)
+          : (authRole === 'supplier' || authRole === 'vendor') &&
+            !BLOCKED_STATUSES.has(serverSupplierStatus));
+      const resolvedStatus = vendorAllowed ? 'AUTHORIZED' : serverPortal?.status || serverSupplierStatus || 'NONE';
       return buildPortalItem(
         'vendor',
         vendorAllowed,
-        vendorAllowed ? 'AUTHORIZED' : serverPortal?.status || 'NONE',
-        vendorAllowed ? PORTAL_DEFINITIONS.vendor.defaultDesc : 'Partner registration for agencies, hotels & cab operators',
-        vendorAllowed ? 'Open Vendor Console' : 'Become a Partner',
-        vendorAllowed ? 'Authorized' : 'Onboarding'
+        resolvedStatus,
+        vendorAllowed
+          ? PORTAL_DEFINITIONS.vendor.defaultDesc
+          : serverPortal?.reason || 'Partner registration for hotels, houseboats, chauffeurs, guides, and dining',
+        vendorAllowed
+          ? serverPortal?.ctaLabel || 'Open Partner Console'
+          : serverPortal?.ctaLabel || 'Become a Partner',
+        vendorAllowed ? 'Authorized' : serverPortal?.badgeText || 'Onboarding'
       );
     }
 

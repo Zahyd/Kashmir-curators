@@ -41,9 +41,21 @@ const testimonialRoutes = require('../../src/routes/testimonialRoutes').default;
 const faqRoutes = require('../../src/routes/faqRoutes').default;
 const flightRoutes = require('../../src/routes/flightRoutes').default;
 const walletRoutes = require('../../src/routes/walletRoutes').default;
+const { notificationService } = require('../../src/services/notificationService');
+
+const capturedRecoveryCodes = new Map<string, string>();
+const originalSendCustomerEmail = notificationService.sendCustomerEmail.bind(notificationService);
+notificationService.sendCustomerEmail = async (to: string, subject: string, html: string) => {
+  const match = String(html || '').match(/\b(\d{6})\b/);
+  if (to && match) {
+    capturedRecoveryCodes.set(String(to).trim().toLowerCase(), match[1]);
+  }
+  return originalSendCustomerEmail(to, subject, html);
+};
 
 async function seedBaselineData() {
   resetTestState();
+  capturedRecoveryCodes.clear();
 
   await inMemoryPrisma.organization.create({
     data: {
@@ -330,6 +342,87 @@ async function seedBaselineData() {
       billingCycle: 'MONTHLY'
     }
   });
+
+  // --- Vendor Partner Hub E2E Fixtures (Verified, Pending, Rejected) ---
+  const vendorPasswordHash = await bcrypt.hash('VendorPass123!', 10);
+  await Promise.all([
+    inMemoryPrisma.user.create({
+      data: {
+        id: 'u-vendor-001',
+        name: 'Ghulam Nabi Dar',
+        email: 'vendor001@kashmirhotels.test',
+        password: vendorPasswordHash,
+        role: 'supplier',
+        phone: '+919906112233',
+      },
+    }),
+    inMemoryPrisma.user.create({
+      data: {
+        id: 'u-vendor-pending',
+        name: 'Tariq Ahmad Magray',
+        email: 'pendingvendor@kashmircabs.test',
+        password: await bcrypt.hash('PendingPass123!', 10),
+        role: 'user',
+        phone: '+919419044556',
+      },
+    }),
+    inMemoryPrisma.user.create({
+      data: {
+        id: 'u-vendor-rejected',
+        name: 'Sanaulla Bhat',
+        email: 'rejectedvendor@kashmir.test',
+        password: await bcrypt.hash('RejectedPass123!', 10),
+        role: 'user',
+        phone: '+919419077889',
+      },
+    }),
+  ]);
+
+  await Promise.all([
+    inMemoryPrisma.supplier.create({
+      data: {
+        id: 'sup-vendor-001',
+        companyName: 'Nigeen Royal Cedar Houseboat',
+        contactPerson: 'Ghulam Nabi Dar',
+        email: 'vendor001@kashmirhotels.test',
+        phone: '+919906112233',
+        type: 'HOTEL',
+        location: 'Srinagar',
+        verificationStatus: 'VERIFIED',
+        categoryDetails: JSON.stringify({ accommodationType: 'Luxury Resort', unitCount: 16 }),
+        userId: 'u-vendor-001',
+      },
+    }),
+    inMemoryPrisma.supplier.create({
+      data: {
+        id: 'sup-vendor-pending',
+        companyName: 'Gulmarg Alpine Fleet',
+        contactPerson: 'Tariq Ahmad Magray',
+        email: 'pendingvendor@kashmircabs.test',
+        phone: '+919419044556',
+        type: 'CAB',
+        location: 'Gulmarg',
+        verificationStatus: 'PENDING',
+        categoryDetails: JSON.stringify({ vehicleType: 'Toyota Innova Crysta', seatingCapacity: 6 }),
+        userId: 'u-vendor-pending',
+      },
+    }),
+    inMemoryPrisma.supplier.create({
+      data: {
+        id: 'sup-vendor-rejected',
+        companyName: 'Pahalgam Cedar Homestay',
+        contactPerson: 'Sanaulla Bhat',
+        email: 'rejectedvendor@kashmir.test',
+        phone: '+919419077889',
+        type: 'HOMESTAY',
+        location: 'Pahalgam',
+        verificationStatus: 'REJECTED',
+        remarks: 'Upload updated tourism registration number.',
+        categoryDetails: JSON.stringify({ accommodationType: 'Timber Cottage', unitCount: 5 }),
+        userId: 'u-vendor-rejected',
+      },
+    }),
+  ]);
 
   await inMemoryPrisma.inquiry.create({
     data: {
@@ -1167,6 +1260,15 @@ async function start() {
   app.post('/api/e2e/reset', async (_req, res) => {
     await seedBaselineData();
     res.json({ ok: true });
+  });
+
+  app.get('/api/e2e/recovery-code', (req, res) => {
+    const email = String(req.query.email || '').trim().toLowerCase();
+    const code = capturedRecoveryCodes.get(email);
+    if (!code) {
+      return res.status(404).json({ error: 'No recovery code captured for that email' });
+    }
+    return res.json({ email, code });
   });
 
   app.use('/api', (req, res) => {

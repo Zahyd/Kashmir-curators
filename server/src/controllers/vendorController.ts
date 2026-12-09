@@ -3,7 +3,14 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
-import { emitPermissionSync } from '../lib/portalAccess';
+import { computePortalAccessForIdentity, emitPermissionSync } from '../lib/portalAccess';
+import {
+  ALLOWED_VENDOR_CATEGORIES,
+  formatZodError,
+  onboardVendorSchema,
+  registerVendorSchema,
+  updateVendorApplicationSchema,
+} from '../validators/vendorValidators';
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 if (!JWT_SECRET) {
@@ -11,111 +18,169 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 
+function parseCategoryDetailsSafe(raw: unknown): Record<string, any> | null {
+  if (!raw) return null;
+  if (typeof raw === 'object' && !Array.isArray(raw)) return raw as Record<string, any>;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function serializeSupplierApplication(supplier: any, latestListing?: any) {
+  if (!supplier) return null;
+  return {
+    id: supplier.id,
+    companyName: supplier.companyName,
+    contactPerson: supplier.contactPerson,
+    email: supplier.email,
+    phone: supplier.phone,
+    type: supplier.type,
+    location: supplier.location || latestListing?.location || 'Srinagar',
+    gstin: supplier.gstin || null,
+    payoutUpiOrBank: supplier.payoutUpiOrBank || latestListing?.payoutUpiOrBank || null,
+    verificationStatus: String(supplier.verificationStatus || 'PENDING').toUpperCase(),
+    remarks: supplier.remarks || null,
+    reviewedAt: supplier.reviewedAt || null,
+    categoryDetails: parseCategoryDetailsSafe(supplier.categoryDetails),
+    basePrice: latestListing?.basePrice ?? null,
+    description: latestListing?.description ?? null,
+    userId: supplier.userId || null,
+    createdAt: supplier.createdAt || null,
+    updatedAt: supplier.updatedAt || null,
+  };
+}
+
 /**
  * Public Onboarding endpoint for new Vendors / Suppliers
  */
 export const onboardVendor = async (req: Request, res: Response) => {
   try {
+    const parsed = onboardVendorSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const formatted = formatZodError(parsed.error);
+      return res.status(400).json({ error: formatted.error, fieldErrors: formatted.fieldErrors });
+    }
+
     const {
       companyName,
-      type = 'HOTEL',
+      type,
       contactPerson,
       phone,
       email,
       password,
-      location = 'Srinagar',
+      location,
       description,
       basePrice,
       gstin,
-      payoutUpiOrBank
-    } = req.body;
+      payoutUpi,
+      payoutUpiOrBank,
+    } = parsed.data;
+    const normalizedDetails = (parsed.data as any).normalizedCategoryDetails || null;
+    const normalizedPayout = payoutUpi || payoutUpiOrBank || null;
 
-    if (!companyName || !phone || !email) {
-      return res.status(400).json({ error: 'Company name, phone, and email are required.' });
-    }
+    // 1. Check if user or supplier already exists — NEVER overwrite an existing user's role or mint a JWT without auth
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingSupplierByEmail = await prisma.supplier.findFirst({ where: { email } });
 
-    // 1. Check if user exists — NEVER overwrite an existing user's role or mint a JWT without auth
-    let user = await prisma.user.findUnique({ where: { email } });
-
-    if (user) {
+    if (existingUser || existingSupplierByEmail) {
       return res.status(409).json({
-        error: 'An account with this email already exists. Please sign in first and register as a partner from your authenticated session.'
+        code: 'ACCOUNT_EXISTS',
+        existingApplication: Boolean(existingSupplierByEmail),
+        error:
+          'An account with this email already exists. Please sign in to check your partner application or access your dashboard.',
       });
-    }
-
-    if (!password || String(password).length < 6) {
-      return res.status(400).json({ error: 'A password of at least 6 characters is required for vendor onboarding.' });
     }
 
     const hashedPassword = await bcrypt.hash(String(password), 10);
 
-    user = await prisma.user.create({
+    const user = await prisma.user.create({
       data: {
         name: contactPerson || companyName,
         email,
         phone,
         password: hashedPassword,
-        role: 'user'
-      }
+        role: 'user',
+      },
     });
 
-    // 2. Create or update Supplier profile (pending Admin verification before operational partner grant)
-    let supplier = await prisma.supplier.findFirst({
-      where: { OR: [{ userId: user.id }, { email }] }
+    // 2. Create Supplier application profile (pending Admin verification before operational partner grant)
+    const supplier = await prisma.supplier.create({
+      data: {
+        companyName,
+        type,
+        contactPerson: contactPerson || companyName,
+        email,
+        phone,
+        location,
+        gstin: gstin || null,
+        payoutUpiOrBank: normalizedPayout,
+        categoryDetails: normalizedDetails ? JSON.stringify(normalizedDetails) : null,
+        verificationStatus: 'PENDING',
+        userId: user.id,
+      },
     });
 
-    if (!supplier) {
-      supplier = await prisma.supplier.create({
-        data: {
-          companyName,
-          type: type.toUpperCase(),
-          contactPerson: contactPerson || companyName,
-          email,
-          phone,
-          userId: user.id
-        }
-      });
-    }
-
-    // 3. Create initial PENDING listing if details provided
+    // 3. Create initial PENDING listing when starting rate provided
     let initialListing = null;
-    if (basePrice) {
+    if (basePrice !== undefined && Number.isFinite(basePrice)) {
       initialListing = await prisma.vendorListing.create({
         data: {
           vendorId: user.id,
           title: companyName,
-          category: type.toUpperCase(),
+          category: type,
           location,
-          description: description || `Kashmir ${type} provider application pending verification.`,
-          basePrice: parseFloat(basePrice),
-          images: JSON.stringify(['https://images.unsplash.com/photo-1582719478250-c89cae4dc85b']),
-          amenitiesOrFeatures: JSON.stringify(['High-speed WiFi', 'Central Heating', 'Scenic Mountain View']),
-          inventoryCount: 3,
+          description: description || `Kashmir ${type} partner application pending verification.`,
+          basePrice,
+          images: JSON.stringify(['/favicon.png']),
+          amenitiesOrFeatures: JSON.stringify([]),
+          inventoryCount: Number(normalizedDetails?.unitCount || normalizedDetails?.seatingCapacity || 1),
           verificationStatus: 'PENDING',
+          kycDocuments: JSON.stringify({
+            gstin: gstin || null,
+            categoryDetails: normalizedDetails || null,
+          }),
           contactPhone: phone,
           contactEmail: email,
-          payoutUpiOrBank: typeof payoutUpiOrBank === 'string' ? payoutUpiOrBank : JSON.stringify(payoutUpiOrBank || {})
-        }
+          payoutUpiOrBank: normalizedPayout || undefined,
+        },
       });
     }
 
-    await prisma.notification.create({
-      data: {
-        userId: user.id,
-        title: 'Vendor Application Submitted',
-        message: `${companyName} has been submitted for Admin partner verification.`,
-        type: 'INFO',
-        link: '/vendor'
-      }
-    }).catch(() => null);
+    await prisma.notification
+      .create({
+        data: {
+          userId: user.id,
+          title: 'Partner Application Submitted',
+          message: `${companyName} has been submitted for Srinagar Partner Desk verification.`,
+          type: 'INFO',
+          link: '/vendor',
+        },
+      })
+      .catch(() => null);
 
-    await prisma.auditLog.create({
-      data: {
-        userId: user.id,
-        action: 'VENDOR_ONBOARD_APPLIED',
-        details: JSON.stringify({ supplierId: supplier.id, companyName, type: type.toUpperCase() })
-      }
-    }).catch(() => null);
+    await prisma.auditLog
+      .create({
+        data: {
+          userId: user.id,
+          action: 'VENDOR_ONBOARD_APPLIED',
+          details: JSON.stringify({
+            supplierId: supplier.id,
+            companyName,
+            type,
+            location,
+            hasGstin: Boolean(gstin),
+          }),
+        },
+      })
+      .catch(() => null);
+
+    const portalAccess = await computePortalAccessForIdentity(user);
 
     // 4. Generate JWT auth token (customer role until Admin verifies supplier)
     const token = jwt.sign(
@@ -126,21 +191,23 @@ export const onboardVendor = async (req: Request, res: Response) => {
 
     res.status(201).json({
       success: true,
-      message: 'Vendor application registered and queued for Admin verification.',
+      message: 'Partner application submitted and queued for verification.',
       token,
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
         phone: user.phone,
-        role: user.role
+        role: user.role,
+        portalAccess,
       },
-      supplier,
-      initialListing
+      portalAccess,
+      supplier: serializeSupplierApplication(supplier, initialListing),
+      initialListing,
     });
   } catch (error: any) {
     console.error('onboardVendor error:', error.message);
-    res.status(500).json({ error: 'Failed to onboard vendor: ' + error.message });
+    res.status(500).json({ error: 'Failed to submit partner application: ' + error.message });
   }
 };
 
@@ -150,78 +217,306 @@ export const onboardVendor = async (req: Request, res: Response) => {
 export const registerVendor = async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+
+    const parsed = registerVendorSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const formatted = formatZodError(parsed.error);
+      return res.status(400).json({ error: formatted.error, fieldErrors: formatted.fieldErrors });
+    }
+
     const {
       companyName,
       type,
       contactPerson,
       phone,
       email,
-      kycDetails
-    } = req.body;
+      location,
+      basePrice,
+      gstin,
+      payoutUpi,
+      payoutUpiOrBank,
+      description,
+      resubmit,
+    } = parsed.data;
+    const normalizedDetails = (parsed.data as any).normalizedCategoryDetails || null;
+    const normalizedPayout = payoutUpi || payoutUpiOrBank || null;
 
-    if (!companyName || !type || !phone) {
-      return res.status(400).json({ error: 'companyName, type, and phone are required' });
-    }
+    const existingUser = await prisma.user.findUnique({
+      where: { id: String(userId) },
+      select: { id: true, email: true, name: true, role: true },
+    });
+    const resolvedEmail = email || existingUser?.email || `${phone.replace(/\D/g, '')}@partner.kashmircurators.com`;
 
-    // SECURITY: Preserve existing staff/admin roles; never immediately elevate normal 'user' to 'supplier' before Admin verification
-    if (userId) {
-      const existingUser = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true }
-      });
-      if (isStaffRole(existingUser?.role)) {
-        await prisma.user.update({
-          where: { id: userId },
-          data: { role: resolvePreservedPartnerRole(existingUser?.role, 'supplier') }
+    // Check duplicate or existing supplier application
+    const existingSupplier = await prisma.supplier.findFirst({
+      where: {
+        OR: [{ userId: String(userId) }, { email: resolvedEmail }],
+      },
+    });
+
+    if (existingSupplier) {
+      const currentStatus = String((existingSupplier as any).verificationStatus || 'PENDING').toUpperCase();
+      const serialized = serializeSupplierApplication(existingSupplier);
+
+      if (currentStatus === 'VERIFIED' || String(existingUser?.role || '').toLowerCase() === 'supplier') {
+        return res.status(409).json({
+          code: 'ALREADY_VERIFIED',
+          status: 'VERIFIED',
+          error: 'Your business is already verified as a Kashmir Curators partner.',
+          supplier: serialized,
+        });
+      }
+
+      if (['PENDING', 'UNDER_REVIEW'].includes(currentStatus)) {
+        return res.status(409).json({
+          code: 'DUPLICATE_APPLICATION',
+          status: currentStatus,
+          error: 'A partner application is already submitted for this account and is currently under review.',
+          supplier: serialized,
+        });
+      }
+
+      if (!resubmit) {
+        return res.status(409).json({
+          code: 'APPLICATION_NEEDS_UPDATE',
+          status: currentStatus,
+          error: 'An existing partner application was found. Update your details and resubmit instead.',
+          supplier: serialized,
         });
       }
     }
 
-    let supplier = await prisma.supplier.findFirst({
-      where: { OR: [{ userId }, { email: email || '' }] }
-    });
-
-    if (!supplier) {
-      supplier = await prisma.supplier.create({
-        data: {
-          companyName,
-          type: type.toUpperCase(),
-          contactPerson: contactPerson || companyName,
-          email: email || `${phone}@vendor.kashmirconnect.in`,
-          phone,
-          userId: userId || null
-        }
+    // SECURITY: Preserve existing staff/admin roles; never immediately elevate normal 'user' to 'supplier' before Admin verification
+    if (existingUser && isStaffRole(existingUser.role)) {
+      await prisma.user.update({
+        where: { id: existingUser.id },
+        data: { role: resolvePreservedPartnerRole(existingUser.role, 'supplier') },
       });
     }
 
-    if (userId) {
-      await prisma.notification.create({
-        data: {
-          userId,
-          title: 'Vendor Application Pending Verification',
-          message: `Application for ${companyName} submitted and awaiting Admin verification.`,
-          type: 'INFO',
-          link: '/vendor'
-        }
-      }).catch(() => null);
-      await prisma.auditLog.create({
-        data: {
-          userId,
-          action: 'VENDOR_REGISTER_APPLICATION',
-          details: JSON.stringify({ supplierId: supplier.id, companyName, type: type.toUpperCase() })
-        }
-      }).catch(() => null);
-      await emitPermissionSync((req as any).io, userId, 'VENDOR_APPLICATION_SUBMITTED', { supplierId: supplier.id });
+    const supplier = existingSupplier
+      ? await prisma.supplier.update({
+          where: { id: existingSupplier.id },
+          data: {
+            companyName,
+            type,
+            contactPerson: contactPerson || existingUser?.name || companyName,
+            email: resolvedEmail,
+            phone,
+            location,
+            gstin: gstin || null,
+            payoutUpiOrBank: normalizedPayout,
+            categoryDetails: normalizedDetails ? JSON.stringify(normalizedDetails) : null,
+            verificationStatus: 'PENDING',
+            remarks: null,
+          },
+        })
+      : await prisma.supplier.create({
+          data: {
+            companyName,
+            type,
+            contactPerson: contactPerson || existingUser?.name || companyName,
+            email: resolvedEmail,
+            phone,
+            location,
+            gstin: gstin || null,
+            payoutUpiOrBank: normalizedPayout,
+            categoryDetails: normalizedDetails ? JSON.stringify(normalizedDetails) : null,
+            verificationStatus: 'PENDING',
+            userId: String(userId),
+          },
+        });
+
+    if (basePrice !== undefined && Number.isFinite(basePrice)) {
+      await prisma.vendorListing
+        .create({
+          data: {
+            vendorId: String(userId),
+            title: companyName,
+            category: type,
+            location,
+            description: description || `Kashmir ${type} partner application pending verification.`,
+            basePrice,
+            images: JSON.stringify(['/favicon.png']),
+            amenitiesOrFeatures: JSON.stringify([]),
+            inventoryCount: Number(normalizedDetails?.unitCount || normalizedDetails?.seatingCapacity || 1),
+            verificationStatus: 'PENDING',
+            contactPhone: phone,
+            contactEmail: resolvedEmail,
+            payoutUpiOrBank: normalizedPayout || undefined,
+          },
+        })
+        .catch(() => null);
     }
+
+    await prisma.notification
+      .create({
+        data: {
+          userId: String(userId),
+          title: 'Partner Application Pending Review',
+          message: `Application for ${companyName} submitted and awaiting Partner Desk verification.`,
+          type: 'INFO',
+          link: '/vendor',
+        },
+      })
+      .catch(() => null);
+
+    await prisma.auditLog
+      .create({
+        data: {
+          userId: String(userId),
+          action: existingSupplier ? 'VENDOR_APPLICATION_RESUBMITTED' : 'VENDOR_REGISTER_APPLICATION',
+          details: JSON.stringify({ supplierId: supplier.id, companyName, type, location }),
+        },
+      })
+      .catch(() => null);
+
+    const portalAccess = await emitPermissionSync((req as any).io, String(userId), 'VENDOR_APPLICATION_SUBMITTED', {
+      supplierId: supplier.id,
+    });
 
     res.status(201).json({
       success: true,
-      message: 'Vendor application registered and queued for Admin verification.',
-      supplier
+      message: 'Partner application submitted and queued for verification.',
+      supplier: serializeSupplierApplication(supplier),
+      portalAccess,
     });
   } catch (error: any) {
     console.error('registerVendor error:', error.message);
-    res.status(500).json({ error: 'Failed to register vendor: ' + error.message });
+    res.status(500).json({ error: 'Failed to submit partner application: ' + error.message });
+  }
+};
+
+/**
+ * GET /api/vendors/my-application
+ * Returns the authenticated user's Partner Hub application status and submitted details.
+ */
+export const getMyVendorApplication = async (req: any, res: Response) => {
+  try {
+    const userId = String(req.user?.id || '');
+    const email = String(req.user?.email || '').trim().toLowerCase();
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const supplier = await prisma.supplier.findFirst({
+      where: {
+        OR: [{ userId }, ...(email ? [{ email }] : [])],
+      },
+    });
+
+    const portalAccess = await computePortalAccessForIdentity(req.user);
+
+    if (!supplier) {
+      return res.json({
+        status: 'NONE',
+        application: null,
+        portalAccess,
+      });
+    }
+
+    const latestListing = await prisma.vendorListing
+      .findFirst({
+        where: { vendorId: userId },
+        orderBy: { createdAt: 'desc' },
+      })
+      .catch(() => null);
+
+    const serialized = serializeSupplierApplication(supplier, latestListing);
+    return res.json({
+      status: portalAccess?.partnerProfiles?.supplier?.status || serialized?.verificationStatus || 'PENDING',
+      application: serialized,
+      portalAccess,
+    });
+  } catch (error: any) {
+    console.error('getMyVendorApplication error:', error.message);
+    return res.status(500).json({ error: 'Failed to fetch partner application status' });
+  }
+};
+
+/**
+ * PUT /api/vendors/my-application
+ * Lets an applicant update and resubmit a non-verified application without self-elevating privileges.
+ */
+export const updateMyVendorApplication = async (req: any, res: Response) => {
+  try {
+    const userId = String(req.user?.id || '');
+    const email = String(req.user?.email || '').trim().toLowerCase();
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const parsed = updateVendorApplicationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const formatted = formatZodError(parsed.error);
+      return res.status(400).json({ error: formatted.error, fieldErrors: formatted.fieldErrors });
+    }
+
+    const existing = await prisma.supplier.findFirst({
+      where: {
+        OR: [{ userId }, ...(email ? [{ email }] : [])],
+      },
+    });
+
+    if (!existing) {
+      return res.status(404).json({ error: 'No partner application found for this account.' });
+    }
+
+    const currentStatus = String((existing as any).verificationStatus || 'PENDING').toUpperCase();
+    if (currentStatus === 'VERIFIED' || String(req.user?.role || '').toLowerCase() === 'supplier') {
+      return res.status(409).json({
+        code: 'ALREADY_VERIFIED',
+        error: 'Verified partners can manage listings directly inside the Partner Console.',
+      });
+    }
+
+    const { companyName, type, contactPerson, phone, location, gstin, payoutUpi, payoutUpiOrBank } = parsed.data;
+    const normalizedDetails = (parsed.data as any).normalizedCategoryDetails || null;
+    const normalizedPayout = payoutUpi || payoutUpiOrBank || null;
+
+    const updated = await prisma.supplier.update({
+      where: { id: existing.id },
+      data: {
+        companyName,
+        type,
+        contactPerson,
+        phone,
+        location,
+        gstin: gstin || null,
+        payoutUpiOrBank: normalizedPayout,
+        categoryDetails: normalizedDetails ? JSON.stringify(normalizedDetails) : null,
+        verificationStatus: 'PENDING',
+        remarks: null,
+      },
+    });
+
+    await prisma.auditLog
+      .create({
+        data: {
+          userId,
+          action: 'VENDOR_APPLICATION_UPDATED',
+          details: JSON.stringify({ supplierId: updated.id, companyName, type, location }),
+        },
+      })
+      .catch(() => null);
+
+    const portalAccess = await emitPermissionSync((req as any).io, userId, 'VENDOR_APPLICATION_UPDATED', {
+      supplierId: updated.id,
+    });
+
+    return res.json({
+      success: true,
+      status: 'PENDING',
+      message: 'Partner application updated and queued for review.',
+      application: serializeSupplierApplication(updated),
+      portalAccess,
+    });
+  } catch (error: any) {
+    console.error('updateMyVendorApplication error:', error.message);
+    return res.status(500).json({ error: 'Failed to update partner application.' });
   }
 };
 
@@ -306,15 +601,23 @@ export const createListing = async (req: any, res: Response) => {
     if (!title || !category || !location || basePrice === undefined) {
       return res.status(400).json({ error: 'title, category, location, and basePrice are required' });
     }
+    const normalizedCategory = String(category).trim().toUpperCase();
+    if (!ALLOWED_VENDOR_CATEGORIES.includes(normalizedCategory as any)) {
+      return res.status(400).json({ error: 'Invalid listing category' });
+    }
+    const parsedPrice = Number(basePrice);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      return res.status(400).json({ error: 'Valid non-negative basePrice is required' });
+    }
 
     const listing = await prisma.vendorListing.create({
       data: {
-        vendorId: userId || 'vendor-direct',
-        title,
-        category: String(category).toUpperCase(),
-        location,
+        vendorId: userId,
+        title: String(title).trim(),
+        category: normalizedCategory,
+        location: String(location).trim(),
         description: description || '',
-        basePrice: parseFloat(basePrice),
+        basePrice: parsedPrice,
         images: typeof images === 'string' ? images : JSON.stringify(images),
         amenitiesOrFeatures: typeof amenitiesOrFeatures === 'string' ? amenitiesOrFeatures : JSON.stringify(amenitiesOrFeatures),
         inventoryCount: parseInt(inventoryCount) || 1,
@@ -584,6 +887,16 @@ export const verifyVendor = async (req: any, res: Response) => {
         supplier = await tx.supplier.findFirst({ where: { userId: id } }).catch(() => null);
       }
       if (!supplier) return null;
+
+      supplier = await tx.supplier.update({
+        where: { id: supplier.id },
+        data: {
+          verificationStatus: mappedListingStatus,
+          remarks: remarks !== undefined ? String(remarks) : mappedListingStatus === 'VERIFIED' ? null : supplier.remarks,
+          reviewedAt: new Date(),
+          reviewedBy: String(req.user?.id || 'ADMIN'),
+        },
+      });
 
       let updatedUser: any = null;
       if (supplier.userId) {

@@ -958,14 +958,27 @@ model DriverSosAlert {
 }
 
 model Supplier {
-  id             String   @id @default(uuid())
-  companyName    String
-  contactPerson  String
-  email          String
-  phone          String
-  type           String   // HOTEL, TRANSPORT, GUIDE
-  userId         String?  @unique
-  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  id                 String    @id @default(uuid())
+  companyName        String
+  contactPerson      String
+  email              String
+  phone              String
+  type               String    // HOTEL, HOMESTAY, CAB, GUIDE, ACTIVITY, RESTAURANT
+  location           String?   @default("Srinagar")
+  gstin              String?
+  payoutUpiOrBank    String?
+  categoryDetails    String?   // JSON string of category-specific onboarding attributes
+  verificationStatus String    @default("PENDING") // PENDING, UNDER_REVIEW, VERIFIED, REJECTED, SUSPENDED, REVOKED
+  remarks            String?
+  reviewedAt         DateTime?
+  reviewedBy         String?
+  userId             String?   @unique
+  user               User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @default(now()) @updatedAt
+
+  @@index([email])
+  @@index([verificationStatus])
 }
 
 model AuditLog {

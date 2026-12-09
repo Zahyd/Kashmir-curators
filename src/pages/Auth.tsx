@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { API_BASE_URL } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/ui/Logo';
 import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
@@ -270,14 +271,32 @@ export default function Auth() {
     setIsProcessing(false);
   };
 
-  const handleForgotPassword = (e: React.FormEvent) => {
+  const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail)) {
+    const normalized = resetEmail.trim().toLowerCase();
+    if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
       toast.error('Please enter a valid email address');
       return;
     }
-    toast.info('Self-service email password reset is disabled; please use Google Sign-In or contact Concierge Support (+91 9103798448).');
-    setForgotPasswordOpen(false);
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalized }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success(
+          data.message || 'Recovery instructions have been sent. Check your inbox or call +91 9103798448.'
+        );
+        setForgotPasswordOpen(false);
+        navigate('/vendor?view=recovery');
+      } else {
+        toast.error(data.error || 'Unable to process recovery request.');
+      }
+    } catch {
+      toast.error('Network error while requesting password recovery.');
+    }
   };
 
   const passwordStrength = getPasswordStrength();

@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Building, Car, Compass, Sparkles, Plus, CheckCircle2, 
   AlertTriangle, DollarSign, Calendar, Clock, ShieldCheck, 
@@ -13,68 +13,71 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/lib/api';
+import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
+import {
+  KASHMIR_LOCATIONS,
+  PARTNER_CATEGORIES,
+} from '@/modules/vendor/constants/partnerCategories';
+import { PartnerHubPage } from '@/modules/vendor/components/PartnerHubPage';
 
 const VENDOR_CATEGORIES = [
-  { id: 'HOTEL', label: 'Hotel & Luxury Resort', icon: Building, desc: 'Hotels, boutique lodges & luxury mountain chalets' },
-  { id: 'HOMESTAY', label: 'Homestay & Houseboat', icon: Building, desc: 'Traditional cedar wood houseboats & village cottages' },
-  { id: 'CAB', label: 'Chauffeur Fleet & Taxi', icon: Car, desc: 'Innova Crysta, 4x4 SUVs & private transit operators' },
-  { id: 'GUIDE', label: 'Tour Guide & Curator', icon: Compass, desc: 'Department of Tourism certified local mountain guides' },
-  { id: 'ACTIVITY', label: 'Ski, Trek & Shikara', icon: Sparkles, desc: 'Gondola activities, heli-skiing, rafting & Shikara rides' },
-  { id: 'RESTAURANT', label: 'Wazwan & Fine Dining', icon: UtensilsCrossed, desc: 'Traditional Kashmiri Wazwan & artisanal mountain cafes' },
+  { id: 'HOTEL', label: PARTNER_CATEGORIES[0].label, icon: Building, desc: PARTNER_CATEGORIES[0].summary },
+  { id: 'HOMESTAY', label: PARTNER_CATEGORIES[1].label, icon: Building, desc: PARTNER_CATEGORIES[1].summary },
+  { id: 'CAB', label: PARTNER_CATEGORIES[2].label, icon: Car, desc: PARTNER_CATEGORIES[2].summary },
+  { id: 'GUIDE', label: PARTNER_CATEGORIES[3].label, icon: Compass, desc: PARTNER_CATEGORIES[3].summary },
+  { id: 'ACTIVITY', label: PARTNER_CATEGORIES[4].label, icon: Sparkles, desc: PARTNER_CATEGORIES[4].summary },
+  { id: 'RESTAURANT', label: PARTNER_CATEGORIES[5].label, icon: UtensilsCrossed, desc: PARTNER_CATEGORIES[5].summary },
 ];
 
-const KASHMIR_LOCATIONS = [
-  'Srinagar',
-  'Gulmarg',
-  'Pahalgam',
-  'Sonamarg',
-  'Doodhpathri',
-  'Yusmarg',
-  'Gurez Valley',
-  'Sinthan Top',
-  'Aru Valley',
-  'Lolab Valley'
-];
+type DashboardTab = 'overview' | 'listings' | 'bookings' | 'calendar' | 'financials' | 'disruptions' | 'kyc';
+
+interface VendorListingItem {
+  id: string;
+  title: string;
+  category: string;
+  location: string;
+  description?: string;
+  basePrice?: number;
+  inventoryCount?: number;
+  isActive?: boolean;
+  amenitiesOrFeatures?: string;
+  verificationStatus?: string;
+}
+
+interface VendorBookingItem {
+  id: string;
+  bookingReference?: string;
+  guestName?: string;
+  customerName?: string;
+  status?: string;
+  totalAmount?: number;
+  checkIn?: string;
+  hotel?: { name?: string };
+  user?: { name?: string; email?: string; phone?: string };
+}
+
+interface VendorStatsSummary {
+  activeListings?: number;
+  totalPayoutsCompleted?: number;
+  pendingSettlements?: number;
+  settlementBalance?: number;
+}
 
 export default function VendorPortal() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { user, token, isAuthenticated, isLoading, login } = useAuth();
+  const { user, token, isAuthenticated, portalAccess, logout } = useAuth();
 
-  // Auth / Portal Mode
-  const [authTab, setAuthTab] = useState<'register' | 'login'>(searchParams.get('mode') === 'login' ? 'login' : 'register');
-  const [dashboardTab, setDashboardTab] = useState<'overview' | 'listings' | 'bookings' | 'calendar' | 'financials' | 'disruptions' | 'kyc'>('overview');
+  const [dashboardTab, setDashboardTab] = useState<DashboardTab>('overview');
 
   // Vendor Data State
-  const [listings, setListings] = useState<any[]>([]);
-  const [bookings, setBookings] = useState<any[]>([]);
-  const [stats, setStats] = useState<any>(null);
+  const [listings, setListings] = useState<VendorListingItem[]>([]);
+  const [bookings, setBookings] = useState<VendorBookingItem[]>([]);
+  const [stats, setStats] = useState<VendorStatsSummary | null>(null);
   const [loadingData, setLoadingData] = useState(false);
-
-  // Registration Form State
-  const [isRegistering, setIsRegistering] = useState(false);
-  const [regForm, setRegForm] = useState({
-    companyName: '',
-    type: 'HOTEL',
-    contactPerson: '',
-    phone: '',
-    email: '',
-    password: '',
-    location: 'Srinagar',
-    basePrice: '5500',
-    description: '',
-    gstin: '',
-    payoutUpi: ''
-  });
-
-  // Login Form State
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // New Listing Modal State
   const [isAddListingOpen, setIsAddListingOpen] = useState(false);
@@ -105,28 +108,22 @@ export default function VendorPortal() {
   const [blackoutAssetId, setBlackoutAssetId] = useState('');
   const [blackoutDateRange, setBlackoutDateRange] = useState('');
 
-  // Determine if active user is a verified vendor
-  const isVendor = isAuthenticated && (user?.role === 'supplier' || user?.role === 'admin' || user?.role === 'driver');
+  // Enforce centralized permission resolution (never grant console access to driver/unverified user)
+  const portalResolution = resolvePortalRouting({ authUser: user, portalAccess });
+  const isVendor = isAuthenticated && portalResolution.resolvePortal('vendor').allowed;
 
-  useEffect(() => {
-    if (isVendor && token) {
-      fetchVendorData();
-    }
-  }, [isVendor, token]);
-
-  const fetchVendorData = async () => {
+  const fetchVendorData = useCallback(async () => {
+    if (!token) return;
     setLoadingData(true);
     try {
-      // 1. Fetch vendor's listings
       const listRes = await fetch(`${API_BASE_URL}/vendors/my-listings`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (listRes.ok) {
         const listData = await listRes.json();
-        setListings(listData);
+        setListings(Array.isArray(listData) ? listData : []);
       }
 
-      // 2. Fetch vendor stats & settlements
       const statsRes = await fetch(`${API_BASE_URL}/vendors/stats`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -135,76 +132,28 @@ export default function VendorPortal() {
         setStats(statsData);
       }
 
-      // 3. Fetch assigned bookings
       const bookRes = await fetch(`${API_BASE_URL}/vendors/bookings`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (bookRes.ok) {
         const bookData = await bookRes.json();
-        setBookings(bookData);
+        const combined = Array.isArray(bookData)
+          ? bookData
+          : [...(bookData?.reservations || []), ...(bookData?.bookings || [])];
+        setBookings(combined);
       }
     } catch (err) {
       console.error('fetchVendorData error:', err);
     } finally {
       setLoadingData(false);
     }
-  };
+  }, [token]);
 
-  const handleRegisterVendor = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!regForm.companyName || !regForm.phone || !regForm.email) {
-      toast.error('Please fill in company name, phone, and email.');
-      return;
+  useEffect(() => {
+    if (isVendor && token) {
+      void fetchVendorData();
     }
-
-    setIsRegistering(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/vendors/onboard`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(regForm)
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        toast.success('Vendor Account Successfully Created! Welcome to Kashmir Connect.');
-        if (data.token) {
-          localStorage.setItem('auth_token', data.token);
-          window.location.reload();
-        }
-      } else {
-        toast.error(data.error || 'Failed to onboard vendor account.');
-      }
-    } catch (err: any) {
-      toast.error('Network error during onboarding: ' + err.message);
-    } finally {
-      setIsRegistering(false);
-    }
-  };
-
-  const handleVendorLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!loginEmail || !loginPassword) {
-      toast.error('Please provide your vendor email and password.');
-      return;
-    }
-
-    setIsLoggingIn(true);
-    try {
-      const res = await login(loginEmail, loginPassword);
-      if (res.success) {
-        toast.success('Vendor Portal Authenticated. Access granted.');
-        window.location.reload();
-      } else {
-        toast.error(res.error || 'Invalid vendor credentials.');
-      }
-    } catch (err: any) {
-      toast.error('Login failed: ' + err.message);
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
+  }, [isVendor, token, fetchVendorData]);
 
   const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,8 +193,8 @@ export default function VendorPortal() {
         const errData = await res.json();
         toast.error(errData.error || 'Failed to publish listing.');
       }
-    } catch (err: any) {
-      toast.error('Error creating listing: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('Error creating listing: ' + (err instanceof Error ? err.message : 'Unknown error'));
     } finally {
       setIsSubmittingListing(false);
     }
@@ -311,8 +260,8 @@ export default function VendorPortal() {
       } else {
         toast.error(data.error || 'Payout request failed.');
       }
-    } catch (err: any) {
-      toast.error('Error requesting payout: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('Error requesting payout: ' + (err instanceof Error ? err.message : 'Unknown error'));
     } finally {
       setIsRequestingPayout(false);
     }
@@ -346,342 +295,18 @@ export default function VendorPortal() {
       } else {
         toast.error('Failed to submit ground alert');
       }
-    } catch (err: any) {
-      toast.error('Error reporting alert: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('Error reporting alert: ' + (err instanceof Error ? err.message : 'Unknown error'));
     } finally {
       setIsReportingDisruption(false);
     }
   };
 
   // ==========================================
-  // VIEW 1: VENDOR ONBOARDING & AUTH PORTAL
+  // VIEW 1: PARTNER HUB ONBOARDING, SIGN IN & STATUS
   // ==========================================
   if (!isVendor) {
-    return (
-      <div className="min-h-screen bg-[#06090c] text-white flex flex-col justify-between selection:bg-amber-500 selection:text-black">
-        <header className="px-6 py-6 border-b border-white/5 flex items-center justify-between container mx-auto">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-black shadow-lg shadow-amber-500/20">
-              KC
-            </div>
-            <div>
-              <h1 className="font-bold text-base tracking-wider">KASHMIR CONNECT</h1>
-              <p className="text-[10px] text-amber-400 font-mono tracking-widest uppercase">Verified Vendor Network</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/')} 
-              className="text-white/60 hover:text-white text-xs font-bold"
-            >
-              Tourist Home
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => setAuthTab(authTab === 'register' ? 'login' : 'register')}
-              className="border-white/10 hover:border-amber-400/50 text-xs font-bold rounded-xl"
-            >
-              {authTab === 'register' ? 'Vendor Sign In' : 'Register New Vendor'}
-            </Button>
-          </div>
-        </header>
-
-        <main className="container mx-auto px-4 py-12 max-w-5xl">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-400 text-xs font-bold uppercase tracking-widest mb-4">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Direct Tourism Partner Platform</span>
-            </div>
-            <h2 className="text-3xl md:text-5xl font-black text-white tracking-tight">
-              Grow Your Tourism Business in Kashmir
-            </h2>
-            <p className="text-white/50 text-sm md:text-base mt-4">
-              Join Kashmir's premier decentralized operations marketplace. Connect your hotel, luxury houseboat, 4x4 chauffeur fleet, or mountain adventure agency directly with high-value travelers.
-            </p>
-          </div>
-
-          {/* Tab Switcher */}
-          <div className="flex justify-center mb-10">
-            <div className="p-1 bg-white/5 rounded-2xl border border-white/10 flex gap-1">
-              <button
-                type="button"
-                onClick={() => setAuthTab('register')}
-                className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition ${
-                  authTab === 'register' 
-                    ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20' 
-                    : 'text-white/60 hover:text-white'
-                }`}
-              >
-                1. Register New Vendor Account
-              </button>
-              <button
-                type="button"
-                onClick={() => setAuthTab('login')}
-                className={`px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition ${
-                  authTab === 'login' 
-                    ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20' 
-                    : 'text-white/60 hover:text-white'
-                }`}
-              >
-                2. Vendor Hub Login
-              </button>
-            </div>
-          </div>
-
-          {/* REGISTER FORM */}
-          {authTab === 'register' ? (
-            <div className="bg-[#0c1217] border border-white/10 rounded-3xl p-6 md:p-10 shadow-2xl backdrop-blur-xl">
-              <form onSubmit={handleRegisterVendor} className="space-y-8">
-                
-                {/* Step 1: Category Selection */}
-                <div>
-                  <label className="text-xs font-black uppercase tracking-widest text-amber-400 block mb-3">
-                    Select Your Business Category
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {VENDOR_CATEGORIES.map((cat) => {
-                      const Icon = cat.icon;
-                      const isSelected = regForm.type === cat.id;
-                      return (
-                        <div
-                          key={cat.id}
-                          onClick={() => setRegForm({ ...regForm, type: cat.id })}
-                          className={`p-4 rounded-2xl border cursor-pointer transition flex items-start gap-3 ${
-                            isSelected 
-                              ? 'bg-amber-400/10 border-amber-400 shadow-md shadow-amber-400/10' 
-                              : 'bg-white/[0.02] border-white/5 hover:border-white/20'
-                          }`}
-                        >
-                          <div className={`p-2.5 rounded-xl shrink-0 ${isSelected ? 'bg-amber-400 text-black' : 'bg-white/5 text-white/60'}`}>
-                            <Icon className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h4 className={`text-xs font-bold ${isSelected ? 'text-amber-400' : 'text-white'}`}>{cat.label}</h4>
-                            <p className="text-[10px] text-white/40 mt-1 leading-relaxed">{cat.desc}</p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Step 2: Business & Contact Details */}
-                <div className="border-t border-white/5 pt-8">
-                  <label className="text-xs font-black uppercase tracking-widest text-amber-400 block mb-4">
-                    Company & Contact Coordinates
-                  </label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">Business / Legal Trade Name *</span>
-                      <Input
-                        required
-                        placeholder="e.g. Pine Palace Resort & Spa"
-                        value={regForm.companyName}
-                        onChange={(e) => setRegForm({ ...regForm, companyName: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">Primary Valley / District *</span>
-                      <Select
-                        value={regForm.location}
-                        onValueChange={(val) => setRegForm({ ...regForm, location: val })}
-                      >
-                        <SelectTrigger className="bg-black/40 border-white/10 h-12 rounded-xl text-white">
-                          <SelectValue placeholder="Select location" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-[#121921] border-white/10 text-white">
-                          {KASHMIR_LOCATIONS.map((loc) => (
-                            <SelectItem key={loc} value={loc}>{loc}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">Contact Person / Operator Name *</span>
-                      <Input
-                        required
-                        placeholder="e.g. Tariq Ahmad Mir"
-                        value={regForm.contactPerson}
-                        onChange={(e) => setRegForm({ ...regForm, contactPerson: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">Official Mobile / Dispatch Number (with WhatsApp) *</span>
-                      <Input
-                        required
-                        placeholder="e.g. +91 94190 12345"
-                        value={regForm.phone}
-                        onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">Vendor Email Address *</span>
-                      <Input
-                        required
-                        type="email"
-                        placeholder="vendor@company.com"
-                        value={regForm.email}
-                        onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">Dashboard Password *</span>
-                      <Input
-                        required
-                        type="password"
-                        placeholder="Create secure access key"
-                        value={regForm.password}
-                        onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Step 3: Service Pricing & Settlements */}
-                <div className="border-t border-white/5 pt-8">
-                  <label className="text-xs font-black uppercase tracking-widest text-amber-400 block mb-4">
-                    Initial Asset & Payout Setup
-                  </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">Starting Rate / Night / Day (₹)</span>
-                      <Input
-                        type="number"
-                        placeholder="e.g. 5500"
-                        value={regForm.basePrice}
-                        onChange={(e) => setRegForm({ ...regForm, basePrice: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">GSTIN / Tourism Registration</span>
-                      <Input
-                        placeholder="e.g. 01AAAAA0000A1Z5 (Optional)"
-                        value={regForm.gstin}
-                        onChange={(e) => setRegForm({ ...regForm, gstin: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-[11px] font-bold text-white/50 block mb-1.5">UPI ID or Bank Details for Instant Payouts</span>
-                      <Input
-                        placeholder="e.g. merchant@icici"
-                        value={regForm.payoutUpi}
-                        onChange={(e) => setRegForm({ ...regForm, payoutUpi: e.target.value })}
-                        className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-4">
-                    <span className="text-[11px] font-bold text-white/50 block mb-1.5">Brief Service Description</span>
-                    <Textarea
-                      placeholder="Highlight room amenities, 4x4 snow chains capability, languages spoken, or scenic valley views..."
-                      value={regForm.description}
-                      onChange={(e) => setRegForm({ ...regForm, description: e.target.value })}
-                      className="bg-black/40 border-white/10 rounded-xl text-white focus-visible:ring-amber-400 min-h-[80px]"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/5 pt-6">
-                  <div className="flex items-center gap-2 text-xs text-white/40">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>Zero upfront onboarding cost. Direct automated payouts.</span>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={isRegistering}
-                    className="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-xs tracking-wider h-12 px-8 rounded-xl shadow-lg shadow-amber-400/20"
-                  >
-                    {isRegistering ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Generating Vendor Node...
-                      </>
-                    ) : (
-                      <>
-                        Complete Registration & Launch Hub
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </>
-                    )}
-                  </Button>
-                </div>
-
-              </form>
-            </div>
-          ) : (
-            /* LOGIN FORM */
-            <div className="bg-[#0c1217] border border-white/10 rounded-3xl p-8 max-w-md mx-auto shadow-2xl backdrop-blur-xl">
-              <div className="text-center mb-6">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400/10 text-amber-400 flex items-center justify-center mx-auto mb-3 border border-amber-400/20">
-                  <Key className="w-6 h-6" />
-                </div>
-                <h3 className="font-bold text-xl text-white">Vendor Command Sign In</h3>
-                <p className="text-xs text-white/40 mt-1">Access your bookings, inventory and settlements</p>
-              </div>
-
-              <form onSubmit={handleVendorLogin} className="space-y-4">
-                <div>
-                  <span className="text-xs font-bold text-white/60 block mb-1">Vendor Email</span>
-                  <Input
-                    required
-                    type="email"
-                    placeholder="operator@resort.com"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                  />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-white/60 block mb-1">Password</span>
-                  <Input
-                    required
-                    type="password"
-                    placeholder="••••••••"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    className="bg-black/40 border-white/10 h-12 rounded-xl text-white focus-visible:ring-amber-400"
-                  />
-                </div>
-
-                <Button
-                  type="submit"
-                  disabled={isLoggingIn}
-                  className="w-full bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-xs tracking-wider h-12 rounded-xl mt-4 shadow-lg shadow-amber-400/20"
-                >
-                  {isLoggingIn ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enter Vendor Dashboard'}
-                </Button>
-
-                <p className="text-center text-xs text-white/40 mt-4">
-                  Need a new vendor account?{' '}
-                  <span 
-                    onClick={() => setAuthTab('register')} 
-                    className="text-amber-400 font-bold cursor-pointer hover:underline"
-                  >
-                    Register here
-                  </span>
-                </p>
-              </form>
-            </div>
-          )}
-        </main>
-
-        <footer className="py-6 border-t border-white/5 text-center text-xs text-white/30 container mx-auto">
-          Kashmir Connect Operator Hub • Secured by Decentralized Operations Protocol • Sopore, Srinagar & Gulmarg
-        </footer>
-      </div>
-    );
+    return <PartnerHubPage />;
   }
 
   // ==========================================
@@ -698,12 +323,12 @@ export default function VendorPortal() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-bold text-base text-white tracking-wide">{user?.name || 'Kashmir Vendor'} Hub</h2>
+              <h2 className="font-bold text-base text-white tracking-wide">{user?.name || 'Kashmir Partner'} Hub</h2>
               <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] font-mono uppercase tracking-widest">
-                VERIFIED OPERATOR
+                VERIFIED PARTNER
               </Badge>
             </div>
-            <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase">Direct Marketplace Node • Kashmir Connect</p>
+            <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase">Partner Console • Kashmir Curators</p>
           </div>
         </div>
 
@@ -711,7 +336,7 @@ export default function VendorPortal() {
           <Button
             variant="outline"
             onClick={() => setIsPayoutOpen(true)}
-            className="border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 text-xs font-bold rounded-xl h-10 px-4 hidden sm:flex items-center gap-2"
+            className="border-emerald-500/30 bg-transparent text-emerald-400 hover:bg-emerald-500/10 text-xs font-bold rounded-xl h-10 px-4 hidden sm:flex items-center gap-2"
           >
             <CreditCard className="w-4 h-4" />
             <span>Instant Payout (₹{(stats?.settlementBalance || 42000).toLocaleString()})</span>
@@ -728,11 +353,12 @@ export default function VendorPortal() {
           <Button
             variant="ghost"
             onClick={() => {
-              localStorage.removeItem('auth_token');
-              window.location.reload();
+              logout();
+              navigate('/vendor', { replace: true });
             }}
             className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 p-0 text-white/50 hover:text-white"
-            title="Logout"
+            title="Sign out"
+            aria-label="Sign out"
           >
             <LogOut className="w-4 h-4" />
           </Button>
@@ -787,21 +413,23 @@ export default function VendorPortal() {
 
         {/* Dashboard Navigation Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-8 border-b border-white/5 scrollbar-none">
-          {[
-            { id: 'overview', label: 'Overview', icon: TrendingUp },
-            { id: 'listings', label: 'Listings & Assets', icon: Building, count: listings.length },
-            { id: 'bookings', label: 'Guest Bookings', icon: Calendar, count: bookings.length },
-            { id: 'calendar', label: 'Blackout Dates', icon: Clock },
-            { id: 'financials', label: 'Payouts & GST', icon: DollarSign },
-            { id: 'disruptions', label: 'Report Ground Disruption', icon: AlertTriangle, badge: 'Live' },
-            { id: 'kyc', label: 'Business & KYC', icon: ShieldCheck }
-          ].map((tab) => {
+          {(
+            [
+              { id: 'overview', label: 'Overview', icon: TrendingUp },
+              { id: 'listings', label: 'Listings & Assets', icon: Building, count: listings.length },
+              { id: 'bookings', label: 'Guest Bookings', icon: Calendar, count: bookings.length },
+              { id: 'calendar', label: 'Blackout Dates', icon: Clock },
+              { id: 'financials', label: 'Payouts & GST', icon: DollarSign },
+              { id: 'disruptions', label: 'Report Ground Disruption', icon: AlertTriangle, badge: 'Live' },
+              { id: 'kyc', label: 'Business & KYC', icon: ShieldCheck }
+            ] as const
+          ).map((tab) => {
             const Icon = tab.icon;
             const isActive = dashboardTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => setDashboardTab(tab.id as any)}
+                onClick={() => setDashboardTab(tab.id)}
                 className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider whitespace-nowrap transition ${
                   isActive 
                     ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/15' 

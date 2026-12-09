@@ -47,6 +47,7 @@ const DEFAULT_TIMESTAMPS = new Set([
   'inquiryDocument',
   'cabDispatchOffer',
   'driverSosAlert',
+  'supplier',
 ]);
 
 const CREATED_AT_ONLY = new Set([
@@ -760,6 +761,9 @@ export function createInMemoryPrisma() {
     } else if (model === 'followUpReminder') {
       record.priority = record.priority ?? 'MEDIUM';
       record.status = record.status ?? 'PENDING';
+    } else if (model === 'supplier') {
+      record.location = record.location ?? 'Srinagar';
+      record.verificationStatus = record.verificationStatus ?? 'PENDING';
     } else if (model === 'cabReservation') {
       record.status = record.status ?? 'ALLOCATED';
       record.travelersCount = record.travelersCount ?? 2;

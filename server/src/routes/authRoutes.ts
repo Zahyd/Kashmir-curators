@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { register, login, getMe, getPortalAccess, teamLogin, teamSendOtp, teamVerifyOtp, updateProfile, googleLogin, googleRealtimeLogin } from '../controllers/authController';
+import { register, login, getMe, getPortalAccess, teamLogin, teamSendOtp, teamVerifyOtp, updateProfile, googleLogin, googleRealtimeLogin, requestPasswordRecovery, completePasswordRecovery } from '../controllers/authController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from '../lib/auth';
@@ -111,6 +111,8 @@ router.put('/profile', authenticateToken, updateProfile);
 router.post('/team-login', teamLogin);
 router.post('/team-send-otp', teamSendOtp);
 router.post('/team-verify-otp', teamVerifyOtp);
+router.post('/forgot-password', requestPasswordRecovery);
+router.post('/reset-password', completePasswordRecovery);
 
 // Neon / Better Auth standard handler for session management, social OAuth, and credential sign-ins
 router.use(toNodeHandler(auth));

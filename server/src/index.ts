@@ -195,6 +195,8 @@ app.use(
     '/api/auth/team-verify-otp',
     '/api/auth/google-login',
     '/api/auth/google-realtime',
+    '/api/auth/forgot-password',
+    '/api/auth/reset-password',
     '/api/hospitality/verify-access',
     '/api/portal-keys/verify',
   ],

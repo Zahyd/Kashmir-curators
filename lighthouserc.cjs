@@ -16,6 +16,7 @@ const resolvedChromePath = chromeCandidates.find((p) => fs.existsSync(p));
 
 const urls = [
   `${baseUrl}/`,
+  `${baseUrl}/vendor`,
   `${baseUrl}/agent/landing`,
   `${baseUrl}/hospitality/landing`,
   `${baseUrl}/driver/landing`,
@@ -63,7 +64,7 @@ module.exports = {
       assertMatrix: [
         {
           // Public landing pages: enforce SEO + Accessibility + Best Practices + CLS
-          matchingUrlPattern: '^http://127\\.0\\.0\\.1:\\d+/((agent|hospitality|driver)/landing)?$',
+          matchingUrlPattern: '^http://127\\.0\\.0\\.1:\\d+/(vendor|(agent|hospitality|driver)/landing)?$',
           assertions: {
             'categories:accessibility': ['error', { minScore: 0.9 }],
             'categories:best-practices': ['error', { minScore: 0.9 }],

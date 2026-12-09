@@ -75,3 +75,48 @@ export const requireApprovedAgentIfApplicable = async (
   return next();
 };
 
+const VENDOR_ALLOWED_ROLES = new Set(['admin', 'director', 'operations', 'supplier', 'vendor']);
+const VENDOR_BLOCKED_STATUSES = new Set(['PENDING', 'UNDER_REVIEW', 'REJECTED', 'SUSPENDED', 'REVOKED']);
+
+/**
+ * Ensures non-staff vendor/supplier callers hold verified supplier status
+ * and are immediately blocked if pending review, rejected, suspended, or revoked.
+ */
+export const requireVerifiedVendorOrStaff = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Access denied. User not authenticated.' });
+  }
+  const role = String(req.user.role || '').trim().toLowerCase();
+  if (!VENDOR_ALLOWED_ROLES.has(role)) {
+    return res.status(403).json({
+      error: `Access denied. Role '${role}' is not authorized for the Partner Hub Console.`,
+      code: 'VENDOR_ROLE_REQUIRED',
+    });
+  }
+  if (['admin', 'director', 'operations'].includes(role)) {
+    return next();
+  }
+  try {
+    const supplier = await prisma.supplier.findFirst({
+      where: { userId: String(req.user.id) },
+      select: { id: true, verificationStatus: true },
+    });
+    const status = String((supplier as any)?.verificationStatus || '').trim().toUpperCase();
+    if (supplier && VENDOR_BLOCKED_STATUSES.has(status)) {
+      return res.status(403).json({
+        error: `Vendor partner access is ${status.toLowerCase()}. Please check your Partner Hub application status.`,
+        code: 'VENDOR_ACCESS_BLOCKED',
+        status,
+      });
+    }
+    return next();
+  } catch (err) {
+    console.error('[RBAC] Vendor verification check error:', err);
+    return res.status(500).json({ error: 'Failed to verify vendor partner authorization.' });
+  }
+};
+

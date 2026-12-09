@@ -2,6 +2,8 @@ import { Router } from 'express';
 import {
   onboardVendor,
   registerVendor,
+  getMyVendorApplication,
+  updateMyVendorApplication,
   getMyListings,
   getAllListings,
   createListing,
@@ -14,7 +16,7 @@ import {
   verifyVendor
 } from '../controllers/vendorController';
 import { authenticateToken } from '../middleware/authMiddleware';
-import { authorizeRoles } from '../middleware/roleMiddleware';
+import { authorizeRoles, requireVerifiedVendorOrStaff } from '../middleware/roleMiddleware';
 
 const router = Router();
 
@@ -22,16 +24,20 @@ const router = Router();
 router.get('/listings', getAllListings);
 router.post('/onboard', onboardVendor);
 
-// Authenticated vendor operations
+// Authenticated partner application & status routes
 router.post('/register', authenticateToken, registerVendor);
-router.get('/my-listings', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), getMyListings);
-router.post('/listings', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), createListing);
-router.patch('/listings/:id', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), updateListing);
-router.delete('/listings/:id', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), deleteListing);
-router.get('/bookings', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), getVendorBookings);
-router.post('/payout-request', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), requestVendorPayout);
-router.post('/report-disruption', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), reportGroundDisruption);
-router.get('/stats', authenticateToken, authorizeRoles('admin', 'operations', 'supplier'), getVendorDashboardStats);
+router.get('/my-application', authenticateToken, getMyVendorApplication);
+router.put('/my-application', authenticateToken, updateMyVendorApplication);
+
+// Verified vendor & operations console routes (enforces live Supplier status & role in DB)
+router.get('/my-listings', authenticateToken, requireVerifiedVendorOrStaff, getMyListings);
+router.post('/listings', authenticateToken, requireVerifiedVendorOrStaff, createListing);
+router.patch('/listings/:id', authenticateToken, requireVerifiedVendorOrStaff, updateListing);
+router.delete('/listings/:id', authenticateToken, requireVerifiedVendorOrStaff, deleteListing);
+router.get('/bookings', authenticateToken, requireVerifiedVendorOrStaff, getVendorBookings);
+router.post('/payout-request', authenticateToken, requireVerifiedVendorOrStaff, requestVendorPayout);
+router.post('/report-disruption', authenticateToken, requireVerifiedVendorOrStaff, reportGroundDisruption);
+router.get('/stats', authenticateToken, requireVerifiedVendorOrStaff, getVendorDashboardStats);
 router.patch('/:id/verify', authenticateToken, authorizeRoles('admin', 'operations'), verifyVendor);
 
 export default router;

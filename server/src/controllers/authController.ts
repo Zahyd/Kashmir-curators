@@ -654,3 +654,185 @@ export const googleRealtimeLogin = async (req: Request, res: Response) => {
   });
 };
 
+const MAX_PWD_RESET_ATTEMPTS = 5;
+const PWD_RESET_TTL_MS = 15 * 60 * 1000;
+const pwdResetFailureCounts = new Map<string, number>();
+
+function hashRecoveryCode(code: string): string {
+  return crypto.createHash('sha256').update(code).digest('hex');
+}
+
+function buildRecoveryIdentifier(email: string): string {
+  return `pwd-reset:${email.trim().toLowerCase()}`;
+}
+
+/**
+ * POST /api/auth/forgot-password
+ * Non-enumerating password recovery code dispatch using Verification table + email channel.
+ */
+export const requestPasswordRecovery = async (req: Request, res: Response) => {
+  const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' });
+  }
+
+  const nonEnumeratingMessage =
+    'If an account exists for this email, we have sent a 6-digit recovery code. Need urgent help? Call Partner Support at +91 91037 98448.';
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true, name: true, email: true },
+    });
+
+    if (!user) {
+      return res.status(200).json({ success: true, message: nonEnumeratingMessage });
+    }
+
+    const identifier = buildRecoveryIdentifier(normalizedEmail);
+    const recoveryCode = crypto.randomInt(100000, 999999).toString();
+    const expiresAt = new Date(Date.now() + PWD_RESET_TTL_MS);
+
+    pwdResetFailureCounts.delete(identifier);
+    await prisma.verification.deleteMany({ where: { identifier } });
+    await prisma.verification.create({
+      data: {
+        identifier,
+        value: hashRecoveryCode(recoveryCode),
+        expiresAt,
+      },
+    });
+
+    const emailHtml = `
+      <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #1A2420; background-color: #FAF7F2; padding: 32px; border-radius: 16px; border: 1px solid #E4DDD0; max-width: 520px; margin: 0 auto;">
+        <h2 style="color: #14362B; font-size: 22px; margin: 0 0 8px 0;">Kashmir Curators Partner Hub</h2>
+        <p style="color: #4B5952; font-size: 14px; line-height: 1.5; margin: 0 0 20px 0;">
+          Hi ${String(user.name || 'Partner')}, use the verification code below to reset your Partner Hub password.
+        </p>
+        <div style="background-color: #FFFFFF; border: 1px solid #D6CEBF; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 20px;">
+          <span style="font-family: monospace; font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #14362B;">${recoveryCode}</span>
+        </div>
+        <p style="color: #4B5952; font-size: 12px; line-height: 1.5; margin: 0;">
+          This recovery code expires in 15 minutes. If you did not request a password reset, you can safely ignore this message.
+        </p>
+      </div>
+    `;
+
+    await notificationService
+      .sendCustomerEmail(normalizedEmail, 'Kashmir Curators Partner Hub Account Recovery Code', emailHtml)
+      .catch((mailErr: any) => {
+        console.warn('[Auth] Password recovery email notice:', mailErr?.message || mailErr);
+        return false;
+      });
+
+    await prisma.auditLog
+      .create({
+        data: {
+          userId: user.id,
+          action: 'PASSWORD_RECOVERY_REQUESTED',
+          details: JSON.stringify({ email: normalizedEmail }),
+        },
+      })
+      .catch(() => null);
+
+    return res.status(200).json({ success: true, message: nonEnumeratingMessage });
+  } catch (error: any) {
+    console.error('requestPasswordRecovery error:', error?.message || error);
+    return res.status(500).json({ error: 'Unable to initiate account recovery right now.' });
+  }
+};
+
+/**
+ * POST /api/auth/reset-password
+ * Verifies the 6-digit recovery code and updates password with brute-force protection.
+ */
+export const completePasswordRecovery = async (req: Request, res: Response) => {
+  const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').trim();
+  const newPassword = String(req.body?.newPassword || '');
+
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' });
+  }
+  if (!/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: 'Enter the 6-digit recovery code sent to your email.' });
+  }
+  if (newPassword.length < 6 || newPassword.length > 128) {
+    return res.status(400).json({ error: 'New password must be between 6 and 128 characters.' });
+  }
+
+  const identifier = buildRecoveryIdentifier(normalizedEmail);
+
+  try {
+    const record = await prisma.verification.findFirst({
+      where: { identifier },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!record) {
+      return res.status(400).json({ error: 'No active recovery code found. Request a new code first.' });
+    }
+
+    if (new Date() > new Date(record.expiresAt)) {
+      pwdResetFailureCounts.delete(identifier);
+      await prisma.verification.delete({ where: { id: record.id } }).catch(() => null);
+      return res.status(400).json({ error: 'This recovery code has expired. Please request a new code.' });
+    }
+
+    const candidateHash = hashRecoveryCode(code);
+    const storedBuf = Buffer.from(String(record.value || ''), 'hex');
+    const candidateBuf = Buffer.from(candidateHash, 'hex');
+    const codesMatch =
+      storedBuf.length > 0 &&
+      storedBuf.length === candidateBuf.length &&
+      crypto.timingSafeEqual(storedBuf, candidateBuf);
+
+    if (!codesMatch) {
+      const nextAttempts = (pwdResetFailureCounts.get(identifier) || 0) + 1;
+      if (nextAttempts >= MAX_PWD_RESET_ATTEMPTS) {
+        pwdResetFailureCounts.delete(identifier);
+        await prisma.verification.delete({ where: { id: record.id } }).catch(() => null);
+        return res.status(429).json({
+          error: 'Too many invalid recovery attempts. This code has been invalidated — please request a new one.',
+        });
+      }
+      pwdResetFailureCounts.set(identifier, nextAttempts);
+      return res.status(400).json({ error: 'Invalid recovery code. Please check your email and try again.' });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+    if (!user) {
+      return res.status(400).json({ error: 'Invalid or expired recovery session.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword },
+    });
+
+    pwdResetFailureCounts.delete(identifier);
+    await prisma.verification.delete({ where: { id: record.id } }).catch(() => null);
+    await prisma.auditLog
+      .create({
+        data: {
+          userId: user.id,
+          action: 'PASSWORD_RESET_COMPLETED',
+          details: JSON.stringify({ email: normalizedEmail }),
+        },
+      })
+      .catch(() => null);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Your password has been updated. Sign in with your new password.',
+    });
+  } catch (error: any) {
+    console.error('completePasswordRecovery error:', error?.message || error);
+    return res.status(500).json({ error: 'Failed to update password. Please try again.' });
+  }
+};
+

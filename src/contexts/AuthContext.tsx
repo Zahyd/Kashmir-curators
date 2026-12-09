@@ -68,7 +68,12 @@ interface AuthContextType {
   bookings: Booking[];
   inquiries: Inquiry[];
   portalAccess: ServerPortalAccessContext | null;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{
+    success: boolean;
+    error?: string;
+    user?: Profile;
+    portalAccess?: ServerPortalAccessContext | null;
+  }>;
   loginWithGoogleRealtime: (params: { credentialToken?: string; accessToken?: string }) => Promise<{ success: boolean; error?: string }>;
   signup: (name: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
@@ -191,6 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (response.ok) {
         const userData = await response.json();
+        setToken(authToken);
         setUser(userData);
         setSentryUserContext({ id: userData?.id, role: userData?.role });
         setPortalAccess(userData?.portalAccess || null);
@@ -247,7 +253,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('auth_token', data.token);
         fetchBookings(data.token);
         fetchInquiries(data.token, data.user?.role);
-        return { success: true };
+        return {
+          success: true,
+          user: data.user,
+          portalAccess: data.portalAccess || data.user?.portalAccess || null,
+        };
       } else {
         return { success: false, error: data.error };
       }
@@ -273,7 +283,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('auth_token', data.token);
         fetchBookings(data.token);
         fetchInquiries(data.token, data.user?.role);
-        return { success: true };
+        return {
+          success: true,
+          user: data.user,
+          portalAccess: data.portalAccess || data.user?.portalAccess || null,
+        };
       } else {
         return { success: false, error: data.error };
       }

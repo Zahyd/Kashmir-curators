@@ -69,6 +69,8 @@ export interface PortalAccessContext {
       companyName: string | null;
       type: string | null;
       status: string;
+      location?: string | null;
+      remarks?: string | null;
       verifiedListings: number;
       pendingListings: number;
     } | null;
@@ -244,24 +246,28 @@ export async function computePortalAccessForIdentity(
   const rejectedListings = (Array.isArray(vendorListings) ? vendorListings : []).filter(
     (l: any) => String(l.verificationStatus || '').toUpperCase() === 'REJECTED'
   ).length;
+  const isSupplierRole = effectiveRole === 'supplier' || effectiveRole === 'vendor';
+  const explicitSupplierStatus = normalizePartnerStatus((supplierRec as any)?.verificationStatus);
   const supplierStatus = supplierRec
-    ? verifiedListings > 0 || effectiveRole === 'supplier'
-      ? rejectedListings > 0 && verifiedListings === 0 && pendingListings === 0
-        ? 'REJECTED'
-        : pendingListings > 0 && verifiedListings === 0 && effectiveRole !== 'supplier'
-          ? 'PENDING'
-          : effectiveRole === 'supplier' || verifiedListings > 0
-            ? 'VERIFIED'
-            : 'PENDING'
-      : pendingListings > 0
-        ? 'PENDING'
-        : 'NONE'
-    : 'NONE';
+    ? explicitSupplierStatus !== 'NONE'
+      ? explicitSupplierStatus
+      : verifiedListings > 0 || isSupplierRole
+        ? rejectedListings > 0 && verifiedListings === 0 && pendingListings === 0
+          ? 'REJECTED'
+          : pendingListings > 0 && verifiedListings === 0 && !isSupplierRole
+            ? 'PENDING'
+            : isSupplierRole || verifiedListings > 0
+              ? 'VERIFIED'
+              : 'PENDING'
+        : 'PENDING'
+    : pendingListings > 0
+      ? 'PENDING'
+      : 'NONE';
 
   const vendorAllowed =
     isAdminOrOps ||
-    (effectiveRole === 'supplier' && supplierStatus !== 'REJECTED') ||
-    portalKeyTypes.has('VENDOR');
+    (isSupplierRole && !['PENDING', 'UNDER_REVIEW', 'REJECTED', 'SUSPENDED', 'REVOKED'].includes(supplierStatus)) ||
+    (portalKeyTypes.has('VENDOR') && !['REJECTED', 'SUSPENDED', 'REVOKED'].includes(supplierStatus));
 
   // 5. Internal Sales & Admin capabilities
   const salesAllowed = (SALES_PORTAL_ROLES as readonly string[]).includes(effectiveRole);
@@ -384,9 +390,21 @@ export async function computePortalAccessForIdentity(
       landingRoute: '/vendor',
       dashboardRoute: '/vendor/portal',
       status: vendorAllowed ? 'AUTHORIZED' : supplierStatus,
-      reason: vendorAllowed ? 'Authorized vendor account' : 'Route to Vendor Partner onboarding page',
-      ctaLabel: vendorAllowed ? 'Open Vendor Console' : 'Become a Partner',
-      badgeText: vendorAllowed ? 'Authorized' : 'Onboarding',
+      reason: vendorAllowed
+        ? 'Authorized partner console access'
+        : supplierStatus === 'PENDING' || supplierStatus === 'UNDER_REVIEW'
+          ? 'Partner application is pending verification by Kashmir Curators.'
+          : ['REJECTED', 'SUSPENDED', 'REVOKED'].includes(supplierStatus)
+            ? `Partner application status: ${supplierStatus.toLowerCase()}`
+            : 'Route to Partner Hub onboarding page',
+      ctaLabel: vendorAllowed
+        ? 'Open Partner Console'
+        : supplierStatus === 'PENDING' || supplierStatus === 'UNDER_REVIEW'
+          ? 'Application Under Review'
+          : ['REJECTED', 'SUSPENDED', 'REVOKED'].includes(supplierStatus)
+            ? 'Update Application'
+            : 'Become a Partner',
+      badgeText: vendorAllowed ? 'Authorized' : supplierStatus !== 'NONE' ? supplierStatus : 'Onboarding',
     },
     sales: {
       portal: 'sales',
@@ -459,6 +477,8 @@ export async function computePortalAccessForIdentity(
             companyName: supplierRec.companyName,
             type: supplierRec.type,
             status: supplierStatus,
+            location: (supplierRec as any).location || null,
+            remarks: (supplierRec as any).remarks || null,
             verifiedListings,
             pendingListings,
           }
