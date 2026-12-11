@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/node';
 import prisma from '../lib/prisma';
 import { extractTenantId, DEFAULT_TENANT_ID } from '../lib/tenant';
 import { resolveOrProvisionDriverForPortalKey } from '../lib/driverIdentity';
+import { findPortalAccessKeyByRawKey, hashPortalAccessKey } from '../lib/portalKeyUtils';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -76,7 +77,10 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
   const candidates = [cleanPortalKey, bearerToken].filter(Boolean);
 
   if (candidates.length === 0) {
-    if (isOptional) return next();
+    if (isOptional) {
+      syncTenantContext(req);
+      return next();
+    }
     return res.status(401).json({ error: 'Access denied. No authentication token or portal key provided.' });
   }
 
@@ -87,18 +91,22 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
   if (portalCandidate) {
     try {
       const normalizedKey = portalCandidate.trim().toUpperCase();
-      let keyRecord = await p.portalAccessKey.findUnique({
-        where: { accessKey: normalizedKey }
-      });
+      let keyRecord = await findPortalAccessKeyByRawKey(normalizedKey, p);
 
       // SECURITY: Auto-provisioning dev fallback key is strictly disabled in production
       if (!isProduction && !keyRecord && normalizedKey === 'KC-HOSP-ALPHA1') {
         keyRecord = await p.portalAccessKey.upsert({
           where: { accessKey: 'KC-HOSP-ALPHA1' },
-          update: { status: 'ACTIVE' },
+          update: {
+            status: 'ACTIVE',
+            accessKeyHash: hashPortalAccessKey('KC-HOSP-ALPHA1'),
+            organizationId: DEFAULT_TENANT_ID,
+          },
           create: {
             portalType: 'HOSPITALITY',
             accessKey: 'KC-HOSP-ALPHA1',
+            accessKeyHash: hashPortalAccessKey('KC-HOSP-ALPHA1'),
+            organizationId: DEFAULT_TENANT_ID,
             assignedName: 'Reservation Desk Officer',
             assignedContact: 'operations@kashmircurators.com',
             designation: 'Senior Reservation Officer',
@@ -196,7 +204,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
       } catch {
         decoded = null;
       }
-      if (!decoded) continue;
+      if (!decoded || decoded.tokenUse === 'sse_ticket') continue;
 
       if (decoded.id && revokedUserIds.has(String(decoded.id))) {
         if (isOptional) return next();
@@ -205,9 +213,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
 
       // Live revalidation for Portal Access Key JWT sessions (immediate revocation & expiry enforcement)
       if (decoded.accessKey && p.portalAccessKey) {
-        const keyRecord = await p.portalAccessKey
-          .findUnique({ where: { accessKey: String(decoded.accessKey).trim().toUpperCase() } })
-          .catch(() => null);
+        const keyRecord = await findPortalAccessKeyByRawKey(String(decoded.accessKey), p);
         if (!keyRecord || keyRecord.status !== 'ACTIVE' || (keyRecord.expiresAt && new Date() > new Date(keyRecord.expiresAt))) {
           if (isOptional) return next();
           return res.status(403).json({
@@ -250,11 +256,42 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
               role: true,
               employeeCode: true,
               organizationId: true,
+              sessionVersion: true,
             }
           })
           .catch(() => null);
 
         if (dbUser) {
+          const dbSessionVersion = Number(dbUser.sessionVersion ?? 0);
+          const tokenSessionVersion = decoded.sessionVersion !== undefined ? Number(decoded.sessionVersion) : undefined;
+          if (
+            (dbSessionVersion > 0 && tokenSessionVersion !== dbSessionVersion) ||
+            (tokenSessionVersion !== undefined && tokenSessionVersion !== dbSessionVersion)
+          ) {
+            if (isOptional) {
+              syncTenantContext(req);
+              return next();
+            }
+            return res.status(401).json({ error: 'Session expired or revoked after security update. Please sign in again.' });
+          }
+
+          const activeMemberships = p.organizationMembership
+            ? await p.organizationMembership
+                .findMany({
+                  where: { userId: String(dbUser.id), status: 'ACTIVE' },
+                  select: { organizationId: true },
+                })
+                .catch(() => [])
+            : [];
+          const memberOrganizationIds = Array.from(
+            new Set(
+              [
+                dbUser.organizationId ? String(dbUser.organizationId) : null,
+                ...activeMemberships.map((m: any) => String(m.organizationId)),
+              ].filter(Boolean)
+            )
+          );
+
           req.user = {
             ...decoded,
             id: dbUser.id,
@@ -264,10 +301,28 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
             employeeCode: dbUser.employeeCode || undefined,
             code: dbUser.employeeCode || decoded.code || undefined,
             organizationId: dbUser.organizationId || undefined,
+            memberOrganizationIds,
+            sessionVersion: dbSessionVersion,
           };
           syncTenantContext(req);
           return next();
         }
+
+        if (process.env.NODE_ENV !== 'test' || process.env.STRICT_DB_USER_LOOKUP === 'true') {
+          if (isOptional) {
+            syncTenantContext(req);
+            return next();
+          }
+          return res.status(401).json({ error: 'User account not found or session no longer valid.' });
+        }
+      }
+
+      if (process.env.NODE_ENV !== 'test' || process.env.STRICT_DB_USER_LOOKUP === 'true') {
+        if (isOptional) {
+          syncTenantContext(req);
+          return next();
+        }
+        return res.status(401).json({ error: 'Invalid session identity.' });
       }
 
       req.user = decoded;

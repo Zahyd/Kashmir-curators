@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -198,10 +199,10 @@ export default function CMSInquiries() {
     const headers = ['Inquiry ID', 'Customer Name', 'Email', 'Phone', 'Destination', 'Duration', 'Travelers', 'Budget', 'Status', 'Assigned Agent', 'Date'];
     const rows = filteredInquiries.map(inq => [
       formatId(inq.id, inq.leadId),
-      `"${(inq.customerName || '').replace(/"/g, '""')}"`,
+      inq.customerName || '',
       inq.email || '',
       inq.phone || '',
-      `"${(inq.destination || '').replace(/"/g, '""')}"`,
+      inq.destination || '',
       inq.duration || '',
       inq.travelers || '2',
       inq.budget || '',
@@ -209,14 +210,11 @@ export default function CMSInquiries() {
       inq.assignedTo || 'Unassigned',
       inq.date || (inq.createdAt ? new Date(inq.createdAt).toLocaleDateString() : '')
     ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `kashmir_curators_inquiries_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `kashmir_curators_inquiries_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
     toast.success(`Exported ${filteredInquiries.length} inquiries to CSV successfully!`);
   };
 

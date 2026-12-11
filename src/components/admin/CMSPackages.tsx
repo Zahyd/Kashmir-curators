@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { 
   Plus, 
   Pencil, 
@@ -446,26 +447,23 @@ export default function CMSPackages() {
   const exportPackagesCSV = () => {
     const headers = ['Package Name', 'Destination', 'Duration', 'Price (INR)', 'Original Price', 'Rating', 'Reviews', 'Featured', 'Status', 'Image URL'];
     const rows = filteredPackages.map(p => [
-      `"${p.name}"`,
-      `"${p.destination}"`,
-      `"${p.duration}"`,
+      p.name,
+      p.destination,
+      p.duration,
       p.price,
       p.originalPrice,
       p.rating,
       p.reviewCount,
       p.isFeatured ? 'Yes' : 'No',
       p.isActive ? 'Active' : 'Offline',
-      `"${p.imageUrl || ''}"`
+      p.imageUrl || ''
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `kashmir_curators_packages_catalog_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `kashmir_curators_packages_catalog_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
     toast.success('Package catalog exported to CSV');
   };
 

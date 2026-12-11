@@ -2,7 +2,15 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { io, Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 
-import { SOCKET_URL, DEFAULT_SOCKET_OPTIONS, isSearchBot } from '@/lib/api';
+import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS, isSearchBot } from '@/lib/api';
+import {
+  clearHospitalityStoredSession,
+  clearTeamAuthSession,
+  getHospitalityLegacyKey,
+  getStoredTeamUser,
+  getTeamAuthToken,
+  setTeamAuthSession,
+} from '@/lib/authSession';
 import { canAccessAdminDashboard, canAccessSalesPortal, canAccessHospitalityPortal } from '@/lib/rbac';
 import { SalesInquiry, SalesNotificationItem } from '@/lib/salesApi';
 import { setSentryUserContext } from '@/lib/sentry';
@@ -222,21 +230,20 @@ function generateName(code: string, role: TeamRole): string {
 
 function readInitialTeamUser(): TeamUser | null {
   try {
-    const stored = localStorage.getItem('team_user');
-    if (!stored) return null;
-    const parsed = JSON.parse(stored);
-    if (parsed && (canAccessAdminDashboard(parsed.role) || canAccessSalesPortal(parsed.role) || canAccessHospitalityPortal(parsed.role))) {
-      return parsed as TeamUser;
+    const token = getTeamAuthToken();
+    const parsed = getStoredTeamUser<TeamUser>();
+    if (
+      parsed &&
+      token &&
+      (canAccessAdminDashboard(parsed.role) || canAccessSalesPortal(parsed.role) || canAccessHospitalityPortal(parsed.role))
+    ) {
+      return parsed;
     }
-    localStorage.removeItem('team_user');
-    localStorage.removeItem('teamToken');
+    if (parsed && !token) {
+      clearTeamAuthSession();
+    }
   } catch {
-    try {
-      localStorage.removeItem('team_user');
-      localStorage.removeItem('teamToken');
-    } catch {
-      // Ignore storage errors
-    }
+    clearTeamAuthSession();
   }
   return null;
 }
@@ -393,16 +400,9 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       }
 
       if (eventName === 'portal-key-status-updated' && data?.status === 'REVOKED') {
-        const storedKey = (() => {
-          try {
-            return localStorage.getItem('hospitality_portal_key') || '';
-          } catch {
-            return '';
-          }
-        })();
+        const storedKey = getHospitalityLegacyKey();
         if (storedKey && data?.accessKey && storedKey.toUpperCase() === String(data.accessKey).toUpperCase()) {
-          localStorage.removeItem('hospitality_portal_token');
-          localStorage.removeItem('hospitality_portal_session');
+          clearHospitalityStoredSession();
           toast.error('Portal Access Key has been revoked by Superadmin.');
         }
       }
@@ -432,24 +432,85 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userKey, userOrgId]);
 
-  // Restore session on mount, clearing any stale non-staff sessions (e.g. 'agent')
+  // Verify stored team session against /api/auth/me on mount so spoofed/revoked storage is cleared
   useEffect(() => {
-    const stored = localStorage.getItem('team_user');
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        if (parsed && (canAccessAdminDashboard(parsed.role) || canAccessSalesPortal(parsed.role) || canAccessHospitalityPortal(parsed.role))) {
-          setTeamUser(parsed);
-        } else {
-          localStorage.removeItem('team_user');
-          localStorage.removeItem('teamToken');
-        }
-      } catch {
-        localStorage.removeItem('team_user');
-        localStorage.removeItem('teamToken');
+    const token = getTeamAuthToken();
+    const storedUser = getStoredTeamUser<TeamUser>();
+    if (!token) {
+      if (storedUser) {
+        clearTeamAuthSession();
+        setTeamUser(null);
       }
+      setIsTeamLoading(false);
+      return;
     }
-    setIsTeamLoading(false);
+
+    let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
+
+    fetch(`${API_BASE_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
+          clearTeamAuthSession();
+          setSentryUserContext(null);
+          setTeamUser(null);
+          return;
+        }
+        if (!res.ok) return;
+        const me = (await res.json()) as {
+          id?: string;
+          name?: string;
+          email?: string;
+          role?: string;
+          employeeCode?: string;
+          organizationId?: string | null;
+          phone?: string;
+          image?: string;
+        };
+        const verifiedRole = String(me?.role || '').toLowerCase() as TeamRole;
+        const hasStaffAccess =
+          canAccessAdminDashboard(verifiedRole) ||
+          canAccessSalesPortal(verifiedRole) ||
+          canAccessHospitalityPortal(verifiedRole);
+        if (!hasStaffAccess) {
+          clearTeamAuthSession();
+          setSentryUserContext(null);
+          setTeamUser(null);
+          return;
+        }
+        const syncedUser: TeamUser = {
+          id: me.id || storedUser?.id,
+          code: me.employeeCode || storedUser?.code || '',
+          name: me.name || storedUser?.name || 'Team Officer',
+          role: verifiedRole,
+          email: me.email || storedUser?.email,
+          phone: me.phone || storedUser?.phone,
+          image: me.image || storedUser?.image,
+          organizationId: me.organizationId ?? storedUser?.organizationId ?? null,
+          loginTime: storedUser?.loginTime || new Date().toISOString(),
+        };
+        setTeamAuthSession(syncedUser, token);
+        setSentryUserContext({ id: syncedUser.id || syncedUser.code, role: syncedUser.role });
+        setTeamUser(syncedUser);
+      })
+      .catch(() => {
+        // Retain current valid session on transient offline/timeout errors without breaking active work
+      })
+      .finally(() => {
+        window.clearTimeout(timeoutId);
+        if (!cancelled) setIsTeamLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, []);
 
   const teamLogin = async (code: string): Promise<{ success: boolean; error?: string }> => {
@@ -475,8 +536,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       
       setTeamUser(user);
       setSentryUserContext({ id: user?.id || user?.code, role: user?.role });
-      localStorage.setItem('team_user', JSON.stringify(user));
-      localStorage.setItem('teamToken', token);
+      setTeamAuthSession(user, token);
       
       return { success: true };
     } catch (error: unknown) {
@@ -545,8 +605,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       
       setTeamUser(user);
       setSentryUserContext({ id: user?.id || user?.code, role: user?.role });
-      localStorage.setItem('team_user', JSON.stringify(user));
-      localStorage.setItem('teamToken', token);
+      setTeamAuthSession(user, token);
       
       return { success: true };
     } catch (error: unknown) {
@@ -568,9 +627,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
     setTeamUser(null);
     setConnectionStatus('disconnected');
     setLatencyMs(null);
-    localStorage.removeItem('team_user');
-    localStorage.removeItem('sales_user');
-    localStorage.removeItem('teamToken');
+    clearTeamAuthSession();
   };
 
   const updateTeamProfile = async (data: Record<string, unknown>): Promise<{ success: boolean; error?: string }> => {
@@ -578,7 +635,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = getTeamAuthToken();
       const response = await fetch(`${SOCKET_URL}/api/auth/profile`, {
         method: 'PUT',
         headers: { 
@@ -597,7 +654,7 @@ export function TeamAuthProvider({ children }: { children: ReactNode }) {
       }
 
       setTeamUser(resData.user);
-      localStorage.setItem('team_user', JSON.stringify(resData.user));
+      setTeamAuthSession(resData.user);
       return { success: true };
     } catch (error: unknown) {
       clearTimeout(timeoutId);

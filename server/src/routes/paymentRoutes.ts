@@ -9,7 +9,8 @@ import {
   createStripeCheckoutSession,
   createRazorpayPaymentLink,
   createSubscriptionOrder,
-  verifySubscriptionPayment
+  verifySubscriptionPayment,
+  verifyPaymentRequestCheckout
 } from '../controllers/paymentController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
@@ -22,6 +23,7 @@ router.post('/send-whatsapp-scanner', authenticateToken, authorizeRoles('admin',
 router.get('/inquiry/:inquiryId', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'finance'), getInquiryPayments);
 router.post('/inquiry/:inquiryId/verify-manual', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'finance'), verifyManualPayment);
 router.get('/request/:paymentId', getPaymentRequestDetails);
+router.post('/request/:paymentId/verify', verifyPaymentRequestCheckout);
 router.post('/stripe/create-checkout-session', authenticateToken, createStripeCheckoutSession);
 router.post('/razorpay/create-payment-link', authenticateToken, createRazorpayPaymentLink);
 router.post('/razorpay/create-subscription-order', authenticateToken, createSubscriptionOrder);

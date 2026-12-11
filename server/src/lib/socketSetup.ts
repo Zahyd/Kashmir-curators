@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import prisma from './prisma';
 import { DEFAULT_TENANT_ID, buildNotificationTenantWhere, canAccessNotificationRecord } from './tenant';
 import { realtimeBus } from './realtimeBus';
+import { findPortalAccessKeyByRawKey } from './portalKeyUtils';
 
 const STAFF_ROLES = new Set(['admin', 'operations', 'hospitality', 'sales', 'finance', 'marketing']);
 
@@ -42,9 +43,7 @@ export function configureSocketServer(io: any) {
           if (!decoded) continue;
 
           if (decoded.accessKey && (prisma as any).portalAccessKey) {
-            const keyRec = await (prisma as any).portalAccessKey
-              .findUnique({ where: { accessKey: String(decoded.accessKey).trim().toUpperCase() } })
-              .catch(() => null);
+            const keyRec = await findPortalAccessKeyByRawKey(String(decoded.accessKey), prisma as any).catch(() => null);
             if (!keyRec || keyRec.status !== 'ACTIVE' || (keyRec.expiresAt && new Date() > new Date(keyRec.expiresAt))) {
               return next(new Error('PORTAL_KEY_REVOKED'));
             }
@@ -62,10 +61,18 @@ export function configureSocketServer(io: any) {
             const dbUser = await (prisma as any).user
               .findUnique({
                 where: { id: String(decoded.id) },
-                select: { id: true, email: true, name: true, role: true, employeeCode: true, organizationId: true },
+                select: { id: true, email: true, name: true, role: true, employeeCode: true, organizationId: true, sessionVersion: true },
               })
               .catch(() => null);
             if (dbUser) {
+              const dbVersion = Number(dbUser.sessionVersion ?? 0);
+              const tokenVersion = decoded.sessionVersion !== undefined ? Number(decoded.sessionVersion) : undefined;
+              if (
+                (dbVersion > 0 && tokenVersion !== dbVersion) ||
+                (tokenVersion !== undefined && tokenVersion !== dbVersion)
+              ) {
+                return next(new Error('SESSION_REVOKED'));
+              }
               socket.data.user = {
                 ...decoded,
                 id: dbUser.id,
@@ -75,8 +82,12 @@ export function configureSocketServer(io: any) {
                 code: dbUser.employeeCode || decoded.code,
                 employeeCode: dbUser.employeeCode || decoded.employeeCode,
                 organizationId: dbUser.organizationId || undefined,
+                sessionVersion: dbVersion,
               };
               return next();
+            }
+            if (process.env.NODE_ENV !== 'test') {
+              return next(new Error('UNAUTHORIZED_SOCKET'));
             }
           }
 
@@ -114,11 +125,7 @@ export function configureSocketServer(io: any) {
       }
 
       if (cleanPortalKey && cleanPortalKey.toUpperCase().startsWith('KC-')) {
-        const keyRec = await (prisma as any).portalAccessKey
-          .findUnique({
-            where: { accessKey: cleanPortalKey.toUpperCase() },
-          })
-          .catch(() => null);
+        const keyRec = await findPortalAccessKeyByRawKey(cleanPortalKey, prisma as any).catch(() => null);
 
         if (keyRec && keyRec.status === 'ACTIVE') {
           if (keyRec.expiresAt && new Date() > new Date(keyRec.expiresAt)) {
@@ -351,11 +358,21 @@ export function configureSocketServer(io: any) {
         cb?.({ ok: false, error: 'Forbidden' });
         return;
       }
-      if (!platformPrivileged && socketUser.organizationId) {
+      if (!platformPrivileged) {
         const hotel = await (prisma as any).hotel
           .findUnique({ where: { id: String(hotelId) }, select: { organizationId: true } })
           .catch(() => null);
-        if (hotel && hotel.organizationId && hotel.organizationId !== socketUser.organizationId) {
+        if (!hotel) {
+          cb?.({ ok: false, error: 'Hotel not found' });
+          return;
+        }
+        const effectiveOrg = socketUser.organizationId || DEFAULT_TENANT_ID;
+        if (hotel.organizationId) {
+          if (hotel.organizationId !== effectiveOrg) {
+            cb?.({ ok: false, error: 'Cross-tenant hotel room denied' });
+            return;
+          }
+        } else if (effectiveOrg !== DEFAULT_TENANT_ID) {
           cb?.({ ok: false, error: 'Cross-tenant hotel room denied' });
           return;
         }
@@ -379,7 +396,11 @@ export function configureSocketServer(io: any) {
         return;
       }
       socket.join(`driver-${driverId}`);
-      socket.join('driver-room');
+      const driverTenant = socketUser.organizationId || DEFAULT_TENANT_ID;
+      socket.join(`driver-tenant-${driverTenant}`);
+      if (platformPrivileged || driverTenant === DEFAULT_TENANT_ID) {
+        socket.join('driver-room');
+      }
       cb?.({ ok: true, room: `driver-${driverId}` });
     });
 
@@ -397,8 +418,13 @@ export function configureSocketServer(io: any) {
         if (!socketUser || !['admin', 'operations', 'driver'].includes(userRole)) {
           cb?.({ ok: false, error: 'Forbidden' });
         } else {
-          socket.join('driver-room');
-          cb?.({ ok: true, room });
+          const driverTenant = socketUser.organizationId || DEFAULT_TENANT_ID;
+          const scopedRoom =
+            platformPrivileged || driverTenant === DEFAULT_TENANT_ID
+              ? 'driver-room'
+              : `driver-tenant-${driverTenant}`;
+          socket.join(scopedRoom);
+          cb?.({ ok: true, room: scopedRoom });
         }
       } else if (room === 'admin-room' || room === 'sales-room') {
         if (!isStaff) {

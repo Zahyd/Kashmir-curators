@@ -10,6 +10,7 @@ const { io: ioClient } = require('socket.io-client');
 
 const { configureSocketServer } = require('../src/lib/socketSetup');
 const { realtimeBus } = require('../src/lib/realtimeBus');
+const authRoutes = require('../src/routes/authRoutes').default;
 const salesRoutes = require('../src/routes/salesRoutes').default;
 const crmRoutes = require('../src/routes/crmRoutes').default;
 const inquiryRoutes = require('../src/routes/inquiryRoutes').default;
@@ -83,6 +84,7 @@ describe('Sales Portal 2.0 Real-Time, RBAC, Concurrency & Analytics', () => {
       next();
     });
 
+    app.use('/api/auth', authRoutes);
     app.use('/api/sales', salesRoutes);
     app.use('/api/crm', crmRoutes);
     app.use('/api/inquiries', inquiryRoutes);
@@ -553,11 +555,25 @@ describe('Sales Portal 2.0 Real-Time, RBAC, Concurrency & Analytics', () => {
     const clockOutRes = await reqJson(baseUrl, 'POST', '/api/attendance/clock-out', {}, alphaToken);
     assert.equal(clockOutRes.status, 200);
 
-    // 3. Authenticated SSE Stream (/api/sales/stream) tenant isolation check
+    // 3. Authenticated SSE Stream (/api/sales/stream) via ephemeral SSE ticket + tenant isolation check
+    const legacyTokenSse = await fetch(`${baseUrl}/api/sales/stream?token=${encodeURIComponent(alphaToken)}`);
+    assert.equal(legacyTokenSse.status, 401);
+
+    const alphaTicketRes = await reqJson(baseUrl, 'POST', '/api/auth/sse-ticket', undefined, alphaToken);
+    assert.equal(alphaTicketRes.status, 200);
+    const betaTicketRes = await reqJson(baseUrl, 'POST', '/api/auth/sse-ticket', undefined, betaToken);
+    assert.equal(betaTicketRes.status, 200);
+
     const abortAlpha = new AbortController();
     const abortBeta = new AbortController();
-    const sseAlpha = await fetch(`${baseUrl}/api/sales/stream?token=${encodeURIComponent(alphaToken)}`, { signal: abortAlpha.signal });
-    const sseBeta = await fetch(`${baseUrl}/api/sales/stream?token=${encodeURIComponent(betaToken)}`, { signal: abortBeta.signal });
+    const sseAlpha = await fetch(
+      `${baseUrl}/api/sales/stream?ticket=${encodeURIComponent(alphaTicketRes.body.ticket)}`,
+      { signal: abortAlpha.signal }
+    );
+    const sseBeta = await fetch(
+      `${baseUrl}/api/sales/stream?ticket=${encodeURIComponent(betaTicketRes.body.ticket)}`,
+      { signal: abortBeta.signal }
+    );
     assert.equal(sseAlpha.status, 200);
     assert.equal(sseBeta.status, 200);
 

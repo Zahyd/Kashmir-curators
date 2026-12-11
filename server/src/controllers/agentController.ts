@@ -1,12 +1,14 @@
 import crypto from 'crypto';
 import dns from 'dns';
-import { NextFunction, Request, Response } from 'express';
+import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
 import { DEFAULT_TENANT_ID, withTenantScope } from '../lib/tenant';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
+import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
+import { authenticateSseStream } from '../lib/sseTickets';
 import { notificationService } from '../services/notificationService';
 
 const CNAME_TARGET = 'cname.kashmircurators.vercel.app';
@@ -132,6 +134,7 @@ async function resolveAgentWorkspace(userId: string, createOrgIfMissing = false)
       where: { id: user.id },
       data: { organizationId: org.id }
     });
+    await syncUserOrganizationMembership(user.id, org.id, user.role || 'agent').catch(() => null);
 
     if (profile) {
       profile = await prisma.agentProfile.update({
@@ -139,6 +142,8 @@ async function resolveAgentWorkspace(userId: string, createOrgIfMissing = false)
         data: { organizationId: org.id }
       });
     }
+  } else if (org) {
+    await syncUserOrganizationMembership(user.id, org.id, user.role || 'agent').catch(() => null);
   }
 
   return { user, profile, org };
@@ -181,14 +186,9 @@ function publishWorkspaceUpdate(req: AuthRequest, userId: string, tenantId: stri
 }
 
 /**
- * Middleware: Bridges query-string JWT for browser EventSource SSE connections
+ * Shared ephemeral-ticket SSE stream authenticator for Agent Command Desk.
  */
-export const sseQueryTokenBridge = (req: Request, _res: Response, next: NextFunction) => {
-  if (!req.headers.authorization && typeof req.query.token === 'string' && req.query.token.trim()) {
-    req.headers.authorization = `Bearer ${req.query.token.trim()}`;
-  }
-  next();
-};
+export const sseQueryTokenBridge = authenticateSseStream;
 
 /**
  * GET /api/agents/stream
@@ -520,6 +520,14 @@ export const reviewApplication = async (req: AuthRequest, res: Response): Promis
               organizationId: agencyOrgId || undefined
             }
           });
+          if (agencyOrgId) {
+            await syncUserOrganizationMembership(
+              linkedUser.id,
+              agencyOrgId,
+              resolvePreservedPartnerRole(linkedUser.role, 'agent'),
+              tx
+            ).catch(() => null);
+          }
 
           const agentCode =
             existingProfile?.agentCode ||

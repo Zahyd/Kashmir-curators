@@ -1,13 +1,70 @@
+import crypto from 'crypto';
 import { Request, Response } from 'express';
 import { emailQueueService } from '../services/emailQueueService';
 import { aiAgentService } from '../services/aiAgentService';
 import { notificationService } from '../services/notificationService';
 import prisma from '../lib/prisma';
+import { getRawWebhookPayload, timingSafeStringEqual } from '../lib/webhookSecurity';
+
+function verifyInboundEmailWebhookAuth(req: Request): { valid: boolean; statusCode?: number; error?: string } {
+  const secret = (process.env.INBOUND_EMAIL_WEBHOOK_SECRET || process.env.RESEND_WEBHOOK_SECRET || '').trim();
+  const allowUnverified = process.env.ALLOW_UNVERIFIED_INBOUND_EMAIL === 'true';
+
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production' && !allowUnverified) {
+      return { valid: false, statusCode: 503, error: 'Inbound email webhook verification secret is not configured on server' };
+    }
+    return { valid: true };
+  }
+
+  // 1. Direct shared webhook token header or Authorization Bearer
+  const bearerHeader = String(req.headers['authorization'] || '').trim();
+  const bearerToken = bearerHeader.toLowerCase().startsWith('bearer ') ? bearerHeader.slice(7).trim() : '';
+  const sharedHeader = String(req.headers['x-webhook-secret'] || req.headers['x-inbound-secret'] || '').trim();
+  const tokenCandidate = sharedHeader || bearerToken;
+  if (tokenCandidate && timingSafeStringEqual(tokenCandidate, secret)) {
+    return { valid: true };
+  }
+
+  // 2. Svix / Resend HMAC signature verification (`svix-id.svix-timestamp.rawBody` or raw SHA-256 HMAC)
+  const svixId = String(req.headers['svix-id'] || '').trim();
+  const svixTs = String(req.headers['svix-timestamp'] || '').trim();
+  const svixSig = String(req.headers['svix-signature'] || '').trim();
+  const rawBody = getRawWebhookPayload(req);
+  if (svixId && svixTs && svixSig && rawBody) {
+    const keyBytes = secret.startsWith('whsec_')
+      ? Buffer.from(secret.slice('whsec_'.length), 'base64')
+      : Buffer.from(secret, 'utf8');
+    const signedContent = `${svixId}.${svixTs}.${rawBody.toString('utf8')}`;
+    const expectedB64 = crypto.createHmac('sha256', keyBytes).update(signedContent).digest('base64');
+    const candidateSigs = svixSig.split(/\s+/).map((entry) => entry.replace(/^v\d+,/, ''));
+    if (candidateSigs.some((sig) => timingSafeStringEqual(sig, expectedB64))) {
+      return { valid: true };
+    }
+  }
+
+  const hexHeader = String(req.headers['x-webhook-signature'] || req.headers['x-signature-256'] || '').trim();
+  if (hexHeader && rawBody) {
+    const normalized = hexHeader.replace(/^sha256=/i, '');
+    const expectedHex = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+    if (timingSafeStringEqual(normalized, expectedHex)) {
+      return { valid: true };
+    }
+  }
+
+  return { valid: false, statusCode: 401, error: 'Missing or invalid inbound email webhook signature' };
+}
 
 /**
  * Handle incoming email webhooks (Resend Inbound, Cloudflare Email Routing, SendGrid Parse, etc.)
  */
 export const receiveInboundWebhook = async (req: Request, res: Response) => {
+  const authCheck = verifyInboundEmailWebhookAuth(req);
+  if (!authCheck.valid) {
+    console.warn(`[InboundWebhook] Rejected unauthenticated request: ${authCheck.error}`);
+    return res.status(authCheck.statusCode || 401).json({ error: authCheck.error || 'Webhook verification failed' });
+  }
+
   try {
     const io = req.app.get('io');
     const body = req.body;

@@ -1,5 +1,6 @@
-import { PrismaClient } from '@prisma/client';
-const prisma = new PrismaClient();
+import prisma from '../src/lib/prisma';
+import { hashPortalAccessKey } from '../src/lib/portalKeyUtils';
+import { DEFAULT_TENANT_ID, ensureDefaultOrganization } from '../src/lib/tenant';
 
 async function main() {
   console.log('Seeding Luxury Kashmir Data...');
@@ -269,12 +270,19 @@ async function main() {
   }
 
   // 6.2. Initial Hospitality Portal Access Key
+  await ensureDefaultOrganization();
   await prisma.portalAccessKey.upsert({
     where: { accessKey: 'KC-HOSP-ALPHA1' },
-    update: { status: 'ACTIVE' },
+    update: {
+      status: 'ACTIVE',
+      accessKeyHash: hashPortalAccessKey('KC-HOSP-ALPHA1'),
+      organizationId: DEFAULT_TENANT_ID,
+    },
     create: {
       portalType: 'HOSPITALITY',
       accessKey: 'KC-HOSP-ALPHA1',
+      accessKeyHash: hashPortalAccessKey('KC-HOSP-ALPHA1'),
+      organizationId: DEFAULT_TENANT_ID,
       assignedName: 'Reservation Desk Officer',
       assignedContact: 'operations@kashmircurators.com',
       designation: 'Senior Reservation Officer',

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { 
   Plus, Pencil, Trash2, Loader2, Car, Users, Save, Image as ImageIcon, 
   Calendar, Wrench, ShieldAlert, Printer, Send, Clock, Phone, User, 
@@ -365,27 +366,24 @@ export default function CMSCabs() {
     const rows = filteredCabs.map(c => {
       const meta = operationsData.cabsMetadata[c.id] || defaultMetadata;
       return [
-        `"${c.name}"`,
-        `"${c.type}"`,
+        c.name,
+        c.type,
         c.capacity,
         c.pricePerKm,
         c.basePrice,
-        `"${meta.registrationNo || ''}"`,
-        `"${meta.ownership || 'company'}"`,
-        `"${meta.driverName || ''}"`,
-        `"${meta.driverPhone || ''}"`,
+        meta.registrationNo || '',
+        meta.ownership || 'company',
+        meta.driverName || '',
+        meta.driverPhone || '',
         c.isActive ? 'Active' : 'Offline'
       ];
     });
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `kashmir_curators_fleet_registry_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `kashmir_curators_fleet_registry_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
     toast.success('Fleet registry exported to CSV');
   };
 

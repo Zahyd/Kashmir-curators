@@ -36,6 +36,20 @@ interface PaymentData {
   createdAt: string;
 }
 
+interface RazorpayCheckoutResponse {
+  razorpay_order_id?: string;
+  razorpay_payment_id?: string;
+  razorpay_signature?: string;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+}
+
+type WindowWithRazorpay = Window & {
+  Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+};
+
 export default function PaymentRequest() {
   const { paymentId } = useParams<{ paymentId: string }>();
   const [loading, setLoading] = useState(true);
@@ -70,9 +84,9 @@ export default function PaymentRequest() {
         }
         const data = await response.json();
         setPaymentData(data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('[PaymentRequest] Fetch error:', err);
-        setError(err.message || 'Payment request not found or expired.');
+        setError(err instanceof Error ? err.message : 'Payment request not found or expired.');
       } finally {
         setLoading(false);
       }
@@ -122,10 +136,30 @@ export default function PaymentRequest() {
       name: 'Kashmir Curators',
       description: paymentData.description || `Trip reservation payment - Kashmir Curators`,
       order_id: paymentData.razorpayOrderId,
-      handler: function (response: any) {
-        console.log('[Razorpay Success Callback]', response);
-        setPaymentStatus('success');
-        setIsProcessing(false);
+      handler: async function (response: RazorpayCheckoutResponse) {
+        try {
+          const verifyRes = await fetch(`${API_BASE_URL}/payments/request/${paymentId}/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_order_id: response?.razorpay_order_id || paymentData.razorpayOrderId,
+              razorpay_payment_id: response?.razorpay_payment_id,
+              razorpay_signature: response?.razorpay_signature,
+            }),
+          });
+          if (!verifyRes.ok) {
+            const errBody = await verifyRes.json().catch(() => ({}));
+            setPaymentStatus('failed');
+            setErrorMessage(errBody.error || 'Payment verification failed. Contact operations with your transaction reference.');
+            return;
+          }
+          setPaymentStatus('success');
+        } catch {
+          setPaymentStatus('failed');
+          setErrorMessage('Network error verifying payment signature.');
+        } finally {
+          setIsProcessing(false);
+        }
       },
       prefill: {
         name: paymentData.customerName,
@@ -142,7 +176,11 @@ export default function PaymentRequest() {
     };
 
     try {
-      const rzp = new (window as any).Razorpay(options);
+      const RazorpayConstructor = (window as WindowWithRazorpay).Razorpay;
+      if (!RazorpayConstructor) {
+        throw new Error('Razorpay checkout library unavailable');
+      }
+      const rzp = new RazorpayConstructor(options);
       rzp.open();
     } catch (err) {
       console.error('Failed to open Razorpay modal:', err);

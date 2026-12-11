@@ -48,6 +48,7 @@ const DEFAULT_TIMESTAMPS = new Set([
   'cabDispatchOffer',
   'driverSosAlert',
   'supplier',
+  'organizationMembership',
 ]);
 
 const CREATED_AT_ONLY = new Set([
@@ -98,6 +99,7 @@ const MODEL_NAMES = [
   'agentProfile',
   'agencyApplication',
   'driverProfile',
+  'organizationMembership',
   'driverPayout',
   'driverSosAlert',
   'supplier',
@@ -160,6 +162,12 @@ export function createInMemoryPrisma() {
       case 'user.supplierProfile':
         return db.supplier.find((s) => s.userId === row.id) || null;
       case 'user.organization':
+        return db.organization.find((o) => o.id === row.organizationId) || null;
+      case 'user.memberships':
+        return db.organizationMembership.filter((m) => m.userId === row.id);
+      case 'organizationMembership.user':
+        return db.user.find((u) => u.id === row.userId) || null;
+      case 'organizationMembership.organization':
         return db.organization.find((o) => o.id === row.organizationId) || null;
       case 'session.user':
         return db.user.find((u) => u.id === row.userId) || null;
@@ -281,6 +289,10 @@ export function createInMemoryPrisma() {
         return row.inquiryId ? db.inquiry.find((i) => i.id === row.inquiryId) || null : null;
       case 'organization.users':
         return db.user.filter((u) => u.organizationId === row.id);
+      case 'organization.memberships':
+        return db.organizationMembership.filter((m) => m.organizationId === row.id);
+      case 'organization.portalAccessKeys':
+        return db.portalAccessKey.filter((k) => k.organizationId === row.id);
       case 'organization.hotels':
         return db.hotel.filter((h) => h.organizationId === row.id);
       case 'organization.cabs':
@@ -325,6 +337,10 @@ export function createInMemoryPrisma() {
         if (row.employeeCode !== cond.employeeCode || row.date !== cond.date) return false;
         continue;
       }
+      if (key === 'userId_organizationId' && cond && typeof cond === 'object') {
+        if (row.userId !== cond.userId || row.organizationId !== cond.organizationId) return false;
+        continue;
+      }
       if (key === 'reservationId_driverProfileId' && cond && typeof cond === 'object') {
         if (
           row.reservationId !== cond.reservationId ||
@@ -333,14 +349,6 @@ export function createInMemoryPrisma() {
           return false;
         }
         continue;
-      }
-
-      if (model === 'vendorSettlement' && key === 'organizationId') {
-        const err: any = new Error(
-          "PrismaClientValidationError: Invalid prisma.vendorSettlement invocation: Unknown argument 'organizationId'."
-        );
-        err.name = 'PrismaClientValidationError';
-        throw err;
       }
 
       const val = row[key];
@@ -527,6 +535,8 @@ export function createInMemoryPrisma() {
         return 'whatsAppMessage';
       case 'emailDispatches':
         return 'emailDispatchRecord';
+      case 'memberships':
+        return 'organizationMembership';
       case 'users':
         return 'user';
       default:
@@ -640,10 +650,17 @@ export function createInMemoryPrisma() {
       record.isOnline = record.isOnline ?? false;
       record.leadCapacity = record.leadCapacity ?? 5;
       record.emailVerified = record.emailVerified ?? false;
+      record.sessionVersion = record.sessionVersion ?? 0;
     } else if (model === 'organization') {
       record.type = record.type ?? 'AGENCY';
       record.status = record.status ?? 'ACTIVE';
       record.tier = record.tier ?? 'STARTER';
+      record.platformCommissionBps = record.platformCommissionBps ?? 1000;
+      record.isMarketplaceVerified = record.isMarketplaceVerified ?? false;
+    } else if (model === 'organizationMembership') {
+      record.role = record.role ?? 'member';
+      record.status = record.status ?? 'ACTIVE';
+      record.isDefault = record.isDefault ?? false;
     } else if (model === 'hotel') {
       record.isActive = record.isActive ?? true;
       record.rating = record.rating ?? 0;
@@ -727,6 +744,10 @@ export function createInMemoryPrisma() {
     } else if (model === 'portalAccessKey') {
       record.status = record.status ?? 'ACTIVE';
       record.usageCount = record.usageCount ?? 0;
+      if (record.accessKey && !record.accessKeyHash) {
+        const { hashPortalAccessKey } = require('../../src/lib/portalKeyUtils');
+        record.accessKeyHash = hashPortalAccessKey(record.accessKey);
+      }
     } else if (model === 'vendorSettlement') {
       record.status = record.status ?? 'PENDING';
       record.commissionDues = record.commissionDues ?? 0;

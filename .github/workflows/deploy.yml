@@ -65,7 +65,8 @@ jobs:
           fi
           npm ci
           npx prisma validate
-          npx prisma migrate deploy || npx prisma db push --skip-generate
+          npx prisma migrate deploy
+          npm run backfill:tenants
 
       - name: Trigger Render backend deployment & wait for readiness
         env:
@@ -97,14 +98,19 @@ jobs:
         run: |
           if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
             npm install --legacy-peer-deps
+            export VITE_APP_VERSION="$GITHUB_SHA"
             if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
               export SENTRY_UPLOAD_SOURCEMAPS=true
-              npm run build
-              npx --yes @sentry/cli sourcemaps upload --release="$GITHUB_SHA" ./dist/assets
-              find ./dist -name '*.map' -delete
             fi
             npx --yes vercel pull --yes --environment=${{ inputs.target_environment }} --token="$VERCEL_TOKEN"
             npx --yes vercel build --prod --token="$VERCEL_TOKEN"
+            if [ -n "$SENTRY_AUTH_TOKEN" ] && [ -n "$SENTRY_ORG" ] && [ -n "$SENTRY_PROJECT" ]; then
+              npx --yes @sentry/cli releases new "$GITHUB_SHA" --finalize || true
+              if [ -d ./.vercel/output/static/assets ]; then
+                npx --yes @sentry/cli sourcemaps upload --release="$GITHUB_SHA" ./.vercel/output/static/assets
+              fi
+              find ./.vercel/output -name '*.map' -delete
+            fi
             npx --yes vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
           elif [ -n "$VERCEL_HOOK" ]; then
             curl -fsS -X POST "$VERCEL_HOOK" > /dev/null

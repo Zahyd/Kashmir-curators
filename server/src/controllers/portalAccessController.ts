@@ -6,6 +6,9 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { resolveOrProvisionDriverForPortalKey } from '../lib/driverIdentity';
 import { emitPermissionSync } from '../lib/portalAccess';
 import { realtimeBus } from '../lib/realtimeBus';
+import { findPortalAccessKeyByRawKey, hashPortalAccessKey, maskPortalAccessKey } from '../lib/portalKeyUtils';
+import { canAccessTenantRecord, DEFAULT_TENANT_ID, isPlatformPrivilegedUser, withStrictTenantScope } from '../lib/tenant';
+import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
 
 // SECURITY: JWT_SECRET is mandatory — fail fast if unconfigured
 const JWT_SECRET = process.env.JWT_SECRET!;
@@ -51,18 +54,22 @@ export const verifyPortalAccess = async (req: Request, res: Response) => {
 
     const trimmedKey = accessKey.trim().toUpperCase();
 
-    let keyRecord = await p.portalAccessKey.findUnique({
-      where: { accessKey: trimmedKey }
-    });
+    let keyRecord = await findPortalAccessKeyByRawKey(trimmedKey, p);
 
     // SECURITY: Auto-provisioning default dev key is strictly disabled in production
     if (process.env.NODE_ENV !== 'production' && !keyRecord && trimmedKey === 'KC-HOSP-ALPHA1') {
       keyRecord = await p.portalAccessKey.upsert({
         where: { accessKey: 'KC-HOSP-ALPHA1' },
-        update: { status: 'ACTIVE' },
+        update: {
+          status: 'ACTIVE',
+          accessKeyHash: hashPortalAccessKey('KC-HOSP-ALPHA1'),
+          organizationId: DEFAULT_TENANT_ID,
+        },
         create: {
           portalType: 'HOSPITALITY',
           accessKey: 'KC-HOSP-ALPHA1',
+          accessKeyHash: hashPortalAccessKey('KC-HOSP-ALPHA1'),
+          organizationId: DEFAULT_TENANT_ID,
           assignedName: 'Reservation Desk Officer',
           assignedContact: 'operations@kashmircurators.com',
           designation: 'Senior Reservation Officer',
@@ -119,6 +126,8 @@ export const verifyPortalAccess = async (req: Request, res: Response) => {
         resolvedId = driverIdentity.user.id;
         resolvedRole = driverIdentity.user.role || 'driver';
         driverProfile = driverIdentity.driverProfile;
+        const orgTarget = updated.organizationId || (driverIdentity.user as any).organizationId || DEFAULT_TENANT_ID;
+        await syncUserOrganizationMembership(driverIdentity.user.id, orgTarget, resolvedRole, p).catch(() => null);
       }
     }
 
@@ -189,11 +198,16 @@ export const listPortalKeys = async (req: AuthRequest, res: Response) => {
     }
 
     const keys = await p.portalAccessKey.findMany({
-      where,
+      where: withStrictTenantScope(where, req.tenantId),
       orderBy: { createdAt: 'desc' }
     });
 
-    res.json(keys);
+    const sanitizedKeys = keys.map((k: any) => ({
+      ...k,
+      accessKeyMasked: maskPortalAccessKey(k.accessKey),
+    }));
+
+    res.json(sanitizedKeys);
   } catch (error: any) {
     console.error('[PortalAccessController] List error:', error);
     res.status(500).json({ error: 'Failed to fetch portal access keys' });
@@ -226,6 +240,10 @@ export const generatePortalKey = async (req: AuthRequest, res: Response) => {
 
     const createdKeys = [];
 
+    const targetOrgId = isPlatformPrivilegedUser(req.user)
+      ? (req.body?.organizationId ? String(req.body.organizationId) : req.tenantId || DEFAULT_TENANT_ID)
+      : (req.user?.organizationId || req.tenantId || DEFAULT_TENANT_ID);
+
     for (let i = 0; i < numCount; i++) {
       let uniqueKey = generateKeyCode(portalType);
       
@@ -244,6 +262,8 @@ export const generatePortalKey = async (req: AuthRequest, res: Response) => {
         data: {
           portalType: portalType.toUpperCase(),
           accessKey: uniqueKey,
+          accessKeyHash: hashPortalAccessKey(uniqueKey),
+          organizationId: targetOrgId,
           assignedName: labelName,
           assignedContact: assignedContact || null,
           designation: designation || (portalType === 'HOSPITALITY' ? 'Reservation Officer' : 'Portal Operator'),
@@ -277,6 +297,9 @@ export const toggleKeyStatus = async (req: AuthRequest, res: Response) => {
 
     const existing = await p.portalAccessKey.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Key not found' });
+    if (!canAccessTenantRecord(req as any, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant portal key management denied' });
+    }
 
     const newStatus = existing.status === 'ACTIVE' ? 'REVOKED' : 'ACTIVE';
 
@@ -340,6 +363,12 @@ export const deletePortalKey = async (req: AuthRequest, res: Response) => {
   try {
     const p = prisma as any;
     const { id } = req.params;
+
+    const existing = await p.portalAccessKey.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Key not found' });
+    if (!canAccessTenantRecord(req as any, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant portal key deletion denied' });
+    }
 
     await p.portalAccessKey.delete({ where: { id } });
 

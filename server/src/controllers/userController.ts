@@ -3,6 +3,7 @@ import prisma from '../lib/prisma';
 import { withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord } from '../lib/tenant';
 import { markUserSessionRevoked } from '../middleware/authMiddleware';
 import { emitPermissionSync } from '../lib/portalAccess';
+import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
 
 const isPrivilegedTeamManager = (user: any): boolean =>
   ['admin', 'director'].includes(String(user?.role || '').toLowerCase());
@@ -143,6 +144,10 @@ export const createTeamMember = async (req: Request, res: Response) => {
       }
     });
 
+    if (organizationId) {
+      await syncUserOrganizationMembership(newTeamMember.id, organizationId, newTeamMember.role).catch(() => null);
+    }
+
     res.status(201).json(newTeamMember);
   } catch (error: any) {
     console.error('Failed to create team member:', error);
@@ -216,6 +221,7 @@ export const updateUser = async (req: Request, res: Response) => {
         ...(leadCapacity !== undefined && { leadCapacity: parseInt(leadCapacity) }),
         ...(employeeCode !== undefined && { employeeCode: employeeCode ? String(employeeCode).trim().toUpperCase() : null }),
         ...(organizationId !== undefined && { organizationId: organizationId || null }),
+        ...(role || organizationId !== undefined ? { sessionVersion: { increment: 1 } } : {}),
       }
     });
 
@@ -232,6 +238,21 @@ export const updateUser = async (req: Request, res: Response) => {
         })
       }
     }).catch(() => null);
+
+    if ((updated as any).organizationId) {
+      await syncUserOrganizationMembership(
+        updated.id,
+        String((updated as any).organizationId),
+        updated.role || 'member'
+      ).catch(() => null);
+    } else if (organizationId === null && (existing as any).organizationId) {
+      await (prisma as any).organizationMembership
+        ?.updateMany({
+          where: { userId: updated.id, organizationId: String((existing as any).organizationId) },
+          data: { status: 'REVOKED' },
+        })
+        .catch(() => null);
+    }
 
     await emitPermissionSync((req as any).io, updated.id, 'ADMIN_USER_UPDATE', {
       previousRole: existing.role,

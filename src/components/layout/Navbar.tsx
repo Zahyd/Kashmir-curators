@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import { resolvePortalRouting, type PortalKey } from '@/lib/portalRoutingEngine';
 import { getHospitalitySession } from '@/modules/hospitality/utils/hospitalityAuth';
+import { getDriverPortalToken } from '@/lib/authSession';
 
 const AiTripCuratorModal = lazy(() => import('@/components/planner/AiTripCuratorModal'));
 
@@ -84,13 +85,7 @@ export default function Navbar() {
   const [aiCuratorOpen, setAiCuratorOpen] = useState(false);
 
   const hospSession = getHospitalitySession();
-  const hasDriverPortalSession = (() => {
-    try {
-      return Boolean(localStorage.getItem('driver_portal_token'));
-    } catch {
-      return false;
-    }
-  })();
+  const hasDriverPortalSession = Boolean(getDriverPortalToken());
 
   const portalRouting = resolvePortalRouting({
     authUser: user,

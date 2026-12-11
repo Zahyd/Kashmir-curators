@@ -304,37 +304,43 @@ export const AgentDashboard: React.FC = () => {
       scheduleRealtimeSync();
     });
 
-    // Authenticated SSE fallback stream (keeps delivering if WebSocket/polling drops)
+    // Authenticated SSE fallback stream via ephemeral ticket (no long-lived JWT in query string)
     let eventSource: EventSource | null = null;
-    try {
-      eventSource = new EventSource(agentApi.buildStreamUrl(authToken));
-      eventSource.addEventListener('connected', () => {
-        setRealtimeStatus((prev) => (prev === 'offline' ? 'connected' : prev));
-        setRealtimeMode((prev) => (prev === 'offline' ? 'sse' : prev));
-      });
-      [
-        'NEW_INQUIRY',
-        'lead-updated',
-        'STAGE_UPDATED',
-        'LEAD_STAGE_UPDATED',
-        'PAYMENT_CONFIRMED',
-        'agent-workspace-updated',
-        'permissions-updated',
-        'partner-status-updated',
-        'new-system-event'
-      ].forEach((evtName) => {
-        eventSource?.addEventListener(evtName, () => {
-          if (evtName === 'permissions-updated' || evtName === 'partner-status-updated' || evtName === 'agent-workspace-updated') {
-            void refreshUserProfile();
-          }
-          scheduleRealtimeSync();
+    let sseDisposed = false;
+    void agentApi
+      .getStreamUrl(authToken)
+      .then((streamUrl) => {
+        if (!streamUrl || sseDisposed || typeof EventSource === 'undefined') return;
+        eventSource = new EventSource(streamUrl);
+        eventSource.addEventListener('connected', () => {
+          setRealtimeStatus((prev) => (prev === 'offline' ? 'connected' : prev));
+          setRealtimeMode((prev) => (prev === 'offline' ? 'sse' : prev));
         });
+        [
+          'NEW_INQUIRY',
+          'lead-updated',
+          'STAGE_UPDATED',
+          'LEAD_STAGE_UPDATED',
+          'PAYMENT_CONFIRMED',
+          'agent-workspace-updated',
+          'permissions-updated',
+          'partner-status-updated',
+          'new-system-event'
+        ].forEach((evtName) => {
+          eventSource?.addEventListener(evtName, () => {
+            if (evtName === 'permissions-updated' || evtName === 'partner-status-updated' || evtName === 'agent-workspace-updated') {
+              void refreshUserProfile();
+            }
+            scheduleRealtimeSync();
+          });
+        });
+      })
+      .catch(() => {
+        // Ignore if EventSource unavailable
       });
-    } catch {
-      // Ignore if EventSource unavailable
-    }
 
     return () => {
+      sseDisposed = true;
       clearInterval(heartbeatTimer);
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       socketRef.current = null;

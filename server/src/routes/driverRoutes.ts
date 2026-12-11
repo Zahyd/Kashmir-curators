@@ -1,15 +1,23 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
+import { authenticateSseStream } from '../lib/sseTickets';
 import { realtimeBus } from '../lib/realtimeBus';
 import { getDriverIdentityForUser } from '../lib/driverIdentity';
 import { addDriverSseClient, broadcastDriverEvent } from '../lib/driverRealtime';
 import { parseCabFeaturesArray } from '../lib/cabBackfill';
 import { emitPermissionSync } from '../lib/portalAccess';
+import {
+  DEFAULT_TENANT_ID,
+  withStrictTenantScope,
+  withTenantScope,
+  canAccessTenantRecord,
+  buildTenantNotificationUserId,
+} from '../lib/tenant';
 
 const router = Router();
 const p = prisma as any;
@@ -62,7 +70,13 @@ function emitSocketAndSse(
   const tenantId = options?.tenantId ?? payload?.tenantId ?? null;
 
   if (activeIo) {
-    activeIo.to('driver-room').emit(eventType, payload);
+    if (!tenantId || tenantId === DEFAULT_TENANT_ID) {
+      activeIo.to('driver-room').emit(eventType, payload);
+      activeIo.to(`driver-tenant-${DEFAULT_TENANT_ID}`).emit(eventType, payload);
+    } else {
+      activeIo.to(`driver-tenant-${tenantId}`).emit(eventType, payload);
+      activeIo.to(`tenant-${tenantId}`).emit(eventType, payload);
+    }
     if (payload?.driverId) {
       activeIo.to(`driver-${payload.driverId}`).emit(eventType, payload);
     }
@@ -203,21 +217,10 @@ function buildActiveTripPayload(resRecord: any) {
   };
 }
 
-// Bridge query-string JWT or Portal Key for browser EventSource SSE connections
-const sseQueryTokenBridge = (req: Request, _res: Response, next: NextFunction) => {
-  if (!req.headers.authorization && typeof req.query.token === 'string' && req.query.token.trim()) {
-    req.headers.authorization = `Bearer ${req.query.token.trim()}`;
-  }
-  if (!req.headers['x-portal-key'] && typeof req.query.portalKey === 'string' && req.query.portalKey.trim()) {
-    req.headers['x-portal-key'] = req.query.portalKey.trim();
-  }
-  next();
-};
-
 // ---------------------------------------------------------------------------
 // 1. SSE Real-Time Stream (Scoped per Driver/Staff + Unnamed JSON Frames)
 // ---------------------------------------------------------------------------
-router.get('/stream', sseQueryTokenBridge, authenticateToken, driverOrOps, async (req: any, res: Response) => {
+router.get('/stream', authenticateSseStream, driverOrOps, async (req: any, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
@@ -422,6 +425,8 @@ router.post('/onboard', async (req: Request, res: Response) => {
             role: user.role,
             employeeCode: user.employeeCode,
             driverProfileId: driverProfile.id,
+            organizationId: (user as any).organizationId || undefined,
+            sessionVersion: Number((user as any).sessionVersion ?? 0),
           },
           secret,
           { expiresIn: '30d', algorithm: 'HS256' }
@@ -555,13 +560,17 @@ router.get('/cockpit-state', authenticateToken, driverOrOps, async (req: any, re
     const role = String(req.user?.role || '').toLowerCase();
     const isStaff = role === 'admin' || role === 'operations';
 
+    const effectiveTenantId = driverProfile?.organizationId || req.tenantId || null;
     const [cabs, advisories, openReservations, myOffers, myTrips, payoutHistory] = await Promise.all([
       driverProfile
         ? p.cab.findMany({
             where: { driverProfileId: driverProfile.id },
             orderBy: { createdAt: 'desc' },
           })
-        : p.cab.findMany({ orderBy: { createdAt: 'desc' } }),
+        : p.cab.findMany({
+            where: withStrictTenantScope({}, effectiveTenantId),
+            orderBy: { createdAt: 'desc' },
+          }),
       p.travelAdvisory
         .findMany({
           orderBy: [{ emergencyModeActive: 'desc' }, { lastUpdated: 'desc' }],
@@ -570,7 +579,7 @@ router.get('/cockpit-state', authenticateToken, driverOrOps, async (req: any, re
         .catch(() => []),
       p.cabReservation
         .findMany({
-          where: { status: { in: ['SEARCHING', 'OFFERED'] } },
+          where: withStrictTenantScope({ status: { in: ['SEARCHING', 'OFFERED'] } }, effectiveTenantId),
           orderBy: { createdAt: 'desc' },
           take: 15,
           include: { offers: true },
@@ -1626,6 +1635,9 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
     if (!reservation) {
       return res.status(404).json({ error: 'Trip reservation not found' });
     }
+    if (!canAccessTenantRecord(req, reservation.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant reservation accept denied' });
+    }
 
     const driverName = req.body?.driverName || identity?.user?.name || req.user?.name || 'Kashmir Chauffeur';
     const driverPhone = req.body?.driverPhone || identity?.user?.phone || req.user?.phone || '+919906778801';
@@ -1651,9 +1663,10 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
           },
         });
       } else {
+        const scopedTenant = reservation.organizationId || dp.organizationId || req.tenantId || null;
         const driverCab =
           (await p.cab.findFirst({ where: { driverProfileId: dp.id, isActive: true } })) ||
-          (await p.cab.findFirst({ where: { isActive: true } }));
+          (await p.cab.findFirst({ where: withTenantScope({ isActive: true }, scopedTenant) }));
         if (driverCab) {
           offer = await p.cabDispatchOffer.create({
             data: {
@@ -1836,38 +1849,49 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
     if (!reservation) {
       return res.status(404).json({ error: 'Trip reservation not found' });
     }
-
-    const updated = await p.cabReservation.update({
-      where: { id },
-      data: { status: nextStatus },
-    });
+    if (!canAccessTenantRecord(req, reservation.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant trip transition denied' });
+    }
 
     const identity = await getDriverIdentityForUser(req.user);
     const driverProfileId = reservation.driverProfileId || identity?.driverProfile?.id || null;
 
+    let updated: any;
     if (nextStatus === 'COMPLETED') {
       const earned = Number(reservation.agreedFare || reservation.contractRate || reservation.totalCost || 0);
-      if (driverProfileId) {
-        await p.driverProfile
-          .update({
-            where: { id: driverProfileId },
-            data: {
-              status: 'AVAILABLE',
-              tripsCompleted: { increment: 1 },
-              earnings: { increment: earned },
-              availableBalance: { increment: earned },
-            },
-          })
-          .catch(() => null);
-      }
-      if (reservation.bookingId) {
-        await p.booking
-          .update({
-            where: { id: reservation.bookingId },
-            data: { status: 'completed', stage: 'COMPLETED' },
-          })
-          .catch(() => null);
-      }
+      updated = await p.$transaction(async (tx: any) => {
+        const resUpdate = await tx.cabReservation.updateMany({
+          where: { id, status: { not: 'COMPLETED' } },
+          data: { status: 'COMPLETED' },
+        });
+        if (resUpdate.count === 1 && driverProfileId) {
+          await tx.driverProfile
+            .update({
+              where: { id: driverProfileId },
+              data: {
+                status: 'AVAILABLE',
+                tripsCompleted: { increment: 1 },
+                earnings: { increment: earned },
+                availableBalance: { increment: earned },
+              },
+            })
+            .catch(() => null);
+        }
+        if (reservation.bookingId) {
+          await tx.booking
+            .update({
+              where: { id: reservation.bookingId },
+              data: { status: 'completed', stage: 'COMPLETED' },
+            })
+            .catch(() => null);
+        }
+        return tx.cabReservation.findUnique({ where: { id } });
+      });
+    } else {
+      updated = await p.cabReservation.update({
+        where: { id },
+        data: { status: nextStatus },
+      });
     }
 
     emitSocketAndSse(
@@ -1912,77 +1936,77 @@ router.post('/payout', authenticateToken, driverOrOps, async (req: any, res: Res
     const requestedAmount = Number(req.body?.amount ?? 0);
     const targetUpiId = String(req.body?.upiId || dp?.upiId || 'kashmir.driver@okaxis').trim();
 
-    if (dp) {
-      const currentBalance = Number(dp.availableBalance || 0);
-      const amount = requestedAmount > 0 ? requestedAmount : currentBalance;
-      if (!Number.isFinite(amount) || amount <= 0) {
-        return res.status(400).json({ error: 'Available balance must be greater than ₹0 to withdraw' });
-      }
-      if (amount > currentBalance) {
-        return res.status(400).json({
-          error: `Requested ₹${amount} exceeds available balance ₹${currentBalance}`,
-        });
-      }
+    if (!dp) {
+      return res.status(404).json({ error: 'Verified driver profile required before initiating payouts' });
+    }
 
-      const payoutRef = `PAYOUT-UPI-${Math.floor(100000 + Math.random() * 900000)}`;
-      const { payout, updatedProfile } = await p.$transaction(async (tx: any) => {
-        const createdPayout = await tx.driverPayout.create({
-          data: {
-            driverProfileId: dp.id,
-            payoutRef,
-            amount,
-            upiId: targetUpiId,
-            status: 'PROCESSED_INSTANT_SETTLEMENT',
-            notes: req.body?.notes || 'Instant Chauffeur Cockpit UPI withdrawal',
-          },
-        });
-        const nextProfile = await tx.driverProfile.update({
-          where: { id: dp.id },
-          data: {
-            availableBalance: { decrement: amount },
-            upiId: targetUpiId,
-          },
-        });
-        return { payout: createdPayout, updatedProfile: nextProfile };
-      });
-
-      await p.notification
-        .create({
-          data: {
-            userId: null,
-            title: `⚡ Driver UPI Payout Settled: ₹${amount.toLocaleString('en-IN')}`,
-            message: `${identity?.user?.name || 'Driver'} withdrew ₹${amount} to ${targetUpiId} (Ref: ${payoutRef}).`,
-            type: 'payment',
-            priority: 'high',
-            link: '/admin?tab=cabs',
-          },
-        })
-        .catch(() => null);
-
-      return res.json({
-        success: true,
-        payoutRef,
-        amount,
-        upiId: targetUpiId,
-        availableBalance: Number(updatedProfile.availableBalance || 0),
-        payout,
-        status: 'PROCESSED_INSTANT_SETTLEMENT',
-        timestamp: new Date().toISOString(),
+    const currentBalance = Number(dp.availableBalance || 0);
+    const amount = requestedAmount > 0 ? requestedAmount : currentBalance;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ error: 'Available balance must be greater than ₹0 to withdraw' });
+    }
+    if (amount > currentBalance) {
+      return res.status(400).json({
+        error: `Requested ₹${amount} exceeds available balance ₹${currentBalance}`,
       });
     }
 
-    // Legacy fallback when unit test JWT has no DriverProfile row
-    const fallbackAmount = Number(req.body?.amount ?? 4500);
     const payoutRef = `PAYOUT-UPI-${Math.floor(100000 + Math.random() * 900000)}`;
-    res.json({
+    const { payout, updatedProfile } = await p.$transaction(async (tx: any) => {
+      const debited = await tx.driverProfile.updateMany({
+        where: { id: dp.id, availableBalance: { gte: amount } },
+        data: {
+          availableBalance: { decrement: amount },
+          upiId: targetUpiId,
+        },
+      });
+      if (!debited || debited.count === 0) {
+        const err: any = new Error(`Requested ₹${amount} exceeds available balance`);
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const createdPayout = await tx.driverPayout.create({
+        data: {
+          driverProfileId: dp.id,
+          payoutRef,
+          amount,
+          upiId: targetUpiId,
+          status: 'PENDING_SETTLEMENT',
+          notes: req.body?.notes || 'Chauffeur Cockpit UPI payout request',
+        },
+      });
+      const nextProfile = await tx.driverProfile.findUnique({ where: { id: dp.id } });
+      return { payout: createdPayout, updatedProfile: nextProfile };
+    });
+
+    await p.notification
+      .create({
+        data: {
+          userId: buildTenantNotificationUserId(dp.organizationId || identity?.user?.organizationId || req.tenantId || null),
+          title: `⚡ Driver UPI Payout Requested: ₹${amount.toLocaleString('en-IN')}`,
+          message: `${identity?.user?.name || 'Driver'} requested ₹${amount} withdrawal to ${targetUpiId} (Ref: ${payoutRef}).`,
+          type: 'payment',
+          priority: 'high',
+          link: '/admin?tab=cabs',
+        },
+      })
+      .catch(() => null);
+
+    return res.json({
       success: true,
       payoutRef,
-      amount: fallbackAmount,
+      amount,
       upiId: targetUpiId,
-      status: 'PROCESSED_INSTANT_SETTLEMENT',
+      availableBalance: Number(updatedProfile?.availableBalance ?? 0),
+      payout,
+      status: 'PENDING_SETTLEMENT',
       timestamp: new Date().toISOString(),
     });
   } catch (error: any) {
+    if (error?.statusCode === 400) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('[Driver Payout] Error:', error);
     res.status(500).json({ error: 'Failed to initiate UPI payout' });
   }

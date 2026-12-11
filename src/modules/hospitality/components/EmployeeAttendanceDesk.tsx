@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { toast } from 'sonner';
 
 import { hospitalityApi } from '@/lib/hospitalityApi';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { canViewTeamAttendanceReports, isHospitalityReadOnly } from '@/lib/rbac';
 import type {
   AttendanceRecord,
@@ -143,14 +144,11 @@ export const EmployeeAttendanceDesk: React.FC<EmployeeAttendanceDeskProps> = ({
       String(r.totalWorkMinutes ?? 0),
       String(r.totalBreakMinutes ?? 0),
     ]);
-    const csv = [header, ...rows].map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `hospitality-attendance-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsvFile(
+      `hospitality-attendance-${new Date().toISOString().slice(0, 10)}.csv`,
+      header,
+      rows
+    );
   };
 
   const isClockedIn = Boolean(myStatus?.session?.isActive);

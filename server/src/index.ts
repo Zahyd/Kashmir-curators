@@ -96,7 +96,18 @@ const corsOptions: cors.CorsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin', 'x-tenant-id', 'x-organization-id', 'x-portal-key']
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'Accept',
+    'Origin',
+    'x-tenant-id',
+    'x-organization-id',
+    'x-portal-key',
+    'sentry-trace',
+    'baggage'
+  ]
 };
 
 const app = express();

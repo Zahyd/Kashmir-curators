@@ -5,6 +5,7 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { notificationService } from '../services/notificationService';
 import { withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
+import { canAccessScopedHotel, parsePermittedHotelIds, resolveScopedHotelWhere } from '../lib/propertyScope';
 
 // Helper to compute nights between check-in and check-out
 const calculateNights = (checkInStr: string, checkOutStr: string): number => {
@@ -68,7 +69,11 @@ export const getReservations = async (req: AuthRequest, res: Response) => {
     if (status && status !== 'ALL') where.status = status as string;
     if (lifecycleStatus && lifecycleStatus !== 'ALL') where.lifecycleStatus = lifecycleStatus as string;
     if (confirmationStage && confirmationStage !== 'ALL') where.confirmationStage = confirmationStage as string;
-    if (hotelId && hotelId !== 'ALL') where.hotelId = hotelId as string;
+    const hotelScoped = resolveScopedHotelWhere(where, req.user, hotelId ? String(hotelId) : null, 'hotelId');
+    Object.assign(where, hotelScoped.where);
+    if (hotelScoped.denied) {
+      return res.json([]);
+    }
     if (destination && destination !== 'ALL') where.destination = { contains: destination as string, mode: 'insensitive' };
     if (paymentStatus && paymentStatus !== 'ALL') where.paymentStatus = paymentStatus as string;
     if (source && source !== 'ALL') where.bookingSource = source as string;
@@ -170,9 +175,16 @@ export const getHospitalityKpis = async (req: AuthRequest, res: Response) => {
   try {
     const p = prisma as any;
     const { hotelId } = req.query;
+    const reqHotelId = hotelId && hotelId !== 'ALL' ? String(hotelId) : null;
+    if (reqHotelId && !canAccessScopedHotel(req.user, reqHotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key scope excludes this hotel' });
+    }
+    const permittedHotelIds = parsePermittedHotelIds(req.user?.propertyScope);
     const scopedFilter: any = withStrictTenantScope({}, req.tenantId);
-    if (hotelId && hotelId !== 'ALL') {
-      scopedFilter.hotelId = String(hotelId);
+    if (reqHotelId) {
+      scopedFilter.hotelId = reqHotelId;
+    } else if (permittedHotelIds) {
+      scopedFilter.hotelId = permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds };
     }
 
     const now = new Date();
@@ -184,8 +196,10 @@ export const getHospitalityKpis = async (req: AuthRequest, res: Response) => {
       status: 'COMPLETED',
       hotel: withStrictTenantScope({}, req.tenantId),
     };
-    if (hotelId && hotelId !== 'ALL') {
-      settlementWhere.hotelId = String(hotelId);
+    if (reqHotelId) {
+      settlementWhere.hotelId = reqHotelId;
+    } else if (permittedHotelIds) {
+      settlementWhere.hotelId = permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds };
     }
 
     const [
@@ -333,8 +347,8 @@ export const getReservationById = async (req: AuthRequest, res: Response) => {
     if (!reservation) {
       return res.status(404).json({ error: 'Reservation not found' });
     }
-    if (!canAccessTenantRecord(req, reservation.organizationId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant reservation access denied' });
+    if (!canAccessTenantRecord(req, reservation.organizationId) || !canAccessScopedHotel(req.user, reservation.hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant or out-of-scope reservation access denied' });
     }
 
     const hasConflict = await checkDuplicateConflict(

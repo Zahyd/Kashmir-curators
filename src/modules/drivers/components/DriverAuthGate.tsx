@@ -18,6 +18,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { API_BASE_URL } from '@/lib/api';
+import { getDriverOrPrimaryToken, getPrimaryOrDriverToken } from '@/lib/authSession';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -158,7 +159,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
     setErrorMsg(null);
     const activeToken =
       mode === 'APPLY_CURRENT_USER'
-        ? localStorage.getItem('auth_token') || localStorage.getItem('driver_portal_token') || ''
+        ? getPrimaryOrDriverToken()
         : '';
 
     if (activeToken && currentUserEmail && email.trim().toLowerCase() === currentUserEmail.toLowerCase()) {
@@ -250,8 +251,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
   const handleResubmitKyc = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    const activeToken =
-      localStorage.getItem('driver_portal_token') || localStorage.getItem('auth_token') || '';
+    const activeToken = getDriverOrPrimaryToken();
     if (!activeToken) return;
 
     setIsSubmitting(true);

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { useNavigate } from 'react-router-dom';
 import { 
   Package, 
@@ -261,23 +262,20 @@ export default function CMSBookings() {
     const headers = ['Booking ID', 'Customer Name', 'Email', 'Phone', 'Service Type', 'Item Name', 'Date', 'Amount', 'Status'];
     const rows = filteredBookings.map(b => [
       b.id,
-      `"${(b.user?.name || 'Guest').replace(/"/g, '""')}"`,
+      b.user?.name || 'Guest',
       b.user?.email || '',
       b.user?.phone || '',
       b.type,
-      `"${(b.itemName || '').replace(/"/g, '""')}"`,
+      b.itemName || '',
       b.bookingDate ? new Date(b.bookingDate).toLocaleDateString() : '',
       b.totalAmount,
       b.status
     ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `kashmir_curators_bookings_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `kashmir_curators_bookings_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
     toast.success(`Exported ${filteredBookings.length} bookings to CSV successfully!`);
   };
 

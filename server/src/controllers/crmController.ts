@@ -72,7 +72,6 @@ function canAgentAccessLead(req: AuthRequest, lead: any): boolean {
   if (userId && (lead?.agentId === userId || lead?.userId === userId)) return true;
   if (userEmail && assignedTo === userEmail) return true;
   if (empCode && assignedTo === empCode) return true;
-  if (orgId && orgId !== DEFAULT_TENANT_ID && lead?.organizationId === orgId) return true;
   return false;
 }
 
@@ -1017,6 +1016,18 @@ export const assignLead = async (req: AuthRequest, res: Response) => {
     if (!inquiry) return res.status(404).json({ error: 'Lead not found' });
     if (!canAgentAccessLead(req, inquiry)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant lead assignment denied' });
+    }
+
+    const cleanAssignee = String(agentEmail).trim();
+    const inquiryTenantId = (inquiry as any).organizationId || DEFAULT_TENANT_ID;
+    const matchedAssignee = await prisma.user
+      .findFirst({
+        where: { email: { equals: cleanAssignee, mode: 'insensitive' } },
+        select: { id: true, organizationId: true },
+      })
+      .catch(() => null);
+    if (matchedAssignee && (matchedAssignee as any).organizationId && (matchedAssignee as any).organizationId !== inquiryTenantId) {
+      return res.status(403).json({ error: 'Forbidden: Target assignee belongs to a different organization' });
     }
 
     const previousAgent = inquiry.assignedTo || 'Unassigned';

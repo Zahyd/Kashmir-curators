@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '@/lib/api';
+import { getAgentToken, requestSseStreamUrl } from '@/lib/authSession';
 import type { LeadItem } from '../components/LeadKanbanBoard';
 
 export interface AgentBranding {
@@ -134,14 +135,7 @@ export function getErrMsg(err: unknown, fallback: string): string {
 }
 
 function getAgentAuthToken(explicitToken?: string | null): string {
-  return (
-    explicitToken ||
-    localStorage.getItem('auth_token') ||
-    localStorage.getItem('token') ||
-    localStorage.getItem('teamToken') ||
-    localStorage.getItem('team_auth_token') ||
-    ''
-  );
+  return getAgentToken(explicitToken);
 }
 
 async function agentRequest<T>(path: string, options: RequestInit = {}, explicitToken?: string | null): Promise<T> {
@@ -340,8 +334,8 @@ export const agentApi = {
   getCreditLedger: (token?: string | null) =>
     agentRequest<AgentCreditLedgerData>('/agents/credit', {}, token),
 
-  buildStreamUrl: (token?: string | null): string => {
+  getStreamUrl: async (token?: string | null): Promise<string | null> => {
     const authToken = getAgentAuthToken(token);
-    return `${API_BASE_URL}/agents/stream?token=${encodeURIComponent(authToken)}`;
+    return requestSseStreamUrl(API_BASE_URL, '/agents/stream', { token: authToken });
   }
 };

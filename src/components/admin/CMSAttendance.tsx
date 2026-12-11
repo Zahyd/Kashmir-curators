@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { 
   Users, 
   Clock, 
@@ -192,10 +193,10 @@ export default function CMSAttendance() {
     const headers = ['Date', 'Employee Code', 'Employee Name', 'Role', 'Shift', 'First Login', 'Last Logout', 'Work Minutes', 'Break Minutes', 'Status'];
     const rows = historyRecords.map(r => [
       r.date,
-      `"${r.employeeCode}"`,
-      `"${r.employeeName}"`,
+      r.employeeCode,
+      r.employeeName,
       r.role,
-      `"${r.shiftName}"`,
+      r.shiftName,
       new Date(r.firstLoginAt).toLocaleTimeString(),
       r.lastLogoutAt ? new Date(r.lastLogoutAt).toLocaleTimeString() : 'Active Shift',
       r.totalWorkMinutes,
@@ -203,14 +204,11 @@ export default function CMSAttendance() {
       r.status
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Kashmir_Curators_Attendance_Registry_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `Kashmir_Curators_Attendance_Registry_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
     toast.success('Attendance telemetry report downloaded as CSV');
   };
 

@@ -101,7 +101,7 @@ jobs:
           DATABASE_URL_UNPOOLED: postgresql://test:test@127.0.0.1:5432/kashmir_test
         run: npm run build
 
-      - name: Run 15-suite backend integration, RBAC & Sentry security tests
+      - name: Run backend integration, RBAC & multi-tenant security tests
         working-directory: server
         env:
           NODE_ENV: test
@@ -115,11 +115,65 @@ jobs:
         working-directory: server
         run: npm audit --omit=dev --audit-level=critical
 
+  postgres-integration-gate:
+    name: PostgreSQL 16 Migration, Backfill & Constraint Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: kc_ci
+          POSTGRES_PASSWORD: kc_ci_password
+          POSTGRES_DB: kashmir_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Run Prisma migrate deploy & idempotent tenant backfill
+        working-directory: server
+        env:
+          DATABASE_URL: postgresql://kc_ci:kc_ci_password@127.0.0.1:5432/kashmir_ci
+          DATABASE_URL_UNPOOLED: postgresql://kc_ci:kc_ci_password@127.0.0.1:5432/kashmir_ci
+        run: |
+          npx prisma validate
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run backfill:tenants
+
+      - name: Run Real PostgreSQL 16 Schema, Constraint & Lock Integration Tests
+        working-directory: server
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://kc_ci:kc_ci_password@127.0.0.1:5432/kashmir_ci
+          DATABASE_URL_UNPOOLED: postgresql://kc_ci:kc_ci_password@127.0.0.1:5432/kashmir_ci
+          JWT_SECRET: ci-pg-jwt-signing-secret-32chars
+          BETTER_AUTH_SECRET: ci-pg-better-auth-secret-32char
+        run: npm run test:pg
+
   e2e-and-a11y-regression:
     name: Full-Stack Playwright E2E, RBAC, Responsive & axe-core Audit
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [frontend-quality, backend-security-and-integration]
+    needs: [frontend-quality, backend-security-and-integration, postgres-integration-gate]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -160,7 +214,7 @@ jobs:
     name: Lighthouse CI Performance, Accessibility, SEO & CWV Gate
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    needs: [frontend-quality, backend-security-and-integration]
+    needs: [frontend-quality, backend-security-and-integration, postgres-integration-gate]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

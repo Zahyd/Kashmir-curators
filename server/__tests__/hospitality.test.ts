@@ -733,8 +733,24 @@ describe('Hospitality Portal Full-Stack Integration, RBAC, Tenant Scoping & Real
       }),
     ]);
 
+    const legacySseRes = await fetch(`${baseUrl}/api/hospitality/stream?portalKey=KC-HOSP-LIVE1`);
+    assert.equal(legacySseRes.status, 401);
+
+    const sseTicketRes = await reqJson(
+      baseUrl,
+      'POST',
+      '/api/auth/sse-ticket',
+      undefined,
+      undefined,
+      { 'x-portal-key': 'KC-HOSP-LIVE1' }
+    );
+    assert.equal(sseTicketRes.status, 200);
+
     const abortSse = new AbortController();
-    const sseRes = await fetch(`${baseUrl}/api/hospitality/stream?portalKey=KC-HOSP-LIVE1`, { signal: abortSse.signal });
+    const sseRes = await fetch(
+      `${baseUrl}/api/hospitality/stream?ticket=${encodeURIComponent(sseTicketRes.body.ticket)}`,
+      { signal: abortSse.signal }
+    );
     assert.equal(sseRes.status, 200);
 
     const defaultEvents: string[] = [];

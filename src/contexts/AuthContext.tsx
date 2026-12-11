@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { io, Socket } from 'socket.io-client';
 
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
+import { clearPrimaryAuthToken, getPrimaryAuthToken, setPrimaryAuthToken } from '@/lib/authSession';
 import { neonAuth } from '@/lib/neonAuth';
 import type { ServerPortalAccessContext } from '@/lib/portalRoutingEngine';
 import { setSentryUserContext } from '@/lib/sentry';
@@ -100,13 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Initialize authenticated socket when user/token changes & keep permissions synced in real time
   useEffect(() => {
-    const activeToken = token || (() => {
-      try {
-        return localStorage.getItem('auth_token');
-      } catch {
-        return null;
-      }
-    })();
+    const activeToken = token || getPrimaryAuthToken();
 
     if (user && activeToken) {
       const newSocket = io(SOCKET_URL, {
@@ -177,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user?.id, token]);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem('auth_token');
+    const savedToken = getPrimaryAuthToken();
     if (savedToken) {
       setToken(savedToken);
       fetchUserProfile(savedToken);
@@ -216,7 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshUserProfile = async () => {
-    const activeToken = token || localStorage.getItem('auth_token');
+    const activeToken = token || getPrimaryAuthToken();
     if (activeToken) {
       await fetchUserProfile(activeToken);
     }
@@ -250,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSentryUserContext({ id: data.user?.id, role: data.user?.role });
         setToken(data.token);
         setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
-        localStorage.setItem('auth_token', data.token);
+        setPrimaryAuthToken(data.token);
         fetchBookings(data.token);
         fetchInquiries(data.token, data.user?.role);
         return {
@@ -280,7 +275,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSentryUserContext({ id: data.user?.id, role: data.user?.role });
         setToken(data.token);
         setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
-        localStorage.setItem('auth_token', data.token);
+        setPrimaryAuthToken(data.token);
         fetchBookings(data.token);
         fetchInquiries(data.token, data.user?.role);
         return {
@@ -315,7 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(data.user);
         setSentryUserContext({ id: data.user?.id, role: data.user?.role });
         setToken(data.token);
-        localStorage.setItem('auth_token', data.token);
+        setPrimaryAuthToken(data.token);
         return { success: true };
       } else {
         return { success: false, error: data.error };
@@ -333,7 +328,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setPortalAccess(null);
     setBookings([]);
     setInquiries([]);
-    localStorage.removeItem('auth_token');
+    clearPrimaryAuthToken();
   };
 
   const addBooking = async (booking: any) => {
@@ -387,7 +382,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshBookings = async () => {
-    const currentToken = token || localStorage.getItem('auth_token');
+    const currentToken = token || getPrimaryAuthToken();
     if (currentToken) fetchBookings(currentToken);
   };
 
@@ -421,7 +416,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshInquiries = async () => {
-    const currentToken = token || localStorage.getItem('auth_token');
+    const currentToken = token || getPrimaryAuthToken();
     if (currentToken) fetchInquiries(currentToken);
   };
 

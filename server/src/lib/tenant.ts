@@ -86,12 +86,18 @@ export async function ensureDefaultOrganization(): Promise<TenantContext> {
   }
 }
 
+export function isPlatformPrivilegedUser(user?: { role?: string | null; organizationId?: string | null } | null): boolean {
+  const userRole = String(user?.role || '').toLowerCase();
+  const userOrgId = user?.organizationId ? String(user.organizationId) : null;
+  return (userRole === 'admin' || userRole === 'operations') && (!userOrgId || userOrgId === DEFAULT_TENANT_ID);
+}
+
 /**
  * Extracts and normalizes tenant context from incoming requests.
  * SECURITY:
- * - Platform privileged roles (admin, operations) may inspect a specific tenant via headers or view all (null).
- * - Authenticated users bound to an organizationId are locked to their own organizationId (headers cannot override).
- * - Public / unbound requests may specify a storefront tenant header or default to DEFAULT_TENANT_ID.
+ * - Only platform-level privileged roles (admin/operations not bound to an external org) may switch tenant via headers.
+ * - Authenticated users bound to an organizationId (including org-scoped admins) are strictly locked to their own organizationId.
+ * - Public / unbound requests ALWAYS resolve to DEFAULT_TENANT_ID and never accept arbitrary x-tenant-id headers.
  */
 export function extractTenantId(req: Request & { user?: any }): string | null {
   const rawHeader = (
@@ -101,21 +107,24 @@ export function extractTenantId(req: Request & { user?: any }): string | null {
   ).trim();
 
   const headerTenant = rawHeader && rawHeader !== 'null' && rawHeader !== 'undefined' ? rawHeader : null;
-  const userRole = (req.user?.role || '').toLowerCase();
-  const isPlatformPrivileged = userRole === 'admin' || userRole === 'operations';
+  const userOrgId = req.user?.organizationId ? String(req.user.organizationId) : null;
+  const memberOrgIds: string[] = Array.isArray(req.user?.memberOrganizationIds)
+    ? req.user.memberOrganizationIds.map((id: any) => String(id))
+    : [];
 
-  if (isPlatformPrivileged) {
+  if (isPlatformPrivilegedUser(req.user)) {
     if (headerTenant) return headerTenant;
-    return req.user?.organizationId || null;
+    return userOrgId === DEFAULT_TENANT_ID ? DEFAULT_TENANT_ID : null;
   }
 
-  // Tenant-bound non-admin users CANNOT spoof cross-tenant headers
-  if (req.user?.organizationId) {
-    return req.user.organizationId;
-  }
-
-  if (headerTenant) {
+  // Multi-organization verified members may switch explicitly between their authorized organizations
+  if (headerTenant && memberOrgIds.includes(headerTenant)) {
     return headerTenant;
+  }
+
+  // Tenant-bound non-platform users CANNOT spoof cross-tenant headers
+  if (userOrgId) {
+    return userOrgId;
   }
 
   return DEFAULT_TENANT_ID;
@@ -185,12 +194,19 @@ export function canAccessTenantRecord(
   req: Request & { user?: any; tenantId?: string | null },
   recordOrgId: string | null | undefined
 ): boolean {
-  const userRole = String(req.user?.role || '').toLowerCase();
   const effectiveTenantId = req.tenantId !== undefined ? req.tenantId : extractTenantId(req);
 
   // Platform admin/ops with no tenant header override has cross-tenant access
-  if ((userRole === 'admin' || userRole === 'operations') && !effectiveTenantId) {
+  if (isPlatformPrivilegedUser(req.user) && !effectiveTenantId) {
     return true;
+  }
+
+  if (
+    recordOrgId &&
+    Array.isArray(req.user?.memberOrganizationIds) &&
+    req.user.memberOrganizationIds.map(String).includes(String(recordOrgId))
+  ) {
+    return !effectiveTenantId || effectiveTenantId === recordOrgId;
   }
 
   if (!recordOrgId) {
@@ -207,8 +223,7 @@ export function canAccessTenantRecord(
 export function resolveWriteTenantId(
   req: Request & { user?: any; tenantId?: string | null; body?: any }
 ): string | null {
-  const userRole = String(req.user?.role || '').toLowerCase();
-  const isPlatformPrivileged = userRole === 'admin' || userRole === 'operations';
+  const isPlatformPrivileged = isPlatformPrivilegedUser(req.user);
 
   if (isPlatformPrivileged && req.body?.organizationId) {
     return String(req.body.organizationId);

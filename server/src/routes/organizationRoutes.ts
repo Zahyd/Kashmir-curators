@@ -16,11 +16,11 @@ const router = Router();
 // Authenticate optionally BEFORE tenant resolution so req.user is populated for extractTenantId
 router.use(optionalAuthenticate, tenantMiddleware);
 
-// Public / Authenticated read routes
+// Public / Authenticated read routes (redacted cleanly for unauthenticated/non-member callers)
 router.get('/current', getCurrentOrganization);
 router.get('/', getOrganizations);
 router.get('/:id', getOrganizationById);
-router.get('/:id/stats', getOrganizationStats);
+router.get('/:id/stats', authenticateToken, getOrganizationStats);
 
 // Protected mutation routes
 router.post('/', authenticateToken, authorizeRoles('admin', 'operations', 'agent', 'hospitality', 'supplier'), createOrganization);

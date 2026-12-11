@@ -4,6 +4,8 @@ import env from '../config/env';
 import prisma from '../lib/prisma';
 import { AuthRequest } from '../middleware/authMiddleware';
 import { realtimeBus } from '../lib/realtimeBus';
+import { verifyMetaHmacSignature } from '../lib/webhookSecurity';
+import { DEFAULT_TENANT_ID, canAccessTenantRecord, withStrictTenantScope } from '../lib/tenant';
 
 /**
  * GET /api/whatsapp
@@ -36,7 +38,17 @@ export const verifyWebhook = async (req: Request, res: Response): Promise<any> =
  * Handle inbound WhatsApp messages from customers
  */
 export const receiveMessage = async (req: Request, res: Response): Promise<any> => {
-  // Acknowledge receipt to Meta instantly so Meta does not keep retrying
+  const sigCheck = verifyMetaHmacSignature(
+    req,
+    process.env.WHATSAPP_APP_SECRET || process.env.META_APP_SECRET,
+    { allowUnverifiedEnvFlag: 'ALLOW_UNVERIFIED_META_WEBHOOK' }
+  );
+  if (!sigCheck.valid) {
+    console.warn(`[WhatsApp Controller] Rejected inbound webhook: ${sigCheck.error}`);
+    return res.status(sigCheck.statusCode || 401).json({ error: sigCheck.error || 'Webhook verification failed' });
+  }
+
+  // Acknowledge receipt to Meta instantly after cryptographic verification
   res.status(200).json({ success: true });
 
   // Run the pipeline asynchronously in the background
@@ -50,12 +62,20 @@ export const receiveMessage = async (req: Request, res: Response): Promise<any> 
 
 /**
  * GET /api/whatsapp/conversations
- * Retrieve centralized team inbox conversations grouped by phone
+ * Retrieve centralized team inbox conversations grouped by phone (tenant-isolated)
  */
 export const getConversations = async (req: AuthRequest, res: Response): Promise<any> => {
   try {
-    // Fetch unique phones with recent messages
+    const tenantId = req.tenantId ?? null;
+    const isExternalTenant = Boolean(tenantId && tenantId !== DEFAULT_TENANT_ID);
     const messages = await prisma.whatsAppMessage.findMany({
+      ...(isExternalTenant
+        ? {
+            where: {
+              inquiry: withStrictTenantScope({}, tenantId),
+            },
+          }
+        : {}),
       orderBy: { createdAt: 'desc' },
       take: 200,
       include: {
@@ -65,16 +85,21 @@ export const getConversations = async (req: AuthRequest, res: Response): Promise
             customerName: true,
             destination: true,
             leadStage: true,
-            priority: true
+            priority: true,
+            organizationId: true
           }
         }
       }
     });
 
+    const filteredMessages = messages.filter((msg: any) =>
+      !msg.inquiry || canAccessTenantRecord(req as any, msg.inquiry.organizationId)
+    );
+
     // Group by customerPhone
     const conversationMap = new Map<string, any>();
 
-    for (const msg of messages) {
+    for (const msg of filteredMessages) {
       if (!conversationMap.has(msg.customerPhone)) {
         conversationMap.set(msg.customerPhone, {
           customerPhone: msg.customerPhone,
@@ -102,15 +127,26 @@ export const getConversations = async (req: AuthRequest, res: Response): Promise
  */
 export const getMessagesByPhone = async (req: AuthRequest, res: Response): Promise<any> => {
   const { phone } = req.params;
+  const tenantId = req.tenantId ?? null;
+  const isExternalTenant = Boolean(tenantId && tenantId !== DEFAULT_TENANT_ID);
 
   try {
     const messages = await prisma.whatsAppMessage.findMany({
-      where: { customerPhone: phone as string },
+      where: {
+        customerPhone: phone as string,
+        ...(isExternalTenant ? { inquiry: withStrictTenantScope({}, tenantId) } : {}),
+      },
+      include: {
+        inquiry: { select: { organizationId: true } },
+      },
       orderBy: { createdAt: 'asc' },
       take: 100
     });
 
-    res.json(messages);
+    const filtered = messages.filter((m: any) =>
+      !m.inquiry || canAccessTenantRecord(req as any, m.inquiry.organizationId)
+    );
+    res.json(filtered);
   } catch (error) {
     console.error('getMessagesByPhone error:', error);
     res.status(500).json({ error: 'Failed to retrieve messages' });
@@ -129,6 +165,12 @@ export const sendMessage = async (req: AuthRequest, res: Response): Promise<any>
   }
 
   try {
+    if (inquiryId) {
+      const targetInq = await prisma.inquiry.findUnique({ where: { id: inquiryId }, select: { id: true, organizationId: true } }).catch(() => null);
+      if (targetInq && !canAccessTenantRecord(req as any, (targetInq as any).organizationId)) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant WhatsApp dispatch denied' });
+      }
+    }
     const agentName = req.user?.name || req.user?.email || 'Travel Specialist';
     const agentId = req.user?.id || null;
 
@@ -200,6 +242,9 @@ export const sendTemplateMessage = async (req: AuthRequest, res: Response): Prom
     let inquiry: any = null;
     if (inquiryId) {
       inquiry = await prisma.inquiry.findUnique({ where: { id: inquiryId } });
+      if (inquiry && !canAccessTenantRecord(req as any, (inquiry as any).organizationId)) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant WhatsApp template dispatch denied' });
+      }
     }
 
     const customerName = inquiry?.customerName || customData?.name || 'Valued Traveler';

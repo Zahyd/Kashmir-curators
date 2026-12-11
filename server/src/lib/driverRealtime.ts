@@ -68,12 +68,12 @@ export function broadcastDriverEvent(
         }
       }
 
-      if (
-        target?.tenantId &&
-        client.tenantId &&
-        client.tenantId !== target.tenantId &&
-        role !== 'admin'
-      ) {
+      if (target?.tenantId) {
+        const isPlatformAdmin = role === 'admin' && (!client.tenantId || client.tenantId === 'kc-primary-dmc');
+        if (!isPlatformAdmin && client.tenantId !== target.tenantId) {
+          continue;
+        }
+      } else if (client.tenantId && client.tenantId !== 'kc-primary-dmc') {
         continue;
       }
 

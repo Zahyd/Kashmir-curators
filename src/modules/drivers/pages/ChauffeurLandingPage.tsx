@@ -28,6 +28,7 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
 import { API_BASE_URL } from '@/lib/api';
+import { getDriverPortalToken } from '@/lib/authSession';
 import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
 
 const WINTER_CORRIDOR_RATES = [
@@ -54,13 +55,7 @@ const ChauffeurLandingContent: React.FC = () => {
   const { user, token, portalAccess, refreshUserProfile } = useAuth();
   const { teamUser } = useTeamAuth();
 
-  const driverPortalToken = (() => {
-    try {
-      return Boolean(localStorage.getItem('driver_portal_token'));
-    } catch {
-      return false;
-    }
-  })();
+  const driverPortalToken = Boolean(getDriverPortalToken());
 
   const routing = resolvePortalRouting({
     authUser: user,

@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import { Button } from '@/components/ui/button';
 import { API_BASE_URL } from '@/lib/api';
+import { getPrimaryAuthToken } from '@/lib/authSession';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
 import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
@@ -58,7 +59,7 @@ export function PartnerHubPage() {
   const role = String(user?.role || '').trim().toLowerCase();
 
   const loadMyApplication = useCallback(async (explicitToken?: string) => {
-    const authToken = explicitToken || token || localStorage.getItem('auth_token');
+    const authToken = explicitToken || token || getPrimaryAuthToken();
     if (!authToken) {
       setApplication(null);
       return null;

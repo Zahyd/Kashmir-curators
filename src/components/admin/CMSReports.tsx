@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
+import { downloadCsvFile } from '@/lib/csvUtils';
 
 export default function CMSReports() {
   const [reportPeriod, setReportPeriod] = useState<'month' | 'quarter' | 'year' | 'all'>('month');
@@ -59,14 +60,11 @@ export default function CMSReports() {
       ['Bespoke Family Houseboat & Alpine Ski', 'Srinagar', '38500', '4.9']
     ];
 
-    const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `kashmir_curators_report_${reportPeriod}_${new Date().toISOString().slice(0,10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `kashmir_curators_report_${reportPeriod}_${new Date().toISOString().slice(0, 10)}.csv`,
+      null,
+      rows
+    );
 
     toast.success('Report exported successfully to CSV!');
   };

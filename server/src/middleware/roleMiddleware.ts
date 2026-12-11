@@ -16,11 +16,11 @@ export const authorizeRoles = (...allowedRoles: string[]) => {
   };
 };
 
-const BLOCKED_PARTNER_STATUSES = new Set(['REJECTED', 'SUSPENDED', 'REVOKED']);
+const BLOCKED_PARTNER_STATUSES = new Set(['PENDING', 'UNDER_REVIEW', 'REJECTED', 'SUSPENDED', 'REVOKED']);
 
 /**
- * Ensures non-staff agent accounts have not been rejected, suspended, or revoked
- * and blocks regular unapproved users even if cached client state lags.
+ * Ensures non-staff agent accounts hold an explicitly APPROVED profile (fail-closed)
+ * and blocks missing, pending, rejected, suspended, or revoked profiles immediately.
  */
 export const requireApprovedAgentOrStaff = async (
   req: AuthRequest,
@@ -30,7 +30,7 @@ export const requireApprovedAgentOrStaff = async (
   if (!req.user) {
     return res.status(401).json({ error: 'Access denied. User not authenticated.' });
   }
-  const role = String(req.user.role || '').toLowerCase();
+  const role = String(req.user.role || '').trim().toLowerCase();
   if (['admin', 'director', 'operations'].includes(role)) {
     return next();
   }
@@ -46,11 +46,13 @@ export const requireApprovedAgentOrStaff = async (
       select: { status: true },
     });
     const status = String(profile?.status || '').trim().toUpperCase();
-    if (profile && BLOCKED_PARTNER_STATUSES.has(status)) {
+    if (!profile || BLOCKED_PARTNER_STATUSES.has(status) || status !== 'APPROVED') {
       return res.status(403).json({
-        error: `Agent workspace access is ${status.toLowerCase()}. Please contact Kashmir Curators partner support.`,
+        error: profile
+          ? `Agent workspace access is ${status.toLowerCase()}. Please contact Kashmir Curators partner support.`
+          : 'Approved B2B Agent profile is required to access workspace operations.',
         code: 'AGENT_ACCESS_REVOKED',
-        status,
+        status: status || 'MISSING',
       });
     }
     return next();
@@ -106,11 +108,13 @@ export const requireVerifiedVendorOrStaff = async (
       select: { id: true, verificationStatus: true },
     });
     const status = String((supplier as any)?.verificationStatus || '').trim().toUpperCase();
-    if (supplier && VENDOR_BLOCKED_STATUSES.has(status)) {
+    if (!supplier || VENDOR_BLOCKED_STATUSES.has(status) || (status !== 'VERIFIED' && status !== 'APPROVED')) {
       return res.status(403).json({
-        error: `Vendor partner access is ${status.toLowerCase()}. Please check your Partner Hub application status.`,
+        error: supplier
+          ? `Vendor partner access is ${status.toLowerCase()}. Please check your Partner Hub application status.`
+          : 'Verified supplier profile is required to access Partner Hub console operations.',
         code: 'VENDOR_ACCESS_BLOCKED',
-        status,
+        status: status || 'MISSING',
       });
     }
     return next();

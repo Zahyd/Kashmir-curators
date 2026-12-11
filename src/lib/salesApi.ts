@@ -1,18 +1,18 @@
 import { API_BASE_URL } from '@/lib/api';
+import { AUTH_STORAGE_KEYS, getPrimaryAuthToken, getTeamAuthToken } from '@/lib/authSession';
 
 export function getSalesAuthToken(): string {
-  return (
-    localStorage.getItem('teamToken') ||
-    localStorage.getItem('team_auth_token') ||
-    localStorage.getItem('auth_token') ||
-    localStorage.getItem('token') ||
-    ''
-  );
+  return getTeamAuthToken() || getPrimaryAuthToken() || '';
 }
 
 export function getSalesAuthHeaders(isMultipart = false): Record<string, string> {
   const token = getSalesAuthToken();
-  const portalKey = localStorage.getItem('kashmir_portal_key') || '';
+  let portalKey = '';
+  try {
+    portalKey = localStorage.getItem(AUTH_STORAGE_KEYS.portalKey) || '';
+  } catch {
+    portalKey = '';
+  }
   const headers: Record<string, string> = {};
   if (!isMultipart) {
     headers['Content-Type'] = 'application/json';

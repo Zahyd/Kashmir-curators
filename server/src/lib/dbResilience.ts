@@ -1,5 +1,20 @@
 export const TRANSIENT_DB_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024']);
 
+export const READ_ONLY_PRISMA_OPERATIONS = new Set([
+  'findUnique',
+  'findUniqueOrThrow',
+  'findFirst',
+  'findFirstOrThrow',
+  'findMany',
+  'count',
+  'aggregate',
+  'groupBy',
+]);
+
+export function isReadOnlyPrismaOperation(operation?: string): boolean {
+  return Boolean(operation && READ_ONLY_PRISMA_OPERATIONS.has(operation));
+}
+
 const INVALID_DB_HOSTNAMES = new Set([
   'base',
   'host',

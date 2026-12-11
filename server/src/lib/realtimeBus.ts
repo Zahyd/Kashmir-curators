@@ -30,10 +30,31 @@ class RealtimeBus extends EventEmitter {
   private redisPub: any = null;
   private redisSub: any = null;
   private redisMode: 'REDIS_PUBSUB' | 'IN_MEMORY_SINGLE_NODE' = 'IN_MEMORY_SINGLE_NODE';
+  private ioAdapterAttached = false;
   private onlineUsers: Map<string, { userId: string; employeeCode?: string; name?: string; role: string; tenantId: string | null; socketCount: number; lastSeenAt: string }> = new Map();
 
+  private attachSocketRedisAdapter() {
+    if (!this.ioInstance || !this.redisPub || !this.redisSub || this.ioAdapterAttached) return;
+    if (typeof this.ioInstance.adapter !== 'function') return;
+    try {
+      const adapterMod = require('@socket.io/redis-adapter');
+      if (typeof adapterMod?.createAdapter === 'function') {
+        this.ioInstance.adapter(adapterMod.createAdapter(this.redisPub, this.redisSub));
+        this.ioAdapterAttached = true;
+      }
+    } catch {
+      // Fall back to application-level pub/sub fan-out if adapter binding is unavailable
+    }
+  }
+
   public setIo(io: any) {
-    this.ioInstance = io;
+    if (this.ioInstance !== io) {
+      this.ioInstance = io;
+      this.ioAdapterAttached = false;
+    }
+    if (this.redisMode === 'REDIS_PUBSUB') {
+      this.attachSocketRedisAdapter();
+    }
   }
 
   public getIo(override?: any): any {
@@ -73,24 +94,21 @@ class RealtimeBus extends EventEmitter {
       if (typeof redisClientModule.createClient === 'function') {
         this.redisPub = redisClientModule.createClient({ url: redisUrl });
         this.redisSub = this.redisPub.duplicate();
+        this.redisPub.on?.('error', (err: any) => console.warn('[RealtimeBus] Redis pub notice:', err?.message));
+        this.redisSub.on?.('error', (err: any) => console.warn('[RealtimeBus] Redis sub notice:', err?.message));
         await Promise.all([this.redisPub.connect(), this.redisSub.connect()]);
-
-        try {
-          const adapterMod = require('@socket.io/redis-adapter');
-          if (this.ioInstance && typeof adapterMod?.createAdapter === 'function') {
-            this.ioInstance.adapter(adapterMod.createAdapter(this.redisPub, this.redisSub));
-          }
-        } catch {
-          // Use application-level pub/sub bridge below when @socket.io/redis-adapter is absent
-        }
+        this.attachSocketRedisAdapter();
 
         await this.redisSub.subscribe(REDIS_CHANNEL, (raw: string) => {
           this.handleRemotePubSubMessage(raw);
         });
       } else {
         const RedisCtor = redisClientModule.default || redisClientModule;
-        this.redisPub = new RedisCtor(redisUrl);
-        this.redisSub = new RedisCtor(redisUrl);
+        this.redisPub = new RedisCtor(redisUrl, { maxRetriesPerRequest: 3, enableReadyCheck: true });
+        this.redisSub = new RedisCtor(redisUrl, { maxRetriesPerRequest: 3, enableReadyCheck: true });
+        this.redisPub.on?.('error', (err: any) => console.warn('[RealtimeBus] ioredis pub notice:', err?.message));
+        this.redisSub.on?.('error', (err: any) => console.warn('[RealtimeBus] ioredis sub notice:', err?.message));
+        this.attachSocketRedisAdapter();
         await this.redisSub.subscribe(REDIS_CHANNEL);
         this.redisSub.on('message', (_channel: string, raw: string) => {
           this.handleRemotePubSubMessage(raw);

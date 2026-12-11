@@ -1,10 +1,11 @@
 import { Router, Request, Response } from 'express';
-import crypto from 'crypto';
 import { MetaLeadAutomationService } from '../services/metaLeadService';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 import prisma from '../lib/prisma';
 import { withStrictTenantScope } from '../lib/tenant';
+import { verifyMetaHmacSignature } from '../lib/webhookSecurity';
+import { buildCsvRow } from '../lib/csvUtils';
 
 const router = Router();
 const META_PORTAL_ROLES = ['admin', 'operations', 'sales', 'marketing'];
@@ -15,38 +16,10 @@ const META_VERIFY_TOKEN =
   (process.env.NODE_ENV === 'production' ? '' : 'kashmir_curators_meta_dev_token');
 const META_PAGE_ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
 
-function verifyMetaWebhookSignature(req: Request): { valid: boolean; statusCode?: number; error?: string } {
-  const appSecret = process.env.META_APP_SECRET;
-  const allowUnverified = process.env.ALLOW_UNVERIFIED_META_WEBHOOK === 'true';
-
-  if (!appSecret) {
-    if (process.env.NODE_ENV === 'production' && !allowUnverified) {
-      return { valid: false, statusCode: 503, error: 'META_APP_SECRET is not configured for webhook verification' };
-    }
-    return { valid: true };
-  }
-
-  const signatureHeader = String(req.headers['x-hub-signature-256'] || '').trim();
-  if (!signatureHeader.startsWith('sha256=')) {
-    return { valid: false, statusCode: 401, error: 'Missing or malformed x-hub-signature-256 header' };
-  }
-
-  const rawBody = (req as any).rawBody
-    ? Buffer.isBuffer((req as any).rawBody)
-      ? (req as any).rawBody
-      : Buffer.from(String((req as any).rawBody), 'utf8')
-    : Buffer.from(JSON.stringify(req.body || {}), 'utf8');
-
-  const expectedHex = crypto.createHmac('sha256', appSecret).update(rawBody).digest('hex');
-  const providedHex = signatureHeader.slice('sha256='.length);
-
-  const expectedBuf = Buffer.from(expectedHex, 'utf8');
-  const providedBuf = Buffer.from(providedHex, 'utf8');
-  if (expectedBuf.length !== providedBuf.length || !crypto.timingSafeEqual(expectedBuf, providedBuf)) {
-    return { valid: false, statusCode: 401, error: 'Invalid Meta webhook signature' };
-  }
-
-  return { valid: true };
+function verifyMetaWebhookSignature(req: Request) {
+  return verifyMetaHmacSignature(req, process.env.META_APP_SECRET, {
+    allowUnverifiedEnvFlag: 'ALLOW_UNVERIFIED_META_WEBHOOK',
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -383,23 +356,23 @@ router.get('/export.csv', authenticateToken, authorizeRoles(...META_PORTAL_ROLES
 
     const rows = leads.map((lead: any) => {
       const geo = detectLeadOrigin(lead.phone || '');
-      return [
-        `"${lead.id}"`,
-        `"${new Date(lead.createdAt).toISOString()}"`,
-        `"${(lead.customerName || 'Anonymous Traveler').replace(/"/g, '""')}"`,
-        `"${lead.phone || ''}"`,
-        `"${lead.email || ''}"`,
-        `"${geo.origin}"`,
-        `"${geo.countryName}"`,
-        `"${(lead.destination || 'Kashmir Tour').replace(/"/g, '""')}"`,
-        `"${lead.duration || '5N/6D'}"`,
-        `"${lead.travelers || '2'}"`,
-        `"${lead.netPrice || lead.budget || 0}"`,
-        `"${lead.leadStage || 'CLAIMED'}"`,
-        `"${lead.status || 'Active'}"`,
-        `"${lead.assignedTo || 'Unassigned'}"`,
-        `"${lead.sourceCta || 'META_AD'}"`
-      ].join(',');
+      return buildCsvRow([
+        lead.id,
+        new Date(lead.createdAt).toISOString(),
+        lead.customerName || 'Anonymous Traveler',
+        lead.phone || '',
+        lead.email || '',
+        geo.origin,
+        geo.countryName,
+        lead.destination || 'Kashmir Tour',
+        lead.duration || '5N/6D',
+        lead.travelers || '2',
+        lead.netPrice || lead.budget || 0,
+        lead.leadStage || 'CLAIMED',
+        lead.status || 'Active',
+        lead.assignedTo || 'Unassigned',
+        lead.sourceCta || 'META_AD'
+      ]);
     });
 
     const csvContent = [headers.join(','), ...rows].join('\n');

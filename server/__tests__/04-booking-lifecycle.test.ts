@@ -40,7 +40,8 @@ describe('Booking Lifecycle, Package-to-Cab Automation & Pricing Engine', () => 
     });
     assert.equal(createRes.status, 201);
     assert.equal(createRes.body.userId, user.id);
-    assert.equal(createRes.body.status, 'confirmed');
+    assert.equal(createRes.body.status, 'pending_payment');
+    assert.equal(createRes.body.stage, 'PAYMENT_PENDING');
     assert.ok(ioEvents.some((e) => e.room === `user-${user.id}` && e.event === 'booking-updated'));
     assert.ok(ioEvents.some((e) => e.room === 'GLOBAL' && e.event === 'new-live-curation'));
 
@@ -64,9 +65,17 @@ describe('Booking Lifecycle, Package-to-Cab Automation & Pricing Engine', () => 
     assert.equal(myRes.body.length, 1);
     assert.equal(myRes.body[0].details.checkIn, '2026-12-18');
 
-    // Update booking status & amount
-    const patchRes = await srv.request('PATCH', `/api/bookings/${createRes.body.id}`, {
+    // Customer cannot self-mark booking completed or forge totalAmount
+    const tamperRes = await srv.request('PATCH', `/api/bookings/${createRes.body.id}`, {
       token: userToken,
+      body: { status: 'completed', totalAmount: 45000 },
+    });
+    assert.equal(tamperRes.status, 403);
+
+    // Operations/Admin can update booking status and settlement amount
+    const adminToken = makeToken('admin', 'admin-booking-mgr');
+    const patchRes = await srv.request('PATCH', `/api/bookings/${createRes.body.id}`, {
+      token: adminToken,
       body: { status: 'completed', totalAmount: 45000 },
     });
     assert.equal(patchRes.status, 200);
@@ -77,6 +86,14 @@ describe('Booking Lifecycle, Package-to-Cab Automation & Pricing Engine', () => 
     const recentRes = await srv.request('GET', '/api/bookings/recent');
     assert.equal(recentRes.status, 200);
     assert.ok(Array.isArray(recentRes.body));
+
+    // Customer can cancel pending/active bookings
+    const cancelRes = await srv.request('PATCH', `/api/bookings/${createRes.body.id}`, {
+      token: userToken,
+      body: { status: 'cancelled' },
+    });
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.body.status, 'cancelled');
 
     // Delete booking
     const delRes = await srv.request('DELETE', `/api/bookings/${createRes.body.id}`, {

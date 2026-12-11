@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { 
   Plus, 
   Pencil, 
@@ -793,27 +794,24 @@ export default function CMSHotels() {
   const exportHotelsCSV = () => {
     const headers = ['Hotel Name', 'Location', 'Star Rating', 'Price / Night (INR)', 'Rating', 'Contact Name', 'Contact Email', 'Contact Phone', 'Payment Terms', 'Commission', 'Status'];
     const rows = filteredHotels.map(h => [
-      `"${h.name}"`,
-      `"${h.location}"`,
+      h.name,
+      h.location,
       h.starRating,
       h.pricePerNight,
       h.rating,
-      `"${h.contactName || ''}"`,
-      `"${h.contactEmail || ''}"`,
-      `"${h.contactPhone || ''}"`,
-      `"${h.paymentTerms || ''}"`,
-      `"${h.commissionStructure || ''}"`,
+      h.contactName || '',
+      h.contactEmail || '',
+      h.contactPhone || '',
+      h.paymentTerms || '',
+      h.commissionStructure || '',
       h.isActive ? 'Active' : 'Offline'
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `kashmir_curators_hotels_registry_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `kashmir_curators_hotels_registry_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
     toast.success('Hotel Registry exported to CSV');
   };
 

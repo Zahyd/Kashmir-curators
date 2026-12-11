@@ -1,9 +1,15 @@
 import type { HospitalitySession } from '../types/hospitality';
+import {
+  AUTH_STORAGE_KEYS,
+  clearHospitalityStoredSession,
+  getPrimaryAuthToken,
+  getTeamAuthToken,
+  isNonEmptyCredential,
+} from '@/lib/authSession';
 
 let verifiedStaffFallbackToken: string | null = null;
 
-const isValidTokenString = (value?: string | null): value is string =>
-  Boolean(value && value.trim() && value !== 'null' && value !== 'undefined');
+const isValidTokenString = isNonEmptyCredential;
 
 /**
  * Registers an in-memory fallback token from AuthContext ONLY when the logged-in
@@ -36,12 +42,7 @@ export const setHospitalitySession = (session: HospitalitySession, token?: strin
 };
 
 export const clearHospitalitySession = (): void => {
-  try {
-    localStorage.removeItem('hospitality_session');
-    localStorage.removeItem('hospitality_token');
-  } catch {
-    // Ignore storage errors
-  }
+  clearHospitalityStoredSession();
 };
 
 export const getHospitalityPortalKey = (): string => {
@@ -70,19 +71,16 @@ export const getHospitalityPortalKey = (): string => {
  */
 export const getHospitalityToken = (fallbackToken?: string | null): string => {
   let storedHospitalityToken: string | null = null;
-  let storedTeamToken: string | null = null;
   let storedTeamAuthToken: string | null = null;
-  let storedTouristToken: string | null = null;
 
   try {
-    storedHospitalityToken = localStorage.getItem('hospitality_token');
-    storedTeamToken = localStorage.getItem('teamToken');
-    storedTeamAuthToken = localStorage.getItem('team_auth_token');
-    storedTouristToken = localStorage.getItem('auth_token');
+    storedHospitalityToken = localStorage.getItem(AUTH_STORAGE_KEYS.hospitalityToken);
+    storedTeamAuthToken = getTeamAuthToken();
   } catch {
     // Ignore storage errors
   }
 
+  const storedTouristToken = getPrimaryAuthToken();
   const portalKey = getHospitalityPortalKey();
 
   const safeExplicitFallback =
@@ -93,7 +91,6 @@ export const getHospitalityToken = (fallbackToken?: string | null): string => {
 
   const candidates = [
     storedHospitalityToken,
-    storedTeamToken,
     storedTeamAuthToken,
     verifiedStaffFallbackToken,
     safeExplicitFallback,

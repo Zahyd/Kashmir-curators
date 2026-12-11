@@ -6,6 +6,43 @@ import { realtimeBus } from '../lib/realtimeBus';
 
 class CronService {
   /**
+   * Executes a scheduled job only after acquiring a distributed PostgreSQL advisory lock
+   * so multi-instance deployments do not fire duplicate dispatches or purges.
+   */
+  public async runWithAdvisoryLock(jobName: string, fn: () => Promise<void>): Promise<boolean> {
+    const lockKey = `kc-cron:${jobName}`;
+    let lockAcquiredInPg = false;
+
+    try {
+      const rows = (await prisma.$queryRaw`
+        SELECT pg_try_advisory_lock(hashtext(${lockKey})) AS locked
+      `) as Array<{ locked?: boolean }> | undefined;
+
+      if (Array.isArray(rows) && rows.length > 0 && typeof rows[0]?.locked === 'boolean') {
+        if (!rows[0].locked) {
+          console.log(`[Cron Service] Skipping '${jobName}': advisory lock held by sibling worker.`);
+          return false;
+        }
+        lockAcquiredInPg = true;
+      }
+    } catch {
+      // Non-PostgreSQL/mock environment or lock check unavailable: proceed in single-node mode
+      lockAcquiredInPg = false;
+    }
+
+    try {
+      await fn();
+      return true;
+    } finally {
+      if (lockAcquiredInPg) {
+        await prisma.$queryRaw`
+          SELECT pg_advisory_unlock(hashtext(${lockKey}))
+        `.catch(() => null);
+      }
+    }
+  }
+
+  /**
    * Initializes all background worker tasks.
    */
   public initialize() {
@@ -16,7 +53,7 @@ class CronService {
     cron.schedule('0 10 * * *', async () => {
       console.log('[Cron Service] Executing 30-Day Follow-Up Alert Job...');
       try {
-        await this.runFollowUpAlerts();
+        await this.runWithAdvisoryLock('follow-up-alerts', () => this.runFollowUpAlerts());
       } catch (error) {
         console.error('[Cron Service] Follow-Up Job Failed:', error);
       }
@@ -25,7 +62,7 @@ class CronService {
     // 2. Hourly Overdue Reminder Scanner
     cron.schedule('0 * * * *', async () => {
       try {
-        await this.runOverdueReminderScan();
+        await this.runWithAdvisoryLock('overdue-reminder-scan', () => this.runOverdueReminderScan());
       } catch (error) {
         console.error('[Cron Service] Overdue Reminder Scan Failed:', error);
       }
@@ -34,7 +71,7 @@ class CronService {
     // 3. Quotation Expiry Alert Job (Runs daily at 09:00 AM)
     cron.schedule('0 9 * * *', async () => {
       try {
-        await this.runQuotationExpiryAlerts();
+        await this.runWithAdvisoryLock('quotation-expiry-alerts', () => this.runQuotationExpiryAlerts());
       } catch (error) {
         console.error('[Cron Service] Quotation Expiry Job Failed:', error);
       }
@@ -44,7 +81,7 @@ class CronService {
     cron.schedule('0 0 * * *', async () => {
       console.log('[Cron Service] Executing 35-Day Retention Purge Job...');
       try {
-        await this.runRetentionPurge();
+        await this.runWithAdvisoryLock('retention-purge', () => this.runRetentionPurge());
       } catch (error) {
         console.error('[Cron Service] Retention Purge Failed:', error);
       }
@@ -53,7 +90,7 @@ class CronService {
     // 5. Hourly Hotel Reservation Response Reminder & Expiration Scanner
     cron.schedule('30 * * * *', async () => {
       try {
-        await this.runHotelResponseReminders();
+        await this.runWithAdvisoryLock('hotel-response-reminders', () => this.runHotelResponseReminders());
       } catch (error) {
         console.error('[Cron Service] Hotel Response Reminder Scan Failed:', error);
       }
@@ -62,7 +99,7 @@ class CronService {
     // 6. Every 15 minutes: Reconcile Stale Employee Active Sessions
     cron.schedule('*/15 * * * *', async () => {
       try {
-        await this.reconcileStaleSessions();
+        await this.runWithAdvisoryLock('reconcile-stale-sessions', () => this.reconcileStaleSessions());
       } catch (error) {
         console.error('[Cron Service] Session Reconciliation Failed:', error);
       }
@@ -125,13 +162,18 @@ class CronService {
         });
 
         const activeIo = realtimeBus.getIo();
-        if (activeIo) {
-          activeIo.to('admin-room').emit('new-system-event', {
+        realtimeBus.publish(
+          'new-system-event',
+          {
             type: 'RESPONSE_REMINDER',
             message: `AI Agent dispatched ${urgencyLevel.toLowerCase()} reminder #${reminderCount} to ${res.hotel?.name || 'Hotel'} for ${res.guestName}`,
-            booking: { id: res.id, entityType: 'reservation' }
-          });
-        }
+            booking: { id: res.id, entityType: 'reservation', organizationId: res.organizationId || res.hotel?.organizationId || null }
+          },
+          {
+            io: activeIo,
+            tenantId: res.organizationId || res.hotel?.organizationId || null,
+          }
+        );
       } catch (err: any) {
         console.warn(`[CronService] Failed AI follow-up for reservation ${res.id}:`, err.message);
       }

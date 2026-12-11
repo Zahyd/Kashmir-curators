@@ -1,6 +1,6 @@
 import prisma from '../lib/prisma';
 import { Request, Response } from 'express';
-import { withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
+import { withStrictTenantScope, withTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 
 export const getAllBookings = async (req: any, res: Response) => {
   try {
@@ -50,9 +50,9 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
     const ref = `KC-CAB-AUTO-${Math.floor(100000 + Math.random() * 900000)}`;
     const bookingDateStr = packageBooking.bookingDate.toISOString().split('T')[0];
 
-    // Find first active cab to pre-fill allocation details if possible, or just default to Ertiga/SUV
+    // Find first active cab to pre-fill allocation details within the booking's organization scope
     const defaultCab = await prisma.cab.findFirst({
-      where: { isActive: true },
+      where: withTenantScope({ isActive: true }, packageBooking.organizationId || null),
       orderBy: { capacity: 'desc' } // Usually Innova/SUV is default for packages
     });
 
@@ -100,6 +100,7 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
     await prisma.booking.create({
       data: {
         userId: packageBooking.userId,
+        organizationId: packageBooking.organizationId || null,
         type: 'cab',
         itemName: `Package Chauffeur: ${packageBooking.itemName}`,
         bookingDate: packageBooking.bookingDate,
@@ -116,13 +117,14 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
 };
 
 export const createBooking = async (req: any, res: Response) => {
-  const { type, itemName, bookingDate, totalAmount, details, clientEmail, clientName, clientPhone } = req.body;
+  const { type, itemName, bookingDate, totalAmount, details, clientEmail, clientName, clientPhone, packageId, hotelId, cabId } = req.body;
   
   try {
+    const isStaff = ['admin', 'operations', 'sales'].includes(String(req.user?.role || '').toLowerCase());
     let targetUserId = req.user.id;
     
     // Check if creator is admin/ops/sales and provided client email
-    if (['admin', 'operations', 'sales'].includes(req.user.role) && clientEmail) {
+    if (isStaff && clientEmail) {
       let clientUser = await prisma.user.findUnique({
         where: { email: clientEmail }
       });
@@ -139,21 +141,49 @@ export const createBooking = async (req: any, res: Response) => {
       targetUserId = clientUser.id;
     }
 
+    let authoritativeAmount = Number(totalAmount);
+    if (!Number.isFinite(authoritativeAmount) || authoritativeAmount < 0 || (!isStaff && authoritativeAmount <= 0)) {
+      return res.status(400).json({ error: 'Valid positive booking amount is required.' });
+    }
+
+    if (!isStaff) {
+      if (type === 'package' && packageId) {
+        const pkg = await prisma.package.findUnique({ where: { id: String(packageId) } });
+        if (pkg && Number(pkg.price) > 0) {
+          authoritativeAmount = Math.max(authoritativeAmount, Number(pkg.price));
+        }
+      } else if (type === 'hotel' && hotelId) {
+        const hotel = await prisma.hotel.findUnique({ where: { id: String(hotelId) } });
+        if (hotel && Number(hotel.pricePerNight) > 0) {
+          authoritativeAmount = Math.max(authoritativeAmount, Number(hotel.pricePerNight));
+        }
+      } else if (type === 'cab' && cabId) {
+        const cab = await prisma.cab.findUnique({ where: { id: String(cabId) } });
+        if (cab && Number(cab.basePrice) > 0) {
+          authoritativeAmount = Math.max(authoritativeAmount, Number(cab.basePrice));
+        }
+      }
+    }
+
+    const initialStatus = isStaff ? String(req.body.status || 'confirmed') : 'pending_payment';
+    const initialStage = isStaff ? String(req.body.stage || 'CONFIRMED') : 'PAYMENT_PENDING';
+
     const booking = await prisma.booking.create({
       data: {
         userId: targetUserId,
         type,
         itemName,
         bookingDate: new Date(bookingDate),
-        totalAmount: Number(totalAmount) || 0,
+        totalAmount: authoritativeAmount,
         details: typeof details === 'string' ? details : JSON.stringify(details || {}),
-        status: 'confirmed',
+        status: initialStatus,
+        stage: initialStage,
         organizationId: resolveWriteTenantId(req)
       }
     });
 
-    // Auto-generate cab for confirmed package booking
-    if (booking.type === 'package') {
+    // Auto-generate cab only once booking is genuinely confirmed
+    if (booking.type === 'package' && booking.status === 'confirmed') {
       await autoGenerateCabForPackageBooking(booking);
     }
 
@@ -238,11 +268,19 @@ export const updateBookingStatus = async (req: any, res: Response) => {
     }
 
     const updateData: any = {};
+    if (!isStaff) {
+      if (totalAmount !== undefined && Number(totalAmount) !== Number(existing.totalAmount)) {
+        return res.status(403).json({ error: 'Forbidden: Booking totals cannot be modified by customer accounts' });
+      }
+      if (status !== undefined && String(status).toLowerCase() !== 'cancelled') {
+        return res.status(403).json({ error: 'Forbidden: Only authorized staff or verified payments can confirm or complete bookings' });
+      }
+    }
     if (status !== undefined) updateData.status = status;
     if (details !== undefined) {
       updateData.details = typeof details === 'string' ? details : JSON.stringify(details);
     }
-    if (totalAmount !== undefined) updateData.totalAmount = Number(totalAmount);
+    if (isStaff && totalAmount !== undefined) updateData.totalAmount = Number(totalAmount);
     if (bookingDate !== undefined) updateData.bookingDate = new Date(bookingDate);
     if (itemName !== undefined) updateData.itemName = itemName;
 

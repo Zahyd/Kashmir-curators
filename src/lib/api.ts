@@ -1,3 +1,5 @@
+import { buildSocketAuthPayload } from './authSession';
+
 const viteEnv = (import.meta as { env?: Record<string, string | undefined>; DEV?: boolean }).env;
 const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
 const isLoopbackHost =
@@ -40,20 +42,6 @@ export const DEFAULT_SOCKET_OPTIONS = {
   timeout: 10000,
   autoConnect: !isSearchBot,
   auth: (cb: (data: Record<string, string>) => void) => {
-    try {
-      const token =
-        localStorage.getItem('teamToken') ||
-        localStorage.getItem('team_auth_token') ||
-        localStorage.getItem('auth_token') ||
-        localStorage.getItem('token') ||
-        '';
-      const portalKey = localStorage.getItem('kashmir_portal_key') || '';
-      const payload: Record<string, string> = {};
-      if (token) payload.token = token;
-      if (portalKey) payload.portalKey = portalKey;
-      cb(payload);
-    } catch {
-      cb({});
-    }
+    cb(buildSocketAuthPayload());
   },
 };

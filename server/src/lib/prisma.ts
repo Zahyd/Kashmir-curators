@@ -3,6 +3,7 @@ import {
   buildResilientDatabaseUrl,
   checkDatabaseHealthWithClient,
   DatabaseHealthReport,
+  isReadOnlyPrismaOperation,
   isTransientDbError,
   withDbRetry,
 } from './dbResilience';
@@ -53,8 +54,11 @@ export const prisma: PrismaClient =
   (basePrisma.$extends({
     query: {
       $allModels: {
-        $allOperations({ args, query }) {
-          return withDbRetry(() => query(args), 3, 500);
+        $allOperations({ operation, args, query }) {
+          if (isReadOnlyPrismaOperation(operation)) {
+            return withDbRetry(() => query(args), 3, 500);
+          }
+          return query(args);
         },
       },
     },

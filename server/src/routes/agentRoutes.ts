@@ -47,7 +47,7 @@ router.post('/apply', optionalAuthenticate, submitAgencyApplication);
 router.get('/application-status/:query', getApplicationStatus);
 
 // Real-Time Agent SSE Stream & Diagnostics
-router.get('/stream', sseQueryTokenBridge, authenticateToken, ...agentWorkspaceGuard, streamAgentEvents);
+router.get('/stream', sseQueryTokenBridge, ...agentWorkspaceGuard, streamAgentEvents);
 router.get('/realtime/health', authenticateToken, ...agentWorkspaceGuard, getAgentRealtimeHealth);
 
 // Agent Profile Registration (pending application — does NOT elevate customer role until Admin approval)
@@ -57,7 +57,7 @@ router.get('/stats', authenticateToken, ...agentWorkspaceGuard, getAgentStats);
 router.post(
   '/verify-license',
   authenticateToken,
-  ...agentWorkspaceGuard,
+  authorizeRoles(...AGENT_WORKSPACE_ROLES),
   (req, res, next) => {
     if (req.is('multipart/form-data')) {
       return uploadLicense.single('licenseFile')(req, res, next);

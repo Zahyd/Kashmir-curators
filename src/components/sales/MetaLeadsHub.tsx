@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { 
   Download, 
   Search, 
@@ -151,26 +152,19 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
       if (leads.length > 0) {
         const headers = ['Lead ID', 'Name', 'Phone', 'Email', 'Origin', 'Country', 'Destination', 'Duration', 'Budget INR', 'Stage', 'Date'];
         const rows = leads.map(l => [
-          `"${l.id}"`,
-          `"${l.customerName}"`,
-          `"${l.phone}"`,
-          `"${l.email || ''}"`,
-          `"${l.geo.origin}"`,
-          `"${l.geo.countryName}"`,
-          `"${l.destination || 'Kashmir Tour'}"`,
-          `"${l.duration || '5N/6D'}"`,
-          `"${l.valINR}"`,
-          `"${l.leadStage || 'CLAIMED'}"`,
-          `"${l.createdAt}"`
+          l.id,
+          l.customerName,
+          l.phone,
+          l.email || '',
+          l.geo.origin,
+          l.geo.countryName,
+          l.destination || 'Kashmir Tour',
+          l.duration || '5N/6D',
+          l.valINR,
+          l.leadStage || 'CLAIMED',
+          l.createdAt
         ]);
-        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `Kashmir_Meta_Leads_Local_${Date.now()}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        downloadCsvFile(`Kashmir_Meta_Leads_Local_${Date.now()}.csv`, headers, rows);
         toast.success('Generated CSV from current view!', { id: toastId });
       } else {
         toast.error('No lead records to export.', { id: toastId });

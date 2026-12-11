@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { computePortalAccessForIdentity, emitPermissionSync } from '../lib/portalAccess';
+import { DEFAULT_TENANT_ID, withStrictTenantScope } from '../lib/tenant';
 import {
   ALLOWED_VENDOR_CATEGORIES,
   formatZodError,
@@ -184,7 +185,13 @@ export const onboardVendor = async (req: Request, res: Response) => {
 
     // 4. Generate JWT auth token (customer role until Admin verifies supplier)
     const token = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
+      {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        sessionVersion: Number((user as any).sessionVersion ?? 0),
+      },
       JWT_SECRET,
       { expiresIn: '14d', algorithm: 'HS256' }
     );
@@ -610,6 +617,12 @@ export const createListing = async (req: any, res: Response) => {
       return res.status(400).json({ error: 'Valid non-negative basePrice is required' });
     }
 
+    const userRole = String(req.user?.role || '').toLowerCase();
+    const isStaff = ['admin', 'operations'].includes(userRole);
+    const requestedVerification = isStaff && req.body?.verificationStatus
+      ? String(req.body.verificationStatus).trim().toUpperCase()
+      : 'PENDING';
+
     const listing = await prisma.vendorListing.create({
       data: {
         vendorId: userId,
@@ -621,7 +634,9 @@ export const createListing = async (req: any, res: Response) => {
         images: typeof images === 'string' ? images : JSON.stringify(images),
         amenitiesOrFeatures: typeof amenitiesOrFeatures === 'string' ? amenitiesOrFeatures : JSON.stringify(amenitiesOrFeatures),
         inventoryCount: parseInt(inventoryCount) || 1,
-        verificationStatus: 'VERIFIED',
+        verificationStatus: isStaff && ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'].includes(requestedVerification)
+          ? requestedVerification
+          : 'PENDING',
         contactPhone,
         contactEmail,
         payoutUpiOrBank: typeof payoutUpiOrBank === 'string' ? payoutUpiOrBank : JSON.stringify(payoutUpiOrBank || {})
@@ -710,26 +725,112 @@ export const deleteListing = async (req: any, res: Response) => {
   }
 };
 
+async function resolveVendorOwnershipScope(req: any) {
+  const userId = String(req.user?.id || '');
+  const userEmail = String(req.user?.email || '').trim().toLowerCase();
+  const userOrgId = req.user?.organizationId ? String(req.user.organizationId) : null;
+  const userRole = String(req.user?.role || '').trim().toLowerCase();
+  const isStaff = ['admin', 'operations', 'finance'].includes(userRole);
+
+  if (isStaff) {
+    const hotels = await prisma.hotel.findMany({
+      where: withStrictTenantScope({}, req.tenantId),
+      select: { id: true },
+    });
+    return {
+      isStaff: true,
+      userId,
+      hotelIds: hotels.map((h) => h.id),
+      listingIds: [] as string[],
+      tenantId: req.tenantId || null,
+    };
+  }
+
+  const supplier = userId
+    ? await prisma.supplier.findFirst({ where: { OR: [{ userId }, ...(userEmail ? [{ email: userEmail }] : [])] } })
+    : null;
+  const listings = userId
+    ? await prisma.vendorListing.findMany({ where: { vendorId: userId }, select: { id: true } })
+    : [];
+
+  const hotelOwnershipOr: any[] = [];
+  if (userOrgId && userOrgId !== DEFAULT_TENANT_ID) {
+    hotelOwnershipOr.push({ organizationId: userOrgId });
+  }
+  const candidateEmails = Array.from(
+    new Set([userEmail, supplier?.email ? String(supplier.email).trim().toLowerCase() : ''].filter(Boolean))
+  );
+  for (const em of candidateEmails) {
+    hotelOwnershipOr.push(
+      { contactEmail: { equals: em, mode: 'insensitive' } },
+      { reservationsEmail: { equals: em, mode: 'insensitive' } },
+      { receptionEmail: { equals: em, mode: 'insensitive' } }
+    );
+  }
+
+  const ownedHotels = hotelOwnershipOr.length > 0
+    ? await prisma.hotel.findMany({ where: { OR: hotelOwnershipOr }, select: { id: true } })
+    : [];
+
+  return {
+    isStaff: false,
+    userId,
+    hotelIds: ownedHotels.map((h) => h.id),
+    listingIds: listings.map((l) => l.id),
+    tenantId: userOrgId,
+  };
+}
+
 /**
- * Get bookings/reservations assigned to this vendor
+ * Get bookings/reservations strictly scoped to this vendor's properties/listings (or staff tenant scope)
  */
 export const getVendorBookings = async (req: any, res: Response) => {
   try {
-    const reservations = await prisma.hotelReservation.findMany({
-      take: 20,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        hotel: true
-      }
-    });
+    const scope = await resolveVendorOwnershipScope(req);
 
-    const bookings = await prisma.booking.findMany({
-      take: 20,
-      orderBy: { createdAt: 'desc' },
-      include: {
-        user: { select: { name: true, email: true, phone: true } }
-      }
-    });
+    const reservations =
+      scope.hotelIds.length > 0
+        ? await prisma.hotelReservation.findMany({
+            where: { hotelId: { in: scope.hotelIds } },
+            take: 25,
+            orderBy: { createdAt: 'desc' },
+            include: {
+              hotel: { select: { id: true, name: true, location: true } },
+            },
+          })
+        : [];
+
+    let bookings: any[] = [];
+    if (scope.isStaff) {
+      bookings = await prisma.booking.findMany({
+        where: withStrictTenantScope({}, scope.tenantId),
+        take: 25,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: { select: { name: true, email: true, phone: true } },
+        },
+      });
+    } else if (scope.hotelIds.length > 0 || scope.listingIds.length > 0) {
+      const refOrClauses: any[] = [
+        ...scope.hotelIds.map((hid) => ({ details: { contains: hid } })),
+        ...scope.listingIds.map((lid) => ({ details: { contains: lid } })),
+      ];
+      bookings = await prisma.booking.findMany({
+        where: { OR: refOrClauses },
+        take: 25,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          type: true,
+          itemName: true,
+          bookingDate: true,
+          totalAmount: true,
+          status: true,
+          stage: true,
+          createdAt: true,
+        },
+      });
+    }
 
     res.json({ reservations, bookings });
   } catch (error: any) {
@@ -739,42 +840,83 @@ export const getVendorBookings = async (req: any, res: Response) => {
 };
 
 /**
- * Request instant payout settlement
+ * Request payout settlement against verified vendor-owned hotel ledger balance
  */
 export const requestVendorPayout = async (req: any, res: Response) => {
   try {
-    const userId = req.user?.id;
-    const { amount, upiOrBankNotes } = req.body;
+    const { amount, upiOrBankNotes, hotelId: requestedHotelId } = req.body || {};
+    const parsedAmount = Number(amount);
 
-    if (!amount || amount <= 0) {
-      return res.status(400).json({ error: 'Valid settlement amount is required' });
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({ error: 'Valid positive settlement amount is required' });
     }
 
-    const firstHotel = await prisma.hotel.findFirst();
-    if (!firstHotel) {
-      return res.json({
-        success: true,
-        message: `Payout request of ₹${parseFloat(amount).toLocaleString()} initiated. Settlement will credit within 2-4 hours.`
+    const scope = await resolveVendorOwnershipScope(req);
+    const targetHotelId = requestedHotelId
+      ? scope.hotelIds.find((id) => id === String(requestedHotelId))
+      : scope.hotelIds[0];
+
+    if (!targetHotelId) {
+      return res.status(400).json({
+        error: 'No verified property payout ledger is linked to this vendor account. Contact operations to link your property.',
       });
     }
 
-    const settlement = await prisma.vendorSettlement.create({
-      data: {
-        hotelId: firstHotel.id,
-        amount: parseFloat(amount),
-        commissionDues: parseFloat(amount) * 0.10,
-        netPaid: parseFloat(amount) * 0.90,
-        status: 'PENDING',
-        notes: `Requested by ${req.user?.email || 'vendor'} to ${upiOrBankNotes || 'UPI'}`
+    const settlement = await prisma.$transaction(async (tx: any) => {
+      const earnedReservations = await tx.hotelReservation.findMany({
+        where: {
+          hotelId: targetHotelId,
+          status: { in: ['Confirmed', 'Checked-In', 'Checked-Out', 'Completed', 'confirmed', 'completed'] },
+        },
+        select: { hotelDues: true, totalAmount: true, contractRate: true },
+      });
+      const existingSettlements = await tx.vendorSettlement.findMany({
+        where: {
+          hotelId: targetHotelId,
+          status: { notIn: ['REJECTED', 'CANCELLED'] },
+        },
+        select: { amount: true },
+      });
+
+      const grossEarned = earnedReservations.reduce(
+        (sum: number, r: any) => sum + Number(r.hotelDues || r.totalAmount || r.contractRate || 0),
+        0
+      );
+      const alreadyRequested = existingSettlements.reduce(
+        (sum: number, s: any) => sum + Number(s.amount || 0),
+        0
+      );
+      const availableBalance = Math.max(0, grossEarned - alreadyRequested);
+
+      if (!scope.isStaff && parsedAmount > availableBalance) {
+        const err: any = new Error(
+          `Requested ₹${parsedAmount.toLocaleString('en-IN')} exceeds verified available balance ₹${availableBalance.toLocaleString('en-IN')}.`
+        );
+        err.statusCode = 400;
+        throw err;
       }
+
+      return tx.vendorSettlement.create({
+        data: {
+          hotelId: targetHotelId,
+          amount: parsedAmount,
+          commissionDues: parsedAmount * 0.10,
+          netPaid: parsedAmount * 0.90,
+          status: 'PENDING',
+          notes: `Requested by ${req.user?.email || 'vendor'} to ${upiOrBankNotes || 'UPI'}`,
+        },
+      });
     });
 
     res.status(201).json({
       success: true,
-      message: `Payout request of ₹${parseFloat(amount).toLocaleString()} initiated. Settlement will credit within 2-4 hours.`,
-      settlement
+      message: `Payout request of ₹${parsedAmount.toLocaleString()} submitted for settlement reconciliation.`,
+      settlement,
     });
   } catch (error: any) {
+    if (error?.statusCode === 400) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('requestVendorPayout error:', error.message);
     res.status(500).json({ error: 'Failed to submit payout request: ' + error.message });
   }
@@ -830,19 +972,28 @@ export const reportGroundDisruption = async (req: any, res: Response) => {
 export const getVendorDashboardStats = async (req: any, res: Response) => {
   try {
     const userId = req.user?.id;
+    const scope = await resolveVendorOwnershipScope(req);
     const listingsCount = await prisma.vendorListing.count({
       where: userId ? { vendorId: userId } : undefined
     });
 
-    const settlements = await prisma.vendorSettlement.findMany({
-      take: 10,
-      orderBy: { payoutDate: 'desc' }
-    });
+    const settlements =
+      scope.hotelIds.length > 0
+        ? await prisma.vendorSettlement.findMany({
+            where: { hotelId: { in: scope.hotelIds } },
+            take: 15,
+            orderBy: { payoutDate: 'desc' },
+          })
+        : [];
 
-    const reservations = await prisma.hotelReservation.findMany({
-      take: 10,
-      orderBy: { createdAt: 'desc' }
-    });
+    const reservations =
+      scope.hotelIds.length > 0
+        ? await prisma.hotelReservation.findMany({
+            where: { hotelId: { in: scope.hotelIds } },
+            take: 15,
+            orderBy: { createdAt: 'desc' },
+          })
+        : [];
 
     const totalPayoutsCompleted = settlements
       .filter((s) => s.status === 'COMPLETED')

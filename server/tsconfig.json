@@ -2,6 +2,7 @@
   "compilerOptions": {
     "rootDir": "./",
     "outDir": "./dist",
+    "sourceMap": true,
     "module": "commonjs",
     "target": "es2020",
     "esModuleInterop": true,

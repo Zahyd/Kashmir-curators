@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL, DEFAULT_SOCKET_OPTIONS, SOCKET_URL, isSearchBot } from '@/lib/api';
+import { requestSseStreamUrl } from '@/lib/authSession';
 import { getHospitalityPortalKey, getHospitalityToken } from '../utils/hospitalityAuth';
 
 export type HospitalityRealtimeEventName =
@@ -108,6 +109,7 @@ export function useHospitalityRealtime({
 
     let sse: EventSource | null = null;
     let sseFallbackTimer: number | null = null;
+    let isDisposed = false;
 
     const closeSse = () => {
       if (sseFallbackTimer !== null) {
@@ -120,33 +122,27 @@ export function useHospitalityRealtime({
       }
     };
 
-    const startSseFallback = () => {
-      if (sse || socket.connected) return;
+    const startSseFallback = async () => {
+      if (isDisposed || sse || socket.connected || typeof EventSource === 'undefined') return;
       try {
-        const sseAuthParam = token
-          ? `token=${encodeURIComponent(token)}`
-          : portalKey
-            ? `portalKey=${encodeURIComponent(portalKey)}`
-            : '';
-        if (sseAuthParam && typeof EventSource !== 'undefined') {
-          const base = API_BASE_URL.replace(/\/+$/, '');
-          const streamUrl = base.endsWith('/api')
-            ? `${base}/hospitality/stream?${sseAuthParam}`
-            : `${base}/api/hospitality/stream?${sseAuthParam}`;
-          sse = new EventSource(streamUrl);
-          for (const ev of LISTEN_EVENTS) {
-            sse.addEventListener(ev, (msg: MessageEvent) => {
-              if (socket.connected) return;
-              try {
-                const parsed = msg.data ? JSON.parse(msg.data) : {};
-                setLastEventAt(new Date().toISOString());
-                onEventRef.current?.(ev, parsed);
-              } catch {
-                setLastEventAt(new Date().toISOString());
-                onEventRef.current?.(ev, {});
-              }
-            });
-          }
+        const streamUrl = await requestSseStreamUrl(API_BASE_URL, '/hospitality/stream', {
+          token,
+          portalKey,
+        });
+        if (!streamUrl || isDisposed || sse || socket.connected) return;
+        sse = new EventSource(streamUrl);
+        for (const ev of LISTEN_EVENTS) {
+          sse.addEventListener(ev, (msg: MessageEvent) => {
+            if (socket.connected) return;
+            try {
+              const parsed = msg.data ? JSON.parse(msg.data) : {};
+              setLastEventAt(new Date().toISOString());
+              onEventRef.current?.(ev, parsed);
+            } catch {
+              setLastEventAt(new Date().toISOString());
+              onEventRef.current?.(ev, {});
+            }
+          });
         }
       } catch {
         // Optional SSE fallback
@@ -202,6 +198,7 @@ export function useHospitalityRealtime({
     sseFallbackTimer = window.setTimeout(startSseFallback, 3500);
 
     const teardown = () => {
+      isDisposed = true;
       window.clearInterval(heartbeatTimer);
       closeSse();
       for (const [ev, fn] of handlers.entries()) {

@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
 import PageLoading from '@/components/layout/PageLoading';
 import { getHospitalitySession } from '@/modules/hospitality/utils/hospitalityAuth';
+import { getDriverPortalToken } from '@/lib/authSession';
 import {
   resolvePortalRouting,
   type PortalKey,
@@ -46,7 +47,7 @@ export const PortalRouteGuard: React.FC<PortalRouteGuardProps> = ({
   let driverPortalToken: string | null = null;
   try {
     hospitalitySession = getHospitalitySession();
-    driverPortalToken = localStorage.getItem('driver_portal_token');
+    driverPortalToken = getDriverPortalToken();
   } catch {
     hospitalitySession = null;
     driverPortalToken = null;

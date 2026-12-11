@@ -30,16 +30,24 @@ describe('Multi-Tenant Organization Isolation, Scoping & Real-Time Tenant Routin
   });
 
   it('extracts tenant context accurately across headers, user session, admin bypass, and default platform fallback', async () => {
-    // 1. x-tenant-id header takes precedence
+    // 1. Platform admin without external org can switch tenant via x-tenant-id header; org-bound admin stays locked
     assert.equal(
-      extractTenantId({ headers: { 'x-tenant-id': 'org-agency-1' }, user: { role: 'admin', organizationId: 'other' } } as any),
+      extractTenantId({ headers: { 'x-tenant-id': 'org-agency-1' }, user: { role: 'admin', organizationId: null } } as any),
       'org-agency-1'
     );
+    assert.equal(
+      extractTenantId({ headers: { 'x-tenant-id': 'org-agency-1' }, user: { role: 'admin', organizationId: 'other' } } as any),
+      'other'
+    );
 
-    // 2. x-organization-id fallback header
+    // 2. Unauthenticated or standard user cannot spoof x-organization-id header
     assert.equal(
       extractTenantId({ headers: { 'x-organization-id': 'org-hotel-2' }, user: { role: 'user' } } as any),
-      'org-hotel-2'
+      DEFAULT_TENANT_ID
+    );
+    assert.equal(
+      extractTenantId({ headers: { 'x-tenant-id': 'org-hotel-2' } } as any),
+      DEFAULT_TENANT_ID
     );
 
     // 3. Literal 'null' / 'undefined' header ignored -> falls back to user.organizationId
@@ -116,11 +124,14 @@ describe('Multi-Tenant Organization Isolation, Scoping & Real-Time Tenant Routin
     assert.equal(createRes.status, 201);
     const orgId = createRes.body.organization.id;
     assert.equal(createRes.body.organization.type, 'AGENCY');
-    assert.equal(createRes.body.organization.tier, 'PROFESSIONAL');
+    // Self-registration ignores requested enterprise/professional tier and starts in STARTER/PENDING
+    assert.equal(createRes.body.organization.tier, 'STARTER');
+    assert.equal(createRes.body.organization.status, 'PENDING');
 
     // Creator without organizationId should be auto-linked to newly created org
     const updatedCreator = await inMemoryPrisma.user.findUnique({ where: { id: creator.id } });
     assert.equal(updatedCreator.organizationId, orgId);
+    const orgCreatorToken = makeToken('agent', creator.id, { organizationId: orgId });
 
     // Create a second Hotel Operator org
     await srv.request('POST', '/api/organizations', {
@@ -133,15 +144,22 @@ describe('Multi-Tenant Organization Isolation, Scoping & Real-Time Tenant Routin
     assert.equal(filteredRes.status, 200);
     assert.equal(filteredRes.body.organizations.length, 1);
     assert.equal(filteredRes.body.organizations[0].id, orgId);
+    assert.equal(filteredRes.body.organizations[0].email, undefined);
 
-    // Resolve current organization via x-tenant-id header
-    const currentRes = await srv.request('GET', '/api/organizations/current', {
+    // Unauthenticated callers cannot pivot /api/organizations/current via x-tenant-id; authenticated member resolves own org
+    const anonCurrentRes = await srv.request('GET', '/api/organizations/current', {
       headers: { 'x-tenant-id': orgId },
+    });
+    assert.equal(anonCurrentRes.status, 200);
+    assert.equal(anonCurrentRes.body.organization.id, DEFAULT_TENANT_ID);
+
+    const currentRes = await srv.request('GET', '/api/organizations/current', {
+      token: orgCreatorToken,
     });
     assert.equal(currentRes.status, 200);
     assert.equal(currentRes.body.organization.id, orgId);
 
-    // Seed org-scoped records and check /api/organizations/:id/stats isolation
+    // Seed org-scoped records and check /api/organizations/:id/stats authentication & isolation
     const otherOrg = await inMemoryPrisma.organization.create({
       data: { name: 'Other Org', slug: 'other-org', type: 'AGENCY' },
     });
@@ -155,23 +173,34 @@ describe('Multi-Tenant Organization Isolation, Scoping & Real-Time Tenant Routin
       data: { userId: creator.id, type: 'hotel', itemName: 'Stay', bookingDate: new Date(), status: 'confirmed', totalAmount: 25000, details: '{}', organizationId: orgId },
     });
 
-    const statsRes = await srv.request('GET', `/api/organizations/${orgId}/stats`);
+    const unauthStatsRes = await srv.request('GET', `/api/organizations/${orgId}/stats`);
+    assert.equal(unauthStatsRes.status, 401);
+
+    const statsRes = await srv.request('GET', `/api/organizations/${orgId}/stats`, {
+      token: orgCreatorToken,
+    });
     assert.equal(statsRes.status, 200);
     assert.equal(statsRes.body.stats.inquiriesCount, 1);
     assert.equal(statsRes.body.stats.activeBookingsCount, 1);
 
-    // Patch organization tier & status
+    // Non-staff org member cannot self-upgrade tier or status; platform admin can
+    const partnerSelfUpgrade = await srv.request('PATCH', `/api/organizations/${orgId}`, {
+      token: orgCreatorToken,
+      body: { tier: 'enterprise', status: 'active' },
+    });
+    assert.equal(partnerSelfUpgrade.status, 403);
+
     const patchRes = await srv.request('PATCH', `/api/organizations/${orgId}`, {
-      token: creatorToken,
+      token: makeToken('admin', 'platform-admin'),
       body: { tier: 'enterprise', status: 'active' },
     });
     assert.equal(patchRes.status, 200);
     assert.equal(patchRes.body.organization.tier, 'ENTERPRISE');
 
-    // Booking update with x-tenant-id routes Socket.IO event to tenant-<orgId> room
+    // Booking confirmation by platform admin with x-tenant-id routes Socket.IO event to tenant-<orgId> room
     const booking = await inMemoryPrisma.booking.findFirst({ where: { organizationId: orgId } });
     await srv.request('PATCH', `/api/bookings/${booking.id}`, {
-      token: creatorToken,
+      token: makeToken('admin', 'platform-admin'),
       headers: { 'x-tenant-id': orgId },
       body: { status: 'confirmed' },
     });

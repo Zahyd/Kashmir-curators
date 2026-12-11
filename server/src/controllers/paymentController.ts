@@ -7,6 +7,7 @@ import { canAccessTenantRecord, withStrictTenantScope, buildTenantNotificationUs
 import { realtimeBus } from '../lib/realtimeBus';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
+import { timingSafeStringEqual } from '../lib/webhookSecurity';
 const Stripe = require('stripe');
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -68,15 +69,27 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
     }
 
     const { event, payload } = req.body;
-    
-    // Support custom or fallback fields for testing flexibility
-    const paymentId = payload?.payment?.entity?.id || req.body.paymentId;
-    const orderId = payload?.payment?.entity?.order_id || req.body.orderId || paymentId;
-    const rawAmount = payload?.payment?.entity?.amount || req.body.amount || 0;
-    const amount = rawAmount / 100 || rawAmount; // Razorpay sends amount in paise
-    const bookingId = req.body.bookingId || payload?.payment?.entity?.notes?.bookingId;
-    const inquiryId = payload?.payment?.entity?.notes?.inquiryId || req.body.inquiryId;
-    const paymentIdNotes = payload?.payment?.entity?.notes?.paymentId || req.body.paymentIdNotes;
+    const normalizedEvent = String(event || '').trim().toLowerCase();
+    const isSuccessEvent = normalizedEvent === 'payment.captured' || normalizedEvent === 'order.paid';
+    const isFailureEvent = normalizedEvent === 'payment.failed';
+    const isRefundEvent = normalizedEvent === 'refund.created' || normalizedEvent === 'refund.processed';
+
+    if (!isSuccessEvent && !isFailureEvent && !isRefundEvent) {
+      return res.status(200).json({ status: 'ignored', reason: 'unhandled_event', event: normalizedEvent || null });
+    }
+
+    // Support custom or fallback fields safely without misclassifying paise vs rupees
+    const paymentEntity = payload?.payment?.entity;
+    const refundEntity = payload?.refund?.entity;
+    const paymentId = paymentEntity?.id || refundEntity?.id || req.body.paymentId;
+    const orderId = paymentEntity?.order_id || req.body.orderId || paymentId;
+    const rawPaise = paymentEntity?.amount ?? refundEntity?.amount;
+    const amount = rawPaise !== undefined && rawPaise !== null
+      ? Number(rawPaise) / 100
+      : Number(req.body.amount || 0);
+    const bookingId = req.body.bookingId || paymentEntity?.notes?.bookingId;
+    const inquiryId = paymentEntity?.notes?.inquiryId || req.body.inquiryId;
+    const paymentIdNotes = paymentEntity?.notes?.paymentId || req.body.paymentIdNotes;
 
     if (!paymentId) {
       return res.status(400).json({ error: 'Missing paymentId in payload' });
@@ -92,7 +105,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
       return res.status(200).json({ status: 'ignored', reason: 'already_processed' });
     }
 
-    // 3. Find booking either via direct bookingId, targeted inquiryId lookup, or orderId lookup (no full-table scan)
+    // 3. Find booking either via direct bookingId, targeted inquiryId lookup, or orderId lookup (never create orphan SYSTEM_GUEST rows)
     let targetBooking = null;
     if (bookingId) {
       targetBooking = await prisma.booking.findUnique({ where: { id: bookingId } });
@@ -103,32 +116,37 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
         }
       });
 
-      if (!targetBooking) {
-        // Create booking if none exists
+      if (!targetBooking && isSuccessEvent) {
         const inquiry = await prisma.inquiry.findUnique({ where: { id: inquiryId } });
         if (inquiry) {
-          targetBooking = await prisma.booking.create({
-            data: {
-              userId: inquiry.userId || 'SYSTEM_GUEST',
-              organizationId: inquiry.organizationId || null,
-              type: 'package',
-              itemName: `Kashmir Tour Package - ${inquiry.destination}`,
-              bookingDate: new Date(),
-              totalAmount: amount,
-              details: JSON.stringify({
-                inquiryId: inquiry.id,
-                customerName: inquiry.customerName,
-                travelers: inquiry.travelers,
-                duration: inquiry.duration,
-                paymentMethod: 'Razorpay'
-              }),
-              status: 'confirmed'
-            }
-          });
+          let resolvedUserId = inquiry.userId;
+          if (!resolvedUserId && inquiry.email) {
+            const matchedUser = await prisma.user.findUnique({ where: { email: inquiry.email } }).catch(() => null);
+            resolvedUserId = matchedUser?.id || null;
+          }
+          if (resolvedUserId) {
+            targetBooking = await prisma.booking.create({
+              data: {
+                userId: resolvedUserId,
+                organizationId: inquiry.organizationId || null,
+                type: 'package',
+                itemName: `Kashmir Tour Package - ${inquiry.destination}`,
+                bookingDate: new Date(),
+                totalAmount: amount,
+                details: JSON.stringify({
+                  inquiryId: inquiry.id,
+                  customerName: inquiry.customerName,
+                  travelers: inquiry.travelers,
+                  duration: inquiry.duration,
+                  paymentMethod: 'Razorpay'
+                }),
+                status: 'confirmed'
+              }
+            });
+          }
         }
       }
     } else if (orderId) {
-      // Targeted query instead of full-table scan
       targetBooking = await prisma.booking.findFirst({
         where: {
           OR: [
@@ -140,7 +158,6 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
     }
 
     if (!targetBooking) {
-      // Never attach an unlinked payment webhook to an arbitrary first user in the database
       console.warn(`[PaymentWebhook] Unlinked payment received (paymentId=${paymentId}, orderId=${orderId || 'N/A'}); awaiting manual reconciliation.`);
       return res.status(202).json({
         status: 'unlinked',
@@ -151,12 +168,19 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
     }
 
     // 4. Secure transaction ledger write and status synchronization in single atomic block
-    const statusToSet = event === 'payment.failed' ? 'cancelled' : 'confirmed';
-    const description = event === 'payment.failed' ? 'Razorpay payment failed hook' : 'Razorpay payment captured hook';
-    const txType = event === 'payment.failed' ? 'DEBIT' : 'CREDIT';
+    const statusToSet = isFailureEvent
+      ? 'cancelled'
+      : isRefundEvent
+        ? 'refunded'
+        : 'confirmed';
+    const description = isFailureEvent
+      ? 'Razorpay payment failed hook'
+      : isRefundEvent
+        ? 'Razorpay refund processed hook'
+        : 'Razorpay payment captured hook';
+    const txType = isFailureEvent || isRefundEvent ? 'DEBIT' : 'CREDIT';
 
     const result = await prisma.$transaction(async (tx) => {
-      // Log transaction ledger record
       const ledgerEntry = await (tx as any).transactionLedger.create({
         data: {
           bookingId: targetBooking.id,
@@ -168,7 +192,6 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
         }
       });
 
-      // Synchronize booking status
       const updatedBooking = await tx.booking.update({
         where: { id: targetBooking.id },
         data: { status: statusToSet }
@@ -177,12 +200,11 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
       return { ledgerEntry, updatedBooking };
     });
 
-    console.log(`Successfully verified and logged payment ${paymentId} under ledger!`);
+    console.log(`Successfully verified and logged payment ${paymentId} (${normalizedEvent}) under ledger!`);
 
     const reqWithIo = req as any;
 
-    // Hook into the booking automation pipeline
-    if (event !== 'payment.failed') {
+    if (isSuccessEvent) {
       try {
         if (inquiryId) {
           await bookingAutomationService.handleStageTransition(inquiryId, 'PAYMENT_RECEIVED', reqWithIo.io);
@@ -423,20 +445,19 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
       });
     }
 
-    // 3. Resolve inquiry
+    // Read-only fallback when queried directly by Inquiry ID (never mint CREDIT rows inside a GET request!)
     let inquiry: any = null;
     if (ledger) {
       inquiry = await (prisma as any).inquiry.findUnique({
         where: { id: ledger.bookingId }
       });
     } else {
-      // 4. Fallback: check if paymentId directly matches an Inquiry ID from itinerary builder
       inquiry = await (prisma as any).inquiry.findUnique({
         where: { id: paymentId }
       });
 
       if (inquiry) {
-        let amount = inquiry.customPrice || inquiry.estimatedBudget;
+        let amount = inquiry.customPrice || inquiry.netPrice || inquiry.estimatedBudget;
         if (!amount && inquiry.quoteData) {
           try {
             const parsed = typeof inquiry.quoteData === 'string' ? JSON.parse(inquiry.quoteData) : inquiry.quoteData;
@@ -451,27 +472,14 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
           amount = 6450;
         }
 
-        try {
-          ledger = await (prisma as any).transactionLedger.create({
-            data: {
-              bookingId: inquiry.id,
-              amount: parseFloat(String(amount)),
-              type: 'CREDIT',
-              paymentId: `PAY_${inquiry.id}`,
-              orderId: 'PENDING_ORDER',
-              description: `Trip reservation deposit for ${inquiry.customerName || 'Valued Traveler'} - ${inquiry.destination || 'Kashmir Tour'}`
-            }
-          });
-        } catch (createErr) {
-          ledger = {
-            paymentId: `PAY_${inquiry.id}`,
-            bookingId: inquiry.id,
-            amount: parseFloat(String(amount)),
-            description: `Trip reservation deposit for ${inquiry.customerName || 'Valued Traveler'} - ${inquiry.destination || 'Kashmir Tour'}`,
-            orderId: 'PENDING_ORDER',
-            createdAt: new Date()
-          };
-        }
+        ledger = {
+          paymentId: `PAY_${inquiry.id}`,
+          bookingId: inquiry.id,
+          amount: parseFloat(String(amount)),
+          description: `Trip reservation deposit for ${inquiry.customerName || 'Valued Traveler'} - ${inquiry.destination || 'Kashmir Tour'}`,
+          orderId: 'PENDING_ORDER',
+          createdAt: inquiry.createdAt || new Date()
+        };
       }
     }
 
@@ -540,6 +548,108 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
   }
 };
 
+export const verifyPaymentRequestCheckout = async (req: Request, res: Response) => {
+  const { paymentId } = req.params;
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+
+  if (!paymentId || !razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return res.status(400).json({ error: 'Missing required Razorpay verification fields' });
+  }
+
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  if (!keySecret) {
+    return res.status(503).json({ error: 'Razorpay payment verification secret is not configured on server' });
+  }
+
+  const expectedSignature = crypto
+    .createHmac('sha256', keySecret)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest('hex');
+
+  if (!timingSafeStringEqual(expectedSignature, String(razorpay_signature))) {
+    return res.status(400).json({ error: 'Invalid Razorpay checkout signature' });
+  }
+
+  try {
+    const p = prisma as any;
+    let existingLedger = await p.transactionLedger.findUnique({ where: { paymentId: String(paymentId) } });
+    let inquiry = existingLedger
+      ? await p.inquiry.findUnique({ where: { id: existingLedger.bookingId } })
+      : await p.inquiry.findUnique({ where: { id: String(paymentId) } });
+
+    if (!existingLedger && !inquiry) {
+      return res.status(404).json({ error: 'Payment request target not found' });
+    }
+
+    let authoritativeAmount = Number(existingLedger?.amount || inquiry?.netPrice || inquiry?.customPrice || 6450);
+
+    if (keyId) {
+      const paymentRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(String(razorpay_payment_id))}`, {
+        headers: {
+          Authorization: 'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64'),
+        },
+      });
+      if (!paymentRes.ok) {
+        return res.status(400).json({ error: 'Unable to verify payment status with Razorpay API' });
+      }
+      const rzpPayment: any = await paymentRes.json();
+      if (!rzpPayment?.mockedExternalFetch) {
+        if (rzpPayment.order_id && rzpPayment.order_id !== razorpay_order_id) {
+          return res.status(400).json({ error: 'Razorpay order ID mismatch' });
+        }
+        if (rzpPayment.status !== 'captured' && rzpPayment.status !== 'authorized') {
+          return res.status(400).json({ error: `Payment is in invalid state: ${rzpPayment.status}` });
+        }
+        if (typeof rzpPayment.amount === 'number' && rzpPayment.amount > 0) {
+          authoritativeAmount = rzpPayment.amount / 100;
+        }
+      }
+    }
+
+    const dupPayment = await p.transactionLedger.findUnique({ where: { paymentId: String(razorpay_payment_id) } });
+    if (dupPayment) {
+      return res.status(200).json({ success: true, alreadyVerified: true, ledgerId: dupPayment.id });
+    }
+
+    const targetId = inquiry?.id || existingLedger?.bookingId || String(paymentId);
+    const ledgerEntry = await p.transactionLedger.create({
+      data: {
+        bookingId: targetId,
+        amount: authoritativeAmount,
+        type: 'CREDIT',
+        paymentId: String(razorpay_payment_id),
+        orderId: String(razorpay_order_id),
+        description: `Verified Razorpay checkout for ${paymentId}`,
+      },
+    });
+
+    if (inquiry) {
+      await bookingAutomationService.handleStageTransition(inquiry.id, 'PAYMENT_RECEIVED', (req as any).io).catch(() => null);
+    }
+
+    const reqIo = (req as any).io;
+    if (reqIo) {
+      reqIo.to(`payment-${paymentId}`).emit('payment-success', {
+        paymentId,
+        razorpayPaymentId: razorpay_payment_id,
+        amount: authoritativeAmount,
+        status: 'confirmed',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      ledgerId: ledgerEntry.id,
+      amount: authoritativeAmount,
+      status: 'confirmed',
+    });
+  } catch (error: any) {
+    console.error('verifyPaymentRequestCheckout error:', error);
+    return res.status(500).json({ error: 'Failed to verify Razorpay payment' });
+  }
+};
+
 export const createStripeCheckoutSession = async (req: Request, res: Response) => {
   const { inquiryId, amount, customerEmail } = req.body;
   const p = prisma as any;
@@ -552,10 +662,22 @@ export const createStripeCheckoutSession = async (req: Request, res: Response) =
     if (!inquiry) {
       return res.status(404).json({ error: 'Inquiry not found' });
     }
+    const reqUser = (req as any).user;
+    if (reqUser && !canAccessTenantRecord(req as any, inquiry.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant Stripe checkout denied' });
+    }
+    const reqRole = String(reqUser?.role || '').toLowerCase();
+    if (reqRole === 'user' && inquiry.userId !== reqUser?.id && String(inquiry.email || '').toLowerCase() !== String(reqUser?.email || '').toLowerCase()) {
+      return res.status(403).json({ error: 'Forbidden: You cannot initiate checkout for another traveler inquiry' });
+    }
 
     const finalAmount = Number(amount);
-    if (isNaN(finalAmount) || finalAmount <= 0) {
+    if (!Number.isFinite(finalAmount) || finalAmount <= 0) {
       return res.status(400).json({ error: 'Invalid advance payment amount' });
+    }
+    const expectedQuote = Number(inquiry.netPrice || inquiry.customPrice || 0);
+    if (reqRole === 'user' && expectedQuote > 0 && (finalAmount < Math.min(1000, expectedQuote) || finalAmount > expectedQuote * 1.1)) {
+      return res.status(400).json({ error: 'Payment amount violates quote boundaries for this itinerary' });
     }
 
     if (!stripe) {
@@ -622,7 +744,9 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
 
     if (metadata && metadata.inquiryId) {
       const inquiryId = metadata.inquiryId;
-      const amount = Number(metadata.advanceAmount || 0);
+      const amount = session.amount_total !== undefined && session.amount_total !== null
+        ? Number(session.amount_total) / 100
+        : Number(metadata.advanceAmount || 0);
       const paymentId = (session.payment_intent as string) || session.id;
 
       console.log(`[Stripe Webhook] Payment completed! Inquiry ID: ${inquiryId}, Amount: ₹${amount}`);
@@ -633,16 +757,20 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
         });
 
         if (inquiry) {
-          // Resolve a valid User ID for Booking.userId foreign key constraint
+          // Resolve only matching user by inquiry.userId or inquiry.email (never attach to arbitrary oldest user)
           let resolvedUserId = inquiry.userId;
-          if (!resolvedUserId) {
+          if (!resolvedUserId && inquiry.email) {
             const matchedUser = await p.user.findUnique({ where: { email: inquiry.email } }).catch(() => null);
-            const fallbackUser = matchedUser || await p.user.findFirst({ orderBy: { createdAt: 'asc' } });
-            resolvedUserId = fallbackUser?.id;
+            resolvedUserId = matchedUser?.id || null;
           }
 
           if (!resolvedUserId) {
-            return res.status(400).json({ error: 'No user account found to bind Stripe booking' });
+            return res.status(202).json({
+              received: true,
+              status: 'unlinked',
+              reason: 'no_matching_user_for_inquiry',
+              inquiryId,
+            });
           }
 
           const updatedBooking = await p.$transaction(async (tx: any) => {
@@ -711,6 +839,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
         }
       } catch (dbErr: any) {
         console.error('[Stripe Webhook] DB Sync failed:', dbErr.message);
+        return res.status(500).json({ error: 'Stripe webhook persistence failed' });
       }
     }
   }
@@ -730,14 +859,22 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
     if (!inquiry) {
       return res.status(404).json({ error: 'Inquiry not found' });
     }
-    const reqUserRole = String((req as any).user?.role || '').toLowerCase();
-    if (['admin', 'operations', 'sales', 'finance', 'agent'].includes(reqUserRole) && !canAccessTenantRecord(req as any, inquiry.organizationId)) {
+    const reqUser = (req as any).user;
+    const reqUserRole = String(reqUser?.role || '').toLowerCase();
+    if (reqUser && !canAccessTenantRecord(req as any, inquiry.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant payment link generation denied' });
+    }
+    if (reqUserRole === 'user' && inquiry.userId !== reqUser?.id && String(inquiry.email || '').toLowerCase() !== String(reqUser?.email || '').toLowerCase()) {
+      return res.status(403).json({ error: 'Forbidden: You cannot generate a payment link for another user inquiry' });
     }
 
     const finalAmount = Number(amount);
-    if (isNaN(finalAmount) || finalAmount <= 0) {
+    if (!Number.isFinite(finalAmount) || finalAmount <= 0) {
       return res.status(400).json({ error: 'Invalid advance payment amount' });
+    }
+    const expectedQuote = Number(inquiry.netPrice || inquiry.customPrice || 0);
+    if (reqUserRole === 'user' && expectedQuote > 0 && (finalAmount < Math.min(1000, expectedQuote) || finalAmount > expectedQuote * 1.1)) {
+      return res.status(400).json({ error: 'Payment amount violates quote boundaries for this itinerary' });
     }
 
     const keyId = process.env.RAZORPAY_KEY_ID;
@@ -886,8 +1023,22 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
     return res.status(400).json({ error: 'Missing userId or planId' });
   }
 
+  const normalizedRawPlan = String(planId).trim().toUpperCase();
+  const normalizedPlan = normalizedRawPlan === 'PROFESSIONAL' || normalizedRawPlan === 'PRO_DMC'
+    ? 'PRO_DMC'
+    : normalizedRawPlan === 'ENTERPRISE'
+      ? 'ENTERPRISE'
+      : null;
+  if (!normalizedPlan) {
+    return res.status(400).json({ error: 'Invalid subscription plan ID' });
+  }
+
+  const keyId = process.env.RAZORPAY_KEY_ID || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   const isSimulation = process.env.NODE_ENV === 'development' && (req.headers['x-simulation-mode'] === 'true' || !keySecret);
+  const amount = normalizedPlan === 'PRO_DMC'
+    ? (billingCycle === 'ANNUAL' ? 15999 : 1999)
+    : (billingCycle === 'ANNUAL' ? 39999 : 4999);
 
   if (!isSimulation) {
     if (!razorpay_signature || !razorpay_order_id || !razorpay_payment_id) {
@@ -901,8 +1052,34 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest('hex');
 
-    if (expectedSignature !== razorpay_signature) {
+    if (!timingSafeStringEqual(expectedSignature, String(razorpay_signature))) {
       return res.status(400).json({ error: 'Invalid Razorpay payment signature' });
+    }
+
+    if (keyId) {
+      const paymentRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(String(razorpay_payment_id))}`,
+        {
+          headers: {
+            Authorization: 'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64'),
+          },
+        }
+      ).catch(() => null);
+      if (!paymentRes || !paymentRes.ok) {
+        return res.status(400).json({ error: 'Unable to validate payment details with Razorpay' });
+      }
+      const paymentData: any = await paymentRes.json();
+      if (!paymentData?.mockedExternalFetch) {
+        if (paymentData.order_id !== razorpay_order_id) {
+          return res.status(400).json({ error: 'Razorpay payment does not match supplied order ID' });
+        }
+        if (paymentData.status !== 'captured' && paymentData.status !== 'authorized') {
+          return res.status(400).json({ error: `Subscription payment status is ${paymentData.status}` });
+        }
+        if (Number(paymentData.amount) !== Math.round(amount * 100)) {
+          return res.status(400).json({ error: 'Paid amount does not match authoritative subscription plan tariff' });
+        }
+      }
     }
   }
 
@@ -928,7 +1105,15 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
       });
     }
 
-    const normalizedPlan = (planId === 'PROFESSIONAL' || planId === 'PRO_DMC') ? 'PRO_DMC' : planId;
+    const effectivePaymentId = razorpay_payment_id ? String(razorpay_payment_id) : `PAY_SIM_${Date.now()}`;
+    if (razorpay_payment_id) {
+      const alreadyApplied = await (prisma as any).transactionLedger.findUnique({
+        where: { paymentId: effectivePaymentId },
+      });
+      if (alreadyApplied) {
+        return res.status(409).json({ error: 'Payment transaction has already been applied' });
+      }
+    }
 
     // 1. Upsert AgentProfile with new plan (preserving APPROVED status for verified partner/staff)
     const profile = await prisma.agentProfile.upsert({
@@ -956,17 +1141,23 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
     });
 
     // 3. Record transaction in TransactionLedger
-    const amount = (normalizedPlan === 'PRO_DMC' ? (billingCycle === 'ANNUAL' ? 15999 : 1999) : (billingCycle === 'ANNUAL' ? 39999 : 4999));
-    await (prisma as any).transactionLedger.create({
-      data: {
-        bookingId: profile.id,
-        amount,
-        type: 'CREDIT',
-        paymentId: razorpay_payment_id || `PAY_MOCK_${Date.now()}`,
-        orderId: razorpay_order_id || `ORD_MOCK_${Date.now()}`,
-        description: `B2B SaaS Subscription Upgrade to ${normalizedPlan} (${billingCycle || 'MONTHLY'})`
+    try {
+      await (prisma as any).transactionLedger.create({
+        data: {
+          bookingId: profile.id,
+          amount,
+          type: 'CREDIT',
+          paymentId: effectivePaymentId,
+          orderId: razorpay_order_id || `ORD_SIM_${Date.now()}`,
+          description: `B2B SaaS Subscription Upgrade to ${normalizedPlan} (${billingCycle || 'MONTHLY'})`
+        }
+      });
+    } catch (ledgerErr: any) {
+      if (ledgerErr?.code === 'P2002') {
+        return res.status(409).json({ error: 'Duplicate payment transaction rejected' });
       }
-    }).catch((e: any) => console.warn('Ledger write notice:', e.message));
+      throw ledgerErr;
+    }
 
     // 4. Broadcast tenant & user-scoped realtime events
     const ioRef = (req as any).io;

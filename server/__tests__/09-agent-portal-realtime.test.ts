@@ -208,7 +208,7 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
   it('persists license, branding, team seats with quota, supply holds, XML/JSON feed, domain & zero-mock credit ledger', async () => {
     const tokenA = makeToken('agent', 'agent-a');
 
-    // 1. Verify license provisions Organization + AgentProfile
+    // 1. Verify license provisions Organization + AgentProfile (PENDING until staff approval)
     const licRes = await reqJson(
       baseUrl,
       'POST',
@@ -218,6 +218,21 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
     );
     assert.equal(licRes.status, 200);
     assert.equal(licRes.body.profile.licenseNumber, 'JK-TRC-8647');
+
+    // Pending agent profile must remain blocked (403) until approved by operations/admin
+    const blockedWhilePending = await reqJson(
+      baseUrl,
+      'PUT',
+      '/api/agents/branding',
+      { agencyName: 'Should Fail While Pending' },
+      tokenA
+    );
+    assert.equal(blockedWhilePending.status, 403);
+
+    await inMemoryPrisma.agentProfile.update({
+      where: { userId: 'agent-a' },
+      data: { status: 'APPROVED' }
+    });
 
     // 2. Branding persistence
     const brandRes = await reqJson(
@@ -302,6 +317,18 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
   it('pushes real-time WebSocket and SSE updates to Agent A while isolating Agent B', async () => {
     const tokenA = makeToken('agent', 'agent-a');
     const tokenB = makeToken('agent', 'agent-b');
+
+    await reqJson(
+      baseUrl,
+      'POST',
+      '/api/agents/verify-license',
+      { companyName: 'Zahid Travels', licenseNumber: 'JK-TRC-8647', association: 'TAAK' },
+      tokenA
+    );
+    await inMemoryPrisma.agentProfile.update({
+      where: { userId: 'agent-a' },
+      data: { status: 'APPROVED' }
+    });
 
     const sockA = connectSocket(baseUrl, tokenA);
     const sockB = connectSocket(baseUrl, tokenB);

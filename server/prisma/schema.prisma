@@ -9,32 +9,58 @@ datasource db {
 }
 
 model Organization {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-  type        String   @default("AGENCY") // AGENCY, HOTEL_OPERATOR, FLEET_PROVIDER, DMC_PLATFORM
-  status      String   @default("ACTIVE") // ACTIVE, SUSPENDED, PENDING
-  tier        String   @default("STARTER") // STARTER, PROFESSIONAL, ENTERPRISE
-  email       String?
-  phone       String?
-  address     String?
-  city        String?
-  state       String?
-  logo        String?
-  domain      String?  // custom domain or subdomain
-  settings    String?  // JSON string: branding, operational config, notification settings
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                    String    @id @default(uuid())
+  name                  String
+  slug                  String    @unique
+  type                  String    @default("AGENCY") // AGENCY, HOTEL_OPERATOR, FLEET_PROVIDER, DMC_PLATFORM
+  status                String    @default("ACTIVE") // ACTIVE, SUSPENDED, PENDING
+  tier                  String    @default("STARTER") // STARTER, PROFESSIONAL, ENTERPRISE
+  email                 String?
+  phone                 String?
+  address               String?
+  city                  String?
+  state                 String?
+  logo                  String?
+  domain                String?   @unique // verified custom domain or subdomain
+  domainVerifiedAt      DateTime?
+  platformCommissionBps Int       @default(1000)
+  isMarketplaceVerified Boolean   @default(false)
+  settings              String?   // JSON string: branding, operational config, notification settings
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
-  users             User[]
-  hotels            Hotel[]
-  cabs              Cab[]
-  inquiries         Inquiry[]
-  bookings          Booking[]
-  hotelReservations HotelReservation[]
-  agentProfiles     AgentProfile[]
-  driverProfiles    DriverProfile[]
-  cabReservations   CabReservation[]
+  users                 User[]
+  memberships           OrganizationMembership[]
+  hotels                Hotel[]
+  cabs                  Cab[]
+  inquiries             Inquiry[]
+  bookings              Booking[]
+  hotelReservations     HotelReservation[]
+  agentProfiles         AgentProfile[]
+  driverProfiles        DriverProfile[]
+  cabReservations       CabReservation[]
+  portalAccessKeys      PortalAccessKey[]
+  suppliers             Supplier[]
+  vendorListings        VendorListing[]
+  vendorSettlements     VendorSettlement[]
+  driverPayouts         DriverPayout[]
+  driverSosAlerts       DriverSosAlert[]
+  transactionLedgers    TransactionLedger[]
+  auditLogs             AuditLog[]
+  notifications         Notification[]
+  whatsappMessages      WhatsAppMessage[]
+  emailDispatchRecords  EmailDispatchRecord[]
+  inboundEmailLogs      InboundEmailLog[]
+  aiAgentActionLogs     AiAgentActionLog[]
+  leadActivities        LeadActivity[]
+  leadNotes             LeadNote[]
+  followUpReminders     FollowUpReminder[]
+  inquiryDocuments      InquiryDocument[]
+  cabDispatchOffers     CabDispatchOffer[]
+  employeeAttendances   EmployeeAttendance[]
+  employeeSessions      EmployeeSession[]
+  customerSearchIntents CustomerSearchIntent[]
+  disruptionImpacts     DisruptionImpact[]
 
   @@index([slug])
   @@index([type])
@@ -42,35 +68,55 @@ model Organization {
 }
 
 model User {
-  id                String             @id @default(uuid())
-  email             String             @unique
+  id                String                   @id @default(uuid())
+  email             String                   @unique
   name              String
-  emailVerified     Boolean            @default(false)
+  emailVerified     Boolean                  @default(false)
   image             String?
   password          String?
   phone             String?
-  role              String             @default("user") // user, admin, sales, operations, finance, agent, supplier, driver
-  employeeCode      String?            @unique
-  isOnline          Boolean            @default(false)
-  leadCapacity      Int                @default(5)
+  role              String                   @default("user") // user, admin, sales, operations, finance, agent, supplier, driver
+  employeeCode      String?                  @unique
+  isOnline          Boolean                  @default(false)
+  leadCapacity      Int                      @default(5)
   organizationId    String?
-  organization      Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  organization      Organization?            @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  sessionVersion    Int                      @default(0)
   bookings          Booking[]
   inquiries         Inquiry[]
-  agentInquiries    Inquiry[]          @relation("AgentInquiries")
-  hotelReservations HotelReservation[] @relation("UserReservations")
-  cabReservations   CabReservation[]   @relation("TouristCabReservations")
-  uploadedDocuments String?            // JSON string of uploaded documents
+  agentInquiries    Inquiry[]                @relation("AgentInquiries")
+  hotelReservations HotelReservation[]       @relation("UserReservations")
+  cabReservations   CabReservation[]         @relation("TouristCabReservations")
+  uploadedDocuments String?                  // JSON string of uploaded documents
   agentProfile      AgentProfile?
   driverProfile     DriverProfile?
   supplierProfile   Supplier?
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  memberships       OrganizationMembership[]
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
 
   sessions      Session[]
   accounts      Account[]
 
   @@index([organizationId])
+  @@index([organizationId, createdAt])
+}
+
+model OrganizationMembership {
+  id             String       @id @default(uuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           String       @default("member") // owner, admin, operations, sales, hospitality, agent, driver, supplier, vendor, finance, marketing, member
+  status         String       @default("ACTIVE") // ACTIVE, INVITED, SUSPENDED, REVOKED
+  isDefault      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([userId, organizationId])
+  @@index([organizationId, status])
+  @@index([userId, status])
 }
 
 model Package {
@@ -141,6 +187,7 @@ model Hotel {
   updatedAt           DateTime           @updatedAt
 
   @@index([organizationId])
+  @@index([organizationId, createdAt])
 }
 
 model Cab {
@@ -189,6 +236,7 @@ model Cab {
   updatedAt          DateTime           @updatedAt
 
   @@index([organizationId])
+  @@index([organizationId, createdAt])
   @@index([driverProfileId])
   @@index([verificationStatus, isActive])
   @@index([plateNumber])
@@ -233,6 +281,7 @@ model Booking {
   updatedAt      DateTime      @updatedAt
 
   @@index([organizationId])
+  @@index([organizationId, createdAt])
   @@index([userId])
   @@index([status])
   @@index([createdAt])
@@ -305,6 +354,7 @@ model Inquiry {
   updatedAt         DateTime           @updatedAt
 
   @@index([organizationId])
+  @@index([organizationId, createdAt])
   @@index([phone])
   @@index([email])
   @@index([leadStage])
@@ -313,90 +363,105 @@ model Inquiry {
 }
 
 model LeadActivity {
-  id          String   @id @default(uuid())
-  inquiryId   String
-  inquiry     Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  type        String   // STAGE_CHANGE, NOTE_ADDED, WHATSAPP_SENT, WHATSAPP_RECEIVED, QUOTE_DISPATCHED, PAYMENT_CAPTURED, CALL_LOGGED, AI_RECOMMENDATION
-  title       String
-  description String
-  metadata    String?  // JSON string of contextual payload
-  performedBy String?  // User code, name, or 'SYSTEM'
-  createdAt   DateTime @default(now())
+  id             String        @id @default(uuid())
+  inquiryId      String
+  inquiry        Inquiry       @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  type           String        // STAGE_CHANGE, NOTE_ADDED, WHATSAPP_SENT, WHATSAPP_RECEIVED, QUOTE_DISPATCHED, PAYMENT_CAPTURED, CALL_LOGGED, AI_RECOMMENDATION
+  title          String
+  description    String
+  metadata       String?       // JSON string of contextual payload
+  performedBy    String?       // User code, name, or 'SYSTEM'
+  createdAt      DateTime      @default(now())
 
   @@index([inquiryId])
+  @@index([organizationId, createdAt])
   @@index([createdAt])
 }
 
 model LeadNote {
-  id          String   @id @default(uuid())
-  inquiryId   String
-  inquiry     Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  authorId    String?
-  authorName  String
-  content     String
-  isInternal  Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String        @id @default(uuid())
+  inquiryId      String
+  inquiry        Inquiry       @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  authorId       String?
+  authorName     String
+  content        String
+  isInternal     Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([inquiryId])
+  @@index([organizationId, createdAt])
 }
 
 model FollowUpReminder {
-  id          String    @id @default(uuid())
-  inquiryId   String
-  inquiry     Inquiry   @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  assignedTo  String?   // Employee code or email
-  title       String
-  dueDate     DateTime
-  priority    String    @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
-  status      String    @default("PENDING") // PENDING, COMPLETED, OVERDUE, CANCELLED
-  completedAt DateTime?
-  notes       String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id             String        @id @default(uuid())
+  inquiryId      String
+  inquiry        Inquiry       @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  assignedTo     String?       // Employee code or email
+  title          String
+  dueDate        DateTime
+  priority       String        @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  status         String        @default("PENDING") // PENDING, COMPLETED, OVERDUE, CANCELLED
+  completedAt    DateTime?
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([inquiryId])
+  @@index([organizationId, createdAt])
   @@index([assignedTo, status])
   @@index([dueDate])
 }
 
 model WhatsAppMessage {
-  id            String   @id @default(uuid())
-  inquiryId     String?
-  inquiry       Inquiry? @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
-  customerPhone String
-  direction     String   // INBOUND, OUTBOUND
-  messageType   String   @default("text") // text, template, image, document
-  templateName  String?
-  content       String
-  status        String   @default("SENT") // PENDING, SENT, DELIVERED, READ, FAILED
-  metaMessageId String?  @unique
-  senderId      String?  // Agent user ID or 'SYSTEM' or 'CUSTOMER'
-  senderName    String?
-  createdAt     DateTime @default(now())
+  id             String        @id @default(uuid())
+  inquiryId      String?
+  inquiry        Inquiry?      @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  customerPhone  String
+  direction      String        // INBOUND, OUTBOUND
+  messageType    String        @default("text") // text, template, image, document
+  templateName   String?
+  content        String
+  status         String        @default("SENT") // PENDING, SENT, DELIVERED, READ, FAILED
+  metaMessageId  String?       @unique
+  senderId       String?       // Agent user ID or 'SYSTEM' or 'CUSTOMER'
+  senderName     String?
+  createdAt      DateTime      @default(now())
 
   @@index([customerPhone])
   @@index([inquiryId])
+  @@index([organizationId, createdAt])
   @@index([createdAt])
 }
 
 model InquiryDocument {
-  id          String   @id @default(uuid())
-  inquiryId   String
-  inquiry     Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
-  name        String
-  category    String   @default("ID_PROOF") // ID_PROOF, FLIGHT_TICKET, VOUCHER, PROPOSAL, PAYMENT_RECEIPT, OTHER
-  url         String
-  publicId    String?
-  mimeType    String?
-  sizeBytes   Int      @default(0)
-  status      String   @default("PENDING") // PENDING, VERIFIED, REJECTED
-  uploadedBy  String?
-  verifiedBy  String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String        @id @default(uuid())
+  inquiryId      String
+  inquiry        Inquiry       @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  name           String
+  category       String        @default("ID_PROOF") // ID_PROOF, FLIGHT_TICKET, VOUCHER, PROPOSAL, PAYMENT_RECEIPT, OTHER
+  url            String
+  publicId       String?
+  mimeType       String?
+  sizeBytes      Int           @default(0)
+  status         String        @default("PENDING") // PENDING, VERIFIED, REJECTED
+  uploadedBy     String?
+  verifiedBy     String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([inquiryId])
+  @@index([organizationId, createdAt])
 }
 
 model CabReservation {
@@ -455,6 +520,7 @@ model CabReservation {
   @@index([status])
   @@index([startDate, endDate])
   @@index([organizationId])
+  @@index([organizationId, createdAt])
 }
 
 model CabDispatchOffer {
@@ -465,6 +531,8 @@ model CabDispatchOffer {
   driverProfile   DriverProfile  @relation(fields: [driverProfileId], references: [id], onDelete: Cascade)
   cabId           String
   cab             Cab            @relation(fields: [cabId], references: [id], onDelete: Cascade)
+  organizationId  String?
+  organization    Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   driverName      String
   driverPhone     String?
   driverRating    Float          @default(4.8)
@@ -492,6 +560,7 @@ model CabDispatchOffer {
   @@unique([reservationId, driverProfileId])
   @@index([reservationId, status])
   @@index([driverProfileId, status])
+  @@index([organizationId, createdAt])
 }
 
 model Media {
@@ -506,16 +575,19 @@ model Media {
 }
 
 model TransactionLedger {
-  id           String   @id @default(uuid())
-  bookingId    String
-  amount       Float
-  type         String   // CREDIT, DEBIT
-  paymentId    String   @unique
-  orderId      String
-  description  String?
-  createdAt    DateTime @default(now())
+  id             String        @id @default(uuid())
+  bookingId      String
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  amount         Float
+  type           String        // CREDIT, DEBIT
+  paymentId      String        @unique
+  orderId        String
+  description    String?
+  createdAt      DateTime      @default(now())
 
   @@index([bookingId])
+  @@index([organizationId, createdAt])
   @@index([createdAt])
 }
 
@@ -743,72 +815,82 @@ model HotelReservation {
   updatedAt               DateTime  @updatedAt
 
   @@index([organizationId])
+  @@index([organizationId, createdAt])
   @@index([hotelId])
   @@index([inquiryId])
   @@index([status])
 }
 
 model EmailDispatchRecord {
-  id               String            @id @default(uuid())
+  id               String           @id @default(uuid())
   reservationId    String
-  reservation      HotelReservation  @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  emailType        String            // AVAILABILITY_REQUEST, CONFIRMATION_REQUEST, BOOKING_CONFIRMATION, REJECTION_ALTERNATIVE, GUEST_VOUCHER, CANCELLATION, REMINDER, EMPLOYEE_NOTIFICATION
+  reservation      HotelReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  organizationId   String?
+  organization     Organization?    @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  emailType        String           // AVAILABILITY_REQUEST, CONFIRMATION_REQUEST, BOOKING_CONFIRMATION, REJECTION_ALTERNATIVE, GUEST_VOUCHER, CANCELLATION, REMINDER, EMPLOYEE_NOTIFICATION
   recipientEmail   String
   recipientName    String?
   subject          String
-  status           String            @default("PENDING") // PENDING, SENT, DELIVERED, FAILED, RETRYING
-  provider         String            @default("GMAIL_SMTP") // GMAIL_SMTP, RESEND, SYSTEM
+  status           String           @default("PENDING") // PENDING, SENT, DELIVERED, FAILED, RETRYING
+  provider         String           @default("GMAIL_SMTP") // GMAIL_SMTP, RESEND, SYSTEM
   messageId        String?
-  attempts         Int               @default(1)
-  maxAttempts      Int               @default(3)
-  lastAttemptAt    DateTime          @default(now())
+  attempts         Int              @default(1)
+  maxAttempts      Int              @default(3)
+  lastAttemptAt    DateTime         @default(now())
   errorMessage     String?
-  idempotencyKey   String?           @unique
-  deliveryMetadata String?           // JSON payload snapshot or response metadata
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  idempotencyKey   String?          @unique
+  deliveryMetadata String?          // JSON payload snapshot or response metadata
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   @@index([reservationId])
+  @@index([organizationId, createdAt])
   @@index([status])
   @@index([recipientEmail])
 }
 
 model InboundEmailLog {
-  id              String            @id @default(uuid())
-  reservationId   String?
-  reservation     HotelReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
-  fromEmail       String
-  fromName        String?
-  toEmail         String            @default("reservations@kashmircurators.com")
-  subject         String
-  rawBody         String            // raw plain text / html received from hotel
-  parsedIntent    String?           // CONFIRM_BOOKING, CONFIRM_AVAILABILITY, OFFER_ALTERNATIVE, REJECT_SOLD_OUT, CLARIFICATION, OTHER
-  parsedData      String?           // JSON formatted extracted data (CRS, roomType, tariff, mealPlan, etc.)
-  aiConfidence    Float?            // 0.0 to 1.0
-  aiModel         String?           @default("gemini-2.5-flash")
-  status          String            @default("PROCESSED") // PENDING, PROCESSED, HUMAN_REVIEW, FAILED
-  errorMessage    String?
-  processedAt     DateTime?         @default(now())
-  createdAt       DateTime          @default(now())
+  id             String            @id @default(uuid())
+  reservationId  String?
+  reservation    HotelReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  organizationId String?
+  organization   Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  fromEmail      String
+  fromName       String?
+  toEmail        String            @default("reservations@kashmircurators.com")
+  subject        String
+  rawBody        String            // raw plain text / html received from hotel
+  parsedIntent   String?           // CONFIRM_BOOKING, CONFIRM_AVAILABILITY, OFFER_ALTERNATIVE, REJECT_SOLD_OUT, CLARIFICATION, OTHER
+  parsedData     String?           // JSON formatted extracted data (CRS, roomType, tariff, mealPlan, etc.)
+  aiConfidence   Float?            // 0.0 to 1.0
+  aiModel        String?           @default("gemini-2.5-flash")
+  status         String            @default("PROCESSED") // PENDING, PROCESSED, HUMAN_REVIEW, FAILED
+  errorMessage   String?
+  processedAt    DateTime?         @default(now())
+  createdAt      DateTime          @default(now())
 
   @@index([reservationId])
+  @@index([organizationId, createdAt])
   @@index([fromEmail])
   @@index([status])
 }
 
 model AiAgentActionLog {
-  id              String            @id @default(uuid())
-  reservationId   String?
-  reservation     HotelReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-  actionType      String            // INBOUND_PARSED, CONFIRMATION_AUTO_APPLIED, ALTERNATIVE_DETECTED, REJECTION_PROCESSED, SMART_FOLLOWUP_DISPATCHED, VOUCHER_DRAFTED, HUMAN_OVERRIDE
-  title           String
-  description     String
-  metadata        String?           // JSON data snapshot
-  confidence      Float?
-  triggeredBy     String            @default("AI_AGENT") // AI_AGENT, CRON_SCHEDULER, HUMAN_OFFICER
-  createdAt       DateTime          @default(now())
+  id             String            @id @default(uuid())
+  reservationId  String?
+  reservation    HotelReservation? @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  actionType     String            // INBOUND_PARSED, CONFIRMATION_AUTO_APPLIED, ALTERNATIVE_DETECTED, REJECTION_PROCESSED, SMART_FOLLOWUP_DISPATCHED, VOUCHER_DRAFTED, HUMAN_OVERRIDE
+  title          String
+  description    String
+  metadata       String?           // JSON data snapshot
+  confidence     Float?
+  triggeredBy    String            @default("AI_AGENT") // AI_AGENT, CRON_SCHEDULER, HUMAN_OFFICER
+  createdAt      DateTime          @default(now())
 
   @@index([reservationId])
+  @@index([organizationId, createdAt])
   @@index([actionType])
 }
 
@@ -912,6 +994,7 @@ model DriverProfile {
   updatedAt          DateTime           @default(now()) @updatedAt
 
   @@index([organizationId])
+  @@index([organizationId, createdAt])
   @@index([status])
   @@index([approvalStatus])
 }
@@ -920,6 +1003,8 @@ model DriverPayout {
   id              String        @id @default(uuid())
   driverProfileId String
   driverProfile   DriverProfile @relation(fields: [driverProfileId], references: [id], onDelete: Cascade)
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   payoutRef       String        @unique
   amount          Float
   upiId           String
@@ -929,6 +1014,7 @@ model DriverPayout {
   createdAt       DateTime      @default(now())
 
   @@index([driverProfileId])
+  @@index([organizationId, createdAt])
   @@index([createdAt])
 }
 
@@ -936,6 +1022,8 @@ model DriverSosAlert {
   id              String         @id @default(uuid())
   driverProfileId String?
   driverProfile   DriverProfile? @relation(fields: [driverProfileId], references: [id], onDelete: SetNull)
+  organizationId  String?
+  organization    Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   reservationId   String?
   driverName      String
   driverPhone     String?
@@ -953,58 +1041,68 @@ model DriverSosAlert {
   updatedAt       DateTime       @default(now()) @updatedAt
 
   @@index([driverProfileId])
+  @@index([organizationId, createdAt])
   @@index([status])
   @@index([createdAt])
 }
 
 model Supplier {
-  id                 String    @id @default(uuid())
+  id                 String        @id @default(uuid())
   companyName        String
   contactPerson      String
   email              String
   phone              String
-  type               String    // HOTEL, HOMESTAY, CAB, GUIDE, ACTIVITY, RESTAURANT
-  location           String?   @default("Srinagar")
+  type               String        // HOTEL, HOMESTAY, CAB, GUIDE, ACTIVITY, RESTAURANT
+  location           String?       @default("Srinagar")
   gstin              String?
   payoutUpiOrBank    String?
-  categoryDetails    String?   // JSON string of category-specific onboarding attributes
-  verificationStatus String    @default("PENDING") // PENDING, UNDER_REVIEW, VERIFIED, REJECTED, SUSPENDED, REVOKED
+  categoryDetails    String?       // JSON string of category-specific onboarding attributes
+  verificationStatus String        @default("PENDING") // PENDING, UNDER_REVIEW, VERIFIED, REJECTED, SUSPENDED, REVOKED
   remarks            String?
   reviewedAt         DateTime?
   reviewedBy         String?
-  userId             String?   @unique
-  user               User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @default(now()) @updatedAt
+  userId             String?       @unique
+  user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organizationId     String?
+  organization       Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @default(now()) @updatedAt
 
   @@index([email])
   @@index([verificationStatus])
+  @@index([organizationId, createdAt])
 }
 
 model AuditLog {
-  id        String   @id @default(uuid())
-  userId    String
-  action    String
-  details   String   // JSON string of changes
-  createdAt DateTime @default(now())
+  id             String        @id @default(uuid())
+  userId         String
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  action         String
+  details        String        // JSON string of changes
+  createdAt      DateTime      @default(now())
 
   @@index([action])
+  @@index([organizationId, createdAt])
   @@index([createdAt])
 }
 
 model Notification {
-  id        String   @id @default(uuid())
-  userId    String?  // Target user code or ID, null for global/admin
-  title     String
-  message   String
-  type      String   // info, success, warning, booking, inquiry, payment
-  read      Boolean  @default(false)
-  priority  String   @default("medium") // low, medium, high
-  link      String?  // Redirect link (e.g. /admin)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String        @id @default(uuid())
+  userId         String?       // Target user code or ID, null for global/admin
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  title          String
+  message        String
+  type           String        // info, success, warning, booking, inquiry, payment
+  read           Boolean       @default(false)
+  priority       String        @default("medium") // low, medium, high
+  link           String?       // Redirect link (e.g. /admin)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([userId, read])
+  @@index([organizationId, createdAt])
   @@index([createdAt])
 }
 
@@ -1076,24 +1174,27 @@ model MaintenanceRequest {
 }
 
 model VendorSettlement {
-  id                String         @id @default(uuid())
+  id                String        @id @default(uuid())
   hotelId           String
-  hotel             Hotel          @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  hotel             Hotel         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  organizationId    String?
+  organization      Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   amount            Float
   commissionDues    Float
   netPaid           Float
-  payoutDate        DateTime       @default(now())
-  status            String         @default("COMPLETED") // COMPLETED, PENDING, REJECTED
+  payoutDate        DateTime      @default(now())
+  status            String        @default("COMPLETED") // COMPLETED, PENDING, REJECTED
   transactionRef    String?
   bankAccountName   String?
   bankAccountNumber String?
   ifscCode          String?
   notes             String?
-  bookingIds        String?        // JSON array of settled reservation IDs
-  createdAt         DateTime       @default(now())
-  updatedAt         DateTime       @updatedAt
+  bookingIds        String?       // JSON array of settled reservation IDs
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   @@index([hotelId, status])
+  @@index([organizationId, createdAt])
 }
 
 model HousekeepingTask {
@@ -1145,22 +1246,26 @@ model HotelReview {
 }
 
 model DisruptionImpact {
-  id                    String          @id @default(uuid())
-  advisoryId            String
-  advisory              TravelAdvisory  @relation(fields: [advisoryId], references: [id], onDelete: Cascade)
-  bookingId             String?
-  inquiryId             String?
-  affectedDestination   String
-  affectedDateFrom      DateTime?
-  affectedDateTo        DateTime?
-  impactLevel           String          @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
-  suggestedAlternative String?         // JSON: alternate destination, hotels, cab reroute
-  status                String          @default("DETECTED") // DETECTED, NOTIFIED, ALTERNATIVE_PROPOSED, RESOLVED, CANCELLED
-  resolutionType        String?         // REROUTED, RESCHEDULED, WALLET_CREDITED, REFUNDED
-  customerNotified      Boolean         @default(false)
-  agentNotified         Boolean         @default(false)
-  createdAt             DateTime        @default(now())
-  updatedAt             DateTime        @updatedAt
+  id                   String         @id @default(uuid())
+  advisoryId           String
+  advisory             TravelAdvisory @relation(fields: [advisoryId], references: [id], onDelete: Cascade)
+  organizationId       String?
+  organization         Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  bookingId            String?
+  inquiryId            String?
+  affectedDestination  String
+  affectedDateFrom     DateTime?
+  affectedDateTo       DateTime?
+  impactLevel          String         @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  suggestedAlternative String?        // JSON: alternate destination, hotels, cab reroute
+  status               String         @default("DETECTED") // DETECTED, NOTIFIED, ALTERNATIVE_PROPOSED, RESOLVED, CANCELLED
+  resolutionType       String?        // REROUTED, RESCHEDULED, WALLET_CREDITED, REFUNDED
+  customerNotified     Boolean        @default(false)
+  agentNotified        Boolean        @default(false)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  @@index([organizationId, createdAt])
 }
 
 model BookingProtectionPolicy {
@@ -1178,27 +1283,31 @@ model BookingProtectionPolicy {
 }
 
 model VendorListing {
-  id                  String    @id @default(uuid())
-  vendorId            String    // references User.id or Supplier.id
+  id                  String        @id @default(uuid())
+  vendorId            String        // references User.id or Supplier.id
+  organizationId      String?
+  organization        Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   title               String
-  category            String    // HOTEL, HOMESTAY, CAB, GUIDE, ACTIVITY, RESTAURANT
+  category            String        // HOTEL, HOMESTAY, CAB, GUIDE, ACTIVITY, RESTAURANT
   location            String
   description         String
   basePrice           Float
-  images              String    // JSON array of URLs
-  amenitiesOrFeatures String    // JSON array
-  inventoryCount      Int       @default(1)
-  blackoutDates       String?   // JSON array of ISO dates
-  verificationStatus  String    @default("PENDING") // PENDING, VERIFIED, REJECTED, SUSPENDED
-  kycDocuments        String?   // JSON object with govt ids, trade licenses
-  rating              Float     @default(5.0)
-  reviewCount         Int       @default(0)
+  images              String        // JSON array of URLs
+  amenitiesOrFeatures String        // JSON array
+  inventoryCount      Int           @default(1)
+  blackoutDates       String?       // JSON array of ISO dates
+  verificationStatus  String        @default("PENDING") // PENDING, VERIFIED, REJECTED, SUSPENDED
+  kycDocuments        String?       // JSON object with govt ids, trade licenses
+  rating              Float         @default(5.0)
+  reviewCount         Int           @default(0)
   contactPhone        String?
   contactEmail        String?
-  payoutUpiOrBank     String?   // JSON payout details
-  isActive            Boolean   @default(true)
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  payoutUpiOrBank     String?       // JSON payout details
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@index([organizationId, createdAt])
 }
 
 model Wallet {
@@ -1242,100 +1351,115 @@ model TripSafetyCard {
 }
 
 model PortalAccessKey {
-  id              String    @id @default(uuid())
-  portalType      String    // HOSPITALITY, SALES, DRIVER, VENDOR, OPERATIONS
-  accessKey       String    @unique // e.g. KC-HOSP-98421 or KC-SALE-78120
-  assignedName    String    // Teammate or Partner Name
-  assignedContact String?   // Email or Phone number
-  designation     String?   // e.g. "Senior Reservation Officer"
-  propertyScope   String?   // "ALL" or specific hotel ID / names
-  userId          String?   // Optional linked User account (e.g. for DRIVER portal keys)
-  status          String    @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
+  id              String        @id @default(uuid())
+  portalType      String        // HOSPITALITY, SALES, DRIVER, VENDOR, OPERATIONS
+  accessKey       String        @unique // e.g. KC-HOSP-98421 or KC-SALE-78120
+  accessKeyHash   String?       @unique // SHA-256 hex digest of normalized accessKey
+  assignedName    String        // Teammate or Partner Name
+  assignedContact String?       // Email or Phone number
+  designation     String?       // e.g. "Senior Reservation Officer"
+  propertyScope   String?       // "ALL" or specific hotel ID / names
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  userId          String?       // Optional linked User account (e.g. for DRIVER portal keys)
+  status          String        @default("ACTIVE") // ACTIVE, REVOKED, EXPIRED
   expiresAt       DateTime?
   lastUsedAt      DateTime?
-  usageCount      Int       @default(0)
-  createdByName   String?   // SuperAdmin who created it
+  usageCount      Int           @default(0)
+  createdByName   String?       // SuperAdmin who created it
   notes           String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   @@index([accessKey])
+  @@index([accessKeyHash])
   @@index([portalType])
   @@index([status])
   @@index([userId])
+  @@index([organizationId])
+  @@index([organizationId, createdAt])
 }
 
 model EmployeeAttendance {
-  id                String    @id @default(uuid())
-  employeeCode      String    // e.g. KC-HOSP-01 or ADMIN001
+  id                String        @id @default(uuid())
+  organizationId    String?
+  organization      Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  employeeCode      String        // e.g. KC-HOSP-01 or ADMIN001
   employeeName      String
-  role              String    // hospitality, operations, admin, etc.
-  date              String    // YYYY-MM-DD (Asia/Kolkata timezone standard)
-  firstLoginAt      DateTime  @default(now())
+  role              String        // hospitality, operations, admin, etc.
+  date              String        // YYYY-MM-DD (Asia/Kolkata timezone standard)
+  firstLoginAt      DateTime      @default(now())
   lastLogoutAt      DateTime?
-  totalWorkMinutes  Int       @default(0)
-  totalBreakMinutes Int       @default(0)
-  status            String    @default("PRESENT") // PRESENT, HALF_DAY, OVERTIME, ON_BREAK, CLOCKED_OUT
-  shiftName         String    @default("General Operations (09:00 - 18:00)")
+  totalWorkMinutes  Int           @default(0)
+  totalBreakMinutes Int           @default(0)
+  status            String        @default("PRESENT") // PRESENT, HALF_DAY, OVERTIME, ON_BREAK, CLOCKED_OUT
+  shiftName         String        @default("General Operations (09:00 - 18:00)")
   ipAddress         String?
   deviceInfo        String?
   notes             String?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   @@unique([employeeCode, date])
   @@index([employeeCode])
   @@index([date])
   @@index([status])
+  @@index([organizationId, createdAt])
 }
 
 model EmployeeSession {
-  id             String    @id @default(uuid())
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   employeeCode   String
   employeeName   String
   role           String
-  portalType     String    @default("HOSPITALITY")
-  loginAt        DateTime  @default(now())
+  portalType     String        @default("HOSPITALITY")
+  loginAt        DateTime      @default(now())
   logoutAt       DateTime?
-  lastActivityAt DateTime  @default(now())
-  isActive       Boolean   @default(true)
-  isOnBreak      Boolean   @default(false)
+  lastActivityAt DateTime      @default(now())
+  isActive       Boolean       @default(true)
+  isOnBreak      Boolean       @default(false)
   breakStartAt   DateTime?
-  breakMinutes   Int       @default(0)
-  assignedDesk   String?   // e.g. "Gulmarg Desk", "Central Reservations"
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  breakMinutes   Int           @default(0)
+  assignedDesk   String?       // e.g. "Gulmarg Desk", "Central Reservations"
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([employeeCode])
   @@index([isActive])
   @@index([portalType])
+  @@index([organizationId, createdAt])
 }
 
 model CustomerSearchIntent {
-  id              String    @id @default(uuid())
-  userId          String?
-  customerName    String?
-  customerPhone   String?
-  customerEmail   String?
-  searchType      String    @default("HOTEL") // "HOTEL", "PACKAGE", "CAB", "ITINERARY"
-  destination     String?   // "Gulmarg", "Pahalgam", "Srinagar"
-  checkIn         DateTime?
-  checkOut        DateTime?
-  guestsCount     Int?      @default(2)
-  roomsCount      Int?      @default(1)
-  budgetTier      String?   // "Luxury", "Premium", "Standard"
-  searchedEntity  String?   // Hotel Name, Package Name, or Car Type
-  metadata        String?   // JSON string of query/filters
-  status          String    @default("SEARCHED") // SEARCHED, NUDGE_ENQUEUED, NUDGE_SENT, CONVERTED, EXPIRED
-  nudgeSentAt     DateTime?
-  nudgeChannel    String?   // "WHATSAPP", "EMAIL", "BOTH"
-  inquiryId       String?
-  inquiry         Inquiry?  @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  userId         String?
+  customerName   String?
+  customerPhone  String?
+  customerEmail  String?
+  searchType     String        @default("HOTEL") // "HOTEL", "PACKAGE", "CAB", "ITINERARY"
+  destination    String?       // "Gulmarg", "Pahalgam", "Srinagar"
+  checkIn        DateTime?
+  checkOut       DateTime?
+  guestsCount    Int?          @default(2)
+  roomsCount     Int?          @default(1)
+  budgetTier     String?       // "Luxury", "Premium", "Standard"
+  searchedEntity String?       // Hotel Name, Package Name, or Car Type
+  metadata       String?       // JSON string of query/filters
+  status         String        @default("SEARCHED") // SEARCHED, NUDGE_ENQUEUED, NUDGE_SENT, CONVERTED, EXPIRED
+  nudgeSentAt    DateTime?
+  nudgeChannel   String?       // "WHATSAPP", "EMAIL", "BOTH"
+  inquiryId      String?
+  inquiry        Inquiry?      @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([customerPhone])
   @@index([customerEmail])
   @@index([status])
+  @@index([organizationId, createdAt])
   @@index([createdAt])
 }

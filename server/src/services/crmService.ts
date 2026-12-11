@@ -1,50 +1,66 @@
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
+import { DEFAULT_TENANT_ID, withStrictTenantScope } from '../lib/tenant';
 
 export class CRMService {
   /**
-   * Automatically routes an inquiry to a sales agent based on active workload capacity
-   * and live availability status (Round-Robin).
+   * Automatically routes an inquiry to a sales agent within the SAME tenant organization
+   * based on active workload capacity and live availability status (Round-Robin).
    */
   public static async assignLeadRoundRobin(inquiryId: string): Promise<any | null> {
     try {
       console.log(`Starting automated Round-Robin lead routing for inquiry ${inquiryId}...`);
 
-      // 1. Find all active sales agents who are currently online
+      const inquiry = await prisma.inquiry.findUnique({
+        where: { id: inquiryId },
+        select: { id: true, organizationId: true },
+      });
+      if (!inquiry) {
+        return null;
+      }
+      const tenantId = (inquiry as any).organizationId || DEFAULT_TENANT_ID;
+
+      // 1. Find active online sales agents strictly inside the inquiry's organization
       let availableAgents = await prisma.user.findMany({
-        where: {
-          role: 'sales',
-          isOnline: true
-        } as any
+        where: withStrictTenantScope(
+          {
+            role: 'sales',
+            isOnline: true,
+          },
+          tenantId
+        ) as any,
       });
 
-      // Fallback: If no sales agents are marked online, fallback to all registered sales agents
+      // Fallback: Only fall back to offline sales agents inside the SAME organization
       if (availableAgents.length === 0) {
-        console.log('No online sales agents found. Falling back to all sales agents...');
+        console.log(`No online sales agents found for tenant ${tenantId}. Falling back to tenant sales roster...`);
         availableAgents = await prisma.user.findMany({
-          where: { role: 'sales' }
+          where: withStrictTenantScope({ role: 'sales' }, tenantId) as any,
         });
       }
 
       if (availableAgents.length === 0) {
-        console.log('No sales agents registered in the system. Leaving lead unassigned.');
+        console.log(`No sales agents registered for tenant ${tenantId}. Leaving lead unassigned.`);
         return null;
       }
 
-      // 2. Fetch workload stats for each agent (count of active inquiries: status not "Booked" or "Lost")
+      // 2. Fetch tenant-scoped workload stats for each agent
       const agentWorkloads = await Promise.all(
         availableAgents.map(async (agent) => {
           const activeCount = await prisma.inquiry.count({
-            where: {
-              assignedTo: agent.email,
-              status: {
-                notIn: ['Booked', 'Lost']
-              }
-            }
+            where: withStrictTenantScope(
+              {
+                assignedTo: agent.email,
+                status: {
+                  notIn: ['Booked', 'Lost'],
+                },
+              },
+              tenantId
+            ),
           });
           return {
             agent,
-            activeCount
+            activeCount,
           };
         })
       );
@@ -74,14 +90,14 @@ export class CRMService {
 
       // 5. Trigger real-time notifications via tenant-scoped RealtimeBus
       const activeIo = realtimeBus.getIo();
-      const tenantId = (updatedInquiry as any).organizationId || null;
+      const publishTenantId = (updatedInquiry as any).organizationId || null;
       realtimeBus.publish(
         'lead-assigned',
         {
           inquiry: updatedInquiry,
           message: `🏔️ New Lead: You have been assigned to ${updatedInquiry.customerName} for ${updatedInquiry.destination}!`
         },
-        { io: activeIo, tenantId, userIds: [assignedAgent.id] }
+        { io: activeIo, tenantId: publishTenantId, userIds: [assignedAgent.id] }
       );
       realtimeBus.publish(
         'new-system-event',
@@ -90,7 +106,7 @@ export class CRMService {
           inquiry: updatedInquiry,
           message: `Lead auto-routed: ${updatedInquiry.customerName} assigned to Agent ${assignedAgent.name}`
         },
-        { io: activeIo, tenantId }
+        { io: activeIo, tenantId: publishTenantId }
       );
 
       return assignedAgent;

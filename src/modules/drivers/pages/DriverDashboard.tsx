@@ -3,6 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import { toast } from 'sonner';
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
+import {
+  clearDriverPortalCredentials,
+  getDriverPortalKey,
+  getDriverPortalToken,
+  requestSseStreamUrl,
+  setDriverPortalKey,
+  setDriverPortalToken,
+} from '@/lib/authSession';
 import { useAuth } from '@/contexts/AuthContext';
 import { DriverMapCockpit } from '../components/DriverMapCockpit';
 import { DriverTopHud } from '../components/DriverTopHud';
@@ -45,20 +53,8 @@ export default function DriverDashboard() {
   const navigate = useNavigate();
   const { user: authUser, token: authToken, logout: authLogout } = useAuth();
 
-  const [portalToken, setPortalToken] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('driver_portal_token') || null;
-    } catch {
-      return null;
-    }
-  });
-  const [portalKey, setPortalKey] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('driver_portal_key') || null;
-    } catch {
-      return null;
-    }
-  });
+  const [portalToken, setPortalToken] = useState<string | null>(() => getDriverPortalToken());
+  const [portalKey, setPortalKey] = useState<string | null>(() => getDriverPortalKey());
 
   const activeToken = portalToken || authToken || null;
 
@@ -120,8 +116,7 @@ export default function DriverDashboard() {
       ]);
 
       if (cockpitRes.status === 401) {
-        localStorage.removeItem('driver_portal_token');
-        localStorage.removeItem('driver_portal_key');
+        clearDriverPortalCredentials();
         setPortalToken(null);
         setPortalKey(null);
         setAuthRequiredMode('LOGIN');
@@ -338,36 +333,44 @@ export default function DriverDashboard() {
       void loadCockpitData();
     });
 
-    const sseParams = new URLSearchParams();
-    if (activeToken) sseParams.set('token', activeToken);
-    if (portalKey) sseParams.set('portalKey', portalKey);
-    const es = new EventSource(`${API_BASE_URL}/driver/stream?${sseParams.toString()}`);
+    let cancelled = false;
+    let es: EventSource | null = null;
+    void (async () => {
+      const streamUrl = await requestSseStreamUrl(API_BASE_URL, '/driver/stream', {
+        token: activeToken,
+        portalKey,
+      });
+      if (cancelled || !streamUrl) return;
+      const source = new EventSource(streamUrl);
+      es = source;
 
-    es.onmessage = (ev) => {
-      try {
-        const msg = JSON.parse(ev.data) as { type?: string } & Record<string, unknown>;
-        if (msg.type === 'DRIVER_KYC_REVIEWED' || msg.type === 'VEHICLE_VERIFIED') {
-          void loadCockpitData();
-        } else if (msg.type === 'TRIP_DISPATCHED' || msg.type === 'driver-trip-dispatched') {
-          const incoming = toDriverTripFromDispatch(msg);
-          if (dutyStateRef.current === 'ONLINE_SEARCHING') {
-            setActiveTrip(incoming);
-            setOfferCountdown(30);
-            updateDutyState('INCOMING_RIDE_OFFER');
+      source.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data) as { type?: string } & Record<string, unknown>;
+          if (msg.type === 'DRIVER_KYC_REVIEWED' || msg.type === 'VEHICLE_VERIFIED') {
+            void loadCockpitData();
+          } else if (msg.type === 'TRIP_DISPATCHED' || msg.type === 'driver-trip-dispatched') {
+            const incoming = toDriverTripFromDispatch(msg);
+            if (dutyStateRef.current === 'ONLINE_SEARCHING') {
+              setActiveTrip(incoming);
+              setOfferCountdown(30);
+              updateDutyState('INCOMING_RIDE_OFFER');
+            }
+            void loadCockpitData();
+          } else if (msg.type === 'TOURIST_COUNTER_OFFER' || msg.type === 'TRIP_CONFIRMED') {
+            void loadCockpitData();
           }
-          void loadCockpitData();
-        } else if (msg.type === 'TOURIST_COUNTER_OFFER' || msg.type === 'TRIP_CONFIRMED') {
-          void loadCockpitData();
+        } catch {
+          // Ignore keepalive or malformed frame
         }
-      } catch {
-        // Ignore keepalive or malformed frame
-      }
-    };
+      };
+    })();
 
     return () => {
+      cancelled = true;
       sock.disconnect();
       socketRef.current = null;
-      es.close();
+      es?.close();
     };
   }, [
     activeToken,
@@ -386,10 +389,10 @@ export default function DriverDashboard() {
     portalKey?: string;
     user?: Record<string, unknown>;
   }) => {
-    localStorage.setItem('driver_portal_token', payload.token);
+    setDriverPortalToken(payload.token);
     setPortalToken(payload.token);
     if (payload.portalKey) {
-      localStorage.setItem('driver_portal_key', payload.portalKey);
+      setDriverPortalKey(payload.portalKey);
       setPortalKey(payload.portalKey);
     }
     setAuthRequiredMode(null);
@@ -397,8 +400,7 @@ export default function DriverDashboard() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('driver_portal_token');
-    localStorage.removeItem('driver_portal_key');
+    clearDriverPortalCredentials();
     setPortalToken(null);
     setPortalKey(null);
     setDriverProfile(null);

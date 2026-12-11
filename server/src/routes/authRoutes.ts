@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { register, login, getMe, getPortalAccess, teamLogin, teamSendOtp, teamVerifyOtp, updateProfile, googleLogin, googleRealtimeLogin, requestPasswordRecovery, completePasswordRecovery } from '../controllers/authController';
+import { register, login, getMe, getPortalAccess, issueSseTicketSession, teamLogin, teamSendOtp, teamVerifyOtp, updateProfile, googleLogin, googleRealtimeLogin, requestPasswordRecovery, completePasswordRecovery } from '../controllers/authController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from '../lib/auth';
@@ -107,6 +107,7 @@ router.post('/google-realtime', googleRealtimeLogin);
  */
 router.get('/me', authenticateToken, getMe);
 router.get('/portal-access', authenticateToken, getPortalAccess);
+router.post('/sse-ticket', authenticateToken, issueSseTicketSession);
 router.put('/profile', authenticateToken, updateProfile);
 router.post('/team-login', teamLogin);
 router.post('/team-send-otp', teamSendOtp);

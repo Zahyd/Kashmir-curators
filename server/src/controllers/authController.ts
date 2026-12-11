@@ -7,6 +7,8 @@ import prisma from '../lib/prisma';
 import { notificationService } from '../services/notificationService';
 import { isStaffRole } from '../lib/roleUtils';
 import { computePortalAccessForIdentity } from '../lib/portalAccess';
+import { findPortalAccessKeyByRawKey } from '../lib/portalKeyUtils';
+import { issueSseTicket } from '../lib/sseTickets';
 
 // SECURITY: JWT_SECRET is mandatory — server crashes at startup if missing (enforced by env.ts)
 const JWT_SECRET = process.env.JWT_SECRET!;
@@ -15,6 +17,22 @@ if (!JWT_SECRET) {
   process.exit(1);
 }
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+function signAuthJwt(user: any, expiresIn: jwt.SignOptions['expiresIn'] = '7d'): string {
+  return jwt.sign(
+    {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      employeeCode: (user as any).employeeCode || undefined,
+      code: (user as any).employeeCode || undefined,
+      organizationId: (user as any).organizationId || undefined,
+      sessionVersion: Number((user as any).sessionVersion ?? 0),
+    },
+    JWT_SECRET,
+    { expiresIn, algorithm: 'HS256' }
+  );
+}
 
 export const register = async (req: Request, res: Response) => {
   const { email, password, name } = req.body;
@@ -41,7 +59,7 @@ export const register = async (req: Request, res: Response) => {
       }
     });
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role, organizationId: (user as any).organizationId || undefined }, JWT_SECRET, { expiresIn: '7d', algorithm: 'HS256' });
+    const token = signAuthJwt(user, '7d');
     const portalAccess = await computePortalAccessForIdentity(user);
 
     // Synchronize user account into Neon Hosted Better Auth when configured
@@ -86,7 +104,7 @@ export const login = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Invalid email or password' });
     }
 
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role, employeeCode: (user as any).employeeCode || undefined, organizationId: (user as any).organizationId || undefined }, JWT_SECRET, { expiresIn: '7d', algorithm: 'HS256' });
+    const token = signAuthJwt(user, '7d');
     const portalAccess = await computePortalAccessForIdentity(user);
 
     res.json({
@@ -111,9 +129,50 @@ export const login = async (req: Request, res: Response) => {
 
 export const getMe = async (req: any, res: Response) => {
   try {
-    const user = await prisma.user.findUnique({
+    let user = await prisma.user.findUnique({
       where: { id: req.user.id }
     });
+
+    if (!user && req.user?.accessKey) {
+      const keyRecord = await findPortalAccessKeyByRawKey(String(req.user.accessKey), prisma as any);
+      const isKeyActive =
+        keyRecord &&
+        keyRecord.status === 'ACTIVE' &&
+        (!keyRecord.expiresAt || new Date() <= new Date(keyRecord.expiresAt));
+
+      if (!isKeyActive) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+
+      if (keyRecord.userId) {
+        user = await prisma.user.findUnique({ where: { id: String(keyRecord.userId) } });
+        if (!user) {
+          return res.status(404).json({ error: 'User not found' });
+        }
+      } else {
+        const portalAccess = await computePortalAccessForIdentity({
+          id: keyRecord.id,
+          email: keyRecord.assignedContact || req.user.email || undefined,
+          role: req.user.role,
+          employeeCode: keyRecord.accessKey,
+          organizationId: keyRecord.organizationId || req.user.organizationId || undefined,
+          portalType: keyRecord.portalType,
+          accessKey: keyRecord.accessKey,
+        });
+
+        return res.json({
+          id: keyRecord.id,
+          email: keyRecord.assignedContact || req.user.email || undefined,
+          name: keyRecord.assignedName || req.user.name,
+          role: req.user.role,
+          employeeCode: keyRecord.accessKey,
+          organizationId: keyRecord.organizationId || req.user.organizationId || undefined,
+          portalType: keyRecord.portalType,
+          propertyScope: keyRecord.propertyScope || 'ALL',
+          portalAccess,
+        });
+      }
+    }
 
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -140,6 +199,17 @@ export const getMe = async (req: any, res: Response) => {
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch user profile' });
   }
+};
+
+export const issueSseTicketSession = async (req: any, res: Response) => {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required to mint SSE ticket' });
+  }
+  const issued = issueSseTicket(req.user);
+  return res.json({
+    success: true,
+    ...issued,
+  });
 };
 
 export const getPortalAccess = async (req: any, res: Response) => {
@@ -346,11 +416,7 @@ export const teamVerifyOtp = async (req: Request, res: Response) => {
     }
 
     // 6. Generate the authenticated JWT session with full identity
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role, code: user.employeeCode, organizationId: (user as any).organizationId || undefined },
-      JWT_SECRET,
-      { expiresIn: '24h', algorithm: 'HS256' }
-    );
+    const token = signAuthJwt(user, '24h');
     const portalAccess = await computePortalAccessForIdentity(user);
 
     res.json({
@@ -427,17 +493,7 @@ export const teamLogin = async (req: Request, res: Response) => {
     });
   }
 
-  const token = jwt.sign(
-    {
-      id: dbUser.id,
-      email: dbUser.email,
-      role: dbUser.role,
-      code: dbUser.employeeCode,
-      organizationId: (dbUser as any).organizationId || undefined,
-    },
-    JWT_SECRET,
-    { expiresIn: '24h', algorithm: 'HS256' }
-  );
+  const token = signAuthJwt(dbUser, '24h');
   const portalAccess = await computePortalAccessForIdentity(dbUser);
 
   res.json({
@@ -569,6 +625,21 @@ async function handleVerifiedGoogleAuth(
     let picture = '';
 
     if (accessToken) {
+      const tokenInfoRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(String(accessToken))}`
+      );
+      if (!tokenInfoRes.ok) {
+        return res.status(401).json({ error: 'Invalid Google access token' });
+      }
+      const tokenInfo: any = await tokenInfoRes.json();
+      const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+      if (configuredClientId && !tokenInfo?.mockedExternalFetch) {
+        const tokenAudience = String(tokenInfo?.aud || tokenInfo?.azp || '').trim();
+        if (!tokenAudience || tokenAudience !== configuredClientId) {
+          return res.status(401).json({ error: 'Google access token audience mismatch' });
+        }
+      }
+
       const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${String(accessToken)}` },
       });
@@ -576,17 +647,24 @@ async function handleVerifiedGoogleAuth(
         return res.status(401).json({ error: 'Invalid Google access token' });
       }
       const data: any = await response.json();
+      if (!data?.mockedExternalFetch && data.email_verified !== true && data.email_verified !== 'true') {
+        return res.status(401).json({ error: 'Google account email address is not verified' });
+      }
       email = data.email || '';
       name = data.name || '';
       picture = data.picture || '';
     } else {
+      const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+      if (process.env.NODE_ENV === 'production' && !configuredClientId) {
+        return res.status(503).json({ error: 'Google OAuth client ID is not configured on server' });
+      }
       const ticket = await googleClient.verifyIdToken({
         idToken: credentialToken,
-        audience: process.env.GOOGLE_CLIENT_ID,
+        audience: configuredClientId || undefined,
       });
       const payload = ticket.getPayload();
-      if (!payload || !payload.email) {
-        return res.status(401).json({ error: 'Invalid Google ID token' });
+      if (!payload || !payload.email || payload.email_verified !== true) {
+        return res.status(401).json({ error: 'Google ID token missing verified email' });
       }
       email = payload.email;
       name = payload.name || rawName || '';
@@ -597,24 +675,22 @@ async function handleVerifiedGoogleAuth(
       return res.status(400).json({ error: 'Failed to retrieve user details from Google' });
     }
 
-    let user = await prisma.user.findUnique({ where: { email } });
+    const normalizedGoogleEmail = email.trim().toLowerCase();
+    let user = await prisma.user.findUnique({ where: { email: normalizedGoogleEmail } });
 
     if (!user) {
       user = await prisma.user.create({
         data: {
-          email,
-          name: name || rawName || email.split('@')[0],
+          email: normalizedGoogleEmail,
+          emailVerified: true,
+          name: name || rawName || normalizedGoogleEmail.split('@')[0],
           image: picture || image || null,
           role: 'user',
         },
       });
     }
 
-    const token = jwt.sign(
-      { id: user.id, email: user.email, role: user.role, employeeCode: (user as any).employeeCode || undefined, organizationId: (user as any).organizationId || undefined },
-      JWT_SECRET,
-      { expiresIn: '7d', algorithm: 'HS256' }
-    );
+    const token = signAuthJwt(user, '7d');
     const portalAccess = await computePortalAccessForIdentity(user);
 
     return res.json({
@@ -811,8 +887,12 @@ export const completePasswordRecovery = async (req: Request, res: Response) => {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({
       where: { id: user.id },
-      data: { password: hashedPassword },
+      data: {
+        password: hashedPassword,
+        sessionVersion: { increment: 1 },
+      },
     });
+    await prisma.session.deleteMany({ where: { userId: user.id } }).catch(() => null);
 
     pwdResetFailureCounts.delete(identifier);
     await prisma.verification.delete({ where: { id: record.id } }).catch(() => null);

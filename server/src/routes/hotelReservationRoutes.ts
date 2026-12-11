@@ -1,4 +1,4 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import {
   getReservations,
@@ -38,27 +38,12 @@ import { authenticateToken, AuthRequest } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 import { validateRequest } from '../middleware/validate';
 import { realtimeBus } from '../lib/realtimeBus';
+import { authenticateSseStream } from '../lib/sseTickets';
 
 const router = Router();
 const hospRead = authorizeRoles('admin', 'operations', 'hospitality', 'finance', 'sales');
 const hospMutate = authorizeRoles('admin', 'operations', 'hospitality');
 const hospAdminOps = authorizeRoles('admin', 'operations');
-
-// Bridge query-string token/key for browser EventSource SSE connections
-const sseQueryTokenBridge = (req: Request, _res: Response, next: NextFunction) => {
-  if (!req.headers.authorization && typeof req.query.token === 'string' && req.query.token.trim()) {
-    const t = req.query.token.trim();
-    if (t.toUpperCase().startsWith('KC-')) {
-      req.headers['x-portal-key'] = t;
-    } else {
-      req.headers.authorization = `Bearer ${t}`;
-    }
-  }
-  if (!req.headers['x-portal-key'] && typeof req.query.portalKey === 'string' && req.query.portalKey.trim()) {
-    req.headers['x-portal-key'] = req.query.portalKey.trim();
-  }
-  next();
-};
 
 const optionalPhoneSchema = z
   .string()
@@ -111,8 +96,7 @@ const checkInSchema = z
 // Tenant-Scoped Real-Time Hospitality SSE Stream
 router.get(
   '/stream',
-  sseQueryTokenBridge,
-  authenticateToken,
+  authenticateSseStream,
   hospRead,
   (req: AuthRequest, res: Response) => {
     res.setHeader('Content-Type', 'text/event-stream');

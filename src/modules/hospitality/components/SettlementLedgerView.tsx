@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import {
   Receipt,
   Building2,
@@ -95,21 +96,24 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
       return;
     }
 
-    const headers = ['Booking Ref,Guest Name,Check In,Check Out,Room Type,Gross Amount,Net Payable,Status,Payment Status\n'];
-    const rows = data.reservations.map(
-      (r) =>
-        `"${r.bookingRef}","${r.guestName}","${String(r.checkIn).split('T')[0]}","${String(r.checkOut).split('T')[0]}","${r.roomType}",${r.grossAmount},${r.netPayable},"${r.status}","${r.paymentStatus}"`
-    );
+    const headers = ['Booking Ref', 'Guest Name', 'Check In', 'Check Out', 'Room Type', 'Gross Amount', 'Net Payable', 'Status', 'Payment Status'];
+    const rows = data.reservations.map((r) => [
+      r.bookingRef,
+      r.guestName,
+      String(r.checkIn).split('T')[0],
+      String(r.checkOut).split('T')[0],
+      r.roomType,
+      r.grossAmount,
+      r.netPayable,
+      r.status,
+      r.paymentStatus,
+    ]);
 
-    const blob = new Blob([headers[0] + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Kashmir_Curators_Settlement_Ledger_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadCsvFile(
+      `Kashmir_Curators_Settlement_Ledger_${new Date().toISOString().split('T')[0]}.csv`,
+      headers,
+      rows
+    );
     toast.success('Settlement ledger exported to CSV.');
   };
 

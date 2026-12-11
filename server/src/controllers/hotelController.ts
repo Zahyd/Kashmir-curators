@@ -3,6 +3,7 @@ import prisma from '../lib/prisma';
 import { withTenantScope, withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { invalidateRouteCache } from '../lib/cache';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
+import { canAccessScopedHotel, parsePermittedHotelIds, resolveScopedHotelWhere } from '../lib/propertyScope';
 
 const safeParse = (str: any) => {
   if (!str || typeof str !== 'string') return Array.isArray(str) ? str : [];
@@ -30,8 +31,9 @@ export const getHotels = async (req: any, res: Response) => {
   try {
     const { all } = req.query;
     const baseWhere = all === 'true' ? {} : { isActive: true };
+    const scoped = resolveScopedHotelWhere(baseWhere, req.user, null, 'id');
     const hotels = await prisma.hotel.findMany({
-      where: withTenantScope(baseWhere, req.tenantId),
+      where: withTenantScope(scoped.where, req.tenantId),
       orderBy: { createdAt: 'desc' },
     });
     res.json(hotels.map(parseHotel));
@@ -41,9 +43,13 @@ export const getHotels = async (req: any, res: Response) => {
   }
 };
 
-export const getHotelById = async (req: Request, res: Response) => {
+export const getHotelById = async (req: any, res: Response) => {
   try {
-    const hotel = await prisma.hotel.findUnique({ where: { id: req.params.id as string } });
+    const hotelId = req.params.id as string;
+    if (!canAccessScopedHotel(req.user, hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key scope excludes this property' });
+    }
+    const hotel = await prisma.hotel.findUnique({ where: { id: hotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
     res.json(parseHotel(hotel));
   } catch (error) {
@@ -352,7 +358,18 @@ export const getHotelsDashboard = async (req: any, res: Response) => {
   try {
     const rawHotelId = req.query.hotelId;
     const requestedHotelId = normalizeHotelId(rawHotelId);
-    const tenantHotelScope = withStrictTenantScope({}, req.tenantId);
+    const permittedHotelIds = parsePermittedHotelIds(req.user?.propertyScope);
+    if (requestedHotelId && !canAccessScopedHotel(req.user, requestedHotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key propertyScope excludes this hotel dashboard' });
+    }
+
+    const baseHotelScope = withStrictTenantScope({}, req.tenantId);
+    const tenantHotelScope = permittedHotelIds
+      ? {
+          ...baseHotelScope,
+          id: permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds },
+        }
+      : baseHotelScope;
 
     let targetHotel: any = null;
     if (requestedHotelId) {
@@ -367,9 +384,16 @@ export const getHotelsDashboard = async (req: any, res: Response) => {
     const relationFilter: any = {
       hotel: tenantHotelScope,
       ...(currentHotelId ? { hotelId: currentHotelId } : {}),
+      ...(!currentHotelId && permittedHotelIds
+        ? { hotelId: permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds } }
+        : {}),
     };
     const reservationFilter: any = withStrictTenantScope(
-      currentHotelId ? { hotelId: currentHotelId } : {},
+      currentHotelId
+        ? { hotelId: currentHotelId }
+        : permittedHotelIds
+          ? { hotelId: permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds } }
+          : {},
       req.tenantId
     );
 

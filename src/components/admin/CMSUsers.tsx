@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { downloadCsvFile } from '@/lib/csvUtils';
 import { 
   Users, 
   Search, 
@@ -682,23 +683,20 @@ export default function CMSUsers() {
     if (activeTab === 'agents') {
       const headers = ['Company Name', 'Agent Code', 'Contact Name', 'Email', 'Phone', 'Commission %', 'Status', 'License'];
       const rows = filteredAgents.map(a => [
-        `"${a.companyName || ''}"`,
-        `"${a.agentCode || ''}"`,
-        `"${a.user?.name || ''}"`,
-        `"${a.user?.email || ''}"`,
-        `"${a.user?.phone || ''}"`,
+        a.companyName || '',
+        a.agentCode || '',
+        a.user?.name || '',
+        a.user?.email || '',
+        a.user?.phone || '',
         a.commissionPct || 0,
-        `"${a.status || ''}"`,
-        `"${a.licenseNumber || ''}"`
+        a.status || '',
+        a.licenseNumber || ''
       ]);
-      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `kashmir_curators_b2b_agents_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      downloadCsvFile(
+        `kashmir_curators_b2b_agents_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        rows
+      );
       toast.success('B2B Agents CSV exported');
       return;
     }
@@ -707,27 +705,24 @@ export default function CMSUsers() {
     const rows = filteredUsers.map(u => {
       const fin = getUserFinancials(u);
       return [
-        `"${u.name}"`,
-        `"${u.email}"`,
-        `"${u.phone || 'No Contact'}"`,
-        `"${u.role}"`,
-        `"${u.employeeCode || ''}"`,
-        `"${new Date(u.createdAt).toLocaleDateString()}"`,
+        u.name,
+        u.email,
+        u.phone || 'No Contact',
+        u.role,
+        u.employeeCode || '',
+        new Date(u.createdAt).toLocaleDateString(),
         fin.totalSpent,
         fin.bookingCount,
         fin.inquiryCount,
-        `"${fin.tierName}"`
+        fin.tierName
       ];
     });
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `kashmir_curators_client_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsvFile(
+      `kashmir_curators_client_ledger_${new Date().toISOString().slice(0, 10)}.csv`,
+      headers,
+      rows
+    );
     toast.success('Client Ledger CSV exported successfully');
   };
 

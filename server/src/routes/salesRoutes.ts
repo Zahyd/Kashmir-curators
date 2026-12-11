@@ -1,8 +1,9 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { authenticateToken, AuthRequest } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
+import { authenticateSseStream } from '../lib/sseTickets';
 import { LeadScoringService } from '../services/leadScoringService';
 import { resolveWriteTenantId, withStrictTenantScope, canAccessTenantRecord, buildTenantNotificationUserId, buildNotificationTenantWhere } from '../lib/tenant';
 import { broadcastDriverEvent } from '../lib/driverRealtime';
@@ -26,14 +27,6 @@ const VALID_STAGES = new Set([
   'LOST',
   'CANCELLED'
 ]);
-
-// Bridge query-string JWT for browser EventSource SSE connections (which cannot send Authorization headers)
-const sseQueryTokenBridge = (req: Request, _res: Response, next: NextFunction) => {
-  if (!req.headers.authorization && typeof req.query.token === 'string' && req.query.token.trim()) {
-    req.headers.authorization = `Bearer ${req.query.token.trim()}`;
-  }
-  next();
-};
 
 export function broadcastSalesEvent(eventType: string, payload: any, io?: any, tenantId?: string | null) {
   realtimeBus.publish(eventType, payload, {
@@ -91,8 +84,7 @@ const createLeadSchema = z.object({
 // ---------------------------------------------------------------------------
 router.get(
   '/stream',
-  sseQueryTokenBridge,
-  authenticateToken,
+  authenticateSseStream,
   authorizeRoles(...SALES_PORTAL_ROLES),
   (req: AuthRequest, res: Response) => {
     res.setHeader('Content-Type', 'text/event-stream');
@@ -900,7 +892,11 @@ router.patch('/leads/:id/stage', authenticateToken, authorizeRoles(...SALES_MUTA
 
       const dispatchTenantId = updated.organizationId || req.tenantId || undefined;
       if (req.io) {
-        req.io.to('driver-room').emit('driver-trip-dispatched', offerPayload);
+        if (!dispatchTenantId || dispatchTenantId === 'kc-primary-dmc') {
+          req.io.to('driver-room').emit('driver-trip-dispatched', offerPayload);
+        } else {
+          req.io.to(`driver-tenant-${dispatchTenantId}`).emit('driver-trip-dispatched', offerPayload);
+        }
       }
       broadcastDriverEvent('NEW_DISPATCH_OFFER', offerPayload, {
         tenantId: dispatchTenantId,
