@@ -138,8 +138,8 @@ export default function OperatorStorefrontPage() {
               <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
                 <ReviewSummary
                   compact
-                  rating={op.metrics?.averageRating ?? null}
-                  reviewCount={op.metrics?.reviewCount || 0}
+                  rating={op.rating || null}
+                  reviewCount={op.reviewCount || 0}
                 />
                 <button
                   type="button"
@@ -147,7 +147,7 @@ export default function OperatorStorefrontPage() {
                   className="h-11 px-5 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 dds-transition"
                 >
                   <MessageSquare className="w-4 h-4 text-[#E4B169]" aria-hidden="true" />
-                  <span>Request Direct Quote</span>
+                  <span>Direct Quote Request</span>
                 </button>
               </div>
             </section>
@@ -181,8 +181,8 @@ export default function OperatorStorefrontPage() {
 
             {activeTab === 'reviews' ? (
               <ReviewSummary
-                rating={op.metrics?.averageRating ?? null}
-                reviewCount={op.metrics?.reviewCount || 0}
+                rating={op.rating || null}
+                reviewCount={op.reviewCount || 0}
                 reviews={data.reviews.map((r) => ({
                   id: r.id,
                   authorName: r.userName,

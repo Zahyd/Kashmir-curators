@@ -24,7 +24,7 @@ export const TransactionCheckoutShell: React.FC<TransactionCheckoutShellProps> =
 }) => {
   return (
     <div className={cn('min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)]', className)}>
-      <header className="sticky top-0 z-30 border-b dds-hairline bg-[var(--dds-bg-surface)]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b dds-hairline bg-[var(--dds-bg-surface)]">
         <div className={cn('mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4', maxWidthClassName)}>
           <div className="flex items-center gap-4 min-w-0">
             <Link to="/" className="shrink-0 dds-focus-ring rounded">

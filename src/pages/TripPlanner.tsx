@@ -316,7 +316,7 @@ export default function TripPlanner() {
                   {flightOffers.slice(0, 6).map((offer) => (
                     <div
                       key={offer.offerId}
-                      className="p-4 rounded-xl bg-[var(--dds-bg-subtle)]/65 border dds-hairline flex flex-col justify-between gap-3"
+                      className="p-4 rounded-xl bg-[var(--dds-bg-subtle)] border dds-hairline flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-sm text-[var(--dds-ink-primary)]">{offer.airlineName}</span>

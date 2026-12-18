@@ -106,7 +106,7 @@ export const OperationsDesktopShell: React.FC<OperationsDesktopShellProps> = ({
         </div>
 
         {!collapsed && (
-          <div className="px-4 py-3 border-b dds-hairline bg-[var(--dds-bg-subtle)]/45">
+          <div className="px-4 py-3 border-b dds-hairline bg-[var(--dds-bg-subtle)]">
             <p className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--dds-accent-saffron-ink)] font-semibold">
               {portalBadge}
             </p>
@@ -179,7 +179,7 @@ export const OperationsDesktopShell: React.FC<OperationsDesktopShellProps> = ({
       {/* Main Content Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-20 h-16 border-b dds-hairline bg-[var(--dds-bg-surface)]/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 h-16 border-b dds-hairline bg-[var(--dds-bg-surface)] px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -226,7 +226,7 @@ export const OperationsDesktopShell: React.FC<OperationsDesktopShellProps> = ({
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="hidden md:inline-flex h-9 px-3 rounded-lg border dds-hairline bg-[var(--dds-bg-subtle)]/65 hover:bg-[var(--dds-bg-subtle)] text-xs text-[var(--dds-ink-muted)] items-center gap-2 dds-transition"
+              className="hidden md:inline-flex h-9 px-3 rounded-lg border dds-hairline bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-xs text-[var(--dds-ink-muted)] items-center gap-2 dds-transition"
             >
               <Search className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Jump to view</span>

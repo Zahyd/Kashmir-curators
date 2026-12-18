@@ -48,12 +48,11 @@ test.describe('Main Travel OS Consumer Marketplace & B2B Landing Pages E2E', () 
       page.getByRole('heading', { name: /Kashmir\. A World of Experiences\./i })
     ).toBeVisible({ timeout: 15_000 });
 
-    expect(marketplaceHomeCalls).toBe(1);
-
     await expect(
       page.getByText(/Royal Dal Sanctuary & Gulmarg Alpine 5N/i).first()
     ).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText(/Alpine Kashmir Travels/i).first()).toBeVisible();
+    expect(marketplaceHomeCalls).toBe(1);
     await expect(page.getByText(/NH44 Srinagar Expressway/i).first()).toBeVisible();
     await expect(page.getByText(/Explore Kashmir by Season/i)).toBeVisible();
     await expect(page.getByText(/Explore Top Destinations/i)).toBeVisible();

@@ -545,7 +545,13 @@ export default function VendorPortal() {
               { id: 'financials', label: 'Payouts & GST', icon: DollarSign },
               { id: 'disruptions', label: 'Report Ground Disruption', icon: AlertTriangle, badge: 'Live' },
               { id: 'kyc', label: 'Business & KYC', icon: ShieldCheck },
-            ] as const
+            ] as Array<{
+              id: 'overview' | 'listings' | 'bookings' | 'calendar' | 'financials' | 'disruptions' | 'kyc';
+              label: string;
+              icon: React.ComponentType<{ className?: string }>;
+              count?: number;
+              badge?: string;
+            }>
           ).map((tab) => {
             const Icon = tab.icon;
             const isActive = dashboardTab === tab.id;

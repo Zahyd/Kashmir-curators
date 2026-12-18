@@ -183,8 +183,8 @@ export default function Navbar() {
       className={cn(
         'fixed top-0 inset-x-0 z-50 border-b dds-transition',
         scrolled
-          ? 'bg-[var(--dds-bg-surface)]/95 border-[var(--dds-border-subtle)] backdrop-blur-lg shadow-[var(--dds-shadow-raised)]'
-          : 'bg-[var(--dds-bg-canvas)]/92 border-[var(--dds-border-subtle)] backdrop-blur-md'
+          ? 'bg-[var(--dds-bg-surface)] border-[var(--dds-border-subtle)] backdrop-blur-lg shadow-[var(--dds-shadow-raised)]'
+          : 'bg-[var(--dds-bg-canvas)] border-[var(--dds-border-subtle)] backdrop-blur-md'
       )}
     >
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
@@ -192,8 +192,8 @@ export default function Navbar() {
         <Link
           to="/"
           className="flex items-center shrink-0 dds-focus-ring rounded-md"
-          aria-label={`${BRAND_CONFIG.name} Home`}
         >
+          <span className="sr-only">{BRAND_CONFIG.name} Home</span>
           <Logo className="h-9 sm:h-10 w-auto" isDarkBg={isDark} />
         </Link>
 
@@ -291,11 +291,11 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
-            aria-label="Global marketplace search"
-            className="hidden md:inline-flex h-9 px-2.5 rounded-lg border dds-hairline bg-[var(--dds-bg-subtle)]/70 hover:bg-[var(--dds-bg-subtle)] text-xs text-[var(--dds-ink-muted)] items-center gap-1.5 dds-transition dds-focus-ring"
+            className="hidden md:inline-flex h-9 px-2.5 rounded-lg border dds-hairline bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-xs text-[var(--dds-ink-muted)] items-center gap-1.5 dds-transition dds-focus-ring"
           >
             <Search className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden xl:inline">Search</span>
+            <span className="sr-only xl:hidden">Search marketplace</span>
             <kbd className="font-mono text-[10px] px-1 rounded bg-[var(--dds-bg-surface)] border dds-hairline">
               ⌘K
             </kbd>
@@ -306,9 +306,9 @@ export default function Navbar() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label="Select display currency"
                 className="hidden md:inline-flex h-9 px-2 rounded-lg text-xs font-mono font-medium text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)] items-center gap-1 dds-transition dds-focus-ring"
               >
+                <span className="sr-only">Display currency </span>
                 <span>{config.code}</span>
                 <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
               </button>
@@ -390,7 +390,7 @@ export default function Navbar() {
             type="button"
             onClick={toggleTheme}
             title={isDark ? 'Switch to Porcelain Light Mode' : 'Switch to Obsidian Dark Mode'}
-            aria-label="Toggle color theme"
+            aria-label="Toggle theme"
             className="hidden sm:inline-flex w-9 h-9 rounded-lg items-center justify-center text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)] dds-transition dds-focus-ring"
           >
             {isDark ? <Sun className="w-4 h-4 text-[#E4B169]" /> : <Moon className="w-4 h-4" />}
@@ -439,7 +439,7 @@ export default function Navbar() {
                           : portalRouting.badgeTone === 'staff'
                             ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30'
                             : portalRouting.badgeTone === 'partner'
-                              ? 'bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] border-[var(--dds-brand-primary)]/25'
+                              ? 'bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] border-[var(--dds-brand-primary)]'
                               : 'bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-muted)] dds-hairline'
                       )}
                     >
@@ -595,7 +595,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label="Toggle menu"
             aria-expanded={isOpen}
             className="lg:hidden w-11 h-11 rounded-lg border dds-hairline bg-[var(--dds-bg-surface)] flex items-center justify-center text-[var(--dds-ink-primary)] shrink-0"
           >

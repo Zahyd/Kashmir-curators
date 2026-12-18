@@ -129,12 +129,12 @@ export const SearchDock: React.FC<SearchDockProps> = ({
       )}
     >
       {/* Multimodal Mode Switcher */}
-      <div
-        role="tablist"
-        aria-label="Marketplace search category"
-        className="flex items-center justify-between gap-2 px-3 sm:px-5 pt-3 pb-2.5 border-b dds-hairline bg-[var(--dds-bg-subtle)]/65 overflow-x-auto no-scrollbar"
-      >
-        <div className="flex items-center gap-1.5">
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-5 pt-3 pb-2.5 border-b dds-hairline bg-[var(--dds-bg-subtle)] overflow-x-auto no-scrollbar">
+        <div
+          role="tablist"
+          aria-label="Marketplace search category"
+          className="flex items-center gap-1.5"
+        >
           {SEARCH_TABS.map((tab) => {
             const Icon = tab.icon;
             const selected = activeTab === tab.id;
@@ -161,11 +161,11 @@ export const SearchDock: React.FC<SearchDockProps> = ({
 
         <button
           type="button"
-          onClick={() => navigate(`/planner?mode=flights&route=${encodeURIComponent(flightRouteNote)}`)}
+          onClick={() => navigate(`/planner?flights=true&route=${encodeURIComponent(flightRouteNote)}`)}
           className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-[var(--dds-brand-primary)] hover:underline whitespace-nowrap shrink-0 px-2 py-1 rounded dds-focus-ring"
         >
           <Plane className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
-          <span>Airport transfers & Flights</span>
+          <span>Flights</span>
         </button>
       </div>
 

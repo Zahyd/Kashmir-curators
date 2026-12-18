@@ -45,7 +45,7 @@ export const DestinationGrid: React.FC<{ destinations?: MarketplaceDestinationSu
             Curated Geography
           </p>
           <h2 className="dds-editorial-title text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
-            Signature Valley Corridors
+            Explore Top Destinations
           </h2>
         </div>
         <Link

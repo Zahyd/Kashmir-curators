@@ -96,7 +96,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Verification toggle */}
-      <div className="flex items-center justify-between gap-3 rounded-xl border dds-hairline bg-[var(--dds-bg-subtle)]/65 p-3.5">
+      <div className="flex items-center justify-between gap-3 rounded-xl border dds-hairline bg-[var(--dds-bg-subtle)] p-3.5">
         <div className="space-y-0.5">
           <p className="text-xs font-semibold text-[var(--dds-ink-primary)] flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-[var(--dds-brand-primary)]" aria-hidden="true" />

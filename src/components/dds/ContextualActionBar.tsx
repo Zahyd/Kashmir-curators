@@ -29,7 +29,7 @@ export const ContextualActionBar: React.FC<ContextualActionBarProps> = ({
   return (
     <div
       className={cn(
-        'lg:hidden fixed inset-x-0 bottom-0 z-40 border-t dds-hairline bg-[var(--dds-bg-surface)]/95 backdrop-blur-lg px-4 py-3 safe-bottom shadow-[0_-8px_24px_rgba(16,23,20,0.08)]',
+        'lg:hidden fixed inset-x-0 bottom-0 z-40 border-t dds-hairline bg-[var(--dds-bg-surface)] px-4 py-3 safe-bottom shadow-[0_-8px_24px_rgba(16,23,20,0.08)]',
         className
       )}
     >

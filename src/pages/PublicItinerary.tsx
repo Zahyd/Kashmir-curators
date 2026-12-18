@@ -45,6 +45,9 @@ interface PublicItineraryData {
 
 interface AgencyBrandingConfig {
   companyName?: string;
+  agencyName?: string;
+  agencyTagline?: string;
+  primaryColor?: string;
   logoUrl?: string;
   phone?: string;
   email?: string;
@@ -193,7 +196,7 @@ export default function PublicItinerary() {
 
   return (
     <TransactionCheckoutShell
-      titleBadge={agencyBranding?.agencyName || 'Personalized Itinerary Proposal'}
+      titleBadge={agencyBranding?.agencyName || agencyBranding?.companyName || 'Personalized Itinerary Proposal'}
       maxWidthClassName="max-w-5xl"
     >
       {/* White-Label Partner Header */}
@@ -204,11 +207,11 @@ export default function PublicItinerary() {
               className="w-9 h-9 rounded-lg flex items-center justify-center font-mono font-bold text-white text-xs"
               style={{ backgroundColor: agencyBranding.primaryColor || '#163D32' }}
             >
-              {agencyBranding.agencyName?.charAt(0) || 'K'}
+              {(agencyBranding.agencyName || agencyBranding.companyName || 'K').charAt(0)}
             </div>
             <div>
               <span className="font-semibold text-xs text-[var(--dds-ink-primary)] block">
-                {agencyBranding.agencyName}
+                {agencyBranding.agencyName || agencyBranding.companyName}
               </span>
               {agencyBranding.agencyTagline && (
                 <span className="text-[11px] text-[var(--dds-ink-muted)]">

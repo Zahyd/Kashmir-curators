@@ -151,7 +151,7 @@ export function DataTable<TData>({
       )}
     >
       {/* Toolbar */}
-      <div className="p-3.5 sm:p-4 border-b dds-hairline flex flex-wrap items-center justify-between gap-3 bg-[var(--dds-bg-subtle)]/40">
+      <div className="p-3.5 sm:p-4 border-b dds-hairline flex flex-wrap items-center justify-between gap-3 bg-[var(--dds-bg-subtle)]">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search
             className="w-4 h-4 text-[var(--dds-ink-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -213,7 +213,7 @@ export function DataTable<TData>({
           <div className="hidden md:block admin-table-container">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b dds-hairline bg-[var(--dds-bg-subtle)]/60 text-[11px] font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">
+                <tr className="border-b dds-hairline bg-[var(--dds-bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">
                   {selectable && (
                     <th className="py-3 px-4 w-10">
                       <Checkbox
@@ -261,7 +261,7 @@ export function DataTable<TData>({
                       onClick={() => onRowClick?.(row)}
                       className={cn(
                         'dds-transition',
-                        onRowClick && 'cursor-pointer hover:bg-[var(--dds-bg-subtle)]/45',
+                        onRowClick && 'cursor-pointer hover:bg-[var(--dds-bg-subtle)]',
                         selected && 'bg-[var(--dds-brand-primary-soft)]'
                       )}
                     >

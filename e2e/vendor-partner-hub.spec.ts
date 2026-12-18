@@ -72,22 +72,23 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: /Forgot password\?/i })).toBeFocused();
 
-    // Axe WCAG 2 A/AA check in default Night Mode and Daylight Mode
+    // Axe WCAG 2 A/AA check in approved DDS default Light Mode (Porcelain) and Obsidian Dark Mode
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
+    await expect(page.locator('header')).toHaveCSS('background-color', /rgba?\(250,\s*249,\s*246/);
+    const axeLight = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze();
+    expect(axeLight.violations).toEqual([]);
+    await captureArtifact(page, 'vendor-desktop-signin-light', testInfo);
+
+    await themeToggle.click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
     const axeNight = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze();
     expect(axeNight.violations).toEqual([]);
 
     await captureArtifact(page, 'vendor-desktop-signin', testInfo);
-
-    await themeToggle.click();
-    await expect(page.locator('html')).not.toHaveClass(/dark/);
-    await expect(page.locator('nav > div')).toHaveCSS('background-color', /rgba?\(250,\s*247,\s*242/);
-    const axeLight = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-      .analyze();
-    expect(axeLight.violations).toEqual([]);
-    await captureArtifact(page, 'vendor-desktop-signin-light', testInfo);
     await themeToggle.click();
 
     expect(errors).toEqual([]);

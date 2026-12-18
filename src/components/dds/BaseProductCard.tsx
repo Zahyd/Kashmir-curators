@@ -93,7 +93,7 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
         <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pointer-events-none">
           {product.verifiedOperator && <VerificationBadge variant="verified" compact />}
           {eyebrowSlot || (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--dds-bg-surface)]/95 text-[var(--dds-ink-primary)] text-[11px] font-medium border dds-hairline backdrop-blur-sm">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] text-[11px] font-medium border dds-hairline backdrop-blur-sm">
               {product.category}
             </span>
           )}
@@ -104,13 +104,13 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
           <button
             type="button"
             onClick={() => toggleWishlist(product)}
-            aria-label={saved ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+            aria-label={`Save ${product.title} to wishlist`}
             aria-pressed={saved}
             className={cn(
               'w-9 h-9 rounded-lg flex items-center justify-center border backdrop-blur-sm dds-transition dds-focus-ring',
               saved
                 ? 'bg-[#163D32] text-[#FAF9F6] border-[#163D32]'
-                : 'bg-[var(--dds-bg-surface)]/90 text-[var(--dds-ink-primary)] dds-hairline hover:bg-[var(--dds-bg-surface)]'
+                : 'bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] dds-hairline hover:bg-[var(--dds-bg-subtle)]'
             )}
           >
             <Heart className={cn('w-4 h-4', saved && 'fill-current')} aria-hidden="true" />
@@ -118,13 +118,13 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
           <button
             type="button"
             onClick={() => toggleCompare(product)}
-            aria-label={comparing ? `Remove ${product.title} from comparison` : `Compare ${product.title}`}
+            aria-label={`Compare ${product.title}`}
             aria-pressed={comparing}
             className={cn(
               'w-9 h-9 rounded-lg flex items-center justify-center border backdrop-blur-sm dds-transition dds-focus-ring',
               comparing
                 ? 'bg-[#C68B3C] text-[#101714] border-[#C68B3C]'
-                : 'bg-[var(--dds-bg-surface)]/90 text-[var(--dds-ink-primary)] dds-hairline hover:bg-[var(--dds-bg-surface)]'
+                : 'bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] dds-hairline hover:bg-[var(--dds-bg-subtle)]'
             )}
           >
             <Scale className="w-4 h-4" aria-hidden="true" />

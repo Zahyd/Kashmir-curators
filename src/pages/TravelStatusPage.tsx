@@ -190,9 +190,9 @@ export default function TravelStatusPage() {
 
         {/* Emergency Alert Banner if Emergency Mode is Active */}
         {emergencyActive && (
-          <div className="mb-8 p-6 rounded-2xl bg-[var(--dds-status-danger-bg)] border border-[var(--dds-status-danger)]/30">
+          <div className="mb-8 p-6 rounded-2xl bg-[var(--dds-status-danger-bg)] border border-[var(--dds-status-danger)]">
             <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full bg-[var(--dds-status-danger)]/15 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-[var(--dds-status-danger-bg)] flex items-center justify-center shrink-0">
                 <AlertCircle className="w-5 h-5 text-[var(--dds-status-danger)]" />
               </div>
               <div className="flex-1">

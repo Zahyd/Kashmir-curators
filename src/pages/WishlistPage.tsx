@@ -88,9 +88,9 @@ export default function WishlistPage() {
                       <h2 className="text-base font-semibold text-[var(--dds-ink-primary)] line-clamp-2">
                         {item.titleSnapshot || item.itemId}
                       </h2>
-                      {item.priceSnapshotInr ? (
+                      {item.priceSnapshot ? (
                         <p className="font-mono text-base font-bold text-[var(--dds-ink-primary)] tabular-nums">
-                          {formatPrice(item.priceSnapshotInr)}
+                          {formatPrice(item.priceSnapshot)}
                         </p>
                       ) : null}
                     </div>
@@ -110,7 +110,7 @@ export default function WishlistPage() {
                             itemType: item.itemType,
                             id: item.itemId,
                             title: item.titleSnapshot || item.itemId,
-                            priceInr: item.priceSnapshotInr || 0,
+                            priceInr: item.priceSnapshot || 0,
                             image: item.imageSnapshot || '',
                             organization: null,
                           })

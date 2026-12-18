@@ -363,7 +363,7 @@ export const HospitalityDashboard: React.FC = () => {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Real-Time Command Header */}
-        <header className="sticky top-0 z-30 border-b border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)]/95 backdrop-blur-md px-4 sm:px-6 py-3 min-h-[76px]">
+        <header className="sticky top-0 z-30 border-b border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] px-4 sm:px-6 py-3 min-h-[76px]">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-nowrap overflow-hidden">

@@ -25,6 +25,7 @@ export interface PartnerApplicationRecord {
   payoutUpiOrBank?: string | null;
   verificationStatus: string;
   remarks?: string | null;
+  description?: string | null;
   categoryDetails?: Record<string, string | number | boolean | null | undefined> | null;
   basePrice?: number | null;
 }

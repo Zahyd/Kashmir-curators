@@ -19,7 +19,7 @@ interface ItineraryTimelineProps {
 export const ItineraryTimeline: React.FC<ItineraryTimelineProps> = ({ days, className }) => {
   if (!days || days.length === 0) {
     return (
-      <div className="rounded-xl border dds-hairline bg-[var(--dds-bg-subtle)]/50 p-5 text-xs text-[var(--dds-ink-muted)]">
+      <div className="rounded-xl border dds-hairline bg-[var(--dds-bg-subtle)] p-5 text-xs text-[var(--dds-ink-muted)]">
         Detailed day-by-day routing will be confirmed in your personalized itinerary voucher.
       </div>
     );

@@ -19,7 +19,7 @@ export const MarketplaceMobileBottomBar: React.FC = () => {
   return (
     <nav
       aria-label="Mobile marketplace quick navigation"
-      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[var(--dds-bg-surface)]/95 backdrop-blur-lg border-t dds-hairline safe-bottom"
+      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[var(--dds-bg-surface)] border-t dds-hairline safe-bottom"
     >
       <div className="grid grid-cols-5 h-16 px-1">
         {items.map((item) => {

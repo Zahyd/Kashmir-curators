@@ -165,7 +165,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = ({
       </nav>
 
       {/* Footer Support Desk */}
-      <div className="p-4 border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-elevated)]/60 m-3 rounded-xl">
+      <div className="p-4 border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-elevated)] m-3 rounded-xl">
         <div className="flex items-center gap-2 mb-1.5">
           <PhoneCall className="w-3.5 h-3.5 text-[#163D32] dark:text-[#E4B169]" />
           <span className="text-xs font-semibold text-[var(--dds-text-primary)]">Kashmir Agent Desk</span>

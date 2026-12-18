@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import {
   Building,
+  Building2,
   Car,
   TrendingUp,
   Settings,

@@ -42,7 +42,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
 
         {footer && (
-          <div className="px-6 py-4 border-t dds-hairline bg-[var(--dds-bg-subtle)]/50">
+          <div className="px-6 py-4 border-t dds-hairline bg-[var(--dds-bg-subtle)]">
             {footer}
           </div>
         )}
