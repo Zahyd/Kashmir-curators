@@ -139,60 +139,46 @@ export default function Packages() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white flex flex-col font-sans selection:bg-amber-400/30 transition-colors duration-300">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <Navbar />
       
-      {/* Dynamic Luxury Hero Banner */}
-      <div className="relative pt-36 pb-20 md:pt-44 md:pb-28 overflow-hidden border-b border-slate-200/80 dark:border-white/5">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src={heroImage} 
-            alt="Kashmir Expeditions" 
-            className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter contrast-125 scale-105 transition-transform [transition-duration:10000ms]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#05080a]/90 via-[#05080a]/70 to-[#05080a] dark:block hidden" />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/95 via-white/80 to-[#F8F8F9] dark:hidden block" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-amber-400/10 blur-[130px] rounded-full pointer-events-none" />
-        </div>
-
-        <div className="container mx-auto px-6 relative z-10 text-center max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 dark:bg-white/5 border border-amber-500/20 dark:border-white/10 mb-8 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-spin-slow" />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-800 dark:text-white/80">
-              Curated Itinerary Registry • All-Inclusive
-            </span>
-          </div>
-          
-          <h1 className="font-display text-3xl sm:text-5xl md:text-7xl font-black tracking-tight mb-6 leading-[1.08] sm:leading-[1.05]">
-            {heroTitle.split(' ').map((word, i) => (
-              <span 
-                key={i} 
-                className={i % 2 === 1 
-                  ? "bg-clip-text text-transparent bg-gradient-to-r from-amber-600 dark:from-amber-400 via-amber-500 dark:via-amber-200 to-slate-900 dark:to-white" 
-                  : "text-slate-900 dark:text-white"
-                }
-              >
-                {word}{' '}
+      {/* Editorial Hero Header */}
+      <div className="relative pt-28 pb-14 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4 text-left">
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Curated Itinerary Registry · All-Inclusive</span>
+            </p>
+            <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+              {heroTitle}
+            </h1>
+            <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl leading-relaxed">
+              {heroSubtitle}
+            </p>
+            <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--dds-ink-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[var(--dds-brand-primary)]" aria-hidden="true" />
+                Dedicated 4x4 Chauffeur
               </span>
-            ))}
-          </h1>
-          
-          <p className="text-slate-600 dark:text-white/60 text-base md:text-xl font-medium max-w-2xl mx-auto leading-relaxed">
-            {heroSubtitle}
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-4 text-xs font-semibold text-slate-700 dark:text-white/70">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-amber-500" /> Dedicated 4x4 Chauffeur
-            </span>
-            <span className="text-slate-300 dark:text-white/20">•</span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Heated Stays & Wazwan Dining
-            </span>
-            <span className="text-slate-300 dark:text-white/20">•</span>
-            <span className="flex items-center gap-1.5">
-              <Star className="w-4 h-4 text-amber-400 fill-amber-400" /> 100% Guaranteed Departures
-            </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--dds-status-success)]" aria-hidden="true" />
+                Heated Stays & Dining
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Star className="w-4 h-4 text-[#C68B3C]" aria-hidden="true" />
+                Verified Local Operators
+              </span>
+            </div>
+          </div>
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl overflow-hidden border dds-hairline aspect-[16/10] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
+              <img
+                src={heroImage}
+                alt="Kashmir Expeditions"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -383,26 +369,25 @@ export default function Packages() {
           <div className="lg:col-span-3 space-y-8">
             
             {/* Category Quick Chips */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
               {[
-                { id: 'all', label: 'All Itineraries', icon: '✦' },
-                { id: 'winter', label: 'Winter & Snow', icon: '❄️' },
-                { id: 'honeymoon', label: 'Honeymoon Deluxe', icon: '💍' },
-                { id: 'family', label: 'Family & Heritage', icon: '👨‍👩‍👧‍👦' },
-                { id: 'adventure', label: 'Alpine Glaciers', icon: '🏔️' },
-                { id: 'houseboat', label: 'Dal & Houseboats', icon: '🌊' },
+                { id: 'all', label: 'All Itineraries' },
+                { id: 'winter', label: 'Winter & Snow' },
+                { id: 'honeymoon', label: 'Honeymoon' },
+                { id: 'family', label: 'Family & Heritage' },
+                { id: 'adventure', label: 'Alpine Glaciers' },
+                { id: 'houseboat', label: 'Dal & Houseboats' },
               ].map(tab => (
                 <button
                   key={tab.id}
                   onClick={() => setSelectedCategory(tab.id)}
                   className={cn(
-                    "px-4 py-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-300 flex items-center gap-2 border",
+                    "min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap dds-transition border",
                     selectedCategory === tab.id
-                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
-                      : "bg-white dark:bg-white/[0.03] text-slate-600 dark:text-white/60 border-slate-200 dark:border-white/5 hover:border-amber-500/40 hover:text-slate-900 dark:hover:text-white"
+                      ? "bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)] border-[var(--dds-brand-primary)]"
+                      : "bg-[var(--dds-bg-surface)] text-[var(--dds-ink-secondary)] dds-hairline hover:bg-[var(--dds-bg-subtle)]"
                   )}
                 >
-                  <span>{tab.icon}</span>
                   <span>{tab.label}</span>
                 </button>
               ))}
@@ -519,60 +504,63 @@ export default function Packages() {
 
                         {/* Content Area */}
                         <div className="p-4 sm:p-5">
-                          <div className="flex items-center gap-1 mb-2">
-                            {[...Array(5)].map((_, i) => (
-                              <Star 
-                                key={i} 
-                                className={`h-3.5 w-3.5 ${i < Math.floor(pkg.rating || 5) ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-white/20'}`} 
-                              />
-                            ))}
-                            <span className="text-xs font-bold text-slate-500 dark:text-white/40 ml-2">
-                              {pkg.rating || 4.9} ({pkg.reviewCount || 12} reviews)
-                            </span>
+                          <div className="flex items-center gap-1.5 mb-2">
+                            {pkg.reviewCount && pkg.reviewCount > 0 && pkg.rating ? (
+                              <>
+                                <Star className="h-3.5 w-3.5 fill-[#C68B3C] text-[#C68B3C]" />
+                                <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">
+                                  {pkg.rating.toFixed(1)} ({pkg.reviewCount} reviews)
+                                </span>
+                              </>
+                            ) : (
+                              <span className="text-xs font-medium text-[var(--dds-brand-primary)]">
+                                Verified Operator Departure
+                              </span>
+                            )}
                           </div>
 
                           <h3 
                             onClick={() => setQuickPeekPackage(pkg)}
-                            className="font-display text-2xl font-black text-slate-900 dark:text-white mb-3 hover:text-amber-600 dark:hover:text-amber-400 cursor-pointer transition-colors leading-snug line-clamp-2"
+                            className="dds-editorial-title text-2xl text-[var(--dds-ink-primary)] mb-3 hover:text-[var(--dds-brand-primary)] cursor-pointer dds-transition leading-snug line-clamp-2"
                           >
                             {pkg.name}
                           </h3>
 
-                          {/* Luxury Feature Tags */}
+                          {/* Feature Tags */}
                           <div className="flex flex-wrap gap-1.5 mb-4">
-                            <span className="text-[10px] font-bold bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-white/70 px-2.5 py-1 rounded-xl border border-slate-200/80 dark:border-white/5">
-                              ✦ Heated Heritage Stay
+                            <span className="text-[11px] font-medium bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)] px-2.5 py-1 rounded-md">
+                              Heated Stay
                             </span>
-                            <span className="text-[10px] font-bold bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-white/70 px-2.5 py-1 rounded-xl border border-slate-200/80 dark:border-white/5">
-                              ✦ 4x4 Snow Chauffeur
+                            <span className="text-[11px] font-medium bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)] px-2.5 py-1 rounded-md">
+                              4x4 Chauffeur
                             </span>
-                            <span className="text-[10px] font-bold bg-slate-100 dark:bg-white/[0.04] text-slate-700 dark:text-white/70 px-2.5 py-1 rounded-xl border border-slate-200/80 dark:border-white/5">
-                              ✦ Sunset Shikara
+                            <span className="text-[11px] font-medium bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)] px-2.5 py-1 rounded-md">
+                              Dal Shikara
                             </span>
                           </div>
                         </div>
                       </div>
 
                       {/* Card Footer */}
-                      <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 dark:border-white/5 mt-auto">
+                      <div className="p-4 sm:p-5 pt-0 border-t dds-hairline mt-auto">
                         <div className="flex items-center justify-between py-4">
                           <div>
-                            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 dark:text-white/40 block">
+                            <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--dds-ink-muted)] block">
                               Starting from
                             </span>
                             <div className="flex items-baseline gap-1">
-                              <span className="text-2xl font-black text-slate-900 dark:text-white">
+                              <span className="font-mono text-2xl font-bold text-[var(--dds-ink-primary)] tabular-nums">
                                 ₹{displayPrice.toLocaleString()}
                               </span>
-                              <span className="text-[11px] font-semibold text-slate-500 dark:text-white/50">/ couple</span>
+                              <span className="text-[11px] text-[var(--dds-ink-muted)]">/ couple</span>
                             </div>
-                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">
-                              ✓ Breakfast & Dinner (MAP)
+                            <span className="text-[11px] text-[var(--dds-status-success)] font-medium block">
+                              Breakfast & Dinner (MAP)
                             </span>
                           </div>
 
-                          <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-400/10 px-2.5 py-1 rounded-full border border-amber-400/20">
-                            Instant Quotation
+                          <span className="text-[11px] font-medium text-[var(--dds-brand-primary)] bg-[var(--dds-brand-primary-soft)] px-2.5 py-1 rounded-md">
+                            Instant Quote
                           </span>
                         </div>
 
@@ -581,9 +569,9 @@ export default function Packages() {
                           <Button
                             variant="outline"
                             onClick={() => setQuickPeekPackage(pkg)}
-                            className="h-12 rounded-xl border-slate-300 dark:border-white/10 text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5"
+                            className="h-11 rounded-xl dds-hairline font-semibold text-xs flex items-center justify-center gap-1.5"
                           >
-                            <Eye className="w-3.5 h-3.5 text-amber-500" /> Quick Peek
+                            <Eye className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" /> Quick Peek
                           </Button>
 
                           <Button
@@ -596,9 +584,9 @@ export default function Packages() {
                                 sourceCta: 'PACKAGES_PAGE_CARD'
                               });
                             }}
-                            className="h-12 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[11px] uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-1.5"
+                            className="h-11 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs flex items-center justify-center gap-1.5"
                           >
-                            Quick Quote <ArrowRight className="w-3.5 h-3.5" />
+                            Quick Quote <ArrowRight className="w-3.5 h-3.5 text-[#E4B169]" />
                           </Button>
                         </div>
                       </div>
@@ -636,13 +624,19 @@ export default function Packages() {
                 </div>
 
                 <div className="absolute bottom-4 left-6 right-6 text-white">
-                  <div className="flex items-center gap-1 mb-1">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                    ))}
-                    <span className="text-xs font-bold text-white/80 ml-2">
-                      {quickPeekPackage.rating || 4.9} ({quickPeekPackage.reviewCount || 12} Verified Reviews)
-                    </span>
+                  <div className="flex items-center gap-1.5 mb-1">
+                    {quickPeekPackage.reviewCount && quickPeekPackage.reviewCount > 0 && quickPeekPackage.rating ? (
+                      <>
+                        <Star className="h-3.5 w-3.5 fill-[#C68B3C] text-[#C68B3C]" />
+                        <span className="text-xs font-semibold text-white/90">
+                          {quickPeekPackage.rating.toFixed(1)} ({quickPeekPackage.reviewCount} Verified Reviews)
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs font-medium text-[#E4B169]">
+                        Verified Local Departure
+                      </span>
+                    )}
                   </div>
                   <h3 className="font-display text-2xl md:text-3xl font-black text-white leading-tight">
                     {quickPeekPackage.name}

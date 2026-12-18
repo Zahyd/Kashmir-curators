@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import { ItineraryTimeline, PriceBreakdown } from '@/components/dds';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
@@ -249,27 +250,27 @@ export default function TripPlanner() {
   const selectedPreset = ITINERARY_PRESETS[formData.destination] || ITINERARY_PRESETS['full-tour'];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white transition-colors selection:bg-kashmir-gold/30">
+    <div className="min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition">
       <Navbar />
 
       <main className="flex-1 pt-24 pb-20">
         
-        {/* Inbound Flight Search Results Panel (shown when opened via Hero Flights tab) */}
+        {/* Inbound Flight Search Results Panel */}
         {(flightsRequested || flightOffers.length > 0) && (
-          <div className="container mx-auto px-6 max-w-5xl mb-10 animate-fade-in">
-            <div className="rounded-3xl bg-white dark:bg-[#0a0f14] border border-slate-200 dark:border-white/10 p-6 sm:p-8 shadow-lg">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-white/10">
+          <div className="container mx-auto px-4 sm:px-6 max-w-5xl mb-10">
+            <div className="rounded-2xl bg-[var(--dds-bg-surface)] border dds-hairline p-6 sm:p-8 shadow-[var(--dds-shadow-raised)]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b dds-hairline">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--dds-accent-saffron-ink)] font-semibold">
                     <Plane className="w-4 h-4" />
                     <span>Srinagar (SXR) Inbound Flight Results</span>
                     {flightSimulated && (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px]">
+                      <span className="px-2 py-0.5 rounded bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] text-[10px]">
                         Estimated Schedule
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-white/60 mt-1">
+                  <p className="text-xs text-[var(--dds-ink-muted)] mt-1">
                     Route: <strong>{flightOrigin} → SXR</strong> on <strong>{flightDate}</strong>
                   </p>
                 </div>
@@ -281,7 +282,7 @@ export default function TripPlanner() {
                       fetchInboundFlights(val, flightDate, initialTravelersParam);
                     }}
                   >
-                    <SelectTrigger className="w-36 h-9 text-xs font-bold rounded-xl">
+                    <SelectTrigger className="w-36 h-9 text-xs font-semibold rounded-lg dds-hairline">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -298,7 +299,7 @@ export default function TripPlanner() {
                     variant="outline"
                     disabled={flightsLoading}
                     onClick={() => fetchInboundFlights(flightOrigin, flightDate, initialTravelersParam)}
-                    className="h-9 text-xs font-bold rounded-xl"
+                    className="h-9 text-xs font-semibold rounded-lg dds-hairline"
                   >
                     {flightsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Refresh'}
                   </Button>
@@ -306,8 +307,8 @@ export default function TripPlanner() {
               </div>
 
               {flightsLoading ? (
-                <div className="py-10 text-center text-xs text-slate-500 dark:text-white/60 flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-amber-500" />
+                <div className="py-10 text-center text-xs text-[var(--dds-ink-muted)] flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--dds-accent-saffron-ink)]" />
                   <span>Querying inbound routes to Srinagar (SXR)...</span>
                 </div>
               ) : (
@@ -315,20 +316,20 @@ export default function TripPlanner() {
                   {flightOffers.slice(0, 6).map((offer) => (
                     <div
                       key={offer.offerId}
-                      className="p-4 rounded-2xl bg-[#F8F8F9] dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 flex flex-col justify-between gap-3"
+                      className="p-4 rounded-xl bg-[var(--dds-bg-subtle)]/65 border dds-hairline flex flex-col justify-between gap-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-sm text-[#111439] dark:text-white">{offer.airlineName}</span>
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white/80">
+                        <span className="font-semibold text-sm text-[var(--dds-ink-primary)]">{offer.airlineName}</span>
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-secondary)]">
                           {offer.stops === 0 ? 'Non-Stop' : `${offer.stops} Stop`}
                         </span>
                       </div>
-                      <div className="text-xs font-mono text-slate-600 dark:text-white/70">
+                      <div className="text-xs font-mono text-[var(--dds-ink-muted)]">
                         {String(offer.departureTime || '').slice(11, 16)} {offer.originCode} →{' '}
                         {String(offer.arrivalTime || '').slice(11, 16)} {offer.destinationCode}
                       </div>
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-white/10">
-                        <span className="font-black font-mono text-amber-600 dark:text-amber-400">
+                      <div className="flex items-center justify-between pt-2 border-t dds-hairline">
+                        <span className="font-mono font-bold text-[var(--dds-brand-primary)]">
                           ₹{Number(offer.totalAmount || 0).toLocaleString('en-IN')}
                         </span>
                         <Button
@@ -341,7 +342,7 @@ export default function TripPlanner() {
                               intent: `Bundle ${offer.airlineName} (${offer.originCode}→SXR on ${flightDate}) with Kashmir Tour`,
                             })
                           }
-                          className="h-7 px-2.5 text-[11px] font-bold text-amber-600 dark:text-amber-400"
+                          className="h-8 px-2.5 text-xs font-semibold text-[var(--dds-brand-primary)]"
                         >
                           Bundle Trip →
                         </Button>
@@ -354,32 +355,32 @@ export default function TripPlanner() {
           </div>
         )}
 
-        {/* Step 1: Initial Parameters intake (if itinerary not generated yet) */}
+        {/* Step 1: Initial Parameters intake */}
         {!showItinerary ? (
-          <div className="container mx-auto px-6 max-w-5xl">
-            <div className="text-center mb-16 animate-fade-up">
-              <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 mb-6">
-                <Compass className="w-3.5 h-3.5 text-kashmir-gold" />
-                <span className="text-[9px] font-black uppercase tracking-[0.3em] text-slate-600 dark:text-white/60">Bespoke Curation Console</span>
-              </div>
-              <h1 className="font-display text-5xl md:text-8xl font-black text-[#111439] dark:text-white tracking-tighter mb-6 uppercase">
-                AI TRIP <span className="text-kashmir-gold italic">PLANNER</span>
+          <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
+            <div className="text-center mb-12 space-y-4">
+              <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Bespoke Curation Console</span>
+              </p>
+              <h1 className="dds-editorial-title text-4xl sm:text-5xl md:text-6xl text-[var(--dds-ink-primary)] tracking-tight">
+                Curate Your Kashmir Journey
               </h1>
-              <p className="text-slate-600 dark:text-white/40 text-lg max-w-2xl mx-auto font-medium">
-                Design your odyssey. Select your parameters below and our instant curation engine will hand-craft a dynamic package with real-time pricing.
+              <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                Select your valley corridor, stay class, and pace below to assemble a real-time day-by-day itinerary with transparent taxes.
               </p>
             </div>
 
-            <div className="bg-white/[0.02] border border-white/5 rounded-[3rem] p-8 md:p-12 backdrop-blur-3xl shadow-2xl animate-fade-up" style={{ animationDelay: '100ms' }}>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-10">
+            <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-6 sm:p-8 md:p-10 shadow-[var(--dds-shadow-raised)] space-y-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {/* Territory */}
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 ml-2">Territory</label>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">Territory</label>
                   <Select value={formData.destination} onValueChange={(v) => setFormData({...formData, destination: v})}>
-                    <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-xl text-white px-5 font-bold focus:ring-kashmir-gold/30">
+                    <SelectTrigger className="h-12 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] px-4 font-semibold">
                       <SelectValue placeholder="Destination" />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0c1216] border-white/10 text-white rounded-xl">
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
                       <SelectItem value="srinagar">Srinagar Central</SelectItem>
                       <SelectItem value="gulmarg">Gulmarg Resort Town</SelectItem>
                       <SelectItem value="pahalgam">Pahalgam Valley</SelectItem>
@@ -390,13 +391,13 @@ export default function TripPlanner() {
                 </div>
 
                 {/* Duration */}
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 ml-2">Duration (Tenure)</label>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">Duration</label>
                   <Select value={formData.duration} onValueChange={(v) => setFormData({...formData, duration: v})}>
-                    <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-xl text-white px-5 font-bold focus:ring-kashmir-gold/30">
+                    <SelectTrigger className="h-12 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] px-4 font-semibold">
                       <SelectValue placeholder="Duration" />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0c1216] border-white/10 text-white rounded-xl">
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
                       <SelectItem value="3">3 Days (Highlights)</SelectItem>
                       <SelectItem value="5">5 Days (Standard)</SelectItem>
                       <SelectItem value="7">7 Days (Exhaustive)</SelectItem>
@@ -405,13 +406,13 @@ export default function TripPlanner() {
                 </div>
 
                 {/* Initial Hotel preference */}
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 ml-2">Initial Estate Class</label>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">Stay Tier</label>
                   <Select value={formData.accommodation} onValueChange={(v) => setFormData({...formData, accommodation: v})}>
-                    <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-xl text-white px-5 font-bold focus:ring-kashmir-gold/30">
+                    <SelectTrigger className="h-12 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] px-4 font-semibold">
                       <SelectValue placeholder="Estate Class" />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0c1216] border-white/10 text-white rounded-xl">
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
                       <SelectItem value="3-star">Standard Estates</SelectItem>
                       <SelectItem value="4-star">Premium Estates</SelectItem>
                       <SelectItem value="5-star">Palatial VIP Estates</SelectItem>
@@ -421,13 +422,13 @@ export default function TripPlanner() {
                 </div>
 
                 {/* Travelers */}
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 ml-2">Travelers</label>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">Travelers</label>
                   <Select value={formData.travelers} onValueChange={(v) => setFormData({...formData, travelers: v})}>
-                    <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-xl text-white px-5 font-bold focus:ring-kashmir-gold/30">
+                    <SelectTrigger className="h-12 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] px-4 font-semibold">
                       <SelectValue placeholder="Party Size" />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0c1216] border-white/10 text-white rounded-xl">
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
                       <SelectItem value="Solo">Solo Traveler</SelectItem>
                       <SelectItem value="Couple">Couple (2 Guests)</SelectItem>
                       <SelectItem value="Family">Small Group (3-5)</SelectItem>
@@ -437,13 +438,13 @@ export default function TripPlanner() {
                 </div>
 
                 {/* Vibe */}
-                <div className="space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 ml-2">Vibe & Style</label>
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">Travel Style</label>
                   <Select value={formData.budget} onValueChange={(v) => setFormData({...formData, budget: v})}>
-                    <SelectTrigger className="h-14 bg-white/5 border-white/10 rounded-xl text-white px-5 font-bold focus:ring-kashmir-gold/30">
+                    <SelectTrigger className="h-12 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] px-4 font-semibold">
                       <SelectValue placeholder="Style" />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0c1216] border-white/10 text-white rounded-xl">
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
                       <SelectItem value="Standard">Balanced Comfort</SelectItem>
                       <SelectItem value="Luxury">Premium Curation</SelectItem>
                       <SelectItem value="Adventure">Active Trekking</SelectItem>
@@ -456,77 +457,68 @@ export default function TripPlanner() {
                   <Button 
                     onClick={handleGenerate}
                     disabled={isSubmitting}
-                    className="w-full h-14 bg-gradient-to-r from-kashmir-gold to-amber-500 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs uppercase tracking-[0.2em] rounded-xl shadow-lg transition-all duration-300"
+                    className="w-full h-12 bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs sm:text-sm rounded-xl dds-transition"
                   >
                     {isSubmitting ? (
                       <span className="flex items-center justify-center gap-2">
-                        <Loader2 className="w-4.5 h-4.5 animate-spin" /> Curating...
+                        <Loader2 className="w-4 h-4 animate-spin" /> Curating...
                       </span>
                     ) : (
                       <span className="flex items-center justify-center gap-2">
-                        <Sparkles className="w-4.5 h-4.5" /> Compile Package
+                        <Sparkles className="w-4 h-4 text-[#E4B169]" /> Compile Itinerary
                       </span>
                     )}
                   </Button>
                 </div>
               </div>
 
-              <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 flex gap-5 text-left">
-                <ShieldCheck className="w-8 h-8 text-kashmir-gold shrink-0" />
+              <div className="p-5 rounded-xl bg-[var(--dds-bg-subtle)] border dds-hairline flex items-start gap-4 text-left">
+                <ShieldCheck className="w-6 h-6 text-[var(--dds-brand-primary)] shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-sm font-bold uppercase tracking-wider mb-1">Authentic Guarantee Curation</h4>
-                  <p className="text-xs text-white/40 leading-relaxed">
-                    Our AI package builder pulls verified real-time inventories. All pricing displays local taxes and driver allowances without hidden markups. Switch details below once generated.
+                  <h2 className="text-sm font-semibold text-[var(--dds-ink-primary)]">Transparent Tariff & Operator Matching</h2>
+                  <p className="text-xs text-[var(--dds-ink-muted)] leading-relaxed mt-1">
+                    Pricing displays verified base stay, chauffeur allowances, and 5% GST without hidden markups. Adjust tiers or addons anytime once compiled.
                   </p>
                 </div>
               </div>
             </div>
           </div>
         ) : (
-          /* Step 2: Interactive AI results & dynamic customization panel */
-          <div className="container mx-auto px-6 max-w-7xl animate-fade-in">
+          /* Step 2: Interactive results & dynamic customization panel */
+          <div className="container mx-auto px-4 sm:px-6 max-w-7xl">
             <button 
+              type="button"
               onClick={() => setShowItinerary(false)}
-              className="flex items-center gap-2 text-white/40 hover:text-white mb-8 transition-colors text-sm font-bold uppercase tracking-wider"
+              className="inline-flex items-center gap-2 text-[var(--dds-ink-muted)] hover:text-[var(--dds-ink-primary)] mb-6 dds-transition text-xs font-semibold uppercase tracking-wider"
             >
-              <ArrowLeft className="w-4 h-4" /> Reset Curation
+              <ArrowLeft className="w-4 h-4" /> Adjust parameters
             </button>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               
               {/* Left Column: Itinerary Details (7 Cols) */}
               <div className="lg:col-span-7 space-y-6">
-                <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-3xl shadow-2xl text-left">
-                  <div className="flex items-center justify-between mb-8 border-b border-white/5 pb-5">
+                <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-6 sm:p-8 shadow-[var(--dds-shadow-raised)] text-left space-y-6">
+                  <div className="flex items-center justify-between border-b dds-hairline pb-4">
                     <div>
-                      <span className="text-[10px] font-black uppercase tracking-[0.3em] text-kashmir-gold">Bespoke Curation Result</span>
-                      <h2 className="text-2xl md:text-3xl font-black mt-1 uppercase tracking-tight">{selectedPreset.title}</h2>
+                      <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+                        Compiled Curation
+                      </p>
+                      <h2 className="dds-editorial-title text-2xl sm:text-3xl text-[var(--dds-ink-primary)] mt-0.5">
+                        {selectedPreset.title}
+                      </h2>
                     </div>
-                    <BadgePercent className="w-8 h-8 text-kashmir-gold/60" />
+                    <BadgePercent className="w-7 h-7 text-[var(--dds-brand-primary)]" />
                   </div>
 
-                  {/* Day-by-Day Accordion list */}
-                  <div className="space-y-6">
-                    {selectedPreset.days.slice(0, parseInt(formData.duration)).map((day, idx) => (
-                      <div key={idx} className="relative pl-8 border-l border-white/10 group hover:border-kashmir-gold transition-colors duration-300">
-                        {/* Bullet point indicator */}
-                        <div className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-white/10 group-hover:bg-kashmir-gold border border-black transition-colors duration-300" />
-                        
-                        <div className="space-y-2">
-                          <h4 className="font-bold text-lg text-white group-hover:text-kashmir-gold transition-colors duration-300">
-                            {day.title}
-                          </h4>
-                          <p className="text-sm text-white/40 leading-relaxed">
-                            {day.desc}
-                          </p>
-                          <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-lg bg-white/5 border border-white/5 text-[11px] font-semibold text-white/60">
-                            <Sparkles className="w-3 h-3 text-kashmir-gold" />
-                            <span>Highlight: {day.highlight}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <ItineraryTimeline
+                    days={selectedPreset.days.slice(0, parseInt(formData.duration)).map((day, idx) => ({
+                      day: idx + 1,
+                      title: day.title,
+                      description: day.desc,
+                      highlights: day.highlight ? [day.highlight] : [],
+                    }))}
+                  />
                 </div>
               </div>
 
@@ -534,20 +526,23 @@ export default function TripPlanner() {
               <div className="lg:col-span-5 space-y-6">
                 
                 {/* Switcher Command Console */}
-                <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-3xl shadow-2xl text-left">
-                  <h3 className="text-lg font-black uppercase tracking-wider mb-6 border-b border-white/5 pb-4">Curation Settings</h3>
+                <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-6 sm:p-7 shadow-[var(--dds-shadow-raised)] text-left">
+                  <h3 className="text-base font-semibold text-[var(--dds-ink-primary)] mb-5 border-b dds-hairline pb-3">
+                    Customize Stay, Fleet & Add-ons
+                  </h3>
                   
                   {/* Tab Selector */}
-                  <div className="grid grid-cols-3 gap-1 mb-8 bg-white/5 rounded-xl p-1 border border-white/5">
+                  <div className="grid grid-cols-3 gap-1 mb-6 bg-[var(--dds-bg-subtle)] rounded-xl p-1 border dds-hairline">
                     {(['hotels', 'cabs', 'addons'] as const).map(tab => (
                       <button
                         key={tab}
+                        type="button"
                         onClick={() => setActiveTab(tab)}
                         className={cn(
-                          "py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
+                          "py-2 rounded-lg text-xs font-semibold uppercase tracking-wider dds-transition",
                           activeTab === tab 
-                            ? "bg-kashmir-gold text-black font-bold" 
-                            : "text-white/40 hover:text-white"
+                            ? "bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]" 
+                            : "text-[var(--dds-ink-muted)] hover:text-[var(--dds-ink-primary)]"
                         )}
                       >
                         {tab}
@@ -557,31 +552,32 @@ export default function TripPlanner() {
 
                   {/* Tab: Hotels */}
                   {activeTab === 'hotels' && (
-                    <div className="space-y-4 animate-in fade-in duration-300">
-                      <p className="text-xs text-white/30 mb-4 leading-relaxed">Select estate standard. Swapping updates availability pricing instantly.</p>
+                    <div className="space-y-3">
+                      <p className="text-xs text-[var(--dds-ink-muted)] mb-3 leading-relaxed">Select stay tier; total updates immediately.</p>
                       {[
-                        { id: '3-star', label: 'Standard Estates', desc: 'AC Deluxe rooms with standard mountain views.', price: '₹2,500/night' },
-                        { id: '4-star', label: 'Premium Estates', desc: 'Premium heating, local walnut fixtures & panoramic balconies.', price: '₹5,000/night' },
-                        { id: '5-star', label: 'Palatial VIP Resorts', desc: 'Elite hospitality, VIP lounges & world-class spas (Khyber style).', price: '₹11,000/night' },
-                        { id: 'houseboat', label: 'Heritage Houseboat', desc: 'Premium wood-carved cedar houseboats on Nigeen Lake.', price: '₹7,500/night' }
+                        { id: '3-star', label: 'Standard Estates', desc: 'AC Deluxe rooms with valley views.', price: '₹2,500/night' },
+                        { id: '4-star', label: 'Premium Estates', desc: 'Walnut woodwork, heating & balconies.', price: '₹5,000/night' },
+                        { id: '5-star', label: 'Palatial VIP Resorts', desc: 'Luxury spas & premier alpine access.', price: '₹11,000/night' },
+                        { id: 'houseboat', label: 'Heritage Houseboat', desc: 'Cedar houseboats on Dal or Nigeen.', price: '₹7,500/night' }
                       ].map(h => (
                         <button
                           key={h.id}
+                          type="button"
                           onClick={() => setHotelTier(h.id as any)}
                           className={cn(
-                            "w-full p-4 rounded-xl border text-left flex items-start gap-4 transition-all duration-300",
+                            "w-full p-4 rounded-xl border text-left flex items-start gap-3.5 dds-transition",
                             hotelTier === h.id 
-                              ? "border-kashmir-gold bg-kashmir-gold/5 text-white" 
-                              : "border-white/5 bg-white/[0.01] hover:border-white/10 text-white/60"
+                              ? "border-[var(--dds-brand-primary)] bg-[var(--dds-brand-primary-soft)] text-[var(--dds-ink-primary)]" 
+                              : "dds-hairline bg-[var(--dds-bg-canvas)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)]"
                           )}
                         >
-                          <Building className="w-5 h-5 text-kashmir-gold shrink-0 mt-0.5" />
-                          <div className="flex-1">
-                            <div className="flex justify-between items-center mb-1">
-                              <span className="text-xs font-black uppercase tracking-wider">{h.label}</span>
-                              <span className="text-[10px] font-bold text-kashmir-gold">{h.price}</span>
+                          <Building className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-center gap-2 mb-0.5">
+                              <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">{h.label}</span>
+                              <span className="text-[11px] font-mono font-semibold text-[var(--dds-brand-primary)]">{h.price}</span>
                             </div>
-                            <p className="text-[10px] text-white/40 leading-snug">{h.desc}</p>
+                            <p className="text-xs text-[var(--dds-ink-muted)] leading-snug">{h.desc}</p>
                           </div>
                         </button>
                       ))}
@@ -590,31 +586,32 @@ export default function TripPlanner() {
 
                   {/* Tab: Cabs */}
                   {activeTab === 'cabs' && (
-                    <div className="space-y-4 animate-in fade-in duration-300">
-                      <p className="text-xs text-white/30 mb-4 leading-relaxed">Select transport comfort. Daily allowances & fuel included.</p>
+                    <div className="space-y-3">
+                      <p className="text-xs text-[var(--dds-ink-muted)] mb-3 leading-relaxed">Includes fuel, tolls & chauffeur allowance.</p>
                       {[
-                        { id: 'sedan', label: 'Premium Sedan', desc: 'Ideal for small parties. Dzire/Etios luxury sedan.', price: '₹2,500/day' },
-                        { id: 'suv', label: 'SUV Comfort', desc: 'Spacious luggage capacity. Ertiga/SUV cruiser.', price: '₹4,000/day' },
-                        { id: 'crysta', label: 'Innova Crysta VIP', desc: 'Premium captain seats. VIP suspension comfort.', price: '₹6,000/day' },
-                        { id: 'coach', label: 'Luxury Coach', desc: '12-Seater Tempo / Urbania premium traveler.', price: '₹9,500/day' }
+                        { id: 'sedan', label: 'Premium Sedan', desc: 'Dzire / Etios for up to 3 travellers.', price: '₹2,500/day' },
+                        { id: 'suv', label: 'SUV Comfort', desc: 'Ertiga / SUV cruiser for families.', price: '₹4,000/day' },
+                        { id: 'crysta', label: 'Innova Crysta VIP', desc: 'Captain seats & snow-capable clearance.', price: '₹6,000/day' },
+                        { id: 'coach', label: 'Luxury Urbania', desc: '12-seater luxury mountain coach.', price: '₹9,500/day' }
                       ].map(c => (
                         <button
                           key={c.id}
+                          type="button"
                           onClick={() => setCabTier(c.id as any)}
                           className={cn(
-                            "w-full p-4 rounded-xl border text-left flex items-start gap-4 transition-all duration-300",
+                            "w-full p-4 rounded-xl border text-left flex items-start gap-3.5 dds-transition",
                             cabTier === c.id 
-                              ? "border-kashmir-gold bg-kashmir-gold/5 text-white" 
-                              : "border-white/5 bg-white/[0.01] hover:border-white/10 text-white/60"
+                              ? "border-[var(--dds-brand-primary)] bg-[var(--dds-brand-primary-soft)] text-[var(--dds-ink-primary)]" 
+                              : "dds-hairline bg-[var(--dds-bg-canvas)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)]"
                           )}
                         >
-                          <Car className="w-5 h-5 text-kashmir-gold shrink-0 mt-0.5" />
-                          <div className="flex-1">
-                            <div className="flex justify-between items-center mb-1">
-                              <span className="text-xs font-black uppercase tracking-wider">{c.label}</span>
-                              <span className="text-[10px] font-bold text-kashmir-gold">{c.price}</span>
+                          <Car className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-center gap-2 mb-0.5">
+                              <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">{c.label}</span>
+                              <span className="text-[11px] font-mono font-semibold text-[var(--dds-brand-primary)]">{c.price}</span>
                             </div>
-                            <p className="text-[10px] text-white/40 leading-snug">{c.desc}</p>
+                            <p className="text-xs text-[var(--dds-ink-muted)] leading-snug">{c.desc}</p>
                           </div>
                         </button>
                       ))}
@@ -623,34 +620,35 @@ export default function TripPlanner() {
 
                   {/* Tab: Add-ons */}
                   {activeTab === 'addons' && (
-                    <div className="space-y-4 animate-in fade-in duration-300">
-                      <p className="text-xs text-white/30 mb-4 leading-relaxed">Enhance your odyssey with signature experiences.</p>
+                    <div className="space-y-3">
+                      <p className="text-xs text-[var(--dds-ink-muted)] mb-3 leading-relaxed">Optional experiences added cleanly to your tariff.</p>
                       {[
-                        { id: 'photographer', label: 'Professional Photographer', icon: Camera, desc: 'Dedicated photographer for local sightseeing tours.', price: '₹5,000' },
-                        { id: 'drone', label: 'Aerial Drone Shoot', icon: Video, desc: '4K cinematic drone clips of your party in Gulmarg.', price: '₹8,000' },
-                        { id: 'decor', label: 'Honeymoon Decoration', icon: Heart, desc: 'Fresh rose decor and chocolates on arrival night.', price: '₹3,000' },
-                        { id: 'dinner', label: 'Riverside Candlelight Dinner', icon: Utensils, desc: 'Private 3-course dinner beside the Lidder river.', price: '₹4,500' }
+                        { id: 'photographer', label: 'Documentary Photographer', icon: Camera, desc: 'Full-day sightseeing portrait coverage.', price: '₹5,000' },
+                        { id: 'drone', label: 'Alpine Aerial Footage', icon: Video, desc: 'Stabilized 4K mountain clips where permitted.', price: '₹8,000' },
+                        { id: 'decor', label: 'Honeymoon Suite Setup', icon: Heart, desc: 'Fresh flowers & Kahwa arrival curation.', price: '₹3,000' },
+                        { id: 'dinner', label: 'Lidder Riverside Dinner', icon: Utensils, desc: 'Private 3-course Wazwan / Continental table.', price: '₹4,500' }
                       ].map(a => (
                         <button
                           key={a.id}
+                          type="button"
                           onClick={() => setAddons(prev => ({ ...prev, [a.id]: !prev[a.id] }))}
                           className={cn(
-                            "w-full p-4 rounded-xl border text-left flex items-start gap-4 transition-all duration-300",
+                            "w-full p-4 rounded-xl border text-left flex items-start gap-3.5 dds-transition",
                             addons[a.id] 
-                              ? "border-kashmir-gold bg-kashmir-gold/5 text-white" 
-                              : "border-white/5 bg-white/[0.01] hover:border-white/10 text-white/60"
+                              ? "border-[var(--dds-brand-primary)] bg-[var(--dds-brand-primary-soft)] text-[var(--dds-ink-primary)]" 
+                              : "dds-hairline bg-[var(--dds-bg-canvas)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)]"
                           )}
                         >
-                          <a.icon className="w-5 h-5 text-kashmir-gold shrink-0 mt-0.5" />
-                          <div className="flex-1">
-                            <div className="flex justify-between items-center mb-1">
-                              <span className="text-xs font-black uppercase tracking-wider">{a.label}</span>
-                              <span className="text-[10px] font-bold text-kashmir-gold">{a.price}</span>
+                          <a.icon className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-center gap-2 mb-0.5">
+                              <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">{a.label}</span>
+                              <span className="text-[11px] font-mono font-semibold text-[var(--dds-brand-primary)]">{a.price}</span>
                             </div>
-                            <p className="text-[10px] text-white/40 leading-snug">{a.desc}</p>
+                            <p className="text-xs text-[var(--dds-ink-muted)] leading-snug">{a.desc}</p>
                           </div>
                           {addons[a.id] && (
-                            <Check className="w-4 h-4 text-kashmir-gold ml-auto self-center shrink-0" />
+                            <Check className="w-4 h-4 text-[var(--dds-brand-primary)] ml-auto self-center shrink-0" />
                           )}
                         </button>
                       ))}
@@ -659,37 +657,29 @@ export default function TripPlanner() {
                 </div>
 
                 {/* Invoice Pricing Summary block */}
-                <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-3xl shadow-2xl text-left space-y-5">
-                  <h3 className="text-sm font-black uppercase tracking-wider border-b border-white/5 pb-3">Pricing Calculator</h3>
-                  
-                  <div className="space-y-2.5 text-sm">
-                    <div className="flex justify-between text-white/40">
-                      <span>Curation Base ({formData.duration} Days)</span>
-                      <span>₹{currentPrices.netPrice.toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between text-white/40">
-                      <span>GST (5% SGST + CGST)</span>
-                      <span>₹{currentPrices.taxes.toLocaleString()}</span>
-                    </div>
-                    <div className="border-t border-white/5 pt-3 flex justify-between font-bold text-lg text-white">
-                      <span>Total Package Price</span>
-                      <span className="text-kashmir-gold">₹{currentPrices.total.toLocaleString()}</span>
-                    </div>
-                  </div>
+                <div className="space-y-4">
+                  <PriceBreakdown
+                    baseAmountInr={currentPrices.netPrice}
+                    quantity={1}
+                    unitLabel={`${formData.duration}-day curation`}
+                    taxRatePct={5}
+                    totalOverrideInr={currentPrices.total}
+                    cancellationSummary="Operator cancellation schedule applies prior to final booking lock-in."
+                  />
 
-                  <div className="space-y-2.5 pt-1">
+                  <div className="space-y-2.5">
                     <Button
                       onClick={handleBookPackage}
                       disabled={isBooking}
-                      className="w-full h-14 bg-white text-black hover:bg-kashmir-gold hover:text-black font-black text-xs uppercase tracking-[0.2em] rounded-xl shadow-lg transition-all duration-300 flex items-center justify-center gap-2"
+                      className="w-full h-12 bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-sm rounded-xl flex items-center justify-center gap-2"
                     >
                       {isBooking ? (
                         <>
-                          <Loader2 className="w-4.5 h-4.5 animate-spin" /> Securing Package...
+                          <Loader2 className="w-4 h-4 animate-spin" /> Securing Package...
                         </>
                       ) : (
                         <>
-                          Secure Curation & Book <ArrowRight className="w-4 h-4" />
+                          Secure Curation & Book <ArrowRight className="w-4 h-4 text-[#E4B169]" />
                         </>
                       )}
                     </Button>
@@ -702,19 +692,19 @@ export default function TripPlanner() {
                         packageTitle: `Custom ${formData.duration}-Day ${selectedPreset.title}`,
                         sourceCta: 'PLANNER_GET_CUSTOM_PKG'
                       })}
-                      className="w-full h-12 border-amber-500/30 text-amber-400 hover:bg-amber-400/10 font-black text-[11px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2"
+                      className="w-full h-11 dds-hairline font-semibold text-xs rounded-xl flex items-center justify-center gap-2"
                     >
-                      <Sparkles className="w-4 h-4 text-amber-400" />
-                      <span>Get Custom Package & PDF Itinerary</span>
+                      <Sparkles className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
+                      <span>Get Custom Operator Quotes</span>
                     </Button>
 
                     <button
                       type="button"
                       onClick={() => openCallbackModal({ sourceCta: 'PLANNER_EXPERT_TALK' })}
-                      className="w-full text-center text-xs font-bold text-white/50 hover:text-white pt-1 transition-colors flex items-center justify-center gap-2"
+                      className="w-full text-center text-xs font-medium text-[var(--dds-ink-muted)] hover:text-[var(--dds-ink-primary)] pt-1 dds-transition flex items-center justify-center gap-2"
                     >
-                      <Headphones className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Questions? Talk to a Local Kashmir Expert</span>
+                      <Headphones className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+                      <span>Talk to a Srinagar Concierge</span>
                     </button>
                   </div>
                 </div>

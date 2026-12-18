@@ -283,60 +283,32 @@ export default function Hotels() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white flex flex-col font-sans selection:bg-amber-400/30 transition-colors duration-300">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <Navbar />
 
-      {/* Dynamic Luxury Hero Banner */}
-      <div className="relative pt-36 pb-20 md:pt-44 md:pb-28 overflow-hidden border-b border-slate-200/80 dark:border-white/5">
-        <div className="absolute inset-0 z-0">
-          <img 
-            src={heroImage} 
-            alt="Kashmir Luxury Stays & Houseboats" 
-            className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter contrast-125 scale-105 transition-transform [transition-duration:10000ms]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#05080a]/90 via-[#05080a]/70 to-[#05080a] dark:block hidden" />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/95 via-white/80 to-[#F8F8F9] dark:hidden block" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-amber-400/10 blur-[130px] rounded-full pointer-events-none" />
-        </div>
-
-        <div className="container mx-auto px-6 relative z-10 text-center max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 dark:bg-white/5 border border-amber-500/20 dark:border-white/10 mb-8 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-spin-slow" />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-800 dark:text-white/80">
-              Sanctuary Registry • Verified Stays
-            </span>
+      {/* Editorial Hero Banner */}
+      <div className="relative pt-28 pb-14 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7 space-y-4 text-left">
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sanctuary Registry · Verified Stays</span>
+            </p>
+            <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+              {heroTitle}
+            </h1>
+            <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl leading-relaxed">
+              {heroSubtitle}
+            </p>
           </div>
-
-          <h1 className="font-display text-3xl sm:text-5xl md:text-7xl font-black tracking-tight mb-6 leading-[1.08] sm:leading-[1.05]">
-            {heroTitle.split(' ').map((word, i) => (
-              <span 
-                key={i} 
-                className={i % 2 === 1 
-                  ? "bg-clip-text text-transparent bg-gradient-to-r from-amber-600 dark:from-amber-400 via-amber-500 dark:via-amber-200 to-slate-900 dark:to-white" 
-                  : "text-slate-900 dark:text-white"
-                }
-              >
-                {word}{' '}
-              </span>
-            ))}
-          </h1>
-
-          <p className="text-slate-600 dark:text-white/60 text-base md:text-xl font-medium max-w-2xl mx-auto leading-relaxed">
-            {heroSubtitle}
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-4 text-xs font-semibold text-slate-700 dark:text-white/70">
-            <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-amber-500" /> Inspected Heritage Houseboats
-            </span>
-            <span className="text-slate-300 dark:text-white/20">•</span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Complimentary Shikara Transfers
-            </span>
-            <span className="text-slate-300 dark:text-white/20">•</span>
-            <span className="flex items-center gap-1.5">
-              <Star className="w-4 h-4 text-amber-400 fill-amber-400" /> 4.8+ Guest Rated Stays
-            </span>
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl overflow-hidden border dds-hairline aspect-[16/10] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
+              <img
+                src={heroImage}
+                alt="Kashmir Luxury Stays & Houseboats"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -556,25 +528,24 @@ export default function Hotels() {
           <div className="lg:col-span-3 space-y-8">
             
             {/* Category Quick Chips */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
               {[
-                { id: 'all', label: 'All Stays', icon: '✦' },
-                { id: 'houseboat', label: 'Cedar Houseboats', icon: '🌊' },
-                { id: 'chalet', label: 'Alpine Ski Chalets', icon: '🏔️' },
-                { id: 'cottage', label: 'Pine Cottages', icon: '🌲' },
-                { id: 'palatial', label: 'Palatial 5-Star', icon: '👑' },
+                { id: 'all', label: 'All Stays' },
+                { id: 'houseboat', label: 'Cedar Houseboats' },
+                { id: 'chalet', label: 'Alpine Ski Chalets' },
+                { id: 'cottage', label: 'Pine Cottages' },
+                { id: 'palatial', label: 'Palatial 5-Star' },
               ].map(tab => (
                 <button
                   key={tab.id}
                   onClick={() => setSelectedCategory(tab.id)}
                   className={cn(
-                    "px-4 py-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-all duration-300 flex items-center gap-2 border",
+                    "min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap dds-transition border",
                     selectedCategory === tab.id
-                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-950 border-slate-900 dark:border-white shadow-md"
-                      : "bg-white dark:bg-white/[0.03] text-slate-600 dark:text-white/60 border-slate-200 dark:border-white/5 hover:border-amber-500/40 hover:text-slate-900 dark:hover:text-white"
+                      ? "bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)] border-[var(--dds-brand-primary)]"
+                      : "bg-[var(--dds-bg-surface)] text-[var(--dds-ink-secondary)] dds-hairline hover:bg-[var(--dds-bg-subtle)]"
                   )}
                 >
-                  <span>{tab.icon}</span>
                   <span>{tab.label}</span>
                 </button>
               ))}
@@ -738,13 +709,21 @@ export default function Hotels() {
 
                           <div className="flex items-center gap-2">
                             <div className="text-right">
-                              <div className="flex items-center gap-1 justify-end">
-                                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                                <span className="text-xs font-black text-slate-900 dark:text-white">{hotel.rating || 4.8}</span>
-                              </div>
-                              <span className="text-[10px] text-slate-400 dark:text-white/30 font-bold block">
-                                {hotel.reviewCount || 18} reviews
-                              </span>
+                              {hotel.reviewCount && hotel.reviewCount > 0 && hotel.rating ? (
+                                <>
+                                  <div className="flex items-center gap-1 justify-end">
+                                    <Star className="h-3.5 w-3.5 fill-[#C68B3C] text-[#C68B3C]" />
+                                    <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">{hotel.rating.toFixed(1)}</span>
+                                  </div>
+                                  <span className="text-[10px] text-[var(--dds-ink-muted)] font-medium block">
+                                    {hotel.reviewCount} reviews
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-[11px] font-medium text-[var(--dds-brand-primary)]">
+                                  Verified Sanctuary
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -754,9 +733,9 @@ export default function Hotels() {
                           <Button
                             variant="outline"
                             onClick={() => setPreviewHotel(hotel)}
-                            className="h-12 rounded-xl border-slate-300 dark:border-white/10 text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5"
+                            className="h-11 rounded-xl dds-hairline font-semibold text-xs flex items-center justify-center gap-1.5"
                           >
-                            <Eye className="w-3.5 h-3.5 text-amber-500" /> Quick Peek
+                            <Eye className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" /> Quick Peek
                           </Button>
 
                           <Button
@@ -767,9 +746,9 @@ export default function Hotels() {
                                 roomType: hotel.roomTypes?.[0]?.id || 'std',
                               }));
                             }}
-                            className="h-12 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[11px] uppercase tracking-wider shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-1.5"
+                            className="h-11 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs flex items-center justify-center gap-1.5"
                           >
-                            Reserve Stay <ArrowRight className="w-3.5 h-3.5" />
+                            Reserve Stay <ArrowRight className="w-3.5 h-3.5 text-[#E4B169]" />
                           </Button>
                         </div>
                       </div>
@@ -811,8 +790,10 @@ export default function Hotels() {
                         <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
                       ))}
                     </div>
-                    <span className="text-xs font-bold text-slate-600 dark:text-white/60">
-                      ({previewHotel.rating || 4.8} / 5 based on {previewHotel.reviewCount || 20} verified stays)
+                    <span className="text-xs font-semibold text-[var(--dds-ink-muted)]">
+                      {previewHotel.reviewCount && previewHotel.reviewCount > 0 && previewHotel.rating
+                        ? `${previewHotel.rating.toFixed(1)} / 5 (${previewHotel.reviewCount} verified stays)`
+                        : 'Verified Partner Sanctuary'}
                     </span>
                   </div>
                   <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-bold">

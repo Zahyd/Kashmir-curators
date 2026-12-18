@@ -1258,62 +1258,34 @@ export default function Cabs() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white transition-colors duration-300 font-sans selection:bg-amber-400/30">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition font-sans">
       <Navbar />
 
       {!isTracking ? (
         <>
-          {/* Dynamic Luxury Hero Banner */}
-          <div className="relative pt-36 pb-20 md:pt-44 md:pb-28 overflow-hidden border-b border-slate-200/80 dark:border-white/5">
-            <div className="absolute inset-0 z-0">
-              <img 
-                src={heroImage} 
-                alt="Kashmir 4x4 & Luxury Cabs" 
-                className="w-full h-full object-cover object-center opacity-30 dark:opacity-25 filter contrast-125 scale-105 transition-transform [transition-duration:10000ms]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-b from-[#05080a]/90 via-[#05080a]/70 to-[#05080a] dark:block hidden" />
-              <div className="absolute inset-0 bg-gradient-to-b from-white/95 via-white/80 to-[#F8F8F9] dark:hidden block" />
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] bg-amber-400/10 blur-[130px] rounded-full pointer-events-none" />
-            </div>
-
-            <div className="container mx-auto px-6 relative z-10 text-center max-w-4xl">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 dark:bg-white/5 border border-amber-500/20 dark:border-white/10 mb-8 backdrop-blur-md">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-spin-slow" />
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-800 dark:text-white/80">
-                  VIP Chauffeurs & 4x4 Winter Fleet
-                </span>
+          {/* Editorial Transport Hero Header */}
+          <div className="relative pt-28 pb-14 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
+            <div className="container mx-auto px-4 sm:px-6 max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-4 text-left">
+                <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>VIP Chauffeurs & 4x4 Winter Fleet</span>
+                </p>
+                <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+                  {heroTitle}
+                </h1>
+                <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl leading-relaxed">
+                  {heroSubtitle}
+                </p>
               </div>
-              
-              <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-black tracking-tight mb-6 leading-[1.05]">
-                {heroTitle.split(' ').map((word, i) => (
-                  <span 
-                    key={i} 
-                    className={i % 2 === 1 
-                      ? "bg-clip-text text-transparent bg-gradient-to-r from-amber-600 dark:from-amber-400 via-amber-500 dark:via-amber-200 to-slate-900 dark:to-white" 
-                      : "text-slate-900 dark:text-white"
-                    }
-                  >
-                    {word}{' '}
-                  </span>
-                ))}
-              </h1>
-              
-              <p className="text-slate-600 dark:text-white/60 text-base md:text-xl font-medium max-w-2xl mx-auto leading-relaxed">
-                {heroSubtitle}
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-700 dark:text-white/70">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-amber-500" /> Snow-Chained 4x4 (Innova Crysta / Urbania)
-                </span>
-                <span className="text-slate-300 dark:text-white/20">•</span>
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Verified Mountain Chauffeurs
-                </span>
-                <span className="text-slate-300 dark:text-white/20">•</span>
-                <span className="flex items-center gap-1.5">
-                  <Star className="w-4 h-4 text-amber-400 fill-amber-400" /> Airport VIP Meet & Greet
-                </span>
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl overflow-hidden border dds-hairline aspect-[16/10] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
+                  <img
+                    src={heroImage}
+                    alt="Kashmir 4x4 & Luxury Cabs"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1325,20 +1297,18 @@ export default function Cabs() {
               <div className="lg:col-span-8 space-y-10">
                 
                 {/* Search Configuration Card */}
-                <div className="bg-white dark:bg-[#0a0f12]/60 border border-slate-200/80 dark:border-white/5 rounded-2xl sm:rounded-[2.5rem] p-4 sm:p-6 md:p-10 backdrop-blur-xl shadow-xl shadow-slate-200/40 dark:shadow-2xl relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/[0.03] blur-[80px] -mr-32 -mt-32 pointer-events-none" />
-                  
+                <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-4 sm:p-6 md:p-8 shadow-[var(--dds-shadow-raised)] relative overflow-hidden">
                   <Tabs value={tripType} onValueChange={(val) => { setTripType(val); setPickupInput(''); setDropInput(''); }}>
-                    <TabsList className="grid grid-cols-1 sm:grid-cols-3 mb-8 bg-slate-100 dark:bg-white/5 p-1 rounded-2xl h-auto border border-slate-200/80 dark:border-white/5 gap-1 sm:gap-0">
-                      <TabsTrigger value="airport" className="gap-2.5 py-3.5 rounded-xl text-slate-600 dark:text-white/60 data-[state=active]:bg-amber-500 data-[state=active]:text-slate-950 font-black transition-all text-[10px] uppercase tracking-wider">
+                    <TabsList className="grid grid-cols-1 sm:grid-cols-3 mb-8 bg-[var(--dds-bg-subtle)] p-1 rounded-xl h-auto border dds-hairline gap-1 sm:gap-0">
+                      <TabsTrigger value="airport" className="gap-2 py-3 rounded-lg text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
                         <Plane className="h-4 w-4" />
                         <span>Airport Transfer</span>
                       </TabsTrigger>
-                      <TabsTrigger value="local" className="gap-2.5 py-3.5 rounded-xl text-slate-600 dark:text-white/60 data-[state=active]:bg-amber-500 data-[state=active]:text-slate-950 font-black transition-all text-[10px] uppercase tracking-wider">
+                      <TabsTrigger value="local" className="gap-2 py-3 rounded-lg text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
                         <MapIcon className="h-4 w-4" />
                         <span>Local Sightseeing</span>
                       </TabsTrigger>
-                      <TabsTrigger value="outstation" className="gap-2.5 py-3.5 rounded-xl text-slate-600 dark:text-white/60 data-[state=active]:bg-amber-500 data-[state=active]:text-slate-950 font-black transition-all text-[10px] uppercase tracking-wider">
+                      <TabsTrigger value="outstation" className="gap-2 py-3 rounded-lg text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
                         <Navigation className="h-4 w-4" />
                         <span>Outstation Ride</span>
                       </TabsTrigger>

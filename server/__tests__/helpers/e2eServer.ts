@@ -42,6 +42,8 @@ const faqRoutes = require('../../src/routes/faqRoutes').default;
 const flightRoutes = require('../../src/routes/flightRoutes').default;
 const walletRoutes = require('../../src/routes/walletRoutes').default;
 const marketplaceRoutes = require('../../src/routes/marketplaceRoutes').default;
+const blogRoutes = require('../../src/routes/blogRoutes').default;
+const curatorRoutes = require('../../src/routes/curatorRoutes').default;
 const { notificationService } = require('../../src/services/notificationService');
 
 const capturedRecoveryCodes = new Map<string, string>();
@@ -1326,6 +1328,8 @@ async function start() {
   app.use('/api/wallets', walletRoutes);
   app.use('/api/wallet', walletRoutes);
   app.use('/api/marketplace', marketplaceRoutes);
+  app.use('/api/content', blogRoutes);
+  app.use('/api/curators', curatorRoutes);
 
   app.get('/health-check', (_req, res) => {
     res.json({ status: 'ok', mode: 'e2e-in-memory' });
