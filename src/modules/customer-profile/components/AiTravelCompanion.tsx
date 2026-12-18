@@ -40,8 +40,8 @@ export const AiTravelCompanion: React.FC<AiTravelCompanionProps> = ({
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 text-left">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400 mb-2">
-            <Sparkles className="w-3 h-3 text-amber-400" />
+          <div className="inline-flex items-center gap-2 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#E4B169] mb-2">
+            <Sparkles className="w-3 h-3 text-[#E4B169]" />
             <span>Kashmir Curators Concierge</span>
           </div>
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-white tracking-tight">
@@ -55,7 +55,7 @@ export const AiTravelCompanion: React.FC<AiTravelCompanionProps> = ({
         <Button
           size="sm"
           onClick={() => onOpenAiPopup()}
-          className="h-10 px-5 rounded-2xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 gap-2 shadow-lg shadow-amber-500/20 shrink-0"
+          className="h-10 px-5 rounded-2xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-2 shadow-lg  shrink-0"
         >
           <Sparkles className="w-4 h-4" />
           <span>Open Kashmir AI Box</span>
@@ -63,7 +63,7 @@ export const AiTravelCompanion: React.FC<AiTravelCompanionProps> = ({
       </div>
 
       {/* Launch AI Card with Instant Topics */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-[#0c141d] border border-amber-500/30 rounded-3xl p-6 shadow-2xl space-y-4">
+      <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-[#0c141d] border border-[#C68B3C]/30 rounded-3xl p-6 shadow-2xl space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-md">
@@ -86,7 +86,7 @@ export const AiTravelCompanion: React.FC<AiTravelCompanionProps> = ({
               key={i}
               type="button"
               onClick={() => onOpenAiPopup(topic)}
-              className="px-3.5 py-2 rounded-xl bg-black/40 hover:bg-amber-500/15 border border-white/10 hover:border-amber-500/40 text-xs font-semibold text-white/80 hover:text-amber-300 transition-all"
+              className="px-3.5 py-2 rounded-xl bg-black/40 hover:bg-[#C68B3C]/15 border border-white/10 hover:border-[#C68B3C]/60 text-xs font-semibold text-white/80 hover:text-amber-300 transition-all"
             >
               {topic} &rarr;
             </button>
@@ -98,14 +98,14 @@ export const AiTravelCompanion: React.FC<AiTravelCompanionProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <a
           href="tel:+919999900000"
-          className="bg-slate-900/70 hover:bg-slate-900 border border-white/10 hover:border-amber-500/40 p-5 rounded-2xl flex items-center justify-between transition-all group shadow-lg"
+          className="bg-slate-900/70 hover:bg-slate-900 border border-white/10 hover:border-[#C68B3C]/60 p-5 rounded-2xl flex items-center justify-between transition-all group shadow-lg"
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
+            <div className="w-11 h-11 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 rounded-xl flex items-center justify-center text-[#E4B169] group-hover:scale-105 transition-transform">
               <Phone className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-xs md:text-sm text-white group-hover:text-amber-400 transition-colors">
+              <h4 className="font-bold text-xs md:text-sm text-white group-hover:text-[#E4B169] transition-colors">
                 Direct Operations Hotline
               </h4>
               <p className="text-[11px] text-white/45 flex items-center gap-1 mt-0.5">

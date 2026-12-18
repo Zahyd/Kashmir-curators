@@ -89,8 +89,8 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400 mb-2">
-            <Receipt className="w-3 h-3 text-amber-400" />
+          <div className="inline-flex items-center gap-2 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#E4B169] mb-2">
+            <Receipt className="w-3 h-3 text-[#E4B169]" />
             <span>Financial Desk</span>
           </div>
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-white tracking-tight">
@@ -111,7 +111,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-slate-900/70 border border-white/10 rounded-3xl p-5 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl pointer-events-none" />
-          <p className="text-[10px] font-black uppercase text-white/40 tracking-wider mb-1">Total Travel Commitment</p>
+          <p className="text-[10px] font-bold uppercase text-white/40 tracking-wider mb-1">Total Travel Commitment</p>
           <h3 className="text-2xl md:text-3xl font-display font-extrabold text-white">
             ₹{totalCommitment.toLocaleString('en-IN')}
           </h3>
@@ -122,7 +122,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
 
         <div className="bg-slate-900/70 border border-white/10 rounded-3xl p-5 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
-          <p className="text-[10px] font-black uppercase text-emerald-400 tracking-wider mb-1">Cleared / Paid to Date</p>
+          <p className="text-[10px] font-bold uppercase text-emerald-400 tracking-wider mb-1">Cleared / Paid to Date</p>
           <h3 className="text-2xl md:text-3xl font-display font-extrabold text-emerald-400">
             ₹{totalPaid.toLocaleString('en-IN')}
           </h3>
@@ -134,8 +134,8 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
 
         <div className="bg-slate-900/70 border border-white/10 rounded-3xl p-5 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl pointer-events-none" />
-          <p className="text-[10px] font-black uppercase text-amber-400 tracking-wider mb-1">Scheduled Balance Due</p>
-          <h3 className="text-2xl md:text-3xl font-display font-extrabold text-amber-400">
+          <p className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider mb-1">Scheduled Balance Due</p>
+          <h3 className="text-2xl md:text-3xl font-display font-extrabold text-[#E4B169]">
             ₹{totalPending.toLocaleString('en-IN')}
           </h3>
           <p className="text-[11px] text-white/40 mt-1 flex items-center gap-1.5">
@@ -150,7 +150,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm md:text-base font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-amber-400" />
+              <CreditCard className="w-4 h-4 text-[#E4B169]" />
               <span>Milestone Installment Schedule</span>
             </h3>
             <span className="text-xs text-white/40">Zero interest milestone breakdown</span>
@@ -167,13 +167,13 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
                     "border rounded-3xl p-5 flex flex-col justify-between min-h-[190px] transition-all relative overflow-hidden",
                     isPaid 
                       ? "bg-slate-900/50 border-emerald-500/20" 
-                      : "bg-slate-900/80 border-white/10 hover:border-amber-500/40 shadow-xl"
+                      : "bg-slate-900/80 border-white/10 hover:border-[#C68B3C]/60 shadow-xl"
                   )}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <Badge className={cn("text-[9px] font-black uppercase px-2 py-0.5 tracking-wider",
-                        isPaid ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                      <Badge className={cn("text-[9px] font-bold uppercase px-2 py-0.5 tracking-wider",
+                        isPaid ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border-[#C68B3C]/30"
                       )}>
                         {isPaid ? 'Cleared & Verified' : 'Scheduled Due'}
                       </Badge>
@@ -187,7 +187,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
                   <div className="flex items-center justify-between pt-4 border-t border-white/5 mt-4">
                     <div>
                       <span className="text-[10px] text-white/40 block">Amount</span>
-                      <span className="text-base font-black text-amber-400 font-mono">
+                      <span className="text-base font-bold text-[#E4B169] font-mono">
                         ₹{installment.amount.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -197,7 +197,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
                         size="sm" 
                         variant="gold" 
                         onClick={() => onPayInstallment(installment)}
-                        className="h-8 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 shadow-md shadow-amber-500/20"
+                        className="h-8 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] px-4 shadow-md "
                       >
                         Pay Now
                       </Button>
@@ -219,7 +219,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h3 className="text-sm md:text-base font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-amber-400" />
+            <Receipt className="w-4 h-4 text-[#E4B169]" />
             <span>Transaction Ledger & Invoices</span>
           </h3>
 
@@ -242,7 +242,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
                   onClick={() => setStatusFilter(tab)}
                   className={cn(
                     "px-2.5 py-1 rounded-lg font-bold transition-all",
-                    statusFilter === tab ? "bg-amber-500 text-slate-950 font-black" : "text-white/50 hover:text-white"
+                    statusFilter === tab ? "bg-[#C68B3C] text-[#090F0D] font-bold" : "text-white/50 hover:text-white"
                   )}
                 >
                   {tab}
@@ -277,17 +277,17 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
                         <span className="block text-[10px] text-white/40 font-mono mt-0.5">#{b.id.slice(-6).toUpperCase()}</span>
                       </div>
                     </td>
-                    <td className="p-4 md:p-5 font-extrabold text-amber-400 font-mono">
+                    <td className="p-4 md:p-5 font-extrabold text-[#E4B169] font-mono">
                       ₹{b.totalAmount.toLocaleString('en-IN')}
                     </td>
                     <td className="p-4 md:p-5">
                       <span className={cn(
-                        "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1", 
+                        "px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1", 
                         b.status === 'confirmed' || b.status === 'completed'
                           ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
                           : b.status === 'cancelled' 
                             ? 'bg-red-500/10 text-red-400 border border-red-500/20' 
-                            : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                            : 'bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/25'
                       )}>
                         {b.status === 'cancelled' ? 'Refunded' : b.status === 'confirmed' || b.status === 'completed' ? 'Cleared' : 'Pending'}
                       </span>
@@ -297,7 +297,7 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
                         variant="ghost" 
                         size="sm" 
                         onClick={() => onViewInvoice(b)}
-                        className="text-white/60 hover:text-amber-400 hover:bg-white/5 rounded-xl h-8 px-3 gap-1.5 text-xs"
+                        className="text-white/60 hover:text-[#E4B169] hover:bg-white/5 rounded-xl h-8 px-3 gap-1.5 text-xs"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>View PDF</span>

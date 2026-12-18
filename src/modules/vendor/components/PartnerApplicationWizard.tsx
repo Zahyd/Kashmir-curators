@@ -54,7 +54,7 @@ const SELECT_TRIGGER_CLASS =
 const SELECT_CONTENT_CLASS =
   'border-slate-200 bg-white text-[#111439] dark:border-white/15 dark:bg-[#0c1218] dark:text-white';
 const SELECT_ITEM_CLASS =
-  'text-[#111439] focus:bg-amber-500/15 focus:text-[#111439] dark:text-white dark:focus:text-amber-300';
+  'text-[#111439] focus:bg-[#C68B3C]/15 focus:text-[var(--dds-ink-primary)] dark:focus:text-amber-300';
 const ERROR_TEXT_CLASS = 'text-xs font-medium text-rose-700 dark:text-rose-400';
 
 interface PartnerApplicationWizardProps {
@@ -199,7 +199,7 @@ export function PartnerApplicationWizard({
     >
       <div className="mb-6 border-b border-slate-200 pb-5 dark:border-white/10">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
             {mode === 'resubmit' ? 'Update application' : 'Partner application'}
           </p>
           <button
@@ -214,7 +214,7 @@ export function PartnerApplicationWizard({
 
         <h1
           id="partner-apply-heading"
-          className="mt-1 font-display text-2xl font-bold tracking-tight text-[#111439] dark:text-white sm:text-3xl"
+          className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--dds-ink-primary)] sm:text-3xl"
         >
           {mode === 'resubmit' ? 'Update your partner application' : 'Become a Kashmir Curators partner'}
         </h1>
@@ -230,7 +230,7 @@ export function PartnerApplicationWizard({
                 aria-current={isCurrent ? 'step' : undefined}
                 className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
                   isCurrent
-                    ? 'border-amber-500 bg-amber-50/70 dark:border-amber-400/70 dark:bg-amber-500/10'
+                    ? 'border-amber-500 bg-amber-50/70 dark:border-amber-400/70 dark:bg-[var(--dds-accent-saffron-soft)]'
                     : isCompleted
                       ? 'border-emerald-500/40 bg-emerald-50/60 dark:border-emerald-400/30 dark:bg-emerald-500/10'
                       : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02]'
@@ -240,7 +240,7 @@ export function PartnerApplicationWizard({
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       isCurrent
-                        ? 'bg-amber-500 text-slate-950'
+                        ? 'bg-[#C68B3C] text-[#090F0D]'
                         : isCompleted
                           ? 'bg-emerald-500 text-white'
                           : 'bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300'
@@ -267,7 +267,7 @@ export function PartnerApplicationWizard({
           role="alert"
           className={`mb-5 rounded-xl border px-4 py-3 text-sm ${
             submitConflictCode
-              ? 'border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-amber-500/10 dark:text-amber-200'
+              ? 'border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-[var(--dds-accent-saffron-soft)] dark:text-amber-200'
               : 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200'
           }`}
         >
@@ -294,7 +294,7 @@ export function PartnerApplicationWizard({
       {step === 1 && (
         <div className="space-y-6">
           <div>
-            <h2 id="category-step-heading" className="font-display text-lg font-bold text-[#111439] dark:text-white">
+            <h2 id="category-step-heading" className="font-display text-lg font-bold text-[var(--dds-ink-primary)]">
               Step 1: Choose your business category
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -319,22 +319,22 @@ export function PartnerApplicationWizard({
                   onClick={() => handleSelectCategory(cat.id)}
                   className={`flex min-h-[82px] w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
                     isSelected
-                      ? 'border-2 border-amber-500 bg-amber-50/70 shadow-sm dark:border-amber-400 dark:bg-amber-500/10'
+                      ? 'border-2 border-amber-500 bg-amber-50/70 shadow-sm dark:border-amber-400 dark:bg-[var(--dds-accent-saffron-soft)]'
                       : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/25 dark:hover:bg-white/[0.05]'
                   }`}
                 >
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                       isSelected
-                        ? 'border-amber-500 bg-amber-500 text-slate-950'
-                        : 'border-slate-200 bg-slate-50 text-[#111439] dark:border-white/10 dark:bg-white/[0.04] dark:text-amber-400'
+                        ? 'border-amber-500 bg-[#C68B3C] text-[#090F0D]'
+                        : 'border-slate-200 bg-slate-50 text-[#111439] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#E4B169]'
                     }`}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#111439] dark:text-white">{cat.label}</span>
+                      <span className="font-semibold text-[var(--dds-ink-primary)]">{cat.label}</span>
                       {isSelected && (
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
                       )}
@@ -363,7 +363,7 @@ export function PartnerApplicationWizard({
       {step === 2 && selectedMeta && (
         <div className="space-y-6">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#111439] dark:text-white">
+            <h2 className="font-display text-lg font-bold text-[var(--dds-ink-primary)]">
               Step 2: Business &amp; contact details
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -498,7 +498,7 @@ export function PartnerApplicationWizard({
           </div>
 
           {/* Conditional Category-Specific Fields */}
-          <div className="rounded-xl border border-amber-500/30 bg-amber-50/50 p-4 dark:bg-amber-500/[0.05] sm:p-5">
+          <div className="rounded-xl border border-[#C68B3C]/30 bg-amber-50/50 p-4 dark:bg-amber-500/[0.05] sm:p-5">
             <h3 className="font-display text-base font-bold text-[#111439] dark:text-amber-300">
               {selectedMeta.label} details
             </h3>
@@ -773,7 +773,7 @@ export function PartnerApplicationWizard({
       {step === 3 && selectedMeta && (
         <div className="space-y-6">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#111439] dark:text-white">
+            <h2 className="font-display text-lg font-bold text-[var(--dds-ink-primary)]">
               Step 3: Review and submit
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
@@ -784,7 +784,7 @@ export function PartnerApplicationWizard({
           <div className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
                   Business category
                 </h3>
                 <button
@@ -795,14 +795,14 @@ export function PartnerApplicationWizard({
                   Edit category
                 </button>
               </div>
-              <p className="mt-1.5 text-base font-semibold text-[#111439] dark:text-white">
+              <p className="mt-1.5 text-base font-semibold text-[var(--dds-ink-primary)]">
                 {selectedMeta.label}
               </p>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
                   Business &amp; service details
                 </h3>
                 <button
@@ -817,35 +817,35 @@ export function PartnerApplicationWizard({
               <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs text-slate-500 dark:text-slate-400">Business name</dt>
-                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.companyName}</dd>
+                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.companyName}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500 dark:text-slate-400">Contact person</dt>
-                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.contactPerson}</dd>
+                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.contactPerson}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500 dark:text-slate-400">Phone / WhatsApp</dt>
-                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.phone}</dd>
+                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.phone}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500 dark:text-slate-400">Email</dt>
-                  <dd className="font-semibold text-[#111439] dark:text-white">{effectiveEmail}</dd>
+                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{effectiveEmail}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-slate-500 dark:text-slate-400">Location</dt>
-                  <dd className="font-semibold text-[#111439] dark:text-white">{draft.location}</dd>
+                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.location}</dd>
                 </div>
 
                 {(draft.category === 'HOTEL' || draft.category === 'HOMESTAY') && (
                   <>
                     <div>
                       <dt className="text-xs text-slate-500 dark:text-slate-400">Accommodation type</dt>
-                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.accommodationType}</dd>
+                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.accommodationType}</dd>
                     </div>
                     {draft.unitCount && (
                       <div>
                         <dt className="text-xs text-slate-500 dark:text-slate-400">Rooms / units</dt>
-                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.unitCount}</dd>
+                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.unitCount}</dd>
                       </div>
                     )}
                   </>
@@ -855,11 +855,11 @@ export function PartnerApplicationWizard({
                   <>
                     <div>
                       <dt className="text-xs text-slate-500 dark:text-slate-400">Vehicle type</dt>
-                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.vehicleType}</dd>
+                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.vehicleType}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-slate-500 dark:text-slate-400">Seating capacity</dt>
-                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.seatingCapacity} seats</dd>
+                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.seatingCapacity} seats</dd>
                     </div>
                   </>
                 )}
@@ -870,24 +870,24 @@ export function PartnerApplicationWizard({
                   <>
                     <div>
                       <dt className="text-xs text-slate-500 dark:text-slate-400">Service offered</dt>
-                      <dd className="font-semibold text-[#111439] dark:text-white">{draft.serviceOffered}</dd>
+                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.serviceOffered}</dd>
                     </div>
                     {draft.languages && (
                       <div>
                         <dt className="text-xs text-slate-500 dark:text-slate-400">Languages</dt>
-                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.languages}</dd>
+                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.languages}</dd>
                       </div>
                     )}
                     {draft.sessionDuration && (
                       <div>
                         <dt className="text-xs text-slate-500 dark:text-slate-400">Session duration</dt>
-                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.sessionDuration}</dd>
+                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.sessionDuration}</dd>
                       </div>
                     )}
                     {draft.seatingCapacity && (
                       <div>
                         <dt className="text-xs text-slate-500 dark:text-slate-400">Dining capacity</dt>
-                        <dd className="font-semibold text-[#111439] dark:text-white">{draft.seatingCapacity} seats</dd>
+                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.seatingCapacity} seats</dd>
                       </div>
                     )}
                   </>
@@ -896,19 +896,19 @@ export function PartnerApplicationWizard({
                 {draft.basePrice && (
                   <div>
                     <dt className="text-xs text-slate-500 dark:text-slate-400">Starting rate</dt>
-                    <dd className="font-semibold text-[#111439] dark:text-white">₹{Number(draft.basePrice).toLocaleString()}</dd>
+                    <dd className="font-semibold text-[var(--dds-ink-primary)]">₹{Number(draft.basePrice).toLocaleString()}</dd>
                   </div>
                 )}
                 {draft.gstin && (
                   <div>
                     <dt className="text-xs text-slate-500 dark:text-slate-400">GSTIN / registration</dt>
-                    <dd className="font-semibold text-[#111439] dark:text-white">{draft.gstin}</dd>
+                    <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.gstin}</dd>
                   </div>
                 )}
                 {draft.payoutUpi && (
                   <div>
                     <dt className="text-xs text-slate-500 dark:text-slate-400">Payout UPI / bank</dt>
-                    <dd className="font-semibold text-[#111439] dark:text-white">{draft.payoutUpi}</dd>
+                    <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.payoutUpi}</dd>
                   </div>
                 )}
               </dl>

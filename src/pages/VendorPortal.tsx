@@ -389,16 +389,16 @@ export default function VendorPortal() {
   const overviewBookings = bookings.length > 0 ? bookings : stats?.recentBookings || [];
   const settlementRows = stats?.settlements || [];
   const inputSurfaceClass =
-    'bg-white dark:bg-[#080c11] border-slate-300 dark:border-white/15 text-[#111439] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl h-11 text-xs';
+    'bg-white dark:bg-[#080c11] border-slate-300 dark:border-white/15 text-[var(--dds-ink-primary)] placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl h-11 text-xs';
   const selectContentClass =
-    'bg-white dark:bg-[#0c1218] border-slate-200 dark:border-white/15 text-[#111439] dark:text-white';
+    'bg-white dark:bg-[#0c1218] border-slate-200 dark:border-white/15 text-[var(--dds-ink-primary)]';
   const cardSurfaceClass =
-    'rounded-2xl bg-white dark:bg-[#0c1218] border border-slate-200 dark:border-white/10 shadow-sm';
+    'rounded-2xl bg-white dark:bg-[#0c1218] border border-[var(--dds-border-strong)] shadow-sm';
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-[#111439] dark:text-white flex flex-col font-sans transition-colors selection:bg-amber-500 selection:text-black">
+    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-[var(--dds-ink-primary)] flex flex-col font-sans transition-colors selection:bg-amber-500 selection:text-black">
       {/* Top Operations Header */}
-      <header className="px-4 sm:px-6 md:px-10 py-4 bg-white/90 dark:bg-[#090e13]/90 border-b border-slate-200 dark:border-white/10 backdrop-blur-xl sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3">
+      <header className="px-4 sm:px-6 md:px-10 py-4 bg-white/90 dark:bg-[#090e13]/90 border-b border-[var(--dds-border-strong)] backdrop-blur-xl sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
           <Link to="/" aria-label="Kashmir Curators Home" className="shrink-0">
             <Logo isDarkBg={isDark} className="h-8 w-auto sm:h-9" />
@@ -406,7 +406,7 @@ export default function VendorPortal() {
           <div className="h-6 w-px bg-slate-200 dark:bg-white/10 hidden sm:block" aria-hidden="true" />
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="font-display font-bold text-sm sm:text-base text-[#111439] dark:text-white tracking-wide">
+              <h2 className="font-display font-bold text-sm sm:text-base text-[var(--dds-ink-primary)] tracking-wide">
                 {application?.companyName || user?.name || 'Kashmir Partner'} Console
               </h2>
               <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 text-[9px] font-mono uppercase tracking-widest">
@@ -422,7 +422,7 @@ export default function VendorPortal() {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             to="/"
-            className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] px-3 h-10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
+            className="hidden md:inline-flex items-center gap-1.5 rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] px-3 h-10 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Traveler Site</span>
@@ -434,7 +434,7 @@ export default function VendorPortal() {
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="w-10 h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 p-0 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-white/10"
+            className="w-10 h-10 rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] p-0 text-slate-700 dark:text-[#E4B169] hover:bg-slate-100 dark:hover:bg-white/10"
           >
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </Button>
@@ -452,7 +452,7 @@ export default function VendorPortal() {
           <Button
             type="button"
             onClick={() => setIsAddListingOpen(true)}
-            className="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold uppercase tracking-wider rounded-xl h-10 px-4 shadow-sm shadow-amber-500/15"
+            className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold uppercase tracking-wider rounded-xl h-10 px-4 shadow-sm shadow-amber-500/15"
           >
             <Plus className="w-4 h-4 mr-1.5" />
             <span>New Asset</span>
@@ -465,7 +465,7 @@ export default function VendorPortal() {
               logout();
               navigate('/vendor', { replace: true });
             }}
-            className="w-10 h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 p-0 text-slate-600 dark:text-slate-300 hover:text-[#111439] dark:hover:text-white"
+            className="w-10 h-10 rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] hover:bg-slate-100 dark:hover:bg-white/10 p-0 text-slate-600 dark:text-slate-300 hover:text-[#111439] dark:hover:text-white"
             title="Sign out"
             aria-label="Sign out"
           >
@@ -479,11 +479,11 @@ export default function VendorPortal() {
         {/* Metric Summary Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <div className={`${cardSurfaceClass} p-5 relative overflow-hidden`}>
-            <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
+            <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
               Live Listings
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-[#111439] dark:text-white">{listings.length}</span>
+              <span className="text-3xl font-bold text-[var(--dds-ink-primary)]">{listings.length}</span>
               <span className="text-xs text-emerald-700 dark:text-emerald-400 font-bold">
                 {listings.filter((l) => l.isActive !== false).length} Active
               </span>
@@ -492,22 +492,22 @@ export default function VendorPortal() {
           </div>
 
           <div className={`${cardSurfaceClass} p-5 relative overflow-hidden`}>
-            <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
+            <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
               Assigned Reservations
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-amber-600 dark:text-amber-400">{overviewBookings.length}</span>
+              <span className="text-3xl font-bold text-[var(--dds-accent-saffron-ink)]">{overviewBookings.length}</span>
               <span className="text-xs text-slate-500 dark:text-slate-400">Records</span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Synced platform bookings</p>
           </div>
 
           <div className={`${cardSurfaceClass} p-5 relative overflow-hidden`}>
-            <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
+            <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
               Gross Settled Earnings
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-emerald-700 dark:text-emerald-400">
+              <span className="text-3xl font-bold text-emerald-700 dark:text-emerald-400">
                 ₹{(stats?.totalPayoutsCompleted ?? 0).toLocaleString()}
               </span>
             </div>
@@ -515,17 +515,17 @@ export default function VendorPortal() {
           </div>
 
           <div className={`${cardSurfaceClass} p-5 relative overflow-hidden`}>
-            <span className="text-[10px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
+            <span className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 tracking-widest block mb-1">
               Pending Settlement
             </span>
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-              <span className="text-2xl sm:text-3xl font-black text-[#111439] dark:text-white">
+              <span className="text-2xl sm:text-3xl font-bold text-[var(--dds-ink-primary)]">
                 ₹{(stats?.settlementBalance ?? 0).toLocaleString()}
               </span>
               <button
                 type="button"
                 onClick={() => setIsPayoutOpen(true)}
-                className="text-xs text-amber-700 dark:text-amber-400 font-bold hover:underline"
+                className="text-xs text-[var(--dds-accent-saffron-ink)] font-bold hover:underline"
               >
                 Withdraw
               </button>
@@ -535,7 +535,7 @@ export default function VendorPortal() {
         </div>
 
         {/* Dashboard Navigation Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-8 border-b border-slate-200 dark:border-white/10 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-8 border-b border-[var(--dds-border-strong)] scrollbar-none">
           {(
             [
               { id: 'overview', label: 'Overview', icon: TrendingUp },
@@ -562,8 +562,8 @@ export default function VendorPortal() {
                 onClick={() => setDashboardTab(tab.id)}
                 className={`flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap transition ${
                   isActive
-                    ? 'bg-amber-500 text-slate-950 shadow-sm shadow-amber-500/20'
-                    : 'bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-[#111439] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.07]'
+                    ? 'bg-[#C68B3C] text-[#090F0D] shadow-sm '
+                    : 'bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] text-slate-600 dark:text-slate-300 hover:text-[#111439] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.07]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -572,7 +572,7 @@ export default function VendorPortal() {
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[9px] ${
                       isActive
-                        ? 'bg-slate-950 text-amber-400 font-bold'
+                        ? 'bg-slate-950 text-[#E4B169] font-bold'
                         : 'bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-white'
                     }`}
                   >
@@ -600,7 +600,7 @@ export default function VendorPortal() {
                 <div className={`${cardSurfaceClass} p-6`}>
                   <div className="flex items-center justify-between mb-6">
                     <div>
-                      <h3 className="text-base font-bold text-[#111439] dark:text-white">
+                      <h3 className="text-base font-bold text-[var(--dds-ink-primary)]">
                         Upcoming Guest Check-Ins
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -611,15 +611,15 @@ export default function VendorPortal() {
                       type="button"
                       variant="ghost"
                       onClick={() => setDashboardTab('bookings')}
-                      className="text-xs text-amber-700 dark:text-amber-400 font-bold hover:text-amber-600 dark:hover:text-amber-300"
+                      className="text-xs text-[var(--dds-accent-saffron-ink)] font-bold hover:text-amber-600 dark:hover:text-amber-300"
                     >
                       View All Bookings &rarr;
                     </Button>
                   </div>
 
                   {overviewBookings.length === 0 ? (
-                    <div className="p-8 rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-center">
-                      <p className="text-sm font-semibold text-[#111439] dark:text-white">
+                    <div className="p-8 rounded-2xl border border-dashed border-[var(--dds-border-strong)] text-center">
+                      <p className="text-sm font-semibold text-[var(--dds-ink-primary)]">
                         No upcoming guest reservations yet
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -635,14 +635,14 @@ export default function VendorPortal() {
                         return (
                           <div
                             key={b.id}
-                            className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 flex items-center justify-between"
+                            className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] flex items-center justify-between"
                           >
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 flex items-center justify-center font-bold text-sm border border-amber-500/30">
+                              <div className="w-10 h-10 rounded-xl bg-[#C68B3C]/15 text-amber-800 dark:text-amber-300 flex items-center justify-center font-bold text-sm border border-[#C68B3C]/30">
                                 {guestName.slice(0, 2).toUpperCase()}
                               </div>
                               <div>
-                                <h4 className="font-bold text-sm text-[#111439] dark:text-white">{guestName}</h4>
+                                <h4 className="font-bold text-sm text-[var(--dds-ink-primary)]">{guestName}</h4>
                                 <p className="text-xs text-slate-500 dark:text-slate-400">
                                   {itemLabel} • {dateLabel}
                                 </p>
@@ -671,7 +671,7 @@ export default function VendorPortal() {
                       <ShieldAlert className="w-6 h-6" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-[#111439] dark:text-white text-sm">
+                      <h4 className="font-bold text-[var(--dds-ink-primary)] text-sm">
                         Have Live Road or Pass Updates?
                       </h4>
                       <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -692,31 +692,31 @@ export default function VendorPortal() {
               {/* Right Column: Operations Health */}
               <div className="space-y-6">
                 <div className={`${cardSurfaceClass} p-6`}>
-                  <h3 className="text-base font-bold text-[#111439] dark:text-white mb-4">Operations Health</h3>
+                  <h3 className="text-base font-bold text-[var(--dds-ink-primary)] mb-4">Operations Health</h3>
 
                   <div className="space-y-4 text-xs">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
+                    <div className="flex items-center justify-between pb-3 border-b border-[var(--dds-border-strong)]">
                       <span className="text-slate-600 dark:text-slate-300">KYC Status</span>
                       <span className="font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" /> {application?.verificationStatus || 'VERIFIED'}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
+                    <div className="flex items-center justify-between pb-3 border-b border-[var(--dds-border-strong)]">
                       <span className="text-slate-600 dark:text-slate-300">Published Assets</span>
-                      <span className="font-bold text-amber-700 dark:text-amber-400">{listings.length} Listed</span>
+                      <span className="font-bold text-[var(--dds-accent-saffron-ink)]">{listings.length} Listed</span>
                     </div>
 
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
+                    <div className="flex items-center justify-between pb-3 border-b border-[var(--dds-border-strong)]">
                       <span className="text-slate-600 dark:text-slate-300">Pending Payouts</span>
-                      <span className="font-bold text-[#111439] dark:text-white">
+                      <span className="font-bold text-[var(--dds-ink-primary)]">
                         {stats?.pendingSettlements ?? 0} Batch(es)
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
+                    <div className="flex items-center justify-between pb-3 border-b border-[var(--dds-border-strong)]">
                       <span className="text-slate-600 dark:text-slate-300">Commission Tier</span>
-                      <span className="font-bold text-amber-700 dark:text-amber-400">10% Platform Facilitation</span>
+                      <span className="font-bold text-[var(--dds-accent-saffron-ink)]">10% Platform Facilitation</span>
                     </div>
 
                     <div className="flex items-center justify-between">
@@ -727,7 +727,7 @@ export default function VendorPortal() {
                 </div>
 
                 <div className={`${cardSurfaceClass} p-6`}>
-                  <h3 className="text-base font-bold text-[#111439] dark:text-white mb-2">
+                  <h3 className="text-base font-bold text-[var(--dds-ink-primary)] mb-2">
                     Need Chauffeur or Guide Support?
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mb-4">
@@ -737,7 +737,7 @@ export default function VendorPortal() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full border-slate-300 dark:border-white/15 hover:border-amber-500/60 text-[#111439] dark:text-white text-xs font-bold h-11 rounded-xl"
+                      className="w-full border-slate-300 dark:border-white/15 hover:border-amber-500/60 text-[var(--dds-ink-primary)] text-xs font-bold h-11 rounded-xl"
                     >
                       Call Operations Desk (+91 91037 98448)
                     </Button>
@@ -755,7 +755,7 @@ export default function VendorPortal() {
           <div className="space-y-6 animate-in fade-in duration-300">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-xl font-bold text-[#111439] dark:text-white">Your Marketplace Assets</h3>
+                <h3 className="text-xl font-bold text-[var(--dds-ink-primary)]">Your Marketplace Assets</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Manage rates, active status and inventory counts
                 </p>
@@ -763,7 +763,7 @@ export default function VendorPortal() {
               <Button
                 type="button"
                 onClick={() => setIsAddListingOpen(true)}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold uppercase tracking-wider rounded-xl h-11 px-5 shadow-sm shadow-amber-500/20"
+                className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold uppercase tracking-wider rounded-xl h-11 px-5 shadow-sm "
               >
                 <Plus className="w-4 h-4 mr-1.5" />
                 <span>Add Listing</span>
@@ -773,14 +773,14 @@ export default function VendorPortal() {
             {listings.length === 0 ? (
               <div className={`${cardSurfaceClass} p-12 border-dashed text-center`}>
                 <Building className="w-12 h-12 text-slate-300 dark:text-white/20 mx-auto mb-3" />
-                <h4 className="font-bold text-lg text-[#111439] dark:text-white">No Listings Created Yet</h4>
+                <h4 className="font-bold text-lg text-[var(--dds-ink-primary)]">No Listings Created Yet</h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mt-1 mb-6">
                   Add your hotel rooms, homestays, private cabs, or tour guide packages to start receiving bookings.
                 </p>
                 <Button
                   type="button"
                   onClick={() => setIsAddListingOpen(true)}
-                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl"
+                  className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs rounded-xl"
                 >
                   Create First Listing
                 </Button>
@@ -790,27 +790,27 @@ export default function VendorPortal() {
                 {listings.map((item) => (
                   <div
                     key={item.id}
-                    className={`${cardSurfaceClass} overflow-hidden hover:border-amber-500/40 transition flex flex-col justify-between`}
+                    className={`${cardSurfaceClass} overflow-hidden hover:border-[#C68B3C]/60 transition flex flex-col justify-between`}
                   >
                     <div className="p-6">
                       <div className="flex items-center justify-between mb-4">
-                        <Badge className="bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/25 text-[10px] font-mono uppercase tracking-widest">
+                        <Badge className="bg-[#C68B3C]/15 text-amber-800 dark:text-amber-300 border-amber-500/25 text-[10px] font-mono uppercase tracking-widest">
                           {item.category}
                         </Badge>
                         <Badge
                           className={`text-[10px] font-bold uppercase ${
                             item.isActive !== false
                               ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                              : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-white/10'
+                              : 'bg-[var(--dds-bg-subtle)] text-slate-500 dark:text-slate-400 border-[var(--dds-border-strong)]'
                           }`}
                         >
                           {item.isActive !== false ? 'Active Live' : 'Paused'}
                         </Badge>
                       </div>
 
-                      <h4 className="text-lg font-bold text-[#111439] dark:text-white mb-1 line-clamp-1">{item.title}</h4>
+                      <h4 className="text-lg font-bold text-[var(--dds-ink-primary)] mb-1 line-clamp-1">{item.title}</h4>
                       <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mb-4">
-                        <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] shrink-0" />
                         <span>{item.location}</span>
                       </p>
 
@@ -818,23 +818,23 @@ export default function VendorPortal() {
                         {item.description || 'Verified property or service on Kashmir Curators.'}
                       </p>
 
-                      <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 text-xs">
+                      <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-xs">
                         <div>
                           <span className="text-[10px] uppercase text-slate-500 dark:text-slate-400 block">Base Rate</span>
-                          <span className="font-bold text-amber-700 dark:text-amber-400 text-sm">
+                          <span className="font-bold text-[var(--dds-accent-saffron-ink)] text-sm">
                             ₹{(item.basePrice ?? 0).toLocaleString()}/unit
                           </span>
                         </div>
                         <div className="text-right">
                           <span className="text-[10px] uppercase text-slate-500 dark:text-slate-400 block">Allotment</span>
-                          <span className="font-bold text-[#111439] dark:text-white">
+                          <span className="font-bold text-[var(--dds-ink-primary)]">
                             {item.inventoryCount ?? 1} units
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="px-6 py-4 bg-slate-50/70 dark:bg-white/[0.02] border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-2">
+                    <div className="px-6 py-4 bg-slate-50/70 dark:bg-white/[0.02] border-t border-[var(--dds-border-strong)] flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => handleToggleListingActive(item.id, Boolean(item.isActive))}
@@ -864,7 +864,7 @@ export default function VendorPortal() {
         {dashboardTab === 'bookings' && (
           <div className="space-y-6 animate-in fade-in duration-300">
             <div>
-              <h3 className="text-xl font-bold text-[#111439] dark:text-white">Assigned Guest Reservations</h3>
+              <h3 className="text-xl font-bold text-[var(--dds-ink-primary)]">Assigned Guest Reservations</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Manage confirmed bookings, room allocations and chauffeur pickups
               </p>
@@ -873,7 +873,7 @@ export default function VendorPortal() {
             <div className={`${cardSurfaceClass} overflow-hidden`}>
               {overviewBookings.length === 0 ? (
                 <div className="p-10 text-center">
-                  <p className="text-sm font-semibold text-[#111439] dark:text-white">
+                  <p className="text-sm font-semibold text-[var(--dds-ink-primary)]">
                     No assigned guest reservations found yet
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -883,7 +883,7 @@ export default function VendorPortal() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                    <thead className="bg-slate-50 dark:bg-white/[0.03] text-slate-500 dark:text-slate-400 uppercase text-[10px] font-black tracking-wider border-b border-slate-200 dark:border-white/10">
+                    <thead className="bg-[var(--dds-bg-subtle)] text-slate-500 dark:text-slate-400 uppercase text-[10px] font-bold tracking-wider border-b border-[var(--dds-border-strong)]">
                       <tr>
                         <th className="px-6 py-4">Guest Name</th>
                         <th className="px-6 py-4">Service &amp; Date</th>
@@ -903,20 +903,20 @@ export default function VendorPortal() {
                         return (
                           <tr key={res.id} className="hover:bg-slate-50/80 dark:hover:bg-white/[0.02] transition">
                             <td className="px-6 py-4">
-                              <span className="font-bold text-[#111439] dark:text-white block">{guestName}</span>
+                              <span className="font-bold text-[var(--dds-ink-primary)] block">{guestName}</span>
                               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                                 Ref: {res.bookingReference || res.id.slice(0, 8)}
                               </span>
                             </td>
                             <td className="px-6 py-4">
-                              <span className="font-medium text-[#111439] dark:text-white block">{serviceLabel}</span>
-                              <span className="text-[11px] text-amber-700 dark:text-amber-400">{dateLabel}</span>
+                              <span className="font-medium text-[var(--dds-ink-primary)] block">{serviceLabel}</span>
+                              <span className="text-[11px] text-[var(--dds-accent-saffron-ink)]">{dateLabel}</span>
                             </td>
                             <td className="px-6 py-4">
                               {guestPhone ? (
                                 <a
                                   href={`tel:${guestPhone}`}
-                                  className="text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 font-mono"
+                                  className="text-[var(--dds-accent-saffron-ink)] hover:underline flex items-center gap-1 font-mono"
                                 >
                                   <Phone className="w-3 h-3" />
                                   <span>{guestPhone}</span>
@@ -944,7 +944,7 @@ export default function VendorPortal() {
                                 type="button"
                                 variant="ghost"
                                 onClick={() => toast.success(`Reservation reviewed for ${guestName}`)}
-                                className="h-8 px-3 text-[11px] rounded-lg bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-[#111439] dark:text-white font-bold"
+                                className="h-8 px-3 text-[11px] rounded-lg bg-[var(--dds-bg-subtle)] hover:bg-slate-200 dark:hover:bg-white/10 text-[var(--dds-ink-primary)] font-bold"
                               >
                                 Verify Details
                               </Button>
@@ -966,7 +966,7 @@ export default function VendorPortal() {
         {dashboardTab === 'calendar' && (
           <div className="space-y-6 animate-in fade-in duration-300">
             <div>
-              <h3 className="text-xl font-bold text-[#111439] dark:text-white">Weather &amp; Blackout Date Control</h3>
+              <h3 className="text-xl font-bold text-[var(--dds-ink-primary)]">Weather &amp; Blackout Date Control</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Freeze availability during unseasonal snowfall, road repairs or private reservations
               </p>
@@ -974,7 +974,7 @@ export default function VendorPortal() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className={`${cardSurfaceClass} p-6 space-y-4`}>
-                <h4 className="text-sm font-bold text-[#111439] dark:text-white">Block Asset Dates</h4>
+                <h4 className="text-sm font-bold text-[var(--dds-ink-primary)]">Block Asset Dates</h4>
                 <div>
                   <span className="text-xs text-slate-600 dark:text-slate-300 block mb-1">Target Asset</span>
                   <Select value={blackoutAssetId} onValueChange={setBlackoutAssetId}>
@@ -1004,14 +1004,14 @@ export default function VendorPortal() {
                 <Button
                   type="button"
                   onClick={() => void handleApplyBlackout()}
-                  className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl h-11"
+                  className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs rounded-xl h-11"
                 >
                   Apply Blackout Lock
                 </Button>
               </div>
 
               <div className={`${cardSurfaceClass} lg:col-span-2 p-6`}>
-                <h4 className="text-sm font-bold text-[#111439] dark:text-white mb-3">Peak Season Surge Windows</h4>
+                <h4 className="text-sm font-bold text-[var(--dds-ink-primary)] mb-3">Peak Season Surge Windows</h4>
                 <p className="text-xs text-slate-600 dark:text-slate-300 mb-6">
                   Regional seasonal demand multipliers configured with central rate cards (Winter Snow, Tulip Festival, Autumn Foliage).
                 </p>
@@ -1024,14 +1024,14 @@ export default function VendorPortal() {
                   ].map((s) => (
                     <div
                       key={s.season}
-                      className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex flex-col justify-between"
+                      className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] flex flex-col justify-between"
                     >
                       <div>
-                        <span className="text-xs font-bold text-[#111439] dark:text-white block">{s.season}</span>
+                        <span className="text-xs font-bold text-[var(--dds-ink-primary)] block">{s.season}</span>
                         <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">{s.months}</span>
                       </div>
                       <div className="mt-4 flex items-center justify-between">
-                        <span className="font-bold text-amber-700 dark:text-amber-400 text-base">{s.surge}</span>
+                        <span className="font-bold text-[var(--dds-accent-saffron-ink)] text-base">{s.surge}</span>
                         <Badge
                           className={`text-[9px] ${
                             s.active
@@ -1057,7 +1057,7 @@ export default function VendorPortal() {
           <div className="space-y-6 animate-in fade-in duration-300">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-xl font-bold text-[#111439] dark:text-white">Financial Ledger &amp; Settlements</h3>
+                <h3 className="text-xl font-bold text-[var(--dds-ink-primary)]">Financial Ledger &amp; Settlements</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Direct bank &amp; UPI disbursements with transparent 10% platform commission
                 </p>
@@ -1074,12 +1074,12 @@ export default function VendorPortal() {
             </div>
 
             <div className={`${cardSurfaceClass} p-6`}>
-              <h4 className="text-sm font-bold text-[#111439] dark:text-white mb-4">
+              <h4 className="text-sm font-bold text-[var(--dds-ink-primary)] mb-4">
                 Recent Settlements &amp; Transferred Batches
               </h4>
               {settlementRows.length === 0 ? (
-                <div className="p-8 rounded-2xl border border-dashed border-slate-200 dark:border-white/10 text-center">
-                  <p className="text-sm font-semibold text-[#111439] dark:text-white">No payout batches recorded yet</p>
+                <div className="p-8 rounded-2xl border border-dashed border-[var(--dds-border-strong)] text-center">
+                  <p className="text-sm font-semibold text-[var(--dds-ink-primary)]">No payout batches recorded yet</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                     Use Request Instant Payout above to initiate a settlement transfer to your verified UPI or bank account.
                   </p>
@@ -1093,11 +1093,11 @@ export default function VendorPortal() {
                     return (
                       <div
                         key={p.id}
-                        className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
+                        className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs"
                       >
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-[#111439] dark:text-white">
+                            <span className="font-mono font-bold text-[var(--dds-ink-primary)]">
                               PAY-{p.id.slice(0, 8).toUpperCase()}
                             </span>
                             <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25 text-[9px]">
@@ -1112,7 +1112,7 @@ export default function VendorPortal() {
                         <div className="flex items-center gap-6 text-right">
                           <div>
                             <span className="text-[10px] uppercase text-slate-500 dark:text-slate-400 block">Gross</span>
-                            <span className="font-bold text-[#111439] dark:text-white">₹{gross.toLocaleString()}</span>
+                            <span className="font-bold text-[var(--dds-ink-primary)]">₹{gross.toLocaleString()}</span>
                           </div>
                           <div>
                             <span className="text-[10px] uppercase text-slate-500 dark:text-slate-400 block">Platform Fee</span>
@@ -1122,7 +1122,7 @@ export default function VendorPortal() {
                             <span className="text-[10px] uppercase text-emerald-700 dark:text-emerald-400 font-bold block">
                               Net Payable
                             </span>
-                            <span className="font-black text-emerald-700 dark:text-emerald-400 text-sm">
+                            <span className="font-bold text-emerald-700 dark:text-emerald-400 text-sm">
                               ₹{net.toLocaleString()}
                             </span>
                           </div>
@@ -1142,7 +1142,7 @@ export default function VendorPortal() {
         {dashboardTab === 'disruptions' && (
           <div className="space-y-6 animate-in fade-in duration-300">
             <div>
-              <h3 className="text-xl font-bold text-[#111439] dark:text-white">
+              <h3 className="text-xl font-bold text-[var(--dds-ink-primary)]">
                 Ground Disruption &amp; Road Warning Reporter
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1152,7 +1152,7 @@ export default function VendorPortal() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className={`${cardSurfaceClass} p-6 border-rose-200 dark:border-rose-500/25`}>
-                <h4 className="text-sm font-bold text-[#111439] dark:text-white mb-4 flex items-center gap-2">
+                <h4 className="text-sm font-bold text-[var(--dds-ink-primary)] mb-4 flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                   <span>Submit Live On-Ground Alert</span>
                 </h4>
@@ -1199,7 +1199,7 @@ export default function VendorPortal() {
                       placeholder="e.g. Unseasonal snow on Zojila Pass. Light vehicles requiring snow chains above Tangmarg..."
                       value={disruptionMessage}
                       onChange={(e) => setDisruptionMessage(e.target.value)}
-                      className="bg-white dark:bg-[#080c11] border-slate-300 dark:border-white/15 rounded-xl text-[#111439] dark:text-white placeholder:text-slate-400 text-xs min-h-[90px]"
+                      className="bg-white dark:bg-[#080c11] border-slate-300 dark:border-white/15 rounded-xl text-[var(--dds-ink-primary)] placeholder:text-slate-400 text-xs min-h-[90px]"
                     />
                   </div>
 
@@ -1218,12 +1218,12 @@ export default function VendorPortal() {
               </div>
 
               <div className={`${cardSurfaceClass} lg:col-span-2 p-6`}>
-                <h4 className="text-sm font-bold text-[#111439] dark:text-white mb-4">
+                <h4 className="text-sm font-bold text-[var(--dds-ink-primary)] mb-4">
                   How Kashmir Curators Disruption Protocols Protect You
                 </h4>
                 <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10">
-                    <h5 className="font-bold text-amber-700 dark:text-amber-400 text-sm mb-1">
+                  <div className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)]">
+                    <h5 className="font-bold text-[var(--dds-accent-saffron-ink)] text-sm mb-1">
                       1. Zero Cancellation Penalties on Weather Closures
                     </h5>
                     <p>
@@ -1231,8 +1231,8 @@ export default function VendorPortal() {
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10">
-                    <h5 className="font-bold text-amber-700 dark:text-amber-400 text-sm mb-1">
+                  <div className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)]">
+                    <h5 className="font-bold text-[var(--dds-accent-saffron-ink)] text-sm mb-1">
                       2. Kashmir Flex Disruption Credits
                     </h5>
                     <p>
@@ -1240,8 +1240,8 @@ export default function VendorPortal() {
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/10">
-                    <h5 className="font-bold text-amber-700 dark:text-amber-400 text-sm mb-1">
+                  <div className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)]">
+                    <h5 className="font-bold text-[var(--dds-accent-saffron-ink)] text-sm mb-1">
                       3. Automated Traveler Safety Cards
                     </h5>
                     <p>
@@ -1260,7 +1260,7 @@ export default function VendorPortal() {
         {dashboardTab === 'kyc' && (
           <div className="space-y-6 animate-in fade-in duration-300 max-w-2xl">
             <div>
-              <h3 className="text-xl font-bold text-[#111439] dark:text-white">Business Profile &amp; Verification</h3>
+              <h3 className="text-xl font-bold text-[var(--dds-ink-primary)]">Business Profile &amp; Verification</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Official operator registration, settlement banking details and emergency contacts
               </p>
@@ -1315,7 +1315,7 @@ export default function VendorPortal() {
               <Button
                 type="button"
                 onClick={() => toast.success('Settlement UPI preference saved for next payout request.')}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs h-11 rounded-xl w-full mt-4"
+                className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-11 rounded-xl w-full mt-4"
               >
                 Save Changes
               </Button>
@@ -1326,10 +1326,10 @@ export default function VendorPortal() {
 
       {/* MODAL: ADD NEW ASSET */}
       <Dialog open={isAddListingOpen} onOpenChange={setIsAddListingOpen}>
-        <DialogContent className="rounded-2xl bg-white dark:bg-[#0c1218] text-[#111439] dark:text-white border-slate-200 dark:border-white/15 p-6 md:p-8 max-w-lg shadow-2xl">
-          <DialogHeader className="text-left border-b border-slate-200 dark:border-white/10 pb-4">
-            <DialogTitle className="text-xl font-bold text-[#111439] dark:text-white flex items-center gap-2">
-              <Plus className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+        <DialogContent className="rounded-2xl bg-white dark:bg-[#0c1218] text-[var(--dds-ink-primary)] border-slate-200 dark:border-white/15 p-6 md:p-8 max-w-lg shadow-2xl">
+          <DialogHeader className="text-left border-b border-[var(--dds-border-strong)] pb-4">
+            <DialogTitle className="text-xl font-bold text-[var(--dds-ink-primary)] flex items-center gap-2">
+              <Plus className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
               <span>Publish New Asset to Marketplace</span>
             </DialogTitle>
           </DialogHeader>
@@ -1427,7 +1427,7 @@ export default function VendorPortal() {
                 placeholder="Describe views, cedar wood aroma, 4x4 capability or specialized itinerary..."
                 value={newListing.description}
                 onChange={(e) => setNewListing({ ...newListing, description: e.target.value })}
-                className="bg-white dark:bg-[#080c11] border-slate-300 dark:border-white/15 rounded-xl text-[#111439] dark:text-white text-xs min-h-[70px]"
+                className="bg-white dark:bg-[#080c11] border-slate-300 dark:border-white/15 rounded-xl text-[var(--dds-ink-primary)] text-xs min-h-[70px]"
               />
             </div>
 
@@ -1435,7 +1435,7 @@ export default function VendorPortal() {
               <Button
                 type="submit"
                 disabled={isSubmittingListing}
-                className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-sm shadow-amber-500/20"
+                className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-sm "
               >
                 {isSubmittingListing ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -1450,10 +1450,10 @@ export default function VendorPortal() {
 
       {/* MODAL: REQUEST INSTANT PAYOUT */}
       <Dialog open={isPayoutOpen} onOpenChange={setIsPayoutOpen}>
-        <DialogContent className="rounded-2xl bg-white dark:bg-[#0c1218] text-[#111439] dark:text-white border-slate-200 dark:border-white/15 p-6 max-w-sm shadow-2xl">
-          <DialogHeader className="text-left border-b border-slate-200 dark:border-white/10 pb-3">
-            <DialogTitle className="text-lg font-bold text-[#111439] dark:text-white flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+        <DialogContent className="rounded-2xl bg-white dark:bg-[#0c1218] text-[var(--dds-ink-primary)] border-slate-200 dark:border-white/15 p-6 max-w-sm shadow-2xl">
+          <DialogHeader className="text-left border-b border-[var(--dds-border-strong)] pb-3">
+            <DialogTitle className="text-lg font-bold text-[var(--dds-ink-primary)] flex items-center gap-2">
+              <DollarSign className="w-5 h-5 text-[var(--dds-status-success)]" />
               <span>Request Vendor Payout</span>
             </DialogTitle>
           </DialogHeader>
@@ -1484,7 +1484,7 @@ export default function VendorPortal() {
               />
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 text-[11px] text-slate-600 dark:text-slate-300">
+            <div className="p-3 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-[11px] text-slate-600 dark:text-slate-300">
               Disbursements process via automated IMPS/UPI gateway within 2 to 4 business hours.
             </div>
 

@@ -65,9 +65,9 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'confirmed':
-        return <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px] font-black uppercase">Confirmed</Badge>;
+        return <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px] font-bold uppercase">Confirmed</Badge>;
       case 'pending':
-        return <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px] font-black uppercase animate-pulse">Pending</Badge>;
+        return <Badge className="bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/30 text-[10px] font-bold uppercase animate-pulse">Pending</Badge>;
       case 'completed':
         return <Badge className="bg-slate-500/20 text-slate-300 border-slate-500/30 text-[10px] font-bold uppercase">Completed</Badge>;
       case 'cancelled':
@@ -80,11 +80,11 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'hotel':
-        return <Building className="w-6 h-6 text-amber-400" />;
+        return <Building className="w-6 h-6 text-[#E4B169]" />;
       case 'cab':
-        return <Car className="w-6 h-6 text-amber-400" />;
+        return <Car className="w-6 h-6 text-[#E4B169]" />;
       default:
-        return <Package className="w-6 h-6 text-amber-400" />;
+        return <Package className="w-6 h-6 text-[#E4B169]" />;
     }
   };
 
@@ -95,7 +95,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
       <div className="bg-slate-900/80 border border-white/10 rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl font-black text-white">My Trips & Bookings</h2>
+            <h2 className="font-display text-2xl font-bold text-white">My Trips & Bookings</h2>
             <p className="text-xs text-white/50">Manage your active itineraries, access verified hotel vouchers, and review past Kashmir stays.</p>
           </div>
 
@@ -124,7 +124,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
               onClick={() => setFilterStatus(tab.id as any)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 filterStatus === tab.id
-                  ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
+                  ? 'bg-[#C68B3C] text-[#090F0D] font-bold shadow-sm'
                   : 'bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700 border border-white/5'
               }`}
             >
@@ -146,7 +146,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
           </p>
           <Button 
             onClick={() => window.location.href = '/packages'}
-            className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 mt-2"
+            className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] mt-2"
           >
             Explore Packages
           </Button>
@@ -161,7 +161,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
             return (
               <div 
                 key={booking.id}
-                className="bg-slate-900/80 border border-white/10 hover:border-amber-500/40 rounded-3xl overflow-hidden transition-all shadow-md group flex flex-col md:flex-row"
+                className="bg-slate-900/80 border border-white/10 hover:border-[#C68B3C]/60 rounded-3xl overflow-hidden transition-all shadow-md group flex flex-col md:flex-row"
               >
                 {/* Left Side: Type Icon + Status */}
                 <div className="bg-black/30 md:w-44 p-6 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-dashed border-white/10 shrink-0">
@@ -176,7 +176,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-amber-400 uppercase font-bold bg-amber-500/10 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-mono text-[#E4B169] uppercase font-bold bg-[var(--dds-accent-saffron-soft)] px-2 py-0.5 rounded">
                           REF: #{booking.id.toUpperCase().slice(0, 8)}
                         </span>
                         <span className="text-xs text-white/40">
@@ -188,7 +188,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
 
                     <div className="text-right">
                       <span className="text-[10px] uppercase font-bold text-white/40 block">Total Payout</span>
-                      <span className="font-mono text-base font-black text-emerald-400">
+                      <span className="font-mono text-base font-bold text-emerald-400">
                         ₹{booking.totalAmount.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -197,12 +197,12 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                   {/* Summary Chips */}
                   <div className="flex flex-wrap items-center gap-4 text-xs text-white/70">
                     <span className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
-                      <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                      <Calendar className="w-3.5 h-3.5 text-[#E4B169]" />
                       <span>{new Date(booking.bookingDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     </span>
 
                     <span className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
-                      <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                      <MapPin className="w-3.5 h-3.5 text-[#E4B169]" />
                       <span>Kashmir Valley</span>
                     </span>
                   </div>
@@ -212,7 +212,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                     <div className="pt-2 border-t border-white/5 space-y-2">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-white/80 flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+                          <Sparkles className="w-3.5 h-3.5 text-[#E4B169] animate-pulse" />
                           <span>Curator Milestones</span>
                         </span>
                         <span className="text-emerald-400 font-bold">100% Locked</span>
@@ -231,8 +231,8 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                           <span className="text-emerald-400 font-bold block">✓ Lodging</span>
                           <span className="text-white/50">Confirmed</span>
                         </div>
-                        <div className="bg-white/[0.02] border border-amber-500/20 p-2 rounded-xl text-center bg-amber-500/5">
-                          <span className="text-amber-400 font-bold block">✓ Chauffeur</span>
+                        <div className="bg-white/[0.02] border border-[#C68B3C]/25 p-2 rounded-xl text-center bg-amber-500/5">
+                          <span className="text-[#E4B169] font-bold block">✓ Chauffeur</span>
                           <span className="text-white/50">Mapped</span>
                         </div>
                       </div>
@@ -244,7 +244,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                     <Button
                       size="sm"
                       onClick={() => setSelectedTripModal(booking)}
-                      className="h-8 px-3 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 gap-1.5 shadow-md shadow-amber-500/20"
+                      className="h-8 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 gap-1.5 shadow-md "
                     >
                       <Sparkles className="w-3 h-3 text-slate-950 animate-pulse" />
                       <span>Trip Companion</span>
@@ -256,7 +256,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                       onClick={() => onShowSlip({ type: 'hotel', booking })}
                       className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
                     >
-                      <Building className="w-3 h-3 text-amber-400" />
+                      <Building className="w-3 h-3 text-[#E4B169]" />
                       <span>Stay Voucher</span>
                     </Button>
 
@@ -266,7 +266,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                       onClick={() => onShowSlip({ type: 'flight', booking })}
                       className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
                     >
-                      <Ticket className="w-3 h-3 text-amber-400" />
+                      <Ticket className="w-3 h-3 text-[#E4B169]" />
                       <span>Flight Pass</span>
                     </Button>
 
@@ -276,7 +276,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                       onClick={() => onShowSlip({ type: 'cab', booking })}
                       className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
                     >
-                      <Car className="w-3 h-3 text-amber-400" />
+                      <Car className="w-3 h-3 text-[#E4B169]" />
                       <span>Chauffeur Details</span>
                     </Button>
 

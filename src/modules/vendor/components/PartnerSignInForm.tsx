@@ -59,12 +59,12 @@ export function PartnerSignInForm({
       className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0c1218] sm:p-8"
     >
       <div className="mb-6 border-b border-slate-200 pb-5 dark:border-white/10">
-        <p className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
           Partner access
         </p>
         <h1
           id="partner-signin-heading"
-          className="mt-1 font-display text-2xl font-bold tracking-tight text-[#111439] dark:text-white sm:text-3xl"
+          className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--dds-ink-primary)] sm:text-3xl"
         >
           Sign in to Partner Hub
         </h1>
@@ -173,13 +173,13 @@ export function PartnerSignInForm({
           <button
             type="button"
             onClick={() => onOpenRecovery(email.trim())}
-            className="font-medium text-[#111439] underline underline-offset-4 hover:text-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-200 dark:hover:text-amber-400"
+            className="font-medium text-[#111439] underline underline-offset-4 hover:text-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-200 dark:hover:text-[#E4B169]"
           >
             Recover account access
           </button>
           <Link
             to="/auth?redirect=/vendor"
-            className="font-medium text-slate-600 underline underline-offset-4 hover:text-[#111439] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-300 dark:hover:text-amber-400"
+            className="font-medium text-slate-600 underline underline-offset-4 hover:text-[#111439] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-300 dark:hover:text-[#E4B169]"
           >
             Use Google sign-in instead
           </Link>
@@ -190,7 +190,7 @@ export function PartnerSignInForm({
       <div className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03] sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-[#111439] dark:text-white">
+            <h2 className="font-display text-base font-bold text-[var(--dds-ink-primary)]">
               New to Kashmir Curators?
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">

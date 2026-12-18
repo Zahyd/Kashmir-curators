@@ -73,7 +73,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
         next: 'Platinum Elite', 
         progress: Math.min(100, ((totalSpent - 100000) / 150000) * 100), 
         needed: 250000 - totalSpent, 
-        badgeBg: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        badgeBg: 'bg-[#C68B3C]/15 text-amber-300 border-[#C68B3C]/30',
         perks: ['Complimentary Sunset Shikara', 'Priority Gondola Booking Assistance', 'Complimentary Room Upgrades']
       };
     }
@@ -92,7 +92,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
       next: 'Silver Traveler', 
       progress: Math.min(100, (totalSpent / 40000) * 100), 
       needed: 40000 - totalSpent, 
-      badgeBg: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
+      badgeBg: 'bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border-amber-500/25',
       perks: ['Bespoke Itinerary Planning', 'Verified Chauffeur Dispatch', 'Digital Safety Card Access']
     };
   };
@@ -134,7 +134,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
             <div className="flex items-center gap-4 sm:gap-5">
               {/* Modern Squircle Avatar with Status Ring */}
               <div className="relative group shrink-0">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-slate-900 via-[#0d141b] to-slate-900 border border-amber-500/30 flex items-center justify-center font-display font-black text-2xl sm:text-3xl text-amber-400 shadow-xl overflow-hidden relative">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-slate-900 via-[#0d141b] to-slate-900 border border-[#C68B3C]/30 flex items-center justify-center font-display font-bold text-2xl sm:text-3xl text-[#E4B169] shadow-xl overflow-hidden relative">
                   {user?.image ? (
                     <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
                   ) : (
@@ -147,7 +147,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                 <button 
                   onClick={() => onNavigateTab('settings')}
                   title="Update Avatar"
-                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-slate-900 border border-amber-500/50 flex items-center justify-center text-amber-400 hover:bg-amber-500 hover:text-slate-950 transition-all shadow-md"
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-lg bg-slate-900 border border-amber-500/50 flex items-center justify-center text-[#E4B169] hover:bg-amber-500 hover:text-slate-950 transition-all shadow-md"
                 >
                   <Camera className="w-3 h-3" />
                 </button>
@@ -156,13 +156,13 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
               {/* Identity & VIP Badges */}
               <div className="space-y-1.5 text-left">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="dds-editorial-title text-2xl sm:text-3xl md:text-4xl font-normal text-[#FAF9F6] tracking-tight">
+                  <h1 className="dds-os-display text-2xl sm:text-3xl md:text-4xl font-normal text-[#FAF9F6] tracking-tight">
                     {user?.name || 'Valued Guest'}
                   </h1>
 
                   <button 
                     onClick={() => setTierModalOpen(true)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border transition-all hover:scale-105 shadow-sm ${tier.badgeBg}`}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider border transition-all hover:scale-105 shadow-sm ${tier.badgeBg}`}
                   >
                     <Crown className="w-3 h-3" />
                     <span>{tier.name}</span>
@@ -188,9 +188,9 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                   ) : (
                     <button 
                       onClick={() => onNavigateTab('settings')}
-                      className="text-amber-400 hover:underline text-[11px] font-medium flex items-center gap-1"
+                      className="text-[#E4B169] hover:underline text-[11px] font-medium flex items-center gap-1"
                     >
-                      <AlertCircle className="w-3 h-3 text-amber-400" />
+                      <AlertCircle className="w-3 h-3 text-[#E4B169]" />
                       <span>Add Phone</span>
                     </button>
                   )}
@@ -199,7 +199,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                   {completenessPercent < 100 && (
                     <button
                       onClick={() => setCompletenessModalOpen(true)}
-                      className="text-[10px] text-amber-400/90 hover:text-amber-300 font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1"
+                      className="text-[10px] text-[#E4B169]/90 hover:text-amber-300 font-bold bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-2 py-0.5 rounded-full flex items-center gap-1"
                     >
                       <span>{completenessPercent}% Complete</span>
                     </button>
@@ -214,9 +214,9 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCommandPalette}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-white/10 hover:border-amber-500/30 text-xs text-white/70 hover:text-white transition-all shadow-sm"
+                  className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-white/10 hover:border-[#C68B3C]/30 text-xs text-white/70 hover:text-white transition-all shadow-sm"
                 >
-                  <Search className="w-3.5 h-3.5 text-amber-400" />
+                  <Search className="w-3.5 h-3.5 text-[#E4B169]" />
                   <span className="font-medium">Quick Command</span>
                   <kbd className="font-mono text-[10px] bg-white/10 px-1.5 py-0.2 rounded text-white/40">⌘K</kbd>
                 </button>
@@ -226,7 +226,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                 size="sm"
                 variant="outline"
                 onClick={() => (onOpenAiPopup ? onOpenAiPopup() : onNavigateTab('ai-companion'))}
-                className="h-9 px-3.5 rounded-xl text-xs font-bold bg-slate-900/80 border-amber-500/30 text-amber-400 hover:bg-amber-500/15 hover:text-amber-300 gap-1.5"
+                className="h-9 px-3.5 rounded-xl text-xs font-bold bg-slate-900/80 border-[#C68B3C]/30 text-[#E4B169] hover:bg-[#C68B3C]/15 hover:text-amber-300 gap-1.5"
               >
                 <Bot className="w-3.5 h-3.5" />
                 <span>Kashmir AI</span>
@@ -237,7 +237,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                   size="sm"
                   variant="gold"
                   onClick={() => onOpenSafetyCard(nextTrip?.id || bookings[0]?.id || '')}
-                  className="h-9 px-3.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 gap-1.5 shadow-md shadow-amber-500/20"
+                  className="h-9 px-3.5 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5 shadow-md "
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Safety Pass</span>
@@ -252,20 +252,20 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
             {/* Live Card 1: Nearest Journey */}
             <div 
               onClick={() => onNavigateTab('trips')}
-              className="bg-slate-900/60 hover:bg-slate-900/90 border border-white/[0.08] hover:border-amber-500/40 rounded-2xl p-3.5 transition-all cursor-pointer text-left group shadow-lg"
+              className="bg-slate-900/60 hover:bg-slate-900/90 border border-white/[0.08] hover:border-[#C68B3C]/60 rounded-2xl p-3.5 transition-all cursor-pointer text-left group shadow-lg"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-400/90 flex items-center gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169]/90 flex items-center gap-1">
                   <Calendar className="w-3 h-3" />
                   <span>Next Journey</span>
                 </span>
                 {daysToNextTrip !== null && (
-                  <span className="text-[9px] font-bold font-mono px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300">
+                  <span className="text-[9px] font-bold font-mono px-1.5 py-0.2 rounded bg-[#C68B3C]/20 text-amber-300">
                     {daysToNextTrip === 0 ? 'Today!' : daysToNextTrip === 1 ? 'Tomorrow' : `${daysToNextTrip}d away`}
                   </span>
                 )}
               </div>
-              <p className="text-xs font-bold text-white truncate group-hover:text-amber-400 transition-colors">
+              <p className="text-xs font-bold text-white truncate group-hover:text-[#E4B169] transition-colors">
                 {nextTrip ? nextTrip.itemName : 'No Active Booking'}
               </p>
               <p className="text-[10px] text-white/40 mt-0.5">
@@ -279,7 +279,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
               className="bg-slate-900/60 hover:bg-slate-900/90 border border-white/[0.08] hover:border-emerald-500/40 rounded-2xl p-3.5 transition-all cursor-pointer text-left group shadow-lg"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400/90 flex items-center gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400/90 flex items-center gap-1">
                   <Wallet className="w-3 h-3" />
                   <span>Travel Wallet</span>
                 </span>
@@ -301,7 +301,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
               className="bg-slate-900/60 hover:bg-slate-900/90 border border-white/[0.08] hover:border-purple-500/40 rounded-2xl p-3.5 transition-all cursor-pointer text-left group shadow-lg"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-purple-400/90 flex items-center gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400/90 flex items-center gap-1">
                   <Crown className="w-3 h-3" />
                   <span>Curator Points</span>
                 </span>
@@ -323,7 +323,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
               className="bg-slate-900/60 hover:bg-slate-900/90 border border-white/[0.08] hover:border-sky-500/40 rounded-2xl p-3.5 transition-all cursor-pointer text-left group shadow-lg"
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-sky-400/90 flex items-center gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400/90 flex items-center gap-1">
                   <Compass className="w-3 h-3" />
                   <span>Valley Clearance</span>
                 </span>
@@ -346,8 +346,8 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
         <DialogContent className="max-w-md bg-slate-950 text-white border border-white/10 rounded-3xl p-6 shadow-2xl text-left">
           <DialogHeader className="border-b border-white/5 pb-4">
             <div className="flex items-center gap-2 mb-1">
-              <Crown className="w-5 h-5 text-amber-400" />
-              <DialogTitle className="text-lg font-black font-display text-white">
+              <Crown className="w-5 h-5 text-[#E4B169]" />
+              <DialogTitle className="text-lg font-bold font-display text-white">
                 {tier.name} Privileges
               </DialogTitle>
             </div>
@@ -360,7 +360,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
             <div>
               <div className="flex justify-between items-center text-xs mb-1.5">
                 <span className="text-white/60">Tier Progression</span>
-                <span className="font-bold text-amber-400">{tier.progress.toFixed(0)}%</span>
+                <span className="font-bold text-[#E4B169]">{tier.progress.toFixed(0)}%</span>
               </div>
               <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
                 <div 
@@ -371,7 +371,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
             </div>
 
             <div className="space-y-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block">
                 Exclusive Member Privileges
               </span>
               {tier.perks.map((perk, i) => (
@@ -389,7 +389,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
       <Dialog open={completenessModalOpen} onOpenChange={setCompletenessModalOpen}>
         <DialogContent className="max-w-md bg-slate-950 text-white border border-white/10 rounded-3xl p-6 shadow-2xl text-left">
           <DialogHeader className="border-b border-white/5 pb-4">
-            <DialogTitle className="text-lg font-black font-display text-white">
+            <DialogTitle className="text-lg font-bold font-display text-white">
               Profile Verification Checklist
             </DialogTitle>
             <DialogDescription className="text-xs text-white/50">
@@ -411,7 +411,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                       setCompletenessModalOpen(false);
                       onNavigateTab('settings');
                     }}
-                    className="text-amber-400 font-bold hover:underline"
+                    className="text-[#E4B169] font-bold hover:underline"
                   >
                     Add Now &rarr;
                   </button>

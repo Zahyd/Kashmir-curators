@@ -105,8 +105,8 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400 mb-2">
-            <Crown className="w-3 h-3 text-amber-400 animate-pulse" />
+          <div className="inline-flex items-center gap-2 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#E4B169] mb-2">
+            <Crown className="w-3 h-3 text-[#E4B169] animate-pulse" />
             <span>Kashmir Curators Privilege Club</span>
           </div>
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-white tracking-tight">
@@ -117,10 +117,10 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
           </p>
         </div>
 
-        <div className="bg-slate-900/80 border border-amber-500/30 px-5 py-2.5 rounded-2xl flex items-center gap-3 shrink-0 shadow-lg">
-          <Crown className="w-5 h-5 text-amber-400" />
+        <div className="bg-slate-900/80 border border-[#C68B3C]/30 px-5 py-2.5 rounded-2xl flex items-center gap-3 shrink-0 shadow-lg">
+          <Crown className="w-5 h-5 text-[#E4B169]" />
           <div>
-            <p className="text-[9px] font-black uppercase text-amber-400 tracking-wider">Current Standing</p>
+            <p className="text-[9px] font-bold uppercase text-[#E4B169] tracking-wider">Current Standing</p>
             <p className="text-sm font-extrabold text-white">{membershipLevel}</p>
           </div>
         </div>
@@ -129,11 +129,11 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
       {/* Metrics Row: Wallet & Points */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Travel Wallet Balance */}
-        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/30 border border-amber-500/30 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-amber-950/30 border border-[#C68B3C]/30 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--dds-accent-saffron-soft)] rounded-full blur-3xl pointer-events-none" />
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">Available Travel Wallet</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169]">Available Travel Wallet</span>
+            <div className="w-8 h-8 rounded-xl bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[#E4B169]">
               <Wallet className="w-4 h-4" />
             </div>
           </div>
@@ -146,7 +146,7 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
         {/* Loyalty Points */}
         <div className="bg-slate-900/70 border border-white/10 rounded-3xl p-6 shadow-xl relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-white/40">Reward Points</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Reward Points</span>
             <div className="w-8 h-8 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400">
               <Sparkles className="w-4 h-4" />
             </div>
@@ -160,7 +160,7 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
         {/* Lifetime Spend */}
         <div className="bg-slate-900/70 border border-white/10 rounded-3xl p-6 shadow-xl relative overflow-hidden">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-white/40">Lifetime Verified Spend</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white/40">Lifetime Verified Spend</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
               <Percent className="w-4 h-4" />
             </div>
@@ -173,12 +173,12 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
       </div>
 
       {/* Referral Program Card */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-slate-950 border border-amber-500/30 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
+      <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-slate-950 border border-[#C68B3C]/30 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400">
+            <div className="inline-flex items-center gap-2 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#E4B169]">
               <Users className="w-3.5 h-3.5" />
               <span>Travel Referral Dividend</span>
             </div>
@@ -192,8 +192,8 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
 
           <div className="w-full lg:w-auto bg-black/50 border border-white/10 rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0 shadow-inner">
             <div className="flex-1 min-w-[220px]">
-              <span className="text-[9px] font-black uppercase text-white/40 block mb-1">Your Exclusive Invite Link</span>
-              <div className="font-mono text-xs text-amber-400 truncate bg-slate-900 px-3 py-2 rounded-xl border border-white/5">
+              <span className="text-[9px] font-bold uppercase text-white/40 block mb-1">Your Exclusive Invite Link</span>
+              <div className="font-mono text-xs text-[#E4B169] truncate bg-slate-900 px-3 py-2 rounded-xl border border-white/5">
                 {referralLink}
               </div>
             </div>
@@ -203,7 +203,7 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
                 size="sm"
                 variant="gold"
                 onClick={handleCopyLink}
-                className="h-9 px-4 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 gap-1.5 shadow-md shadow-amber-500/20"
+                className="h-9 px-4 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5 shadow-md "
               >
                 {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 <span>{copiedLink ? 'Copied' : 'Copy Link'}</span>
@@ -226,7 +226,7 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
       {/* Unlockable Luxury Vouchers */}
       <div className="space-y-4">
         <h3 className="text-sm md:text-base font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
-          <Gift className="w-4 h-4 text-amber-400" />
+          <Gift className="w-4 h-4 text-[#E4B169]" />
           <span>Privilege Vouchers & Experiences</span>
         </h3>
 
@@ -241,18 +241,18 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
                 className={cn(
                   "backdrop-blur-xl border p-6 rounded-3xl relative overflow-hidden transition-all duration-500 text-left flex flex-col justify-between min-h-[260px]",
                   voucher.unlocked
-                    ? "bg-slate-900/80 border-amber-500/30 hover:border-amber-500/60 shadow-xl"
+                    ? "bg-slate-900/80 border-[#C68B3C]/30 hover:border-amber-500/60 shadow-xl"
                     : "bg-white/[0.01] border-white/5 grayscale opacity-55"
                 )}
               >
                 <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
-                  <Icon className="w-24 h-24 text-amber-400" />
+                  <Icon className="w-24 h-24 text-[#E4B169]" />
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <Badge className={cn("font-bold text-[9px] uppercase px-2 py-0.5",
-                      voucher.unlocked ? "bg-amber-500/20 text-amber-400 border-amber-500/30" : "bg-white/10 text-white/40"
+                      voucher.unlocked ? "bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/30" : "bg-white/10 text-white/40"
                     )}>
                       {voucher.unlocked ? 'Privilege Unlocked' : voucher.reqLabel}
                     </Badge>
@@ -270,8 +270,8 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
                     className={cn(
                       "w-full rounded-xl text-xs font-bold h-10 shadow-md",
                       isClaimed 
-                        ? "border-amber-500/40 text-amber-400 bg-transparent" 
-                        : "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/20"
+                        ? "border-[#C68B3C]/40 text-[#E4B169] bg-transparent" 
+                        : "bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] "
                     )}
                   >
                     {isClaimed ? 'Show Voucher Code' : 'Claim Privilege'}
@@ -318,7 +318,7 @@ export const LoyaltyRewardsDesk: React.FC<LoyaltyRewardsDeskProps> = ({
                       </p>
                     </div>
                     <span className={cn(
-                      "text-xs md:text-sm font-black font-mono shrink-0",
+                      "text-xs md:text-sm font-bold font-mono shrink-0",
                       isCredit ? "text-emerald-400" : "text-rose-400"
                     )}>
                       {isCredit ? '+' : '-'}₹{Number(tx.amount).toLocaleString('en-IN')}

@@ -127,7 +127,7 @@ export function AccountRecoveryModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-[#111439] shadow-2xl dark:border-white/10 dark:bg-[#0c1218] dark:text-white">
         <DialogHeader className="text-left">
-          <DialogTitle className="font-display text-xl font-bold text-[#111439] dark:text-white">
+          <DialogTitle className="font-display text-xl font-bold text-[var(--dds-ink-primary)]">
             Recover Partner Hub access
           </DialogTitle>
           <DialogDescription className="text-sm text-slate-600 dark:text-slate-300">
@@ -311,7 +311,7 @@ export function AccountRecoveryModal({
 
         <div className="border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
           <p className="flex items-center gap-1.5">
-            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
             <span>
               Signed up with Google or locked out? Use{' '}
               <Link to="/auth?redirect=/vendor" className="font-semibold text-[#111439] underline dark:text-amber-300">

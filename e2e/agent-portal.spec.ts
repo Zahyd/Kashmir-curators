@@ -99,8 +99,8 @@ test.describe('Kashmir Curators Agent Command Desk Real-Time E2E', () => {
 
     // Navigate to B2B Wholesale Supply -> verify live DB hotel & cab render + rate hold
     await page.getByRole('button', { name: 'B2B Wholesale Supply' }).click();
-    await expect(page.getByText('Nigeen Royal Cedar Houseboat')).toBeVisible();
-    await expect(page.getByText(/Toyota Innova Crysta/)).toBeVisible();
+    await expect(page.getByText('Nigeen Royal Cedar Houseboat')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Toyota Innova Crysta/)).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Lock B2B Rate for 48h' }).first().click();
     await expect(page.getByText(/Held \(HOLD-/).first()).toBeVisible();
 

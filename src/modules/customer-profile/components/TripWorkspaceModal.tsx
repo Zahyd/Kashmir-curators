@@ -96,15 +96,15 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
       <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto bg-slate-950 text-white border border-white/10 rounded-3xl p-0 shadow-2xl scrollbar-thin scrollbar-thumb-white/10">
         {/* Hero Header Banner */}
         <div className="relative pt-8 pb-6 px-6 md:px-8 bg-gradient-to-br from-slate-900 via-slate-900/90 to-amber-950/20 border-b border-white/10 overflow-hidden">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 w-80 h-80 bg-[var(--dds-accent-saffron-soft)] rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Badge className={cn("text-[9px] font-black uppercase px-2.5 py-0.5 tracking-wider",
+                <Badge className={cn("text-[9px] font-bold uppercase px-2.5 py-0.5 tracking-wider",
                   isConfirmed ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' :
                   isCompleted ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' :
-                  isPending ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' :
+                  isPending ? 'bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/30' :
                   'bg-red-500/20 text-red-400 border-red-500/30'
                 )}>
                   {booking.status}
@@ -115,12 +115,12 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                 <span className="text-[10px] text-white/40">• Booked {new Date(booking.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
               </div>
 
-              <h2 className="text-xl md:text-2xl font-display font-black text-white tracking-tight">
+              <h2 className="text-xl md:text-2xl font-display font-bold text-white tracking-tight">
                 {booking.itemName}
               </h2>
 
               <p className="text-white/60 text-xs md:text-sm mt-1 flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                <MapPin className="w-3.5 h-3.5 text-[#E4B169]" />
                 <span>Valley of Kashmir • Kashmir Curators Srinagar Operations Desk</span>
               </p>
             </div>
@@ -157,7 +157,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                   className={cn(
                     "flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0",
                     isActive
-                      ? "bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20"
+                      ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow-md "
                       : "bg-slate-900/60 text-slate-300 hover:text-white hover:bg-white/5 border border-white/5"
                   )}
                 >
@@ -176,7 +176,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-amber-400" />
+                  <Compass className="w-4 h-4 text-[#E4B169]" />
                   <span>Chronological Journey Progression</span>
                 </h3>
                 <span className="text-xs text-white/40">5 Days • 4 Destinations</span>
@@ -195,17 +195,17 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                         isCurrent ? "bg-amber-500 border-amber-400 text-slate-950 animate-pulse" :
                         "bg-slate-900 border-white/20 text-white/40"
                       )}>
-                        {isDone ? <CheckCircle2 className="w-3 h-3" /> : <span className="text-[9px] font-black">{step.day}</span>}
+                        {isDone ? <CheckCircle2 className="w-3 h-3" /> : <span className="text-[9px] font-bold">{step.day}</span>}
                       </div>
 
-                      <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-4 group-hover:border-amber-500/30 transition-all shadow-md">
+                      <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-4 group-hover:border-[#C68B3C]/30 transition-all shadow-md">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider">
+                          <span className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider">
                             Day {step.day} Milestone
                           </span>
                           <Badge className={cn("text-[9px] font-bold uppercase px-2 py-0",
                             isDone ? "bg-emerald-500/20 text-emerald-400" :
-                            isCurrent ? "bg-amber-500/20 text-amber-400" : "bg-white/5 text-white/40"
+                            isCurrent ? "bg-[#C68B3C]/20 text-[#E4B169]" : "bg-white/5 text-white/40"
                           )}>
                             {isDone ? 'Completed' : isCurrent ? 'Active Leg' : 'Upcoming'}
                           </Badge>
@@ -234,10 +234,10 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                    <Building className="w-4 h-4 text-amber-400" />
+                    <Building className="w-4 h-4 text-[#E4B169]" />
                     <span>Reserved Accommodations & Stays</span>
                   </h3>
-                  <span className={cn("text-xs font-bold", stayName ? "text-emerald-400" : "text-amber-400")}>
+                  <span className={cn("text-xs font-bold", stayName ? "text-emerald-400" : "text-[#E4B169]")}>
                     {stayName ? '✓ Linked to Booking Record' : 'Curator Assigning Property'}
                   </span>
                 </div>
@@ -245,13 +245,13 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                 {stayName ? (
                   <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-5 shadow-lg relative overflow-hidden group">
                     <div className="flex items-center justify-between mb-3">
-                      <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-[9px] font-black uppercase">
+                      <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border-[#C68B3C]/25 text-[9px] font-bold uppercase">
                         Verified Reservation
                       </Badge>
                       <span className="text-xs font-mono text-white/40">{nights}</span>
                     </div>
 
-                    <h4 className="font-extrabold text-base text-white group-hover:text-amber-400 transition-colors">
+                    <h4 className="font-extrabold text-base text-white group-hover:text-[#E4B169] transition-colors">
                       {stayName}
                     </h4>
                     <p className="text-xs text-white/50 mt-1">{location}</p>
@@ -263,7 +263,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                       </div>
                       <div>
                         <span className="text-[10px] text-white/40 block">Meal Plan</span>
-                        <span className="font-bold text-amber-400">{mealPlan}</span>
+                        <span className="font-bold text-[#E4B169]">{mealPlan}</span>
                       </div>
                     </div>
 
@@ -272,7 +272,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                       <Button
                         size="sm"
                         onClick={() => onShowSlip({ type: 'hotel', booking })}
-                        className="h-8 px-3 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 gap-1.5"
+                        className="h-8 px-3 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5"
                       >
                         <Ticket className="w-3.5 h-3.5" />
                         <span>View Voucher</span>
@@ -281,7 +281,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                   </div>
                 ) : (
                   <div className="bg-slate-900/60 border border-dashed border-white/15 rounded-2xl p-6 text-center space-y-3">
-                    <Building className="w-8 h-8 text-amber-400/60 mx-auto" />
+                    <Building className="w-8 h-8 text-[#E4B169]/60 mx-auto" />
                     <div>
                       <h4 className="text-sm font-bold text-white">Hotel Allocation In Progress</h4>
                       <p className="text-xs text-white/50 max-w-md mx-auto mt-1">
@@ -291,7 +291,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                     <Button
                       size="sm"
                       onClick={() => onShowSlip({ type: 'hotel', booking })}
-                      className="h-8 px-4 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 gap-1.5"
+                      className="h-8 px-4 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5"
                     >
                       <Ticket className="w-3.5 h-3.5" />
                       <span>Open Booking Voucher</span>
@@ -315,10 +315,10 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                    <Car className="w-4 h-4 text-amber-400" />
+                    <Car className="w-4 h-4 text-[#E4B169]" />
                     <span>Dedicated Chauffeur & Vehicle Allocation</span>
                   </h3>
-                  <span className={cn("text-xs font-bold", driverName ? "text-emerald-400" : "text-amber-400")}>
+                  <span className={cn("text-xs font-bold", driverName ? "text-emerald-400" : "text-[#E4B169]")}>
                     {driverName ? '✓ Driver Assigned' : 'Dispatch Scheduled'}
                   </span>
                 </div>
@@ -327,13 +327,13 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                   <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-6 shadow-xl relative overflow-hidden">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
                       <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg">
+                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg">
                           {initials}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
                             <h4 className="text-base font-extrabold text-white">{driverName || 'Fleet Operations Assigning'}</h4>
-                            <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[9px] uppercase font-black">
+                            <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[9px] uppercase font-bold">
                               {driverName ? 'Verified Chauffeur' : 'Confirmed Vehicle'}
                             </Badge>
                           </div>
@@ -347,7 +347,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                         {driverPhone && (
                           <a
                             href={`tel:${driverPhone}`}
-                            className="inline-flex items-center justify-center h-10 px-4 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 gap-1.5 shadow-md shadow-amber-500/20"
+                            className="inline-flex items-center justify-center h-10 px-4 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5 shadow-md "
                           >
                             <Phone className="w-3.5 h-3.5" />
                             <span>Call Driver</span>
@@ -359,9 +359,9 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                             size="sm"
                             variant="outline"
                             onClick={onOpenDriverTracking}
-                            className="h-10 px-4 rounded-xl text-xs font-bold border-white/10 hover:border-amber-500/40 text-white bg-slate-900/80 gap-1.5"
+                            className="h-10 px-4 rounded-xl text-xs font-bold border-white/10 hover:border-[#C68B3C]/60 text-white bg-slate-900/80 gap-1.5"
                           >
-                            <Navigation className="w-3.5 h-3.5 text-amber-400" />
+                            <Navigation className="w-3.5 h-3.5 text-[#E4B169]" />
                             <span>Live GPS Tracking</span>
                           </Button>
                         )}
@@ -375,7 +375,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                       </div>
                       <div>
                         <span className="text-[10px] text-white/40 block">Vehicle Reg. No.</span>
-                        <span className="font-mono font-bold text-amber-400">{vehicleNumber}</span>
+                        <span className="font-mono font-bold text-[#E4B169]">{vehicleNumber}</span>
                       </div>
                       <div>
                         <span className="text-[10px] text-white/40 block">Pickup Location</span>
@@ -385,7 +385,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                   </div>
                 ) : (
                   <div className="bg-slate-900/60 border border-dashed border-white/15 rounded-2xl p-6 text-center space-y-3">
-                    <Car className="w-8 h-8 text-amber-400/60 mx-auto" />
+                    <Car className="w-8 h-8 text-[#E4B169]/60 mx-auto" />
                     <div>
                       <h4 className="text-sm font-bold text-white">Chauffeur Dispatch Pending</h4>
                       <p className="text-xs text-white/50 max-w-md mx-auto mt-1">
@@ -398,7 +398,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                       onClick={() => onShowSlip({ type: 'cab', booking })}
                       className="h-8 px-4 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 text-white hover:bg-white/10 gap-1.5"
                     >
-                      <Car className="w-3.5 h-3.5 text-amber-400" />
+                      <Car className="w-3.5 h-3.5 text-[#E4B169]" />
                       <span>View Dispatch Slip</span>
                     </Button>
                   </div>
@@ -411,15 +411,15 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
           {activeSubTab === 'itinerary' && (
             <div className="space-y-4">
               <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-amber-400" />
+                <Calendar className="w-4 h-4 text-[#E4B169]" />
                 <span>Curated Day-by-Day Activity Schedule</span>
               </h3>
 
               <div className="space-y-3">
                 {itinerarySteps.map((step) => (
-                  <div key={step.day} className="bg-slate-900/60 border border-white/10 rounded-2xl p-4 hover:border-amber-500/30 transition-all">
+                  <div key={step.day} className="bg-slate-900/60 border border-white/10 rounded-2xl p-4 hover:border-[#C68B3C]/30 transition-all">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center font-bold text-xs">
+                      <span className="w-6 h-6 rounded-lg bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/25 flex items-center justify-center font-bold text-xs">
                         D{step.day}
                       </span>
                       <h4 className="text-xs md:text-sm font-bold text-white">{step.title}</h4>
@@ -435,14 +435,14 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
           {activeSubTab === 'documents' && (
             <div className="space-y-4">
               <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                <FileText className="w-4 h-4 text-amber-400" />
+                <FileText className="w-4 h-4 text-[#E4B169]" />
                 <span>Authorized Travel Vouchers & Safety Passes</span>
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
                   <div>
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] flex items-center justify-center mb-3">
                       <Building className="w-5 h-5" />
                     </div>
                     <h5 className="font-bold text-xs text-white mb-1">Resort Stay Voucher</h5>
@@ -452,7 +452,7 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
                     size="sm"
                     variant="gold"
                     onClick={() => onShowSlip({ type: 'hotel', booking })}
-                    className="mt-4 h-8 rounded-xl text-xs font-bold bg-amber-500 text-slate-950"
+                    className="mt-4 h-8 rounded-xl text-xs font-bold bg-[#C68B3C] text-[#090F0D]"
                   >
                     View Voucher
                   </Button>

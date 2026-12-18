@@ -65,14 +65,14 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
       
       {/* 1. FEATURED JOURNEY COMMAND CENTER (Primary Hero Card) */}
       {featuredBooking ? (
-        <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-[#0c141d] border border-amber-500/30 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden group">
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-[#0c141d] border border-[#C68B3C]/30 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden group">
           {/* Ambient lighting glow */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/15 transition-all duration-700" />
+          <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--dds-accent-saffron-soft)] rounded-full blur-3xl pointer-events-none group-hover:bg-[#C68B3C]/15 transition-all duration-700" />
           
           <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 border-b border-white/[0.08] pb-6">
             <div className="space-y-2 max-w-xl">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/40 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5">
+                <Badge className="bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/40 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5">
                   Confirmed Journey
                 </Badge>
                 <span className="font-mono text-xs text-white/50">
@@ -83,12 +83,12 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
                 </span>
               </div>
 
-              <h2 className="text-xl md:text-3xl font-display font-black text-white tracking-tight">
+              <h2 className="text-xl md:text-3xl font-display font-bold text-white tracking-tight">
                 {featuredBooking.itemName}
               </h2>
 
               <p className="text-xs md:text-sm text-white/60 flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                 <span>Valley of Kashmir • Kashmir Curators Ground Operations Desk</span>
               </p>
             </div>
@@ -99,7 +99,7 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
                 size="sm"
                 variant="gold"
                 onClick={() => onNavigateTab('trips')}
-                className="h-10 px-4 rounded-xl text-xs font-black bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 gap-2 shadow-lg shadow-amber-500/20"
+                className="h-10 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 gap-2 shadow-lg "
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Trip Companion 360°</span>
@@ -112,9 +112,9 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
                   type: (featuredBooking.type === 'package' ? 'hotel' : featuredBooking.type) as 'hotel' | 'flight' | 'cab', 
                   booking: featuredBooking 
                 })}
-                className="h-10 px-3.5 rounded-xl text-xs font-bold border-white/10 hover:border-amber-500/40 text-white bg-slate-900/80 gap-1.5"
+                className="h-10 px-3.5 rounded-xl text-xs font-bold border-white/10 hover:border-[#C68B3C]/60 text-white bg-slate-900/80 gap-1.5"
               >
-                <Ticket className="w-3.5 h-3.5 text-amber-400" />
+                <Ticket className="w-3.5 h-3.5 text-[#E4B169]" />
                 <span>Stay Voucher</span>
               </Button>
 
@@ -133,25 +133,25 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
           {/* Journey Telemetry Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-xs relative z-10">
             <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] font-black uppercase text-white/40 block mb-1">Accommodation</span>
+              <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Accommodation</span>
               <p className="font-bold text-white truncate">Luxury Heritage Suites</p>
-              <span className="text-[10px] text-amber-400 mt-0.5 block">MAP Plan (Bkf + Din)</span>
+              <span className="text-[10px] text-[#E4B169] mt-0.5 block">MAP Plan (Bkf + Din)</span>
             </div>
 
             <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] font-black uppercase text-white/40 block mb-1">Chauffeur Transport</span>
+              <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Chauffeur Transport</span>
               <p className="font-bold text-white truncate">Toyota Innova Crysta ZX</p>
               <span className="text-[10px] text-emerald-400 mt-0.5 block">Chauffeur Assigned</span>
             </div>
 
             <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] font-black uppercase text-white/40 block mb-1">Total Valuation</span>
-              <p className="font-mono font-black text-amber-400 text-sm">₹{featuredBooking.totalAmount.toLocaleString('en-IN')}</p>
+              <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Total Valuation</span>
+              <p className="font-mono font-bold text-[#E4B169] text-sm">₹{featuredBooking.totalAmount.toLocaleString('en-IN')}</p>
               <span className="text-[10px] text-emerald-400 mt-0.5 block">Verified & Cleared</span>
             </div>
 
             <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] font-black uppercase text-white/40 block mb-1">Concierge Desk</span>
+              <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Concierge Desk</span>
               <p className="font-bold text-white truncate">Kashmir AI & Ops</p>
               <button 
                 onClick={() => onNavigateTab('ai-companion')}
@@ -164,14 +164,14 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
         </div>
       ) : (
         /* Empty State: AI Voyage Architect Card */
-        <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-[#0c141d] border border-amber-500/30 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900/90 to-[#0c141d] border border-[#C68B3C]/30 rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
           <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
-              <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400">
+              <div className="inline-flex items-center gap-2 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#E4B169]">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Bespoke Voyage Architect</span>
               </div>
-              <h2 className="text-2xl md:text-3xl font-display font-black text-white">
+              <h2 className="text-2xl md:text-3xl font-display font-bold text-white">
                 Architect Your Bespoke Kashmir Journey
               </h2>
               <p className="text-white/60 text-xs md:text-sm leading-relaxed">
@@ -183,7 +183,7 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
               size="lg"
               variant="gold"
               onClick={() => navigate('/planner')}
-              className="h-12 px-6 rounded-2xl text-xs font-black bg-amber-500 hover:bg-amber-400 text-slate-950 gap-2 shadow-lg shadow-amber-500/20 shrink-0"
+              className="h-12 px-6 rounded-2xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-2 shadow-lg  shrink-0"
             >
               <Compass className="w-4 h-4" />
               <span>Start Planning Now</span>
@@ -197,7 +197,7 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-xs md:text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-              <CloudSun className="w-4 h-4 text-amber-400" />
+              <CloudSun className="w-4 h-4 text-[#E4B169]" />
               <span>Live Kashmir Hotspot Intelligence</span>
             </h3>
             <p className="text-[11px] text-white/40">Verified temperatures, weather conditions, and operational clearance.</p>
@@ -207,7 +207,7 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
             size="sm"
             variant="ghost"
             onClick={() => onNavigateTab('clearance')}
-            className="text-xs text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 rounded-xl h-8 px-3 gap-1"
+            className="text-xs text-[#E4B169] hover:text-amber-300 hover:bg-[var(--dds-accent-saffron-soft)] rounded-xl h-8 px-3 gap-1"
           >
             <span>Full Clearance Hub</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -240,7 +240,7 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
                 <p className="text-[10px] text-white/50 truncate mt-0.5">{loc.condition}</p>
                 <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-between text-[9px]">
                   <span className="text-white/40 uppercase font-mono">{loc.status}</span>
-                  <span className="text-amber-400 font-bold">Clear</span>
+                  <span className="text-[#E4B169] font-bold">Clear</span>
                 </div>
               </div>
             );
@@ -251,14 +251,14 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
         {activeAdvisory && (
           <div className="bg-black/40 border border-white/5 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="space-y-0.5">
-              <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider">
+              <span className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider">
                 {activeAdvisory.name} Operations Advisory
               </span>
               <p className="text-white/80 leading-relaxed">{activeAdvisory.message}</p>
             </div>
-            <Badge className={`text-[9px] font-black uppercase px-2 py-0.5 shrink-0 ${
+            <Badge className={`text-[9px] font-bold uppercase px-2 py-0.5 shrink-0 ${
               activeAdvisory.status === 'Open' ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' :
-              activeAdvisory.status === 'Caution' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' :
+              activeAdvisory.status === 'Caution' ? 'bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/30' :
               'bg-rose-500/20 text-rose-400 border-rose-500/30'
             }`}>
               {activeAdvisory.status}
@@ -273,16 +273,16 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
         {/* Dock Item 1: Bespoke Planner */}
         <div 
           onClick={() => navigate('/planner')}
-          className="bg-slate-900/60 hover:bg-slate-900/90 border border-white/[0.08] hover:border-amber-500/40 p-5 rounded-3xl cursor-pointer transition-all hover:scale-[1.02] group shadow-lg flex flex-col justify-between min-h-[140px]"
+          className="bg-slate-900/60 hover:bg-slate-900/90 border border-white/[0.08] hover:border-[#C68B3C]/60 p-5 rounded-3xl cursor-pointer transition-all hover:scale-[1.02] group shadow-lg flex flex-col justify-between min-h-[140px]"
         >
           <div className="flex items-center justify-between mb-2">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[#E4B169] group-hover:scale-105 transition-transform">
               <Compass className="w-5 h-5" />
             </div>
-            <ArrowRight className="w-4 h-4 text-white/30 group-hover:text-amber-400 transition-colors" />
+            <ArrowRight className="w-4 h-4 text-white/30 group-hover:text-[#E4B169] transition-colors" />
           </div>
           <div>
-            <h4 className="text-sm font-extrabold text-white group-hover:text-amber-400 transition-colors">Bespoke Planner</h4>
+            <h4 className="text-sm font-extrabold text-white group-hover:text-[#E4B169] transition-colors">Bespoke Planner</h4>
             <p className="text-[11px] text-white/50 mt-0.5">Design a custom private Kashmir itinerary</p>
           </div>
         </div>

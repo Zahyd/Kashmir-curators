@@ -39,15 +39,15 @@ export function PartnerVisualPanel() {
 
         <ul className="space-y-3 border-t border-white/10 pt-4 text-sm text-slate-300">
           <li className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#E4B169]" aria-hidden="true" />
             <span>Every application is reviewed by our local operations team before going live.</span>
           </li>
           <li className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E4B169]" aria-hidden="true" />
             <span>Clear application status updates keep you informed from submission to approval.</span>
           </li>
           <li className="flex items-start gap-2.5">
-            <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-[#E4B169]" aria-hidden="true" />
             <span>
               Partner onboarding support:{' '}
               <a

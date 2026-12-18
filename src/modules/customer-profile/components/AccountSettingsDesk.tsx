@@ -83,8 +83,8 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400 mb-2">
-            <Lock className="w-3 h-3 text-amber-400" />
+          <div className="inline-flex items-center gap-2 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#E4B169] mb-2">
+            <Lock className="w-3 h-3 text-[#E4B169]" />
             <span>Profile Governance</span>
           </div>
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-white tracking-tight">
@@ -106,7 +106,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
         {/* Profile Information Form */}
         <div>
           <h3 className="font-bold text-base text-white mb-1 flex items-center gap-2">
-            <User className="w-4 h-4 text-amber-400" />
+            <User className="w-4 h-4 text-[#E4B169]" />
             <span>Traveler Identity & Contact</span>
           </h3>
           <p className="text-xs text-white/40 mb-6">These details appear on your resort vouchers and driver dispatch sheets.</p>
@@ -114,7 +114,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
           <form onSubmit={onSaveProfile} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
-                <label className="text-[10px] font-black text-white/50 block mb-2 uppercase tracking-wider">
+                <label className="text-[10px] font-bold text-white/50 block mb-2 uppercase tracking-wider">
                   Full Legal Name
                 </label>
                 <Input 
@@ -126,7 +126,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-black text-white/50 block mb-2 uppercase tracking-wider">
+                <label className="text-[10px] font-bold text-white/50 block mb-2 uppercase tracking-wider">
                   Primary Email (Immutable Identity)
                 </label>
                 <div className="relative">
@@ -140,7 +140,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-black text-white/50 block mb-2 uppercase tracking-wider">
+                <label className="text-[10px] font-bold text-white/50 block mb-2 uppercase tracking-wider">
                   Mobile / WhatsApp Number
                 </label>
                 <Input 
@@ -152,12 +152,12 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
               </div>
 
               <div>
-                <label className="text-[10px] font-black text-white/50 block mb-2 uppercase tracking-wider">
+                <label className="text-[10px] font-bold text-white/50 block mb-2 uppercase tracking-wider">
                   Membership Standing
                 </label>
                 <div className="h-12 bg-black/40 border border-white/5 rounded-2xl px-4 flex items-center justify-between text-xs">
                   <span className="text-white/60">Privilege Status</span>
-                  <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-[10px] font-black uppercase">
+                  <Badge className="bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/30 text-[10px] font-bold uppercase">
                     {user?.membershipTier || 'Explorer'}
                   </Badge>
                 </div>
@@ -169,7 +169,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
                 type="submit" 
                 variant="gold" 
                 disabled={isSaving}
-                className="rounded-2xl px-8 h-11 font-extrabold text-slate-950 bg-amber-500 hover:bg-amber-400 shadow-lg shadow-amber-500/20 text-xs"
+                className="rounded-2xl px-8 h-11 font-extrabold text-slate-950 bg-amber-500 hover:bg-amber-400 shadow-lg  text-xs"
               >
                 {isSaving ? (
                   <>
@@ -187,7 +187,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
         <div className="pt-8 border-t border-white/5 space-y-6">
           <div>
             <h3 className="font-bold text-base text-white mb-1 flex items-center gap-2">
-              <Compass className="w-4 h-4 text-amber-400" />
+              <Compass className="w-4 h-4 text-[#E4B169]" />
               <span>Bespoke Travel Preferences</span>
             </h3>
             <p className="text-xs text-white/40">These preferences customize your personalized itinerary curation.</p>
@@ -195,7 +195,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
-              <label className="text-[10px] font-black text-white/50 block mb-2 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-white/50 block mb-2 uppercase tracking-wider">
                 Preferred Travel Pace
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -214,7 +214,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
                     }}
                     className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all border ${
                       preferredPace === pace.id
-                        ? 'bg-amber-500 text-slate-950 border-amber-500 font-extrabold shadow-md'
+                        ? 'bg-[#C68B3C] text-[#090F0D] border-amber-500 font-extrabold shadow-md'
                         : 'bg-black/30 text-white/60 border-white/5 hover:border-white/20'
                     }`}
                   >
@@ -225,7 +225,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
             </div>
 
             <div>
-              <label className="text-[10px] font-black text-white/50 block mb-2 uppercase tracking-wider">
+              <label className="text-[10px] font-bold text-white/50 block mb-2 uppercase tracking-wider">
                 Dietary Requirements
               </label>
               <select 
@@ -234,7 +234,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
                   setDietary(e.target.value);
                   onSavePreferences?.({ dietary: e.target.value });
                 }}
-                className="w-full bg-black/40 border border-white/10 rounded-2xl h-11 px-3 text-xs text-white outline-none focus:border-amber-400 transition-colors"
+                className="w-full bg-black/40 border border-white/10 rounded-2xl h-11 px-3 text-xs text-white outline-none focus:border-[#E4B169] transition-colors"
               >
                 <option value="Standard / Wazwan">Authentic Kashmiri (Halal / Wazwan)</option>
                 <option value="Vegetarian">Strict Pure Vegetarian (No Onion/Garlic option)</option>
@@ -249,7 +249,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
         <div className="pt-8 border-t border-white/5 space-y-4">
           <div>
             <h3 className="font-bold text-base text-white mb-1 flex items-center gap-2">
-              <Bell className="w-4 h-4 text-amber-400" />
+              <Bell className="w-4 h-4 text-[#E4B169]" />
               <span>Notification & Safety Channels</span>
             </h3>
             <p className="text-xs text-white/40">Select where ground coordinators transmit trip alerts and driver details.</p>
@@ -273,7 +273,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
                   setNotifyWhatsApp(e.target.checked);
                   onSavePreferences?.({ notifyWhatsApp: e.target.checked });
                 }} 
-                className="w-5 h-5 rounded border-white/10 text-amber-500 bg-black/40 accent-amber-500 focus:ring-0 cursor-pointer" 
+                className="w-5 h-5 rounded border-white/10 text-[var(--dds-accent-saffron-ink)] bg-black/40 accent-amber-500 focus:ring-0 cursor-pointer" 
               />
             </div>
 
@@ -294,7 +294,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
                   setNotifySMS(e.target.checked);
                   onSavePreferences?.({ notifySMS: e.target.checked });
                 }} 
-                className="w-5 h-5 rounded border-white/10 text-amber-500 bg-black/40 accent-amber-500 focus:ring-0 cursor-pointer" 
+                className="w-5 h-5 rounded border-white/10 text-[var(--dds-accent-saffron-ink)] bg-black/40 accent-amber-500 focus:ring-0 cursor-pointer" 
               />
             </div>
 
@@ -315,7 +315,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
                   setNotifyBiometrics(e.target.checked);
                   onSavePreferences?.({ notifyBiometrics: e.target.checked });
                 }} 
-                className="w-5 h-5 rounded border-white/10 text-amber-500 bg-black/40 accent-amber-500 focus:ring-0 cursor-pointer" 
+                className="w-5 h-5 rounded border-white/10 text-[var(--dds-accent-saffron-ink)] bg-black/40 accent-amber-500 focus:ring-0 cursor-pointer" 
               />
             </div>
           </div>
@@ -333,7 +333,7 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
             variant="outline"
             size="sm"
             onClick={handleExportData}
-            className="h-10 px-4 rounded-xl text-xs font-bold border-white/10 hover:border-amber-500/40 text-white hover:text-amber-400 bg-white/5 gap-2"
+            className="h-10 px-4 rounded-xl text-xs font-bold border-white/10 hover:border-[#C68B3C]/60 text-white hover:text-[#E4B169] bg-white/5 gap-2"
           >
             <Download className="w-4 h-4" />
             <span>Export Travel Profile</span>

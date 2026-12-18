@@ -92,7 +92,7 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-white/10 text-amber-400 shrink-0 hover:bg-slate-800"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-white/10 text-[#E4B169] shrink-0 hover:bg-slate-800"
           >
             <Search className="w-3.5 h-3.5" />
             <span className="font-mono">⌘K</span>
@@ -108,16 +108,16 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
               className={cn(
                 "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 snap-start transition-all",
                 isActive
-                  ? "bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20"
+                  ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow-md "
                   : "bg-slate-900/80 text-slate-300 hover:text-white hover:bg-slate-800 border border-white/5"
               )}
             >
-              <Icon className={cn("w-3.5 h-3.5", isActive ? "text-slate-950" : item.highlight ? "text-amber-400" : "text-slate-400")} />
+              <Icon className={cn("w-3.5 h-3.5", isActive ? "text-slate-950" : item.highlight ? "text-[#E4B169]" : "text-slate-400")} />
               <span>{item.label}</span>
               {item.badge !== undefined && item.badge > 0 && (
                 <span className={cn(
-                  "px-1.5 py-0.2 rounded-full text-[9px] font-black font-mono",
-                  isActive ? "bg-slate-950 text-amber-400" : "bg-amber-500/20 text-amber-300"
+                  "px-1.5 py-0.2 rounded-full text-[9px] font-bold font-mono",
+                  isActive ? "bg-slate-950 text-[#E4B169]" : "bg-[#C68B3C]/20 text-amber-300"
                 )}>
                   {item.badge}
                 </span>
@@ -134,10 +134,10 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
           {/* Header Strip with Command Trigger */}
           <div className="space-y-3">
             <div className="px-2 pt-1 flex items-center justify-between">
-              <span className="text-[10px] font-black text-white/40 uppercase tracking-widest">
+              <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">
                 Travel Operations Desk
               </span>
-              <span className="text-[9px] font-extrabold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
+              <span className="text-[9px] font-extrabold text-[#E4B169] bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-2 py-0.5 rounded-full">
                 Enterprise v2.4
               </span>
             </div>
@@ -146,13 +146,13 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
               <button
                 type="button"
                 onClick={onOpenCommandPalette}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-black/40 border border-white/5 hover:border-amber-500/30 text-white/40 hover:text-white transition-all text-xs group shadow-inner"
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-black/40 border border-white/5 hover:border-[#C68B3C]/30 text-white/40 hover:text-white transition-all text-xs group shadow-inner"
               >
                 <div className="flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-amber-400 group-hover:scale-105 transition-transform" />
+                  <Search className="w-3.5 h-3.5 text-[#E4B169] group-hover:scale-105 transition-transform" />
                   <span>Search commands...</span>
                 </div>
-                <kbd className="font-mono text-[10px] bg-white/5 border border-white/10 px-1.5 py-0.5 rounded-lg text-white/40 group-hover:text-amber-400">
+                <kbd className="font-mono text-[10px] bg-white/5 border border-white/10 px-1.5 py-0.5 rounded-lg text-white/40 group-hover:text-[#E4B169]">
                   ⌘K
                 </kbd>
               </button>
@@ -163,7 +163,7 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
           <div className="space-y-4">
             {sections.map((section, sIdx) => (
               <div key={sIdx} className="space-y-1">
-                <p className="px-3 text-[9px] font-black text-white/30 uppercase tracking-widest mb-1.5">
+                <p className="px-3 text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1.5">
                   {section.title}
                 </p>
 
@@ -178,14 +178,14 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
                       className={cn(
                         "w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all text-left group",
                         isActive
-                          ? "bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/20 translate-x-1"
+                          ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow-lg  translate-x-1"
                           : "text-slate-300 hover:bg-white/5 hover:text-white"
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <Icon className={cn(
                           "w-4 h-4 shrink-0 transition-transform group-hover:scale-110",
-                          isActive ? "text-slate-950 stroke-[2.5]" : item.highlight ? "text-amber-400 animate-pulse" : "text-amber-500/80"
+                          isActive ? "text-slate-950 stroke-[2.5]" : item.highlight ? "text-[#E4B169] animate-pulse" : "text-[var(--dds-accent-saffron-ink)]/80"
                         )} />
                         <span className="truncate">{item.label}</span>
                       </div>
@@ -193,16 +193,16 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
                       <div className="flex items-center gap-1.5 shrink-0">
                         {item.badge !== undefined && item.badge > 0 && (
                           <span className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-black font-mono",
-                            isActive ? "bg-slate-950 text-amber-400" : "bg-amber-500/20 text-amber-300"
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold font-mono",
+                            isActive ? "bg-slate-950 text-[#E4B169]" : "bg-[#C68B3C]/20 text-amber-300"
                           )}>
                             {item.badge}
                           </span>
                         )}
                         {item.pill && (
                           <span className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-black font-mono",
-                            isActive ? "bg-slate-950 text-amber-400" : "bg-emerald-500/20 text-emerald-300"
+                            "px-2 py-0.5 rounded-full text-[10px] font-bold font-mono",
+                            isActive ? "bg-slate-950 text-[#E4B169]" : "bg-emerald-500/20 text-emerald-300"
                           )}>
                             {item.pill}
                           </span>

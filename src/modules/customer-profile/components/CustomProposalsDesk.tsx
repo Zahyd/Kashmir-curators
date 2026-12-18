@@ -143,7 +143,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
       <div className="bg-slate-900/80 border border-white/10 rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl font-black text-white">Custom Proposals & Quotations</h2>
+            <h2 className="font-display text-2xl font-bold text-white">Custom Proposals & Quotations</h2>
             <p className="text-xs text-white/50">
               Personalized luxury itineraries architected by our local Kashmiri ground curators for your review.
             </p>
@@ -151,7 +151,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
 
           <Button
             onClick={() => window.location.href = '/planner'}
-            className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 gap-1.5 shadow-md self-start sm:self-auto"
+            className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5 shadow-md self-start sm:self-auto"
           >
             <Sparkles className="w-4 h-4" />
             <span>+ Request New Proposal</span>
@@ -171,7 +171,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
               onClick={() => setFilterTab(tab.id as any)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 filterTab === tab.id
-                  ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
+                  ? 'bg-[#C68B3C] text-[#090F0D] font-bold shadow-sm'
                   : 'bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700 border border-white/5'
               }`}
             >
@@ -183,10 +183,10 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
 
       {/* Proposals Cards List */}
       {marketplaceRequests.some((r) => r.quotes && r.quotes.length > 0) && (
-        <div className="bg-slate-900/90 border border-amber-500/30 rounded-3xl p-5 sm:p-6 space-y-4">
+        <div className="bg-slate-900/90 border border-[#C68B3C]/30 rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] font-mono uppercase font-bold text-amber-400">
+              <span className="text-[10px] font-mono uppercase font-bold text-[#E4B169]">
                 Marketplace Operator Quotations
               </span>
               <h3 className="font-display text-lg font-bold text-white">
@@ -222,7 +222,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                           </div>
                           <h4 className="font-bold text-white text-sm">{q.title}</h4>
                           {q.summary && <p className="text-xs text-white/65">{q.summary}</p>}
-                          <p className="text-lg font-black text-amber-400">
+                          <p className="text-lg font-bold text-[#E4B169]">
                             ₹{Number(q.priceInr || 0).toLocaleString('en-IN')}
                           </p>
                           {q.cancellationPolicy && (
@@ -236,7 +236,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                             size="sm"
                             disabled={acceptingQuoteId === q.id}
                             onClick={() => handleAcceptOperatorQuote(q.id)}
-                            className="w-full h-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs"
+                            className="w-full h-9 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs"
                           >
                             {acceptingQuoteId === q.id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -264,7 +264,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
           </p>
           <Button
             onClick={() => window.location.href = '/planner'}
-            className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 mt-2"
+            className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] mt-2"
           >
             Curate Custom Trip
           </Button>
@@ -278,21 +278,21 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
             return (
               <div 
                 key={inq.id}
-                className="bg-slate-900/80 border border-white/10 hover:border-amber-500/40 rounded-3xl p-5 sm:p-6 space-y-4 transition-all shadow-md flex flex-col justify-between"
+                className="bg-slate-900/80 border border-white/10 hover:border-[#C68B3C]/60 rounded-3xl p-5 sm:p-6 space-y-4 transition-all shadow-md flex flex-col justify-between"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-3">
                     <div>
-                      <span className="text-[10px] font-mono text-amber-400 uppercase font-bold bg-amber-500/10 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-mono text-[#E4B169] uppercase font-bold bg-[var(--dds-accent-saffron-soft)] px-2 py-0.5 rounded">
                         PROPOSAL #{inq.id.toUpperCase().slice(0, 8)}
                       </span>
                       <h3 className="font-display text-lg font-bold text-white mt-1.5">{inq.destination} Escape</h3>
                     </div>
 
-                    <Badge className={`text-[10px] font-black uppercase ${
+                    <Badge className={`text-[10px] font-bold uppercase ${
                       isReady ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 animate-pulse' :
                       isBooked ? 'bg-sky-500/20 text-sky-300 border-sky-500/30' :
-                      'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                      'bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/30'
                     }`}>
                       {inq.status}
                     </Badge>
@@ -309,13 +309,13 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                     </div>
                     <div className="bg-white/[0.02] border border-white/5 p-2.5 rounded-xl col-span-2 sm:col-span-1">
                       <span className="text-[10px] text-white/40 block font-bold">Budget Tier</span>
-                      <span className="font-semibold text-amber-400">{inq.budget}</span>
+                      <span className="font-semibold text-[#E4B169]">{inq.budget}</span>
                     </div>
                   </div>
 
                   {inq.feedback && (
-                    <div className="p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl text-xs">
-                      <span className="text-[10px] font-bold text-amber-400 block mb-0.5">Your Feedback to Curator:</span>
+                    <div className="p-3 bg-amber-500/5 border border-[#C68B3C]/25 rounded-xl text-xs">
+                      <span className="text-[10px] font-bold text-[#E4B169] block mb-0.5">Your Feedback to Curator:</span>
                       <p className="text-white/70 italic">"{inq.feedback}"</p>
                     </div>
                   )}
@@ -326,7 +326,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                   <Button
                     size="sm"
                     onClick={() => handleOpenItinerary(inq)}
-                    className="flex-1 h-9 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 gap-1.5 shadow-sm"
+                    className="flex-1 h-9 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5 shadow-sm"
                   >
                     <Compass className="w-3.5 h-3.5" />
                     <span>Inspect Daily Route</span>
@@ -338,7 +338,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                     onClick={() => onNavigateToConcierge(`Hello, I'd like to discuss my custom proposal #${inq.id.slice(0, 8)} for ${inq.destination}.`)}
                     className="h-9 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
                   >
-                    <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
+                    <MessageSquare className="w-3.5 h-3.5 text-[#E4B169]" />
                     <span>Chat Curator</span>
                   </Button>
 
@@ -369,7 +369,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                 <DialogTitle className="font-display text-2xl text-white">
                   {selectedInquiry.destination} Custom Curation
                 </DialogTitle>
-                <Badge variant="outline" className="text-amber-400 border-amber-500/40 text-xs">
+                <Badge variant="outline" className="text-[#E4B169] border-[#C68B3C]/40 text-xs">
                   {selectedInquiry.duration} Days • {selectedInquiry.travelers} Guests
                 </Badge>
               </div>
@@ -379,7 +379,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
               
               {/* Left Column: Day Route Selector */}
               <div className="space-y-2 lg:border-r border-white/10 lg:pr-4 max-h-[400px] overflow-y-auto scrollbar-thin">
-                <span className="text-[10px] font-black uppercase text-white/40 tracking-widest block mb-2">
+                <span className="text-[10px] font-bold uppercase text-white/40 tracking-widest block mb-2">
                   Daily Journey Map
                 </span>
                 {itineraryDays.map(d => (
@@ -388,12 +388,12 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                     onClick={() => setActiveDayNumber(d.day)}
                     className={`w-full p-3 rounded-2xl text-left border transition-all flex items-center justify-between ${
                       activeDayNumber === d.day
-                        ? 'bg-amber-500 text-slate-950 font-black border-amber-500 shadow-md'
+                        ? 'bg-[#C68B3C] text-[#090F0D] font-bold border-amber-500 shadow-md'
                         : 'bg-white/[0.02] border-white/5 text-slate-300 hover:bg-white/5'
                     }`}
                   >
                     <div>
-                      <span className={`text-[10px] uppercase font-bold block ${activeDayNumber === d.day ? 'text-slate-950' : 'text-amber-400'}`}>
+                      <span className={`text-[10px] uppercase font-bold block ${activeDayNumber === d.day ? 'text-slate-950' : 'text-[#E4B169]'}`}>
                         Day {d.day}
                       </span>
                       <h4 className="text-xs font-bold truncate max-w-[170px] mt-0.5">{d.title}</h4>
@@ -408,10 +408,10 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                 {activeDay && (
                   <div className="space-y-5 animate-fade-in text-left">
                     <div>
-                      <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px] font-black uppercase mb-2">
+                      <Badge className="bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/30 text-[10px] font-bold uppercase mb-2">
                         Day {activeDay.day} Expedition
                       </Badge>
-                      <h3 className="font-display text-2xl font-black text-white">{activeDay.title}</h3>
+                      <h3 className="font-display text-2xl font-bold text-white">{activeDay.title}</h3>
                       <p className="text-xs text-white/70 mt-2 leading-relaxed whitespace-pre-wrap">
                         {activeDay.activities}
                       </p>
@@ -419,7 +419,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-white/10">
                       <div className="bg-black/40 border border-white/10 p-3.5 rounded-2xl">
-                        <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider flex items-center gap-1.5 mb-1">
+                        <span className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider flex items-center gap-1.5 mb-1">
                           <Building className="w-3.5 h-3.5" />
                           <span>Curated Estate</span>
                         </span>
@@ -428,7 +428,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                       </div>
 
                       <div className="bg-black/40 border border-white/10 p-3.5 rounded-2xl">
-                        <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider flex items-center gap-1.5 mb-1">
+                        <span className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider flex items-center gap-1.5 mb-1">
                           <Car className="w-3.5 h-3.5" />
                           <span>Chauffeur Transit</span>
                         </span>
@@ -454,7 +454,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                     <Button
                       type="submit"
                       disabled={isSubmitting || !feedbackInput.trim()}
-                      className="h-10 px-4 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0 gap-1.5"
+                      className="h-10 px-4 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shrink-0 gap-1.5"
                     >
                       {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                       <span>Submit</span>

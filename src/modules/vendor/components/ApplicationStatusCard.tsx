@@ -56,7 +56,7 @@ export function ApplicationStatusCard({
       ? 'border-emerald-600/30 bg-emerald-500/10 text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-300'
       : statusMeta.tone === 'rose'
         ? 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200'
-        : 'border-amber-500/40 bg-amber-500/15 text-amber-900 dark:text-amber-300';
+        : 'border-[#C68B3C]/40 bg-[#C68B3C]/15 text-amber-900 dark:text-amber-300';
 
   const StatusIcon =
     statusMeta.tone === 'pine'
@@ -82,7 +82,7 @@ export function ApplicationStatusCard({
           </span>
           <h1
             id="application-status-heading"
-            className="mt-3 font-display text-2xl font-bold tracking-tight text-[#111439] dark:text-white"
+            className="mt-3 font-display text-2xl font-bold tracking-tight text-[var(--dds-ink-primary)]"
           >
             {statusMeta.headline}
           </h1>
@@ -94,32 +94,32 @@ export function ApplicationStatusCard({
 
       {/* Application Summary */}
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03] sm:p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
           Submitted partner details
         </h2>
 
         <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-slate-500 dark:text-slate-400">Business name</dt>
-            <dd className="font-semibold text-[#111439] dark:text-white">{application.companyName}</dd>
+            <dd className="font-semibold text-[var(--dds-ink-primary)]">{application.companyName}</dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500 dark:text-slate-400">Category</dt>
-            <dd className="font-semibold text-[#111439] dark:text-white">
+            <dd className="font-semibold text-[var(--dds-ink-primary)]">
               {categoryMeta?.label || application.type}
             </dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500 dark:text-slate-400">Primary contact</dt>
-            <dd className="font-semibold text-[#111439] dark:text-white">{application.contactPerson}</dd>
+            <dd className="font-semibold text-[var(--dds-ink-primary)]">{application.contactPerson}</dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500 dark:text-slate-400">Phone / WhatsApp</dt>
-            <dd className="font-semibold text-[#111439] dark:text-white">{application.phone}</dd>
+            <dd className="font-semibold text-[var(--dds-ink-primary)]">{application.phone}</dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500 dark:text-slate-400">Location</dt>
-            <dd className="font-semibold text-[#111439] dark:text-white">{application.location || 'Srinagar'}</dd>
+            <dd className="font-semibold text-[var(--dds-ink-primary)]">{application.location || 'Srinagar'}</dd>
           </div>
           <div>
             <dt className="text-xs text-slate-500 dark:text-slate-400">Current server status</dt>
@@ -131,43 +131,43 @@ export function ApplicationStatusCard({
           {details.accommodationType && (
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Accommodation type</dt>
-              <dd className="font-semibold text-[#111439] dark:text-white">{details.accommodationType}</dd>
+              <dd className="font-semibold text-[var(--dds-ink-primary)]">{details.accommodationType}</dd>
             </div>
           )}
           {details.unitCount && (
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Rooms / units</dt>
-              <dd className="font-semibold text-[#111439] dark:text-white">{details.unitCount}</dd>
+              <dd className="font-semibold text-[var(--dds-ink-primary)]">{details.unitCount}</dd>
             </div>
           )}
           {details.vehicleType && (
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Vehicle type</dt>
-              <dd className="font-semibold text-[#111439] dark:text-white">{details.vehicleType}</dd>
+              <dd className="font-semibold text-[var(--dds-ink-primary)]">{details.vehicleType}</dd>
             </div>
           )}
           {details.seatingCapacity && (
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Seating capacity</dt>
-              <dd className="font-semibold text-[#111439] dark:text-white">{details.seatingCapacity} seats</dd>
+              <dd className="font-semibold text-[var(--dds-ink-primary)]">{details.seatingCapacity} seats</dd>
             </div>
           )}
           {details.serviceOffered && (
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Service offered</dt>
-              <dd className="font-semibold text-[#111439] dark:text-white">{details.serviceOffered}</dd>
+              <dd className="font-semibold text-[var(--dds-ink-primary)]">{details.serviceOffered}</dd>
             </div>
           )}
           {details.languages && (
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Languages</dt>
-              <dd className="font-semibold text-[#111439] dark:text-white">{details.languages}</dd>
+              <dd className="font-semibold text-[var(--dds-ink-primary)]">{details.languages}</dd>
             </div>
           )}
           {details.sessionDuration && (
             <div>
               <dt className="text-xs text-slate-500 dark:text-slate-400">Session duration</dt>
-              <dd className="font-semibold text-[#111439] dark:text-white">{details.sessionDuration}</dd>
+              <dd className="font-semibold text-[var(--dds-ink-primary)]">{details.sessionDuration}</dd>
             </div>
           )}
         </dl>

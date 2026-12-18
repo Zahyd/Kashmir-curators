@@ -49,8 +49,8 @@ export const DocumentVaultDesk: React.FC<DocumentVaultDeskProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-amber-400 mb-2">
-            <Lock className="w-3 h-3 text-amber-400" />
+          <div className="inline-flex items-center gap-2 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest text-[#E4B169] mb-2">
+            <Lock className="w-3 h-3 text-[#E4B169]" />
             <span>Digital Vault</span>
           </div>
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-white tracking-tight">
@@ -72,20 +72,20 @@ export const DocumentVaultDesk: React.FC<DocumentVaultDeskProps> = ({
         <div className="bg-slate-900/80 border border-white/10 rounded-3xl p-6 flex flex-col justify-between shadow-2xl min-h-[300px]">
           <div>
             <h4 className="font-extrabold text-sm text-white mb-1.5 flex items-center gap-2">
-              <Upload className="w-4 h-4 text-amber-400" /> 
+              <Upload className="w-4 h-4 text-[#E4B169]" /> 
               <span>Upload Travel Document</span>
             </h4>
             <p className="text-[11px] text-white/45 mb-5">
               JPG, PNG, or PDF up to 5MB. Verified for hotel check-ins and cab dispatch records.
             </p>
             
-            <label className="text-[10px] font-black text-white/50 block mb-2 uppercase tracking-wider">
+            <label className="text-[10px] font-bold text-white/50 block mb-2 uppercase tracking-wider">
               Document Category
             </label>
             <select 
               value={selectedDocType}
               onChange={(e) => onSelectDocType(e.target.value as any)}
-              className="w-full bg-black/50 border border-white/10 rounded-xl h-11 px-3 text-xs text-white outline-none focus:border-amber-400 transition-colors"
+              className="w-full bg-black/50 border border-white/10 rounded-xl h-11 px-3 text-xs text-white outline-none focus:border-[#E4B169] transition-colors"
             >
               <option value="Aadhaar Card">Aadhaar Card (Indian Residents)</option>
               <option value="Passport">Passport / Visa (International Visitors)</option>
@@ -106,7 +106,7 @@ export const DocumentVaultDesk: React.FC<DocumentVaultDeskProps> = ({
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
               variant="gold"
-              className="w-full rounded-2xl text-slate-950 font-extrabold h-12 bg-amber-500 hover:bg-amber-400 shadow-lg shadow-amber-500/20 text-xs"
+              className="w-full rounded-2xl text-slate-950 font-extrabold h-12 bg-amber-500 hover:bg-amber-400 shadow-lg  text-xs"
             >
               {isUploading ? (
                 <>
@@ -130,7 +130,7 @@ export const DocumentVaultDesk: React.FC<DocumentVaultDeskProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-3">
               <div>
                 <h4 className="font-extrabold text-sm text-white flex items-center gap-2">
-                  <FolderOpen className="w-4 h-4 text-amber-400" />
+                  <FolderOpen className="w-4 h-4 text-[#E4B169]" />
                   <span>Stored Vault Documents</span>
                 </h4>
                 <p className="text-[10px] text-white/40 mt-0.5">{documents.length} verified documents in secure vault</p>
@@ -144,7 +144,7 @@ export const DocumentVaultDesk: React.FC<DocumentVaultDeskProps> = ({
                     onClick={() => setFilterCategory(cat)}
                     className={cn(
                       "px-2.5 py-1 rounded-lg font-bold transition-all",
-                      filterCategory === cat ? "bg-amber-500 text-slate-950 font-black" : "text-white/50 hover:text-white"
+                      filterCategory === cat ? "bg-[#C68B3C] text-[#090F0D] font-bold" : "text-white/50 hover:text-white"
                     )}
                   >
                     {cat}
@@ -168,18 +168,18 @@ export const DocumentVaultDesk: React.FC<DocumentVaultDeskProps> = ({
                 {filteredDocs.map((doc) => (
                   <div 
                     key={doc.id} 
-                    className="bg-black/40 border border-white/5 rounded-2xl p-4 flex items-center justify-between hover:border-amber-500/30 transition-all group shadow-md"
+                    className="bg-black/40 border border-white/5 rounded-2xl p-4 flex items-center justify-between hover:border-[#C68B3C]/30 transition-all group shadow-md"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-11 h-11 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-center text-amber-400 shrink-0 group-hover:scale-105 transition-transform">
+                      <div className="w-11 h-11 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 rounded-xl flex items-center justify-center text-[#E4B169] shrink-0 group-hover:scale-105 transition-transform">
                         <FileText className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 text-left">
-                        <h5 className="text-xs font-bold text-white truncate group-hover:text-amber-400 transition-colors">
+                        <h5 className="text-xs font-bold text-white truncate group-hover:text-[#E4B169] transition-colors">
                           {doc.name}
                         </h5>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="text-[9px] font-bold text-amber-400/80 bg-amber-500/10 px-1.5 py-0.2 rounded">
+                          <span className="text-[9px] font-bold text-[#E4B169]/80 bg-[var(--dds-accent-saffron-soft)] px-1.5 py-0.2 rounded">
                             {doc.type}
                           </span>
                           <span className="text-[9px] text-white/30">• {doc.uploadedAt}</span>
@@ -192,7 +192,7 @@ export const DocumentVaultDesk: React.FC<DocumentVaultDeskProps> = ({
                         href={doc.url} 
                         target="_blank" 
                         rel="noreferrer"
-                        className="p-2 text-white/50 hover:text-amber-400 hover:bg-white/5 rounded-xl transition-colors"
+                        className="p-2 text-white/50 hover:text-[#E4B169] hover:bg-white/5 rounded-xl transition-colors"
                         title="Open Document Preview"
                       >
                         <ExternalLink className="w-4 h-4" />
