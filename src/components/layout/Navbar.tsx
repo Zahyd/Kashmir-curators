@@ -198,13 +198,13 @@ export default function Navbar() {
         </Link>
 
         {/* Center: Marketplace Navigation + Destinations Mega Menu */}
-        <nav aria-label="Primary marketplace navigation" className="hidden lg:flex items-center gap-1">
+        <nav aria-label="Primary marketplace navigation" className="hidden lg:flex items-center gap-0.5">
           {PRIMARY_NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               to={link.href}
               className={cn(
-                'h-9 px-3 rounded-lg text-[13px] font-medium inline-flex items-center whitespace-nowrap dds-transition dds-focus-ring',
+                'h-9 px-2 xl:px-2.5 rounded-lg text-[13px] font-medium inline-flex items-center whitespace-nowrap dds-transition dds-focus-ring',
                 isActive(link.href)
                   ? 'text-[var(--dds-brand-primary)] bg-[var(--dds-brand-primary-soft)] font-semibold'
                   : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
@@ -220,7 +220,7 @@ export default function Navbar() {
               <button
                 type="button"
                 aria-expanded={megaOpen}
-                className="h-9 px-3 rounded-lg text-[13px] font-medium text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)] inline-flex items-center gap-1 whitespace-nowrap dds-transition dds-focus-ring"
+                className="h-9 px-2 xl:px-2.5 rounded-lg text-[13px] font-medium text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)] inline-flex items-center gap-1 whitespace-nowrap dds-transition dds-focus-ring"
               >
                 <span>Destinations</span>
                 <ChevronDown
@@ -275,7 +275,7 @@ export default function Navbar() {
           <Link
             to="/planner"
             className={cn(
-              'h-9 px-3 rounded-lg text-[13px] font-medium inline-flex items-center whitespace-nowrap dds-transition dds-focus-ring',
+              'hidden 2xl:inline-flex h-9 px-2.5 rounded-lg text-[13px] font-medium items-center whitespace-nowrap dds-transition dds-focus-ring',
               isActive('/planner')
                 ? 'text-[var(--dds-brand-primary)] bg-[var(--dds-brand-primary-soft)] font-semibold'
                 : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
@@ -286,16 +286,16 @@ export default function Navbar() {
         </nav>
 
         {/* Right Utility Rail */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {/* Global Command Search Trigger */}
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
-            className="hidden md:inline-flex h-9 px-2.5 rounded-lg border dds-hairline bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-xs text-[var(--dds-ink-muted)] items-center gap-1.5 dds-transition dds-focus-ring"
+            className="hidden md:inline-flex h-9 px-2 rounded-lg border dds-hairline bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-xs text-[var(--dds-ink-muted)] items-center gap-1.5 dds-transition dds-focus-ring"
           >
             <Search className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden xl:inline">Search</span>
-            <span className="sr-only xl:hidden">Search marketplace</span>
+            <span className="hidden 2xl:inline">Search</span>
+            <span className="sr-only 2xl:hidden">Search marketplace</span>
             <kbd className="font-mono text-[10px] px-1 rounded bg-[var(--dds-bg-surface)] border dds-hairline">
               ⌘K
             </kbd>

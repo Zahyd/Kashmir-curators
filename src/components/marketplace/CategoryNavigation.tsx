@@ -75,7 +75,7 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
       className="bg-[var(--dds-bg-subtle)] border-b dds-hairline py-4"
     >
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-1">
+        <div className="flex items-center justify-start xl:justify-between gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
           {items.map((tile) => {
             const Icon = CATEGORY_ICON_MAP[tile.slug] || Compass;
             const isSelected = activeSlug === tile.slug;
@@ -85,7 +85,7 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
                 type="button"
                 onClick={() => handleClick(tile)}
                 className={cn(
-                  'group relative min-h-[44px] px-3.5 py-2 rounded-xl flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 dds-transition dds-focus-ring',
+                  'group relative min-h-[44px] px-2.5 py-2 rounded-xl flex items-center gap-2 text-left whitespace-nowrap shrink-0 dds-transition dds-focus-ring',
                   isSelected
                     ? 'bg-[var(--dds-bg-surface)] text-[var(--dds-brand-primary)] font-semibold shadow-xs border dds-hairline'
                     : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-surface)]'

@@ -118,7 +118,7 @@ export function PartnerSignInForm({
             <button
               type="button"
               onClick={() => onOpenRecovery(email.trim())}
-              className="inline-flex min-h-[36px] items-center rounded-md px-1 text-sm font-semibold text-amber-700 underline underline-offset-4 transition-colors hover:text-[#111439] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-amber-400 dark:hover:text-amber-300"
+              className="inline-flex min-h-[36px] items-center rounded-md px-1 text-sm font-semibold text-[#8F5D1B] underline underline-offset-4 transition-colors hover:text-[#101714] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C68B3C] dark:text-[#E4B169] dark:hover:text-[#FAF9F6]"
             >
               Forgot password?
             </button>
@@ -157,7 +157,7 @@ export function PartnerSignInForm({
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 min-h-[48px] w-full rounded-xl bg-amber-500 px-5 text-sm font-bold text-slate-950 shadow-sm shadow-amber-500/15 transition-colors hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 disabled:opacity-60"
+          className="mt-2 min-h-[48px] w-full rounded-xl bg-[#163D32] px-5 text-sm font-semibold text-[#FAF9F6] shadow-xs transition-colors hover:bg-[#1E4F41] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C68B3C] disabled:opacity-60"
         >
           {isSubmitting ? (
             <>

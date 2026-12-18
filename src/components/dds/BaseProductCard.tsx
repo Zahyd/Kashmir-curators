@@ -90,10 +90,10 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
         </Link>
 
         {/* Top-left Verification & Category */}
-        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pointer-events-none">
+        <div className="absolute top-3 left-3 right-24 flex flex-wrap items-center gap-1.5 pointer-events-none">
           {product.verifiedOperator && <VerificationBadge variant="verified" compact />}
           {eyebrowSlot || (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] text-[11px] font-medium border dds-hairline backdrop-blur-sm">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] text-[11px] font-medium border dds-hairline backdrop-blur-sm truncate max-w-full">
               {product.category}
             </span>
           )}
