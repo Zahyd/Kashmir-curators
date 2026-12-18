@@ -114,7 +114,7 @@ const HospitalityLandingContent: React.FC = () => {
   const projectedNetPayout = Math.round(projectedMonthlyGross * 0.85);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0B0F17] text-slate-900 dark:text-white transition-colors">
+    <div className="min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition">
       <Navbar />
 
       <main className="flex-1 pt-24 pb-20">
@@ -123,17 +123,17 @@ const HospitalityLandingContent: React.FC = () => {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
             <div
               data-testid="hospitality-landing-status-banner"
-              className="rounded-2xl border border-amber-500/30 bg-amber-50/90 dark:bg-amber-950/25 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-xl border border-[#C68B3C]/40 bg-[var(--dds-accent-saffron-soft)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
               <div className="flex items-start sm:items-center gap-3">
-                <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-                <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200">
-                  Signed in as <span className="font-bold">{user.name}</span> ({routing.badgeLabel}). The Hospitality CRS Desk requires an approved hotelier partner key or hospitality staff role—apply below or enter your property key.
+                <Lock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5 sm:mt-0" />
+                <p className="text-xs sm:text-sm text-[var(--dds-ink-primary)]">
+                  Signed in as <span className="font-semibold">{user.name}</span> ({routing.badgeLabel}). The Hospitality CRS Desk requires an approved hotelier partner key or hospitality staff role—apply below or enter your property key.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Link to="/vendor">
-                  <Button size="sm" className="h-8 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">
+                  <Button size="sm" className="h-9 rounded-lg bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs">
                     Register Property
                   </Button>
                 </Link>
@@ -143,49 +143,44 @@ const HospitalityLandingContent: React.FC = () => {
         )}
 
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-slate-200/80 dark:border-white/10 pb-16">
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-0 right-1/4 w-[480px] h-[480px] rounded-full bg-emerald-500/10 blur-[120px]" />
-            <div className="absolute bottom-0 left-1/4 w-[420px] h-[420px] rounded-full bg-amber-500/10 blur-[120px]" />
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-4">
+        <section className="relative overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)] pb-16 pt-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-6">
-                <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-full px-3.5 py-1 text-[11px] font-bold tracking-wider uppercase">
+                <Badge className="bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] border-none rounded-md px-3 py-1 text-xs font-mono font-semibold uppercase tracking-wider">
                   <BedDouble className="w-3.5 h-3.5 mr-1.5 inline" />
-                  Kashmir Hoteliers & Houseboat CRS
+                  Kashmir Hoteliers &amp; Houseboat CRS
                 </Badge>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-bold tracking-tight leading-[1.08]">
-                  Direct Hospitality CRS Desk for <span className="text-amber-600 dark:text-amber-400">Valley Stays</span>
+                <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+                  Direct Hospitality CRS Desk for <span className="italic text-[var(--dds-brand-primary)]">Valley Stays</span>
                 </h1>
 
-                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                <p className="text-base sm:text-lg text-[var(--dds-ink-muted)] max-w-2xl leading-relaxed">
                   Unify reception confirmations, live room turnover locks, winter heating readiness, seasonal net tariffs, and weekly bank payouts—without messy spreadsheets or channel-manager delays.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   {hospPermission.allowed ? (
                     <Link to="/hospitality">
-                      <Button className="h-12 px-7 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm gap-2 shadow-lg shadow-emerald-600/20">
-                        Open Live CRS Workspace <ArrowRight className="w-4 h-4" />
+                      <Button className="h-12 px-6 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-sm gap-2">
+                        Open Live CRS Workspace <ArrowRight className="w-4 h-4 text-[#E4B169]" />
                       </Button>
                     </Link>
                   ) : (
                     <>
                       <Link to="/vendor">
-                        <Button className="h-12 px-7 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-sm gap-2 shadow-lg shadow-amber-500/20">
-                          Register Property / Apply <ArrowRight className="w-4 h-4" />
+                        <Button className="h-12 px-6 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-sm gap-2">
+                          Register Property / Apply <ArrowRight className="w-4 h-4 text-[#E4B169]" />
                         </Button>
                       </Link>
                       {!user && (
                         <Link to="/hospitality">
                           <Button
                             variant="outline"
-                            className="h-12 px-6 rounded-full border-slate-300 dark:border-white/20 text-slate-800 dark:text-white font-bold text-sm gap-2"
+                            className="h-12 px-5 rounded-xl dds-hairline font-semibold text-sm gap-2"
                           >
-                            <KeyRound className="w-4 h-4 text-emerald-500" />
+                            <KeyRound className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                             Enter Portal Key (KC-HOSP)
                           </Button>
                         </Link>
@@ -194,33 +189,33 @@ const HospitalityLandingContent: React.FC = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200 dark:border-white/10 max-w-xl">
+                <div className="grid grid-cols-3 gap-4 pt-5 border-t dds-hairline max-w-xl">
                   <div>
-                    <p className="text-2xl font-display font-bold text-slate-900 dark:text-white">
+                    <p className="text-2xl font-mono font-bold text-[var(--dds-ink-primary)]">
                       {liveSummary?.hotelsCount || 24}+
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Partner Properties</p>
+                    <p className="text-xs text-[var(--dds-ink-muted)]">Partner Properties</p>
                   </div>
                   <div>
-                    <p className="text-2xl font-display font-bold text-emerald-600 dark:text-emerald-400">85%</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Net Partner Payout</p>
+                    <p className="text-2xl font-mono font-bold text-[var(--dds-brand-primary)]">85%</p>
+                    <p className="text-xs text-[var(--dds-ink-muted)]">Net Partner Payout</p>
                   </div>
                   <div>
-                    <p className="text-2xl font-display font-bold text-amber-600 dark:text-amber-400">&lt; 90s</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Voucher Dispatch SLA</p>
+                    <p className="text-2xl font-mono font-bold text-[var(--dds-accent-saffron-ink)]">&lt; 90s</p>
+                    <p className="text-xs text-[var(--dds-ink-muted)]">Voucher Dispatch SLA</p>
                   </div>
                 </div>
               </div>
 
               {/* Right Column: Interactive Property Yield Simulator */}
               <div className="lg:col-span-5">
-                <div className="rounded-3xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/10 p-6 sm:p-7 shadow-2xl space-y-5">
+                <div className="rounded-2xl bg-[var(--dds-bg-canvas)] border dds-hairline p-6 sm:p-7 shadow-[var(--dds-shadow-raised)] space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[11px] font-mono uppercase tracking-widest text-emerald-600 dark:text-emerald-400 font-bold">
+                      <p className="text-[11px] font-mono uppercase tracking-widest text-[var(--dds-brand-primary)] font-semibold">
                         Live Revenue Estimator
                       </p>
-                      <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                      <h2 className="text-lg font-semibold text-[var(--dds-ink-primary)]">
                         Kashmir Property CRS Projection
                       </h2>
                     </div>

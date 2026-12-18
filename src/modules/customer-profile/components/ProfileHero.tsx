@@ -122,12 +122,8 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
 
   return (
     <>
-      {/* Sleek Modern Enterprise Command Header */}
-      <div className="relative pt-24 pb-8 md:pt-28 md:pb-10 bg-[#05080a] border-b border-white/[0.08] overflow-hidden">
-        {/* Subtle ambient lighting mesh */}
-        <div className="absolute top-0 left-1/4 w-[600px] h-[300px] bg-gradient-to-r from-amber-500/10 via-amber-600/5 to-transparent rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute top-0 right-10 w-[400px] h-[300px] bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff05_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+      {/* Enterprise Traveler Command Header */}
+      <div className="relative pt-24 pb-8 md:pt-28 md:pb-10 bg-[#101714] border-b border-white/10 overflow-hidden">
 
         <div className="container mx-auto px-4 sm:px-6 relative z-10 space-y-6">
           
@@ -160,7 +156,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
               {/* Identity & VIP Badges */}
               <div className="space-y-1.5 text-left">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="font-display text-xl sm:text-2xl md:text-3xl font-black text-white tracking-tight">
+                  <h1 className="dds-editorial-title text-2xl sm:text-3xl md:text-4xl font-normal text-[#FAF9F6] tracking-tight">
                     {user?.name || 'Valued Guest'}
                   </h1>
 

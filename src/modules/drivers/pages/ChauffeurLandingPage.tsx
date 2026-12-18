@@ -117,7 +117,7 @@ const ChauffeurLandingContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0B0F17] text-slate-900 dark:text-white transition-colors">
+    <div className="min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition">
       <Navbar />
 
       <main className="flex-1 pt-24 pb-20">
@@ -254,47 +254,42 @@ const ChauffeurLandingContent: React.FC = () => {
         )}
 
         {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-slate-200/80 dark:border-white/10 pb-16">
-          <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-0 left-1/4 w-[460px] h-[460px] rounded-full bg-sky-500/10 blur-[120px]" />
-            <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] rounded-full bg-amber-500/10 blur-[120px]" />
-          </div>
-
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-4">
+        <section className="relative overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)] pb-16 pt-6">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-6">
-                <Badge className="bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30 rounded-full px-3.5 py-1 text-[11px] font-bold tracking-wider uppercase">
+                <Badge className="bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] border-none rounded-md px-3 py-1 text-xs font-mono font-semibold uppercase tracking-wider">
                   <Car className="w-3.5 h-3.5 mr-1.5 inline" />
                   Kashmir Fleet &amp; Snow-Chain Pilot Network
                 </Badge>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-bold tracking-tight leading-[1.08]">
-                  Precision Dispatch for <span className="text-sky-600 dark:text-sky-400">Verified Chauffeurs</span>
+                <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+                  Precision Dispatch for <span className="italic text-[var(--dds-brand-primary)]">Verified Chauffeurs</span>
                 </h1>
 
-                <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+                <p className="text-base sm:text-lg text-[var(--dds-ink-muted)] max-w-2xl leading-relaxed">
                   Receive live SXR Airport, Gulmarg Gondola, and Pahalgam concierge trip dispatches with PIN-verified passenger pickup, standardized snow-chain surcharges, and fast UPI payouts.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   {driverPermission.allowed ? (
                     <Link to="/driver">
-                      <Button className="h-12 px-7 rounded-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm gap-2 shadow-lg shadow-sky-600/20">
-                        Launch Chauffeur Cockpit <ArrowRight className="w-4 h-4" />
+                      <Button className="h-12 px-6 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-sm gap-2">
+                        Launch Chauffeur Cockpit <ArrowRight className="w-4 h-4 text-[#E4B169]" />
                       </Button>
                     </Link>
                   ) : user ? (
                     <>
                       <Button
                         onClick={() => setApplyOpen(true)}
-                        className="h-12 px-7 rounded-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm gap-2 shadow-lg shadow-sky-600/20"
+                        className="h-12 px-6 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-sm gap-2"
                       >
-                        Apply for Fleet KYC Verification <ArrowRight className="w-4 h-4" />
+                        Apply for Fleet KYC Verification <ArrowRight className="w-4 h-4 text-[#E4B169]" />
                       </Button>
                       <Link to="/vendor">
                         <Button
                           variant="outline"
-                          className="h-12 px-6 rounded-full border-slate-300 dark:border-white/20 font-bold text-sm"
+                          className="h-12 px-5 rounded-xl dds-hairline font-semibold text-sm"
                         >
                           Fleet Operator Onboarding
                         </Button>
@@ -303,16 +298,16 @@ const ChauffeurLandingContent: React.FC = () => {
                   ) : (
                     <>
                       <Link to="/driver">
-                        <Button className="h-12 px-7 rounded-full bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm gap-2 shadow-lg shadow-sky-600/20">
-                          Apply / Sign In to Cockpit <ArrowRight className="w-4 h-4" />
+                        <Button className="h-12 px-6 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-sm gap-2">
+                          Apply / Sign In to Cockpit <ArrowRight className="w-4 h-4 text-[#E4B169]" />
                         </Button>
                       </Link>
                       <Link to="/driver">
                         <Button
                           variant="outline"
-                          className="h-12 px-6 rounded-full border-slate-300 dark:border-white/20 font-bold text-sm gap-2"
+                          className="h-12 px-5 rounded-xl dds-hairline font-semibold text-sm gap-2"
                         >
-                          <KeyRound className="w-4 h-4 text-sky-500" />
+                          <KeyRound className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                           Use Pilot Key (KC-DRV)
                         </Button>
                       </Link>

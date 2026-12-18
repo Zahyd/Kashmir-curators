@@ -243,36 +243,20 @@ const AgentLandingContent: React.FC = () => {
   }, [packages, liveSummary?.minPackagePrice]);
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-foreground flex flex-col selection:bg-amber-500 selection:text-black transition-colors">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col dds-transition">
       <Navbar />
 
       <main>
-      {/* 1. Hero Section — Clean Daylight Stripe & Obsidian Contrast */}
-      <section className="relative pt-32 pb-20 md:pt-40 md:pb-24 overflow-hidden border-b border-border/50">
-        <img
-          src="/images/planner_hero.webp"
-          alt=""
-          aria-hidden="true"
-          width={1600}
-          height={900}
-          fetchPriority="high"
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center -z-10 opacity-20 dark:opacity-25 pointer-events-none select-none"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#F8F8F9]/95 via-[#F8F8F9]/85 to-[#F8F8F9] dark:from-[#05080a]/90 dark:via-[#05080a]/95 dark:to-[#05080a]" />
-        <div
-          className="absolute top-16 left-1/2 -translate-x-1/2 w-[40rem] h-[20rem] rounded-full pointer-events-none -z-10"
-          style={{ background: 'radial-gradient(closest-side, rgba(245, 158, 11, 0.14), transparent)' }}
-        />
-
+      {/* 1. Hero Section — Clean DDS Commerce Exchange */}
+      <section className="relative pt-28 pb-16 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
           {user && !agentPortalResolution.allowed && (
             <div
               data-testid="agent-landing-status-banner"
-              className="max-w-3xl mx-auto mb-6 rounded-2xl border border-amber-500/35 bg-amber-50/90 dark:bg-amber-950/25 px-4 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="max-w-3xl mx-auto mb-6 rounded-xl border border-[#C68B3C]/40 bg-[var(--dds-accent-saffron-soft)] px-4 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
-              <div className="flex items-start sm:items-center gap-2.5 text-xs text-slate-800 dark:text-slate-200">
-                <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+              <div className="flex items-start sm:items-center gap-2.5 text-xs text-[var(--dds-ink-primary)]">
+                <Lock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5 sm:mt-0" />
                 <span>
                   Signed in as <strong>{user.name}</strong> ({agentRouting.badgeLabel}).{' '}
                   {agentProfile?.status && agentProfile.status !== 'NONE'
@@ -281,43 +265,41 @@ const AgentLandingContent: React.FC = () => {
                 </span>
               </div>
               <Link to="/agent/apply" className="shrink-0">
-                <Button size="sm" className="h-8 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs">
+                <Button size="sm" className="h-9 rounded-lg bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs">
                   {agentProfile?.status && agentProfile.status !== 'NONE' ? 'Update Application' : 'Apply Now'}
                 </Button>
               </Link>
             </div>
           )}
 
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 dark:bg-amber-500/20 border border-amber-500/40 text-amber-900 dark:text-amber-300 text-xs sm:text-sm font-bold mb-6 shadow-sm">
-            <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <span>Official Jammu &amp; Kashmir B2B Travel Operating System</span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] text-xs font-mono font-semibold uppercase tracking-wider mb-5">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+            <span>Jammu &amp; Kashmir B2B Travel Commerce Exchange</span>
           </div>
 
-          <div className="min-h-[260px] sm:min-h-[220px] flex flex-col justify-start">
-          <h1 className="text-[28px] sm:text-5xl lg:text-6xl font-display font-extrabold text-[#111439] dark:text-white tracking-tight max-w-5xl mx-auto leading-[1.15]">
-            Empower Your Travel Agency with <br className="hidden sm:inline" />
-            <span className="bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 dark:from-amber-300 dark:via-amber-400 dark:to-yellow-500 bg-clip-text text-transparent">
+          <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] tracking-tight max-w-5xl mx-auto leading-[1.08]">
+            Empower Your Travel Agency with{' '}
+            <span className="italic text-[var(--dds-brand-primary)]">
               Direct Kashmir Net Tariffs &amp; AI CRM
             </span>
           </h1>
 
-          <p className="text-base sm:text-xl text-[#4A5568] dark:text-slate-300 max-w-3xl mx-auto mt-6 leading-relaxed font-medium min-h-[56px]">
+          <p className="text-base sm:text-lg text-[var(--dds-ink-muted)] max-w-3xl mx-auto mt-5 leading-relaxed">
             Connect directly to{' '}
-            <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
-            <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}
-            <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.packagesCount || 'curated'} tour collections</strong>. Quote clients in 60 seconds with your own agency branding.
+            <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
+            <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}
+            <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.packagesCount || 'curated'} tour collections</strong>. Quote clients in 60 seconds with your own agency branding.
           </p>
-          </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-9">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-8">
             <Button
               asChild
               size="lg"
-              className="w-full sm:w-auto h-13 px-8 text-sm font-black uppercase tracking-wider bg-[#111439] hover:bg-[#1a205a] dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-slate-950 rounded-2xl shadow-xl shadow-[#111439]/15 transition-all group"
+              className="w-full sm:w-auto h-12 px-7 text-xs sm:text-sm font-semibold bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] rounded-xl group"
             >
               <Link to="/agent/apply">
                 <span>Apply for B2B Access</span>
-                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="w-4 h-4 ml-2 text-[#E4B169] group-hover:translate-x-1 dds-transition" />
               </Link>
             </Button>
 
@@ -325,7 +307,7 @@ const AgentLandingContent: React.FC = () => {
               asChild
               variant="outline"
               size="lg"
-              className="w-full sm:w-auto h-13 px-7 text-sm font-bold border-slate-300 dark:border-white/20 bg-white/95 dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 text-[#111439] dark:text-white rounded-2xl"
+              className="w-full sm:w-auto h-12 px-6 text-xs sm:text-sm font-semibold dds-hairline bg-[var(--dds-bg-canvas)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] rounded-xl"
             >
               <Link to="/auth?mode=login&redirect=/agent">
                 <span>Partner Agent Sign In</span>
@@ -334,27 +316,27 @@ const AgentLandingContent: React.FC = () => {
 
             <a
               href="#status-tracker"
-              className="px-5 py-3 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
+              className="px-4 py-2.5 text-xs font-semibold text-[var(--dds-ink-muted)] hover:text-[var(--dds-brand-primary)] dds-transition"
             >
               Track Application Status →
             </a>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto mt-14 pt-8 border-t border-slate-200/80 dark:border-white/10 text-slate-800 dark:text-slate-200 text-xs sm:text-sm font-semibold">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto mt-12 pt-7 border-t dds-hairline text-[var(--dds-ink-secondary)] text-xs sm:text-sm font-medium">
             <div className="flex items-center justify-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[var(--dds-status-success)] shrink-0" />
               <span>J&amp;K Tourism Compliant</span>
             </div>
             <div className="flex items-center justify-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <FileSpreadsheet className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" />
               <span>60s White-Label PDFs</span>
             </div>
             <div className="flex items-center justify-center gap-2">
-              <Car className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+              <Car className="w-4 h-4 text-[var(--dds-brand-primary)] shrink-0" />
               <span>{liveSummary?.cabsCount || '4x4'} Verified Snow Cabs</span>
             </div>
             <div className="flex items-center justify-center gap-2">
-              <Lock className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
+              <Lock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" />
               <span>{liveSummary?.approvedAgentsCount || 0} Active Agencies</span>
             </div>
           </div>

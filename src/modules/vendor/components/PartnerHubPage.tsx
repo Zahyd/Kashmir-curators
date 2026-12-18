@@ -406,20 +406,20 @@ export function PartnerHubPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] font-sans text-[#111439] dark:text-white flex flex-col transition-colors selection:bg-amber-500 selection:text-black">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] font-sans text-[var(--dds-ink-primary)] flex flex-col dds-transition">
       <Navbar />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-slate-600 transition-colors hover:text-[#111439] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-300 dark:hover:text-amber-300"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-[var(--dds-ink-muted)] dds-transition hover:text-[var(--dds-ink-primary)] dds-focus-ring"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Back to traveler site</span>
           </Link>
-          <span className="inline-flex items-center rounded-full border border-amber-500/35 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-300">
-            Kashmir Curators • Partner Hub
+          <span className="inline-flex items-center rounded-md border dds-hairline bg-[var(--dds-bg-subtle)] px-3 py-1 text-xs font-semibold text-[var(--dds-accent-saffron-ink)]">
+            Kashmir Curators · Partner Hub
           </span>
         </div>
 

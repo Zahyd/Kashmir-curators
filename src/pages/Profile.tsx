@@ -698,17 +698,10 @@ export default function Profile() {
   const activeAdvisory = KASHMIR_LOCATIONS.find(loc => loc.id === selectedLoc) || KASHMIR_LOCATIONS[0];
 
   return (
-    <div className="min-h-screen bg-[#05080a] text-white flex flex-col font-sans selection:bg-kashmir-gold/30 selection:text-white">
+    <div className="min-h-screen bg-[#101714] text-[#FAF9F6] flex flex-col font-sans selection:bg-[#C68B3C]/30 selection:text-white">
       <style>{`
         .scrollbar-none::-webkit-scrollbar { display: none; }
         .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
-        @keyframes rotate-slow {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-        .animate-rotate-slow {
-          animation: rotate-slow 20s linear infinite;
-        }
       `}</style>
 
       <Navbar />
