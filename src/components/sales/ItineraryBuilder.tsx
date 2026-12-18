@@ -1214,8 +1214,8 @@ ${signoff}`;
             </Button>
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-300 text-[10px] font-black uppercase tracking-widest">
-                  <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 text-amber-300 text-[10px] font-bold uppercase tracking-widest">
+                  <Sparkles className="w-3 h-3 text-[#E4B169] animate-pulse" />
                   {isPro ? `${brandName} • White-Label Active` : 'AI Luxury Studio'}
                 </span>
                 {!isPro && (
@@ -1228,13 +1228,13 @@ ${signoff}`;
                 </span>
                 {inquiry.destination && (
                   <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-white/40 font-medium">
-                    • <MapPin className="w-3 h-3 text-amber-400/70" /> {inquiry.destination}
+                    • <MapPin className="w-3 h-3 text-[#E4B169]/70" /> {inquiry.destination}
                   </span>
                 )}
               </div>
               <h1 className="text-lg md:text-2xl font-display font-bold text-white tracking-tight flex items-center gap-2">
                 <span>Curating for</span>
-                <span className="text-amber-400">{inquiry.customerName || 'Valued Guest'}</span>
+                <span className="text-[#E4B169]">{inquiry.customerName || 'Valued Guest'}</span>
               </h1>
             </div>
           </div>
@@ -1295,10 +1295,10 @@ ${signoff}`;
               }}
               variant="outline" 
               size="sm"
-              className="h-9 px-3 rounded-xl bg-amber-400/10 border-amber-400/20 hover:bg-amber-400/20 text-amber-300 text-xs font-semibold transition-all"
+              className="h-9 px-3 rounded-xl bg-[var(--dds-accent-saffron-soft)] border-[#C68B3C]/25 hover:bg-amber-400/20 text-amber-300 text-xs font-semibold transition-all"
               title="Generate Razorpay Advance Deposit Link"
             >
-              <CreditCard className="w-3.5 h-3.5 mr-1.5 text-amber-400" />
+              <CreditCard className="w-3.5 h-3.5 mr-1.5 text-[#E4B169]" />
               <span>Deposit</span>
             </Button>
 
@@ -1308,7 +1308,7 @@ ${signoff}`;
               size="sm"
               className="h-9 px-3.5 rounded-xl bg-amber-400/15 border-amber-400/40 hover:bg-amber-400 hover:text-black text-amber-300 font-bold text-xs transition-all shadow-sm shadow-amber-400/10"
             >
-              <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-400" />
+              <Sparkles className="w-3.5 h-3.5 mr-1.5 text-[#E4B169]" />
               <span>AI Studio</span>
             </Button>
 
@@ -1325,7 +1325,7 @@ ${signoff}`;
             <Button 
               onClick={handleSendProposal} 
               disabled={isGenerating}
-              className="h-9 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-black uppercase text-xs tracking-wider shadow-lg shadow-amber-500/20 hover:shadow-amber-500/30 hover:scale-[1.02] active:scale-[0.98] transition-all border-none"
+              className="h-9 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold uppercase text-xs tracking-wider shadow-lg  hover:shadow-amber-500/30 hover:scale-[1.02] active:scale-[0.98] transition-all border-none"
             >
               {isGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Send className="w-3.5 h-3.5 mr-1.5" />}
               <span>Send Proposal</span>
@@ -1344,22 +1344,22 @@ ${signoff}`;
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
               {/* Selling Price */}
               <div className="p-3.5 md:p-4 rounded-xl md:rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-colors">
-                <div className="flex items-center justify-between text-white/40 text-[9px] md:text-[10px] font-black uppercase tracking-wider mb-1">
+                <div className="flex items-center justify-between text-white/40 text-[9px] md:text-[10px] font-bold uppercase tracking-wider mb-1">
                   <span>Client Selling Price</span>
-                  <IndianRupee className="w-3.5 h-3.5 text-amber-400" />
+                  <IndianRupee className="w-3.5 h-3.5 text-[#E4B169]" />
                 </div>
-                <div className="text-xl md:text-2xl font-display font-black text-amber-400">
+                <div className="text-xl md:text-2xl font-display font-bold text-[#E4B169]">
                   ₹{totalRevenue.toLocaleString()}
                 </div>
               </div>
 
               {/* Wholesale Net Cost */}
               <div className="p-3.5 md:p-4 rounded-xl md:rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-colors">
-                <div className="flex items-center justify-between text-white/40 text-[9px] md:text-[10px] font-black uppercase tracking-wider mb-1">
+                <div className="flex items-center justify-between text-white/40 text-[9px] md:text-[10px] font-bold uppercase tracking-wider mb-1">
                   <span>Wholesale Cost</span>
                   <Wallet className="w-3.5 h-3.5 text-blue-400" />
                 </div>
-                <div className="text-xl md:text-2xl font-display font-black text-white/70">
+                <div className="text-xl md:text-2xl font-display font-bold text-white/70">
                   ₹{totalNetCost.toLocaleString()}
                 </div>
               </div>
@@ -1368,16 +1368,16 @@ ${signoff}`;
               <div className={cn(
                 "p-3.5 md:p-4 rounded-xl md:rounded-2xl border transition-all",
                 margin >= 20 ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400" :
-                margin >= 10 ? "bg-amber-500/10 border-amber-500/25 text-amber-400" :
+                margin >= 10 ? "bg-[var(--dds-accent-saffron-soft)] border-amber-500/25 text-[#E4B169]" :
                 "bg-rose-500/10 border-rose-500/25 text-rose-400"
               )}>
-                <div className="flex items-center justify-between opacity-70 text-[9px] md:text-[10px] font-black uppercase tracking-wider mb-1">
+                <div className="flex items-center justify-between opacity-70 text-[9px] md:text-[10px] font-bold uppercase tracking-wider mb-1">
                   <span>Gross Profit</span>
                   {margin >= 15 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl md:text-2xl font-display font-black">₹{profit.toLocaleString()}</span>
-                  <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-black/40">
+                  <span className="text-xl md:text-2xl font-display font-bold">₹{profit.toLocaleString()}</span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/40">
                     {margin.toFixed(1)}%
                   </span>
                 </div>
@@ -1385,7 +1385,7 @@ ${signoff}`;
 
               {/* Yield Margin Dial */}
               <div className="p-3.5 md:p-4 rounded-xl md:rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-[9px] md:text-[10px] font-black uppercase tracking-wider text-amber-400 mb-1.5">
+                <div className="flex items-center justify-between text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-[#E4B169] mb-1.5">
                   <span className="flex items-center gap-1"><Sliders className="w-3 h-3" /> Target Margin</span>
                   <span className="text-white/40 font-mono text-[9px]">Auto-Calibrate</span>
                 </div>
@@ -1396,9 +1396,9 @@ ${signoff}`;
                       type="button"
                       onClick={() => handleApplyTargetMargin(pct)}
                       className={cn(
-                        "flex-1 py-1 rounded-md text-[11px] font-black transition-all",
+                        "flex-1 py-1 rounded-md text-[11px] font-bold transition-all",
                         Math.round(margin) === pct
-                          ? "bg-amber-400 text-black shadow-md shadow-amber-400/20"
+                          ? "bg-[#C68B3C] text-[#090F0D] shadow-md shadow-amber-400/20"
                           : "bg-white/5 text-white/50 hover:bg-white/10 hover:text-white"
                       )}
                     >
@@ -1412,13 +1412,13 @@ ${signoff}`;
             {/* Bottom Strip: Logistics Telemetry & 1-Click Blueprints */}
             <div className="pt-3.5 border-t border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs text-white/60">
-                <Compass className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <Compass className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                 <span className="text-white/80 font-bold">Expedition:</span>
                 <span className="text-white/50">~{logistics.totalDistanceKm} km across {logistics.uniqueRoutesCount} circuits • {days.length} Days</span>
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-[10px] uppercase font-black tracking-wider text-white/30 mr-1">Blueprints:</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-white/30 mr-1">Blueprints:</span>
                 <Button
                   type="button"
                   variant="ghost"
@@ -1451,9 +1451,9 @@ ${signoff}`;
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowAiRegenModal(true)}
-                  className="h-7 px-2.5 rounded-lg bg-amber-400/15 border border-amber-400/30 hover:bg-amber-400 hover:text-black text-amber-300 text-xs font-bold transition-all"
+                  className="h-7 px-2.5 rounded-lg bg-amber-400/15 border border-[#C68B3C]/35 hover:bg-amber-400 hover:text-black text-amber-300 text-xs font-bold transition-all"
                 >
-                  <Sparkles className="w-3 h-3 mr-1 text-amber-400" />
+                  <Sparkles className="w-3 h-3 mr-1 text-[#E4B169]" />
                   AI Prompt
                 </Button>
               </div>
@@ -1463,7 +1463,7 @@ ${signoff}`;
           {/* Section Header: Chapters */}
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
+              <div className="w-7 h-7 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[#E4B169]">
                 <Calendar className="w-3.5 h-3.5" />
               </div>
               <h3 className="text-base font-bold text-white tracking-tight">
@@ -1478,7 +1478,7 @@ ${signoff}`;
               onClick={handleAddDay}
               className="h-8 px-3 rounded-lg bg-white/5 border-white/10 hover:border-amber-400/40 text-xs font-bold text-white flex items-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5 text-amber-400" />
+              <Plus className="w-3.5 h-3.5 text-[#E4B169]" />
               <span>Add Chapter</span>
             </Button>
           </div>
@@ -1496,7 +1496,7 @@ ${signoff}`;
                     {/* Chapter Header: Day Pill, Editable Title & Actions */}
                     <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
                       <div className="flex items-center gap-3 flex-1 w-full">
-                        <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 text-sm font-black shadow-inner shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[#E4B169] text-sm font-bold shadow-inner shrink-0">
                           {String(day.day).padStart(2, '0')}
                         </div>
                         <div className="flex-1 min-w-0">
@@ -1510,12 +1510,12 @@ ${signoff}`;
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                        <label className="flex items-center gap-1.5 cursor-pointer select-none text-[10px] font-bold uppercase tracking-wider text-white/40 hover:text-amber-400 transition-colors mr-1">
+                        <label className="flex items-center gap-1.5 cursor-pointer select-none text-[10px] font-bold uppercase tracking-wider text-white/40 hover:text-[#E4B169] transition-colors mr-1">
                           <input 
                             type="checkbox" 
                             checked={day.showDateTime || false} 
                             onChange={(e) => handleUpdateDay(index, 'showDateTime', e.target.checked)}
-                            className="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-amber-400 focus:ring-0 focus:ring-offset-0 cursor-pointer accent-amber-400"
+                            className="w-3.5 h-3.5 rounded border-white/20 bg-white/5 text-[#E4B169] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-amber-400"
                           />
                           <span>Date/Time</span>
                         </label>
@@ -1526,7 +1526,7 @@ ${signoff}`;
                           variant="outline"
                           disabled={enhancingDayIndex === index}
                           onClick={() => handleAiEnhanceDay(index)}
-                          className="h-8 px-2.5 rounded-lg bg-amber-400/10 border-amber-400/30 hover:bg-amber-400 hover:text-black text-amber-300 text-[10px] font-black uppercase tracking-wider transition-all"
+                          className="h-8 px-2.5 rounded-lg bg-[var(--dds-accent-saffron-soft)] border-[#C68B3C]/35 hover:bg-amber-400 hover:text-black text-amber-300 text-[10px] font-bold uppercase tracking-wider transition-all"
                         >
                           {enhancingDayIndex === index ? (
                             <>
@@ -1535,7 +1535,7 @@ ${signoff}`;
                             </>
                           ) : (
                             <>
-                              <Sparkles className="w-3 h-3 mr-1 text-amber-400" />
+                              <Sparkles className="w-3 h-3 mr-1 text-[#E4B169]" />
                               <span>✨ AI Polish</span>
                             </>
                           )}
@@ -1562,7 +1562,7 @@ ${signoff}`;
                               type="button"
                               className="bg-[#0f171b]/80 border border-white/10 rounded-lg h-8 pl-8 pr-4 text-xs font-bold text-white hover:bg-white/[0.08] transition-all relative flex items-center"
                             >
-                              <Calendar className="absolute left-2.5 w-3.5 h-3.5 text-amber-400" />
+                              <Calendar className="absolute left-2.5 w-3.5 h-3.5 text-[#E4B169]" />
                               <span>
                                 {day.date ? format(new Date(day.date), 'dd MMM yyyy') : 'Set Date'}
                               </span>
@@ -1586,12 +1586,12 @@ ${signoff}`;
                         </Popover>
 
                         <div className="relative flex items-center">
-                          <Clock className="w-3.5 h-3.5 absolute left-2.5 text-amber-400" />
+                          <Clock className="w-3.5 h-3.5 absolute left-2.5 text-[#E4B169]" />
                           <input 
                             type="time" 
                             value={day.time || ''} 
                             onChange={(e) => handleUpdateDay(index, 'time', e.target.value)}
-                            className="bg-[#0f171b]/80 border border-white/10 rounded-lg h-8 pl-8 pr-2 text-xs font-bold text-white focus:outline-none focus:border-amber-400/40 transition-all w-28 color-scheme-dark"
+                            className="bg-[#0f171b]/80 border border-white/10 rounded-lg h-8 pl-8 pr-2 text-xs font-bold text-white focus:outline-none focus:border-[#E4B169]/40 transition-all w-28 color-scheme-dark"
                             style={{ colorScheme: 'dark' }}
                           />
                         </div>
@@ -1601,7 +1601,7 @@ ${signoff}`;
                     {/* Dynamic Route & Telemetry Ribbon */}
                     <div className="mb-5 p-3 rounded-xl bg-amber-500/[0.04] border border-amber-500/15 flex flex-wrap items-center justify-between gap-2.5 text-xs">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[#E4B169] shrink-0">
                           <Compass className="w-3.5 h-3.5" />
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
@@ -1616,7 +1616,7 @@ ${signoff}`;
                         </div>
                       </div>
                       {routeIntel.mountainAdvisory && (
-                        <div className="flex items-center gap-1.5 text-[10px] text-amber-400/90 bg-amber-400/10 px-2.5 py-1 rounded-lg border border-amber-400/20">
+                        <div className="flex items-center gap-1.5 text-[10px] text-[#E4B169]/90 bg-[var(--dds-accent-saffron-soft)] px-2.5 py-1 rounded-lg border border-[#C68B3C]/25">
                           <Info className="w-3 h-3 shrink-0" />
                           <span className="truncate max-w-xs">{routeIntel.mountainAdvisory}</span>
                         </div>
@@ -1629,15 +1629,15 @@ ${signoff}`;
                       <div className="space-y-3 flex flex-col justify-between">
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <label className="text-[10px] font-black uppercase tracking-wider text-white/40 flex items-center gap-1.5">
-                              <ImageIcon className="w-3 h-3 text-amber-400" /> Curated Excursions & Activities
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-white/40 flex items-center gap-1.5">
+                              <ImageIcon className="w-3 h-3 text-[#E4B169]" /> Curated Excursions & Activities
                             </label>
                           </div>
                           <Textarea 
                             value={day.activities}
                             onChange={(e) => handleUpdateDay(index, 'activities', e.target.value)}
                             placeholder="Detail the day's experiences, sightseeing, scenic stops, and private moments..."
-                            className="bg-[#07090E]/70 border border-white/10 rounded-xl min-h-[140px] focus:border-amber-400/40 text-xs md:text-sm text-white/90 leading-relaxed transition-all focus:ring-0 placeholder:text-white/20 resize-y"
+                            className="bg-[#07090E]/70 border border-white/10 rounded-xl min-h-[140px] focus:border-[#E4B169]/40 text-xs md:text-sm text-white/90 leading-relaxed transition-all focus:ring-0 placeholder:text-white/20 resize-y"
                           />
                         </div>
 
@@ -1657,7 +1657,7 @@ ${signoff}`;
                               key={tIdx}
                               type="button"
                               onClick={() => addTemplate(index, template)}
-                              className="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-white/40 hover:text-amber-400 hover:border-amber-400/30 hover:bg-amber-400/5 transition-all"
+                              className="text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-white/40 hover:text-[#E4B169] hover:border-[#C68B3C]/35 hover:bg-amber-400/5 transition-all"
                             >
                               + {template.split(' ').slice(0, 3).join(' ')}...
                             </button>
@@ -1669,8 +1669,8 @@ ${signoff}`;
                       <div className="space-y-3 flex flex-col justify-between">
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
-                            <label className="text-[10px] font-black uppercase tracking-wider text-white/40 flex items-center gap-1.5">
-                              <HotelIcon className="w-3 h-3 text-amber-400" /> Accommodation Selection
+                            <label className="text-[10px] font-bold uppercase tracking-wider text-white/40 flex items-center gap-1.5">
+                              <HotelIcon className="w-3 h-3 text-[#E4B169]" /> Accommodation Selection
                             </label>
                           </div>
 
@@ -1694,7 +1694,7 @@ ${signoff}`;
                               <Input 
                                 value={day.hotelName}
                                 onChange={(e) => handleUpdateDay(index, 'hotelName', e.target.value)}
-                                className="bg-[#07090E]/70 border border-white/10 rounded-xl h-12 pl-10 pr-3 font-semibold text-xs md:text-sm placeholder:text-white/20 text-white focus:border-amber-400/40"
+                                className="bg-[#07090E]/70 border border-white/10 rounded-xl h-12 pl-10 pr-3 font-semibold text-xs md:text-sm placeholder:text-white/20 text-white focus:border-[#E4B169]/40"
                                 placeholder="Select or type luxury stay..."
                               />
                               <HotelIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
@@ -1717,9 +1717,9 @@ ${signoff}`;
                           {/* Row 1: Room, Meal, Pax */}
                           <div className="grid grid-cols-3 gap-2">
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Room</label>
+                              <label className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Room</label>
                               <Select value={day.roomType} onValueChange={(value) => handleUpdateDay(index, 'roomType', value)}>
-                                <SelectTrigger className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 text-[11px] font-semibold text-white focus:border-amber-400/40">
+                                <SelectTrigger className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 text-[11px] font-semibold text-white focus:border-[#E4B169]/40">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="bg-[#0B1015] border-white/10 text-white">
@@ -1732,9 +1732,9 @@ ${signoff}`;
                             </div>
 
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Meal</label>
+                              <label className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Meal</label>
                               <Select value={day.mealPlan} onValueChange={(value) => handleUpdateDay(index, 'mealPlan', value)}>
-                                <SelectTrigger className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 text-[11px] font-semibold text-white focus:border-amber-400/40">
+                                <SelectTrigger className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 text-[11px] font-semibold text-white focus:border-[#E4B169]/40">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="bg-[#0B1015] border-white/10 text-white">
@@ -1746,11 +1746,11 @@ ${signoff}`;
                             </div>
 
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Guests</label>
+                              <label className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Guests</label>
                               <Input 
                                 value={day.paxCount} 
                                 onChange={(e) => handleUpdateDay(index, 'paxCount', e.target.value)} 
-                                className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 text-center text-xs font-bold text-white focus:border-amber-400/40" 
+                                className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 text-center text-xs font-bold text-white focus:border-[#E4B169]/40" 
                               />
                             </div>
                           </div>
@@ -1758,20 +1758,20 @@ ${signoff}`;
                           {/* Row 2: Stay Pricing */}
                           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-white/5">
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-amber-400/70 block mb-1">Stay Selling Rate</label>
+                              <label className="text-[9px] font-bold uppercase tracking-wider text-[#E4B169]/70 block mb-1">Stay Selling Rate</label>
                               <div className="relative">
-                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-amber-400 font-bold text-xs">₹</span>
+                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#E4B169] font-bold text-xs">₹</span>
                                 <Input 
                                   type="number"
                                   value={day.hotelPrice === 0 ? '' : day.hotelPrice}
                                   onChange={(e) => handleUpdateDay(index, 'hotelPrice', parseInt(e.target.value) || 0)}
-                                  className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 pl-6 text-xs font-bold text-amber-400 focus:border-amber-400/40"
+                                  className="bg-[#07090E]/80 border-white/10 rounded-lg h-8 pl-6 text-xs font-bold text-[#E4B169] focus:border-[#E4B169]/40"
                                   placeholder="0"
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Stay Wholesale Net</label>
+                              <label className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Stay Wholesale Net</label>
                               <div className="relative">
                                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30 font-bold text-xs">₹</span>
                                 <Input 
@@ -1792,9 +1792,9 @@ ${signoff}`;
                     <div className="pt-3.5 border-t border-white/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 bg-[#07090E]/40 p-3 rounded-xl border border-white/5">
                       <div className="flex items-center gap-2 w-full md:w-auto">
                         <Car className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span className="text-[10px] font-black uppercase tracking-wider text-white/40 shrink-0">Chauffeur & Fleet:</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 shrink-0">Chauffeur & Fleet:</span>
                         <Select value={day.transport} onValueChange={(value) => handleUpdateDay(index, 'transport', value)}>
-                          <SelectTrigger className="bg-[#0B1015] border-white/10 rounded-lg h-8 text-xs font-bold text-white w-full md:w-52 focus:border-amber-400/40">
+                          <SelectTrigger className="bg-[#0B1015] border-white/10 rounded-lg h-8 text-xs font-bold text-white w-full md:w-52 focus:border-[#E4B169]/40">
                             <SelectValue placeholder="Select Vehicle" />
                           </SelectTrigger>
                           <SelectContent className="bg-[#0B1015] border-white/10 text-white">
@@ -1808,12 +1808,12 @@ ${signoff}`;
 
                       <div className="flex items-center gap-2 w-full md:w-auto justify-between md:justify-end">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-amber-400 font-bold">₹</span>
+                          <span className="text-[10px] text-[#E4B169] font-bold">₹</span>
                           <Input 
                             type="number"
                             value={day.transportPrice === 0 ? '' : day.transportPrice}
                             onChange={(e) => handleUpdateDay(index, 'transportPrice', parseInt(e.target.value) || 0)}
-                            className="bg-[#0B1015] border-white/10 rounded-lg h-8 w-24 text-xs font-bold text-amber-400 focus:border-amber-400/40"
+                            className="bg-[#0B1015] border-white/10 rounded-lg h-8 w-24 text-xs font-bold text-[#E4B169] focus:border-[#E4B169]/40"
                             placeholder="Cab Sell"
                             title="Cab Selling Price"
                           />
@@ -1838,11 +1838,11 @@ ${signoff}`;
                               type="button"
                               onClick={() => handleUpdateDay(index, 'vendorStatus', status)}
                               className={cn(
-                                "px-2 py-1 rounded text-[9px] font-black uppercase tracking-wider transition-all",
+                                "px-2 py-1 rounded text-[9px] font-bold uppercase tracking-wider transition-all",
                                 day.vendorStatus === status 
                                   ? status === 'confirmed' ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" :
                                     status === 'waitlist' ? "bg-rose-500/20 text-rose-400 border border-rose-500/30" :
-                                    "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                                    "bg-[#C68B3C]/20 text-[#E4B169] border border-[#C68B3C]/30"
                                   : "text-white/30 hover:text-white"
                               )}
                             >
@@ -1861,9 +1861,9 @@ ${signoff}`;
             <Button 
               type="button"
               onClick={handleAddDay}
-              className="w-full h-14 bg-white/[0.02] border-2 border-dashed border-white/10 hover:border-amber-400/40 hover:bg-amber-400/5 text-white/40 hover:text-amber-400 rounded-2xl transition-all duration-300 gap-2 font-bold text-xs uppercase tracking-widest flex items-center justify-center"
+              className="w-full h-14 bg-white/[0.02] border-2 border-dashed border-white/10 hover:border-amber-400/40 hover:bg-amber-400/5 text-white/40 hover:text-[#E4B169] rounded-2xl transition-all duration-300 gap-2 font-bold text-xs uppercase tracking-widest flex items-center justify-center"
             >
-              <Plus className="w-4 h-4 text-amber-400" />
+              <Plus className="w-4 h-4 text-[#E4B169]" />
               <span>Add Next Chapter (Day {days.length + 1})</span>
             </Button>
           </div>
@@ -1877,10 +1877,10 @@ ${signoff}`;
               
               <div className="flex items-center justify-between mb-5 pb-3 border-b border-white/10">
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-amber-400" />
+                  <FileText className="w-4 h-4 text-[#E4B169]" />
                   <span>Inquiry Brief</span>
                 </h3>
-                <Badge className="bg-amber-400/10 text-amber-300 border border-amber-400/20 text-[9px] font-mono">
+                <Badge className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 text-[9px] font-mono">
                   {inquiry.budget || 'Luxury'}
                 </Badge>
               </div>
@@ -1888,9 +1888,9 @@ ${signoff}`;
               <div className="space-y-4">
                 {/* Guest Profile */}
                 <div className="p-3.5 bg-white/[0.02] rounded-xl border border-white/5 space-y-1">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-white/30">Client Name & Route</p>
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-white/30">Client Name & Route</p>
                   <p className="text-sm font-bold text-white">{inquiry.customerName || 'Valued Guest'}</p>
-                  <p className="text-xs text-amber-400/90 flex items-center gap-1">
+                  <p className="text-xs text-[#E4B169]/90 flex items-center gap-1">
                     <MapPin className="w-3 h-3" /> {inquiry.destination || 'Kashmir Circuit'}
                   </p>
                 </div>
@@ -1898,7 +1898,7 @@ ${signoff}`;
                 {/* Duration & Pax */}
                 <div className="p-3.5 bg-white/[0.02] rounded-xl border border-white/5 space-y-2.5">
                   <div className="flex justify-between items-center">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-white/30">Group & Stay</p>
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-white/30">Group & Stay</p>
                     <span className="text-xs font-bold text-white">{days.length} Days ({days.length - 1} Nights)</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -1926,7 +1926,7 @@ ${signoff}`;
                 {/* Contact Links */}
                 <div className="p-3.5 bg-white/[0.02] rounded-xl border border-white/5 flex items-center justify-between text-xs">
                   <div>
-                    <p className="text-[9px] font-black uppercase tracking-wider text-white/30">Primary Contact</p>
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-white/30">Primary Contact</p>
                     <p className="font-semibold text-white/90">{inquiry.phone || 'No phone'}</p>
                   </div>
                   <Button
@@ -1947,7 +1947,7 @@ ${signoff}`;
                     if (!flight || !flight.includeFlights) return null;
                     return (
                       <div className="p-3 bg-blue-500/5 rounded-xl border border-blue-500/10 text-xs text-left animate-in fade-in duration-300">
-                        <p className="text-[9px] font-black uppercase tracking-wider text-blue-400 mb-1 flex items-center gap-1.5">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-blue-400 mb-1 flex items-center gap-1.5">
                           <Plane className="w-3.5 h-3.5 animate-pulse" /> Flight Request
                         </p>
                         <p className="font-bold text-white uppercase">{flight.origin} &rarr; {flight.destination}</p>
@@ -1963,7 +1963,7 @@ ${signoff}`;
                 <div className="pt-4 border-t border-white/10 space-y-2">
                   <div className="flex justify-between items-baseline">
                     <span className="text-xs font-semibold text-white/60">Estimated Total Package:</span>
-                    <span className="text-2xl font-display font-black text-amber-400">
+                    <span className="text-2xl font-display font-bold text-[#E4B169]">
                       ₹{totalRevenue.toLocaleString()}
                     </span>
                   </div>
@@ -1975,7 +1975,7 @@ ${signoff}`;
 
                 {/* Package Exclusions */}
                 <div className="space-y-1.5 pt-2">
-                  <label className="text-[9px] font-black uppercase tracking-wider text-white/40 flex items-center gap-1.5">
+                  <label className="text-[9px] font-bold uppercase tracking-wider text-white/40 flex items-center gap-1.5">
                     <ShieldX className="w-3 h-3 text-rose-400" /> Package Exclusions
                   </label>
                   <Textarea 
@@ -2071,7 +2071,7 @@ ${signoff}`;
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-5 border-b border-white/10 bg-[#0B1015]">
               <div>
                 <h4 className="text-lg font-bold text-white flex items-center gap-2">
-                  <HotelIcon className="w-4 h-4 text-amber-400" /> Kashmir Curators Luxury Collection
+                  <HotelIcon className="w-4 h-4 text-[#E4B169]" /> Kashmir Curators Luxury Collection
                 </h4>
                 <p className="text-xs text-white/50">Select a verified luxury stay for Day {days[showHotelPicker]?.day}</p>
               </div>
@@ -2086,7 +2086,7 @@ ${signoff}`;
                       className={cn(
                         "px-2.5 py-1 rounded-lg text-xs font-bold transition-all",
                         hotelFilterLocation === loc 
-                          ? "bg-amber-400 text-black font-black"
+                          ? "bg-[#C68B3C] text-[#090F0D] font-bold"
                           : "text-white/60 hover:text-white"
                       )}
                     >
@@ -2120,7 +2120,7 @@ ${signoff}`;
                   </div>
                   <div>
                     <p className="text-sm font-bold text-white truncate">{hotel.name}</p>
-                    <p className="text-xs text-white/40 flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3 text-amber-400/70" /> {hotel.location}</p>
+                    <p className="text-xs text-white/40 flex items-center gap-1 mt-0.5"><MapPin className="w-3 h-3 text-[#E4B169]/70" /> {hotel.location}</p>
                   </div>
                 </Card>
               ))}
@@ -2154,7 +2154,7 @@ ${signoff}`;
             <div className="grid grid-cols-2 gap-3">
               <div className="relative group/up">
                 <div className="h-28 rounded-xl bg-white/5 border border-white/10 flex flex-col items-center justify-center gap-2 group-hover/up:border-amber-400/40 group-hover/up:bg-amber-400/5 transition-all">
-                  <Upload className="w-5 h-5 text-amber-400" />
+                  <Upload className="w-5 h-5 text-[#E4B169]" />
                   <span className="text-xs font-bold text-white/80">Upload Photo</span>
                 </div>
                 <input 
@@ -2180,7 +2180,7 @@ ${signoff}`;
                 }}
                 className="h-28 rounded-xl bg-white/5 border border-white/10 flex flex-col items-center justify-center gap-2 hover:border-amber-400/40 hover:bg-amber-400/5 transition-all"
               >
-                <Search className="w-5 h-5 text-amber-400" />
+                <Search className="w-5 h-5 text-[#E4B169]" />
                 <span className="text-xs font-bold text-white/80">Search Web</span>
               </button>
             </div>
@@ -2197,7 +2197,7 @@ ${signoff}`;
                 <Button 
                   type="button"
                   onClick={() => handleImageUrlApply(showImageActions, tempImageUrl)}
-                  className="bg-amber-400 text-black hover:bg-amber-300 rounded-lg h-9 px-4 font-bold text-xs"
+                  className="bg-[#C68B3C] text-[#090F0D] hover:bg-amber-300 rounded-lg h-9 px-4 font-bold text-xs"
                 >
                   Apply
                 </Button>
@@ -2238,7 +2238,7 @@ ${signoff}`;
                       />
                     ) : isPro ? (
                       <div 
-                        className="h-16 px-6 rounded-2xl flex items-center justify-center font-serif font-black text-white text-2xl shadow-md"
+                        className="h-16 px-6 rounded-2xl flex items-center justify-center font-serif font-bold text-white text-2xl shadow-md"
                         style={{ backgroundColor: brandColor }}
                       >
                         {brandName}
@@ -2252,7 +2252,7 @@ ${signoff}`;
                     <div className="h-16 w-px bg-slate-200" />
                     <div>
                       <p 
-                        className="font-black uppercase tracking-[0.35em] text-[10px] mb-1"
+                        className="font-bold uppercase tracking-[0.35em] text-[10px] mb-1"
                         style={{ color: brandColor }}
                       >
                         {brandTagline}
@@ -2272,7 +2272,7 @@ ${signoff}`;
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-black text-2xl text-slate-900 tracking-widest">
+                    <p className="font-bold text-2xl text-slate-900 tracking-widest">
                       {inquiry.id?.includes('-') ? `KC-${inquiry.id.split('-')[0].toUpperCase()}` : `KC-${(inquiry.id || '').substring(0, 8).toUpperCase()}`}
                     </p>
                     <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest mt-2">
@@ -2288,24 +2288,24 @@ ${signoff}`;
               </div>
 
               {/* Client Details Section */}
-              <div className="grid grid-cols-3 gap-12 mb-14 bg-slate-50 p-10 rounded-[2rem] border border-slate-100">
+              <div className="grid grid-cols-3 gap-12 mb-14 bg-slate-50 p-10 rounded-xl border border-slate-100">
                 <div className="col-span-2">
-                  <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 mb-6">Bespoke Itinerary for</h3>
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-400 mb-6">Bespoke Itinerary for</h3>
                   <p className="text-3xl font-serif font-bold text-slate-900 mb-2">{inquiry.customerName}</p>
                   <div className="flex gap-6 mt-6">
                     <div className="flex items-center gap-2 text-slate-600 text-sm font-medium">
-                      <MapPin className="w-4 h-4 text-amber-500" /> {inquiry.destination}
+                      <MapPin className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" /> {inquiry.destination}
                     </div>
                     <div className="flex items-center gap-2 text-slate-600 text-sm font-medium">
-                      <Calendar className="w-4 h-4 text-amber-500" /> {days.length} Days ({days.length - 1} Nights)
+                      <Calendar className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" /> {days.length} Days ({days.length - 1} Nights)
                     </div>
                     <div className="flex items-center gap-2 text-slate-600 text-sm font-medium">
-                      <Users className="w-4 h-4 text-amber-500" /> {pax.adults} Adults {pax.children > 0 && `• ${pax.children} Children`}
+                      <Users className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" /> {pax.adults} Adults {pax.children > 0 && `• ${pax.children} Children`}
                     </div>
                   </div>
                 </div>
                 <div className="text-right border-l border-slate-200 pl-12 flex flex-col justify-center">
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">Travel Class</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-2">Travel Class</p>
                   <p className="text-xl font-bold text-amber-600 uppercase tracking-widest">{inquiry.budget}</p>
                 </div>
               </div>
@@ -2315,7 +2315,7 @@ ${signoff}`;
                 {firstTwoDays.map((day) => (
                   <div key={day.day} className="relative pl-24 border-l-4 border-amber-500/10">
                     <div 
-                      className="absolute left-[-22px] top-0 w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-xl"
+                      className="absolute left-[-22px] top-0 w-12 h-12 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-xl"
                       style={{ backgroundColor: brandColor, boxShadow: `0 10px 25px -5px ${brandColor}40` }}
                     >
                       {day.day}
@@ -2331,7 +2331,7 @@ ${signoff}`;
                               {formatPDFDate(day.date)}
                             </span>
                           )}
-                          {day.date && day.time && <span className="text-amber-500/30">•</span>}
+                          {day.date && day.time && <span className="text-[var(--dds-accent-saffron-ink)]/30">•</span>}
                           {day.time && (
                             <span className="flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-amber-600" />
@@ -2340,7 +2340,7 @@ ${signoff}`;
                           )}
                         </div>
                       )}
-                      <div className="bg-slate-50/50 rounded-[2rem] p-10 border border-slate-100/50">
+                      <div className="bg-slate-50/50 rounded-xl p-10 border border-slate-100/50">
                         <div className="flex flex-col md:flex-row gap-8 mb-10">
                           <div className="flex-1">
                             <p className="text-slate-700 text-lg leading-relaxed whitespace-pre-line">{day.activities}</p>
@@ -2363,7 +2363,7 @@ ${signoff}`;
                               <HotelIcon className="w-6 h-6 text-amber-600" />
                             </div>
                             <div>
-                              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Accommodation</p>
+                              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-1">Accommodation</p>
                               <p className="text-base font-bold text-slate-900">{day.hotelName}</p>
                               <p className="text-[10px] text-amber-600 font-bold mt-0.5">
                                 {day.roomType} • {day.mealPlan} • Stay: ₹{day.hotelPrice.toLocaleString()}
@@ -2376,7 +2376,7 @@ ${signoff}`;
                               <Car className="w-6 h-6 text-amber-600" />
                             </div>
                             <div>
-                              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Transportation</p>
+                              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-1">Transportation</p>
                               <p className="text-base font-bold text-slate-900">{day.transport}</p>
                               <p className="text-[10px] text-amber-600 font-bold mt-0.5">Premium Service • ₹{day.transportPrice.toLocaleString()}</p>
                             </div>
@@ -2409,7 +2409,7 @@ ${signoff}`;
                   >
                     <div className="flex items-center gap-3">
                       <p 
-                        className="font-black uppercase tracking-[0.4em] text-[10px]"
+                        className="font-bold uppercase tracking-[0.4em] text-[10px]"
                         style={{ color: brandColor }}
                       >
                         {brandName} • Itinerary Continued
@@ -2427,7 +2427,7 @@ ${signoff}`;
                     {pair.map((day) => (
                       <div key={day.day} className="relative pl-24 border-l-4 border-amber-500/10">
                         <div 
-                          className="absolute left-[-22px] top-0 w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-xl"
+                          className="absolute left-[-22px] top-0 w-12 h-12 rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-xl"
                           style={{ backgroundColor: brandColor, boxShadow: `0 10px 25px -5px ${brandColor}40` }}
                         >
                           {day.day}
@@ -2443,7 +2443,7 @@ ${signoff}`;
                                   {formatPDFDate(day.date)}
                                 </span>
                               )}
-                              {day.date && day.time && <span className="text-amber-500/30">•</span>}
+                              {day.date && day.time && <span className="text-[var(--dds-accent-saffron-ink)]/30">•</span>}
                               {day.time && (
                                 <span className="flex items-center gap-1.5">
                                   <Clock className="w-3.5 h-3.5 text-amber-600" />
@@ -2452,7 +2452,7 @@ ${signoff}`;
                               )}
                             </div>
                           )}
-                          <div className="bg-slate-50/50 rounded-[2rem] p-10 border border-slate-100/50">
+                          <div className="bg-slate-50/50 rounded-xl p-10 border border-slate-100/50">
                             <div className="flex flex-col md:flex-row gap-8 mb-10">
                               <div className="flex-1">
                                 <p className="text-slate-700 text-lg leading-relaxed whitespace-pre-line">{day.activities}</p>
@@ -2475,7 +2475,7 @@ ${signoff}`;
                                   <HotelIcon className="w-6 h-6 text-amber-600" />
                                 </div>
                                 <div>
-                                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Accommodation</p>
+                                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-1">Accommodation</p>
                                   <p className="text-base font-bold text-slate-900">{day.hotelName}</p>
                                   <p className="text-[10px] text-amber-600 font-bold mt-0.5">
                                     {day.roomType} • {day.mealPlan} • Stay: ₹{day.hotelPrice.toLocaleString()}
@@ -2488,7 +2488,7 @@ ${signoff}`;
                                   <Car className="w-6 h-6 text-amber-600" />
                                 </div>
                                 <div>
-                                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1">Transportation</p>
+                                  <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 mb-1">Transportation</p>
                                   <p className="text-base font-bold text-slate-900">{day.transport}</p>
                                   <p className="text-[10px] text-amber-600 font-bold mt-0.5">Premium Service • ₹{day.transportPrice.toLocaleString()}</p>
                                 </div>
@@ -2519,7 +2519,7 @@ ${signoff}`;
                 style={{ borderColor: `${brandColor}30` }}
               >
                 <p 
-                  className="font-black uppercase tracking-[0.4em] text-[10px]"
+                  className="font-bold uppercase tracking-[0.4em] text-[10px]"
                   style={{ color: brandColor }}
                 >
                   Package Terms & Value
@@ -2529,7 +2529,7 @@ ${signoff}`;
 
               <div className="space-y-6">
                 {/* Special Inclusions Section */}
-                <div className="p-8 bg-amber-50/50 rounded-[2rem] border border-amber-100">
+                <div className="p-8 bg-amber-50/50 rounded-xl border border-amber-100">
                   <h3 className="text-xl font-serif font-bold text-slate-900 mb-4">Exclusive Inclusions</h3>
                   <div className="grid grid-cols-2 gap-6">
                     <div className="flex items-start gap-3">
@@ -2552,7 +2552,7 @@ ${signoff}`;
                 </div>
 
                 {/* Exclusions Section */}
-                <div className="p-8 bg-red-50/50 rounded-[2rem] border border-red-100">
+                <div className="p-8 bg-red-50/50 rounded-xl border border-red-100">
                   <h3 className="text-xl font-serif font-bold text-red-900 mb-4 flex items-center gap-3">
                     <ShieldX className="w-6 h-6 text-red-600" /> Package Exclusions
                   </h3>
@@ -2562,11 +2562,11 @@ ${signoff}`;
                 </div>
 
                 {/* Pricing & Total Section */}
-                <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 blur-[100px]" />
+                <div className="bg-slate-900 rounded-2xl p-8 text-white relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--dds-accent-saffron-soft)] blur-[100px]" />
                   <div className="flex justify-between items-center relative z-10">
                     <div>
-                      <h3 className="font-black uppercase tracking-[0.4em] text-[10px] mb-3" style={{ color: brandColor }}>
+                      <h3 className="font-bold uppercase tracking-[0.4em] text-[10px] mb-3" style={{ color: brandColor }}>
                         Total Package Investment
                       </h3>
                       <p className="text-3xl font-serif font-bold">Comprehensive Tour Price</p>
@@ -2579,7 +2579,7 @@ ${signoff}`;
                 </div>
 
                 {/* Secure Online Payment & Reservation Confirmation Section */}
-                <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 rounded-[2.5rem] p-8 border border-amber-400/30 shadow-2xl relative overflow-hidden">
+                <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 rounded-2xl p-8 border border-[#C68B3C]/35 shadow-2xl relative overflow-hidden">
                   <div className="flex items-center justify-between gap-8 relative z-10">
                     <div className="space-y-3 flex-1">
                       <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30">
@@ -2600,7 +2600,7 @@ ${signoff}`;
                           href={paymentUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-slate-950 font-black text-xs tracking-wider uppercase shadow-xl transition-all"
+                          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl text-slate-950 font-bold text-xs tracking-wider uppercase shadow-xl transition-all"
                           style={{ backgroundColor: brandColor }}
                         >
                           <Lock className="w-4 h-4 text-slate-950" />
@@ -2609,7 +2609,7 @@ ${signoff}`;
                         </a>
                         <div className="text-left">
                           <p className="text-[9px] text-white/40 uppercase font-bold tracking-wider">Direct Payment Portal</p>
-                          <p className="text-[11px] text-amber-400 font-mono font-medium underline">
+                          <p className="text-[11px] text-[#E4B169] font-mono font-medium underline">
                             {paymentUrl}
                           </p>
                         </div>
@@ -2656,7 +2656,7 @@ ${signoff}`;
                 
                 <div className="w-16 h-1 rounded-full mb-3" style={{ backgroundColor: brandColor }} />
                 <p 
-                  className="text-[10px] font-black uppercase tracking-[0.5em]"
+                  className="text-[10px] font-bold uppercase tracking-[0.5em]"
                   style={{ color: brandColor }}
                 >
                   {brandTagline}
@@ -2697,7 +2697,7 @@ ${signoff}`;
               <Trash2 className="w-8 h-8 text-red-500" />
             </div>
             
-            <h2 className="text-2xl font-display font-black text-white text-center mb-2">Delete Inquiry?</h2>
+            <h2 className="text-2xl font-display font-bold text-white text-center mb-2">Delete Inquiry?</h2>
             <p className="text-sm text-white/50 text-center mb-8">
               Are you absolutely sure you want to permanently delete <span className="text-white font-bold">{inquiry.customerName}</span>'s curation inquiry and all of its proposal quotes from the database? This action is irreversible.
             </p>
@@ -2737,7 +2737,7 @@ ${signoff}`;
               <CreditCard className="w-8 h-8" />
             </div>
             
-            <h2 className="text-2xl font-display font-black text-white text-center mb-2">Request Advance Deposit</h2>
+            <h2 className="text-2xl font-display font-bold text-white text-center mb-2">Request Advance Deposit</h2>
             <p className="text-sm text-white/50 text-center mb-8">
               Generate a secure Razorpay payment link for <span className="text-white font-bold">{inquiry.customerName}</span> to secure lodging and cab reservations.
             </p>
@@ -2745,9 +2745,9 @@ ${signoff}`;
             {!generatedLink ? (
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Advance Amount (INR)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Advance Amount (INR)</label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/45 text-sm font-black">₹</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/45 text-sm font-bold">₹</span>
                     <Input 
                       type="number"
                       value={advanceAmount}
@@ -2761,7 +2761,7 @@ ${signoff}`;
                 <Button 
                   onClick={handleGenerateAdvanceLink}
                   disabled={isGeneratingLink || !advanceAmount}
-                  className="w-full bg-kashmir-gold text-black hover:bg-amber-500 font-black uppercase tracking-widest text-xs h-12 rounded-xl shadow-lg shadow-kashmir-gold/20 border-none"
+                  className="w-full bg-kashmir-gold text-black hover:bg-amber-500 font-bold uppercase tracking-widest text-xs h-12 rounded-xl shadow-lg shadow-kashmir-gold/20 border-none"
                 >
                   {isGeneratingLink ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
                   Generate Razorpay Link
@@ -2820,7 +2820,7 @@ ${signoff}`;
       {/* AI Regenerate Itinerary Studio Modal */}
       {showAiRegenModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-300">
-          <div className="bg-[#0b1014] border border-amber-400/20 w-full max-w-lg rounded-[2.5rem] p-8 relative shadow-2xl animate-in zoom-in-95 duration-300 text-left">
+          <div className="bg-[#0b1014] border border-[#C68B3C]/25 w-full max-w-lg rounded-2xl p-8 relative shadow-2xl animate-in zoom-in-95 duration-300 text-left">
             <button 
               onClick={() => setShowAiRegenModal(false)}
               className="absolute top-6 right-6 w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 transition-all"
@@ -2829,7 +2829,7 @@ ${signoff}`;
             </button>
             
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
+              <div className="w-12 h-12 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[#E4B169]">
                 <Sparkles className="w-6 h-6 animate-pulse" />
               </div>
               <div>
@@ -2840,7 +2840,7 @@ ${signoff}`;
 
             <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Select Duration</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Select Duration</label>
                 <div className="grid grid-cols-4 gap-2">
                   {['4', '5', '6', '7'].map((d) => (
                     <button
@@ -2850,7 +2850,7 @@ ${signoff}`;
                       className={cn(
                         "py-2.5 rounded-xl text-xs font-bold border transition-all",
                         aiRegenDuration === d
-                          ? "bg-amber-400 text-black border-amber-400 font-black shadow-md shadow-amber-400/20"
+                          ? "bg-[#C68B3C] text-[#090F0D] border-amber-400 font-bold shadow-md shadow-amber-400/20"
                           : "bg-white/5 border-white/10 text-white/60 hover:text-white"
                       )}
                     >
@@ -2861,7 +2861,7 @@ ${signoff}`;
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Select Travel Vibe & Theme</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Select Travel Vibe & Theme</label>
                 <div className="grid grid-cols-2 gap-2.5">
                   {[
                     { id: 'LUXURY', label: 'Crown Luxury', desc: 'Dal Lake & Pine Chalets' },
@@ -2876,7 +2876,7 @@ ${signoff}`;
                       className={cn(
                         "p-3 rounded-2xl text-left border transition-all",
                         aiRegenTheme === thm.id
-                          ? "bg-amber-400/10 border-amber-400/40 text-amber-300 shadow-sm shadow-amber-400/10"
+                          ? "bg-[var(--dds-accent-saffron-soft)] border-amber-400/40 text-amber-300 shadow-sm shadow-amber-400/10"
                           : "bg-white/5 border-white/5 text-white/50 hover:bg-white/10 hover:text-white"
                       )}
                     >
@@ -2888,7 +2888,7 @@ ${signoff}`;
               </div>
 
               <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-xs text-white/50 space-y-1">
-                <p className="text-[10px] uppercase font-black tracking-wider text-amber-400/80">Automated Intelligence</p>
+                <p className="text-[10px] uppercase font-bold tracking-wider text-[#E4B169]/80">Automated Intelligence</p>
                 <p>This will regenerate daily narratives, calculate route distances, assign matching luxury suites, and calibrate net vs selling prices.</p>
               </div>
 
@@ -2905,7 +2905,7 @@ ${signoff}`;
                   type="button"
                   disabled={isAiRegenerating}
                   onClick={() => handleAiRegenerateAll(aiRegenTheme, aiRegenDuration)}
-                  className="flex-[2] bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-xs tracking-wider h-12 rounded-xl shadow-lg shadow-amber-400/20"
+                  className="flex-[2] bg-amber-400 hover:bg-amber-300 text-black font-bold uppercase text-xs tracking-wider h-12 rounded-xl shadow-lg shadow-amber-400/20"
                 >
                   {isAiRegenerating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
                   Regenerate Itinerary

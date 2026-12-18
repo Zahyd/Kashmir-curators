@@ -473,7 +473,7 @@ export default function CMSPackages() {
       {/* Top Header Command Bar */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-gradient-to-r from-amber-500/[0.04] via-transparent to-transparent p-6 rounded-3xl border border-white/5 backdrop-blur-xl">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 text-[10px] font-black uppercase tracking-[0.25em] mb-1">
+          <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Signature Atelier Catalog</span>
           </div>
@@ -492,7 +492,7 @@ export default function CMSPackages() {
             className="h-10 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/80 text-xs font-bold gap-2"
             title="Configure Public Packages Hero Banner"
           >
-            <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+            <ImageIcon className="w-3.5 h-3.5 text-[#E4B169]" />
             <span className="hidden sm:inline">Hero Banner</span>
           </Button>
 
@@ -503,7 +503,7 @@ export default function CMSPackages() {
             className="h-10 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/80 text-xs font-bold gap-2"
             title="Sync Catalog"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", syncingCatalog && "animate-spin")} />
+            <RefreshCw className={cn("w-3.5 h-3.5 text-[#E4B169]", syncingCatalog && "animate-spin")} />
             <span className="hidden sm:inline">{syncingCatalog ? 'Syncing...' : 'Sync Catalog'}</span>
           </Button>
 
@@ -522,7 +522,7 @@ export default function CMSPackages() {
               onClick={() => setViewMode('grid')}
               className={cn(
                 "p-2 rounded-lg text-xs transition-colors",
-                viewMode === 'grid' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                viewMode === 'grid' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
               )}
               title="Grid Card View"
             >
@@ -532,7 +532,7 @@ export default function CMSPackages() {
               onClick={() => setViewMode('table')}
               className={cn(
                 "p-2 rounded-lg text-xs transition-colors",
-                viewMode === 'table' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                viewMode === 'table' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
               )}
               title="Dense Table View"
             >
@@ -542,7 +542,7 @@ export default function CMSPackages() {
 
           <Button 
             onClick={openCreateDialog}
-            className="h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
+            className="h-10 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
           >
             <Plus className="w-3.5 h-3.5" /> 
             <span>Deploy Package</span>
@@ -555,9 +555,9 @@ export default function CMSPackages() {
         {/* Total Catalog */}
         <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-white/10 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Total Packages</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Total Packages</span>
             <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-white/60">
-              <Compass className="w-4 h-4 text-amber-400" />
+              <Compass className="w-4 h-4 text-[#E4B169]" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
@@ -574,18 +574,18 @@ export default function CMSPackages() {
         </div>
 
         {/* Featured Expeditions */}
-        <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-amber-500/20 hover:border-amber-500/35 transition-all relative overflow-hidden group shadow-lg">
+        <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-[#C68B3C]/25 hover:border-amber-500/35 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Featured Priority</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Featured Priority</span>
+            <div className="w-8 h-8 rounded-lg bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[#E4B169]">
               <Crown className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <p className="text-2xl lg:text-3xl font-display font-bold text-amber-400">
+            <p className="text-2xl lg:text-3xl font-display font-bold text-[#E4B169]">
               {telemetry.featured}
             </p>
-            <span className="text-[10px] font-bold text-amber-400/80">
+            <span className="text-[10px] font-bold text-[#E4B169]/80">
               Top Ranked
             </span>
           </div>
@@ -597,7 +597,7 @@ export default function CMSPackages() {
         {/* Average Tariff */}
         <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-white/10 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Average Tariff</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Average Tariff</span>
             <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-white/60">
               <DollarSign className="w-4 h-4 text-emerald-400" />
             </div>
@@ -615,7 +615,7 @@ export default function CMSPackages() {
         {/* Tariff Range */}
         <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-white/10 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Tariff Range</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Tariff Range</span>
             <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-white/60">
               <TrendingUp className="w-4 h-4 text-purple-400" />
             </div>
@@ -641,7 +641,7 @@ export default function CMSPackages() {
               placeholder="Search by package name, destination, route..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-amber-400"
+              className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-[#E4B169]"
             />
             {searchTerm && (
               <button 
@@ -658,7 +658,7 @@ export default function CMSPackages() {
             <select
               value={destinationFilter}
               onChange={(e) => setDestinationFilter(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
             >
               <option value="all" className="bg-[#090e13]">All Destinations</option>
               {uniqueDestinations.map(d => (
@@ -672,7 +672,7 @@ export default function CMSPackages() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
             >
               <option value="all" className="bg-[#090e13]">All Statuses</option>
               <option value="active" className="bg-[#090e13]">Active Online</option>
@@ -686,7 +686,7 @@ export default function CMSPackages() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
             >
               <option value="featured" className="bg-[#090e13]">Featured First</option>
               <option value="price_asc" className="bg-[#090e13]">Price: Low to High</option>
@@ -702,19 +702,19 @@ export default function CMSPackages() {
           <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-white/5 text-xs text-white/50">
             <span className="text-[10px] uppercase font-bold text-white/30">Active Filters:</span>
             {searchTerm && (
-              <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
+              <span className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
                 Search: "{searchTerm}"
                 <X className="w-3 h-3 cursor-pointer" onClick={() => setSearchTerm('')} />
               </span>
             )}
             {destinationFilter !== 'all' && (
-              <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
+              <span className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
                 Destination: {destinationFilter}
                 <X className="w-3 h-3 cursor-pointer" onClick={() => setDestinationFilter('all')} />
               </span>
             )}
             {statusFilter !== 'all' && (
-              <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
+              <span className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
                 Status: {statusFilter}
                 <X className="w-3 h-3 cursor-pointer" onClick={() => setStatusFilter('all')} />
               </span>
@@ -733,7 +733,7 @@ export default function CMSPackages() {
       {loading ? (
         <div className="py-24 text-center opacity-60 flex flex-col items-center justify-center gap-4">
           <div className="w-10 h-10 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs uppercase font-black tracking-widest text-white/60">
+          <p className="text-xs uppercase font-bold tracking-widest text-white/60">
             Loading Signature Tour Packages...
           </p>
         </div>
@@ -750,7 +750,7 @@ export default function CMSPackages() {
           {filteredPackages.map((pkg) => (
             <div
               key={pkg.id}
-              className="rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-amber-500/30 transition-all duration-300 group flex flex-col justify-between overflow-hidden shadow-xl"
+              className="rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-[#C68B3C]/30 transition-all duration-300 group flex flex-col justify-between overflow-hidden shadow-xl"
             >
               <div>
                 {/* Image & Header Overlay */}
@@ -763,7 +763,7 @@ export default function CMSPackages() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-500/10 to-transparent">
-                      <Compass className="w-12 h-12 text-amber-400/40" />
+                      <Compass className="w-12 h-12 text-[#E4B169]/40" />
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
@@ -771,13 +771,13 @@ export default function CMSPackages() {
                   {/* Top Badges */}
                   <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
                     {pkg.isFeatured && (
-                      <Badge className="bg-amber-500 text-black border-none text-[8px] font-black uppercase tracking-wider px-2 py-0.5 shadow-md flex items-center gap-1">
+                      <Badge className="bg-[#C68B3C] text-[#090F0D] border-none text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 shadow-md flex items-center gap-1">
                         <Crown className="w-2.5 h-2.5" />
                         <span>Featured</span>
                       </Badge>
                     )}
                     <Badge variant="outline" className="bg-black/60 backdrop-blur-md border-white/20 text-white text-[9px] font-bold px-2 py-0.5 flex items-center gap-1">
-                      <Clock className="w-2.5 h-2.5 text-amber-400" />
+                      <Clock className="w-2.5 h-2.5 text-[#E4B169]" />
                       <span>{pkg.duration}</span>
                     </Badge>
                   </div>
@@ -787,7 +787,7 @@ export default function CMSPackages() {
                     <button
                       onClick={() => toggleActive(pkg)}
                       className={cn(
-                        "px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider backdrop-blur-md transition-all border",
+                        "px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase tracking-wider backdrop-blur-md transition-all border",
                         pkg.isActive 
                           ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/30"
                           : "bg-rose-500/20 text-rose-400 border-rose-500/30 hover:bg-rose-500/30"
@@ -801,11 +801,11 @@ export default function CMSPackages() {
                   {/* Bottom Image Info */}
                   <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1 text-white/90 font-bold bg-black/40 backdrop-blur-md px-2 py-1 rounded-md">
-                      <MapPin className="w-3 h-3 text-amber-400" />
+                      <MapPin className="w-3 h-3 text-[#E4B169]" />
                       {pkg.destination}
                     </span>
                     <span className="flex items-center gap-1 text-amber-300 font-bold bg-black/40 backdrop-blur-md px-2 py-1 rounded-md text-[10px]">
-                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      <Star className="w-3 h-3 fill-amber-400 text-[#E4B169]" />
                       {pkg.rating} ({pkg.reviewCount})
                     </span>
                   </div>
@@ -814,7 +814,7 @@ export default function CMSPackages() {
                 {/* Body Content */}
                 <div className="p-5 space-y-3">
                   <div>
-                    <h3 className="font-bold text-white text-base group-hover:text-amber-400 transition-colors line-clamp-1">
+                    <h3 className="font-bold text-white text-base group-hover:text-[#E4B169] transition-colors line-clamp-1">
                       {pkg.name}
                     </h3>
                     {pkg.description && (
@@ -829,7 +829,7 @@ export default function CMSPackages() {
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {pkg.highlights.slice(0, 3).map((h, i) => (
                         <span key={i} className="text-[9px] font-semibold bg-white/5 text-white/70 border border-white/5 px-2 py-0.5 rounded-md flex items-center gap-1">
-                          <Check className="w-2.5 h-2.5 text-amber-400" />
+                          <Check className="w-2.5 h-2.5 text-[#E4B169]" />
                           <span className="truncate max-w-[130px]">{h}</span>
                         </span>
                       ))}
@@ -844,9 +844,9 @@ export default function CMSPackages() {
                   {/* Pricing Strip */}
                   <div className="flex items-baseline justify-between pt-3 border-t border-white/5">
                     <div>
-                      <span className="text-[8px] font-black uppercase tracking-wider text-white/40 block">Package Tariff</span>
+                      <span className="text-[8px] font-bold uppercase tracking-wider text-white/40 block">Package Tariff</span>
                       <div className="flex items-baseline gap-2">
-                        <span className="text-xl font-mono font-bold text-amber-400">
+                        <span className="text-xl font-mono font-bold text-[#E4B169]">
                           ₹{pkg.price.toLocaleString()}
                         </span>
                         {pkg.originalPrice > pkg.price && (
@@ -870,9 +870,9 @@ export default function CMSPackages() {
                 <Button
                   onClick={() => setDossierPackage(pkg)}
                   variant="outline"
-                  className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/90 text-[10px] font-black uppercase tracking-wider gap-1.5"
+                  className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/90 text-[10px] font-bold uppercase tracking-wider gap-1.5"
                 >
-                  <Eye className="w-3 h-3 text-amber-400" />
+                  <Eye className="w-3 h-3 text-[#E4B169]" />
                   <span>Dossier</span>
                 </Button>
 
@@ -915,7 +915,7 @@ export default function CMSPackages() {
           <div className="overflow-x-auto custom-scrollbar">
             <Table>
               <TableHeader className="bg-white/[0.02] border-b border-white/5">
-                <TableRow className="border-none text-[9px] font-black uppercase tracking-widest text-white/40">
+                <TableRow className="border-none text-[9px] font-bold uppercase tracking-widest text-white/40">
                   <TableHead className="py-4 px-6 text-white/40">Package / Route</TableHead>
                   <TableHead className="py-4 px-4 text-white/40">Destination</TableHead>
                   <TableHead className="py-4 px-4 text-white/40">Duration</TableHead>
@@ -939,13 +939,13 @@ export default function CMSPackages() {
                           {pkg.imageUrl ? (
                             <img src={pkg.imageUrl} alt={pkg.name} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center text-amber-400/50">
+                            <div className="w-full h-full flex items-center justify-center text-[#E4B169]/50">
                               <Compass className="w-5 h-5" />
                             </div>
                           )}
                         </div>
                         <div>
-                          <p className="font-bold text-white group-hover:text-amber-400 transition-colors text-sm">
+                          <p className="font-bold text-white group-hover:text-[#E4B169] transition-colors text-sm">
                             {pkg.name}
                           </p>
                           <p className="text-[10px] text-white/40 font-mono">
@@ -957,7 +957,7 @@ export default function CMSPackages() {
 
                     <TableCell className="py-4 px-4">
                       <span className="flex items-center gap-1.5 text-xs text-white/80 font-bold">
-                        <MapPin className="w-3 h-3 text-amber-400" />
+                        <MapPin className="w-3 h-3 text-[#E4B169]" />
                         {pkg.destination}
                       </span>
                     </TableCell>
@@ -969,7 +969,7 @@ export default function CMSPackages() {
                     </TableCell>
 
                     <TableCell className="py-4 px-4 text-right">
-                      <p className="font-mono font-bold text-amber-400 text-sm">₹{pkg.price.toLocaleString()}</p>
+                      <p className="font-mono font-bold text-[#E4B169] text-sm">₹{pkg.price.toLocaleString()}</p>
                       {pkg.originalPrice > pkg.price && (
                         <p className="text-[10px] text-white/30 line-through font-mono">₹{pkg.originalPrice.toLocaleString()}</p>
                       )}
@@ -977,7 +977,7 @@ export default function CMSPackages() {
 
                     <TableCell className="py-4 px-4 text-center">
                       <span className="inline-flex items-center gap-1 text-xs text-amber-300 font-bold">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        <Star className="w-3 h-3 fill-amber-400 text-[#E4B169]" />
                         {pkg.rating}
                       </span>
                     </TableCell>
@@ -985,7 +985,7 @@ export default function CMSPackages() {
                     <TableCell className="py-4 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                       <button onClick={() => toggleActive(pkg)}>
                         <Badge className={cn(
-                          "text-[8px] font-black uppercase tracking-wider px-2 py-0.5 border cursor-pointer",
+                          "text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 border cursor-pointer",
                           pkg.isActive ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-rose-500/15 text-rose-400 border-rose-500/30"
                         )}>
                           {pkg.isActive ? 'Active' : 'Offline'}
@@ -996,7 +996,7 @@ export default function CMSPackages() {
                     <TableCell className="py-4 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                       <button onClick={() => toggleFeatured(pkg)}>
                         {pkg.isFeatured ? (
-                          <Badge className="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[8px] font-black uppercase tracking-wider">
+                          <Badge className="bg-[#C68B3C]/15 text-[#E4B169] border border-[#C68B3C]/30 text-[8px] font-bold uppercase tracking-wider">
                             Featured
                           </Badge>
                         ) : (
@@ -1012,7 +1012,7 @@ export default function CMSPackages() {
                           className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white"
                           title="View Details"
                         >
-                          <Eye className="w-3.5 h-3.5 text-amber-400" />
+                          <Eye className="w-3.5 h-3.5 text-[#E4B169]" />
                         </button>
                         <button
                           onClick={() => openEditDialog(pkg)}
@@ -1058,7 +1058,7 @@ export default function CMSPackages() {
                 <img src={dossierPackage.imageUrl} alt={dossierPackage.name} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-white/5">
-                  <Compass className="w-12 h-12 text-amber-400/40" />
+                  <Compass className="w-12 h-12 text-[#E4B169]/40" />
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
@@ -1067,7 +1067,7 @@ export default function CMSPackages() {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     {dossierPackage.isFeatured && (
-                      <Badge className="bg-amber-500 text-black border-none text-[8px] font-black uppercase tracking-wider">
+                      <Badge className="bg-[#C68B3C] text-[#090F0D] border-none text-[8px] font-bold uppercase tracking-wider">
                         Featured Priority
                       </Badge>
                     )}
@@ -1077,16 +1077,16 @@ export default function CMSPackages() {
                   </div>
                   <h2 className="text-2xl font-display font-bold text-white">{dossierPackage.name}</h2>
                   <p className="text-xs text-white/60 flex items-center gap-2 mt-0.5">
-                    <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                    <MapPin className="w-3.5 h-3.5 text-[#E4B169]" />
                     <span>{dossierPackage.destination}</span>
                     <span>•</span>
-                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    <Clock className="w-3.5 h-3.5 text-[#E4B169]" />
                     <span>{dossierPackage.duration}</span>
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/40 block">Tariff</span>
-                  <span className="text-2xl font-mono font-bold text-amber-400">₹{dossierPackage.price.toLocaleString()}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/40 block">Tariff</span>
+                  <span className="text-2xl font-mono font-bold text-[#E4B169]">₹{dossierPackage.price.toLocaleString()}</span>
                 </div>
               </div>
             </div>
@@ -1095,7 +1095,7 @@ export default function CMSPackages() {
             <div className="space-y-6 text-left">
               {dossierPackage.description && (
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">Expedition Overview</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Expedition Overview</h4>
                   <p className="text-xs text-white/80 leading-relaxed">{dossierPackage.description}</p>
                 </div>
               )}
@@ -1103,11 +1103,11 @@ export default function CMSPackages() {
               {/* Highlights */}
               {dossierPackage.highlights && dossierPackage.highlights.length > 0 && (
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">Curated Highlights</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2">Curated Highlights</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {dossierPackage.highlights.map((h, i) => (
                       <div key={i} className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-white/80 flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                         <span>{h}</span>
                       </div>
                     ))}
@@ -1118,7 +1118,7 @@ export default function CMSPackages() {
               {/* Inclusions & Exclusions */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-400 mb-2">Package Inclusions</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 mb-2">Package Inclusions</h4>
                   <div className="space-y-1.5">
                     {dossierPackage.inclusions && dossierPackage.inclusions.length > 0 ? (
                       dossierPackage.inclusions.map((inc, i) => (
@@ -1134,7 +1134,7 @@ export default function CMSPackages() {
                 </div>
 
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-rose-400 mb-2">Package Exclusions</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-rose-400 mb-2">Package Exclusions</h4>
                   <div className="space-y-1.5">
                     {dossierPackage.exclusions && dossierPackage.exclusions.length > 0 ? (
                       dossierPackage.exclusions.map((exc, i) => (
@@ -1165,7 +1165,7 @@ export default function CMSPackages() {
                   setDossierPackage(null);
                   openEditDialog(pkg);
                 }}
-                className="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl"
+                className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl"
               >
                 Edit Package
               </Button>
@@ -1190,7 +1190,7 @@ export default function CMSPackages() {
               onClick={() => setDialogTab('core')}
               className={cn(
                 "flex-1 py-1.5 rounded-lg text-xs font-bold transition-all",
-                dialogTab === 'core' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white"
+                dialogTab === 'core' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white"
               )}
             >
               1. Core Information
@@ -1199,7 +1199,7 @@ export default function CMSPackages() {
               onClick={() => setDialogTab('curation')}
               className={cn(
                 "flex-1 py-1.5 rounded-lg text-xs font-bold transition-all",
-                dialogTab === 'curation' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white"
+                dialogTab === 'curation' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white"
               )}
             >
               2. Highlights & Inclusions
@@ -1208,7 +1208,7 @@ export default function CMSPackages() {
               onClick={() => setDialogTab('settings')}
               className={cn(
                 "flex-1 py-1.5 rounded-lg text-xs font-bold transition-all",
-                dialogTab === 'settings' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white"
+                dialogTab === 'settings' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white"
               )}
             >
               3. Visibility & Badges
@@ -1221,7 +1221,7 @@ export default function CMSPackages() {
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Package Name *</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Package Name *</label>
                     <Input
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -1231,7 +1231,7 @@ export default function CMSPackages() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Destination *</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Destination *</label>
                     <Input
                       value={formData.destination}
                       onChange={(e) => setFormData({ ...formData, destination: e.target.value })}
@@ -1244,7 +1244,7 @@ export default function CMSPackages() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Duration *</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Duration *</label>
                     <Input
                       value={formData.duration}
                       onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
@@ -1254,7 +1254,7 @@ export default function CMSPackages() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Price (₹) *</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Price (₹) *</label>
                     <Input
                       type="number"
                       value={formData.price}
@@ -1263,7 +1263,7 @@ export default function CMSPackages() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Original Price (₹)</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Original Price (₹)</label>
                     <Input
                       type="number"
                       value={formData.originalPrice}
@@ -1274,7 +1274,7 @@ export default function CMSPackages() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Overview Description</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Overview Description</label>
                   <Textarea
                     value={formData.description || ''}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -1285,7 +1285,7 @@ export default function CMSPackages() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Cover Image</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Cover Image</label>
                   <MediaPicker
                     value={formData.imageUrl || ''}
                     onChange={(url) => setFormData({ ...formData, imageUrl: url })}
@@ -1298,7 +1298,7 @@ export default function CMSPackages() {
             {dialogTab === 'curation' && (
               <div className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">
                     Highlights (One per line)
                   </label>
                   <Textarea
@@ -1312,7 +1312,7 @@ export default function CMSPackages() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block mb-1">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 block mb-1">
                       Inclusions (One per line)
                     </label>
                     <Textarea
@@ -1324,7 +1324,7 @@ export default function CMSPackages() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-rose-400 block mb-1">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-rose-400 block mb-1">
                       Exclusions (One per line)
                     </label>
                     <Textarea
@@ -1339,7 +1339,7 @@ export default function CMSPackages() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Star Rating</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Star Rating</label>
                     <Input
                       type="number"
                       step="0.1"
@@ -1351,7 +1351,7 @@ export default function CMSPackages() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Review Count</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Review Count</label>
                     <Input
                       type="number"
                       value={formData.reviewCount}
@@ -1405,7 +1405,7 @@ export default function CMSPackages() {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
+              className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {editingPackage ? 'Update Package' : 'Deploy Package'}
@@ -1418,7 +1418,7 @@ export default function CMSPackages() {
       <Dialog open={heroDialogOpen} onOpenChange={setHeroDialogOpen}>
         <DialogContent className="max-w-xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
-            <div className="flex items-center gap-2 text-amber-400 text-[10px] font-black uppercase tracking-[0.25em] mb-1">
+            <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
               <ImageIcon className="w-3.5 h-3.5" />
               <span>Landing Page Hero Configuration</span>
             </div>
@@ -1428,7 +1428,7 @@ export default function CMSPackages() {
 
           <div className="space-y-4 py-4 text-left">
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Hero Background Image</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Hero Background Image</label>
               <MediaPicker
                 value={heroImage}
                 onChange={(url) => setHeroImage(url)}
@@ -1442,7 +1442,7 @@ export default function CMSPackages() {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Hero Headline</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Hero Headline</label>
               <Input
                 value={heroTitle}
                 onChange={(e) => setHeroTitle(e.target.value)}
@@ -1452,7 +1452,7 @@ export default function CMSPackages() {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Hero Subheadline</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Hero Subheadline</label>
               <Textarea
                 value={heroSubtitle}
                 onChange={(e) => setHeroSubtitle(e.target.value)}
@@ -1475,7 +1475,7 @@ export default function CMSPackages() {
             <Button
               onClick={handleSaveHero}
               disabled={savingHero}
-              className="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
+              className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
             >
               {savingHero ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Save Configuration

@@ -438,14 +438,14 @@ export default function SalesPortal() {
     .slice(0, 5);
 
   const navItems = [
-    { id: 'dashboard', label: 'Command Center', subtitle: 'KPIs, queue, analytics & live timeline', icon: LayoutDashboard, color: 'text-amber-400' },
+    { id: 'dashboard', label: 'Command Center', subtitle: 'KPIs, queue, analytics & live timeline', icon: LayoutDashboard, color: 'text-[#E4B169]' },
     { id: 'live-leads', label: 'Live Leads', subtitle: 'Unclaimed inbound queue & SLA countdown', icon: Zap, color: 'text-emerald-400', badge: unclaimedCount > 0 ? String(unclaimedCount) : '15m SLA' },
     { id: 'meta-hub', label: 'Meta Raw Leads', subtitle: 'Instagram & Facebook ad webhook stream', icon: Globe, color: 'text-purple-400', badge: 'Live' },
     { id: 'active-pipeline', label: 'Active Pipeline', subtitle: 'Drag-and-drop Kanban sales board', icon: Layers, color: 'text-blue-400' },
     { id: 'builder', label: 'Itinerary Studio', subtitle: 'AI & custom Kashmir itinerary builder', icon: FilePlus, color: 'text-purple-400' },
     { id: 'vault', label: 'Inquiry Vault', subtitle: 'Client KYC, passports & voucher compliance', icon: ShieldCheck, color: 'text-teal-400' },
     { id: 'clients', label: 'Client Directory', subtitle: 'Paginated traveler CRM ledger', icon: Users, color: 'text-orange-400' },
-    { id: 'payments', label: 'Payment Links', subtitle: 'Razorpay links, UPI QR & UTR settlement ledger', icon: CreditCard, color: 'text-amber-400' },
+    { id: 'payments', label: 'Payment Links', subtitle: 'Razorpay links, UPI QR & UTR settlement ledger', icon: CreditCard, color: 'text-[#E4B169]' },
     ...(showTeamTab ? [{ id: 'team-rbac', label: 'Team & RBAC', subtitle: 'Concierge roster, capacity & roles', icon: Shield, color: 'text-rose-400', badge: 'Admin' }] : []),
     { id: 'work-log', label: 'Work Log', subtitle: 'Shift clock-in, break tracker & presence', icon: Clock, color: 'text-slate-400' }
   ];
@@ -660,7 +660,7 @@ export default function SalesPortal() {
                   {onlineStaffCodes.length || teamMembers.filter((m) => m.isOnline).length} Staff Online
                 </span>
               </div>
-              <h1 className="text-[11px] lg:dds-editorial-title lg:text-xl font-medium text-white/75 lg:text-[#FAF9F6] tracking-tight truncate">
+              <h1 className="text-[11px] lg:dds-os-display lg:text-xl font-medium text-white/75 lg:text-[#FAF9F6] tracking-tight truncate">
                 {TAB_TITLES[activeTab]}
               </h1>
             </div>
@@ -708,7 +708,7 @@ export default function SalesPortal() {
               className="lg:hidden p-1.5 text-slate-300 hover:text-white rounded-lg bg-white/5"
               aria-label="Toggle navigation drawer"
             >
-              {isSidebarOpen ? <X className="w-4 h-4 text-amber-400" /> : <Menu className="w-4 h-4" />}
+              {isSidebarOpen ? <X className="w-4 h-4 text-[#E4B169]" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </header>
@@ -813,7 +813,7 @@ export default function SalesPortal() {
                         </h3>
                         <button
                           onClick={() => navigateToTab('active-pipeline')}
-                          className="text-xs text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1"
+                          className="text-xs text-[#E4B169] hover:text-amber-300 font-semibold flex items-center gap-1"
                         >
                           Kanban <ArrowRight className="w-3 h-3" />
                         </button>

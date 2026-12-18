@@ -277,7 +277,7 @@ export default function LeadCommandDrawer({
         <div className="p-4 sm:p-5 border-b border-white/10 bg-[#0F141C] flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <span className="text-[10px] font-mono text-amber-400 font-bold bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">
+              <span className="text-[10px] font-mono text-[#E4B169] font-bold bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-2 py-0.5 rounded">
                 {current.leadId || `#${current.id.slice(0, 8)}`}
               </span>
               {typeof current.leadScore === 'number' && (
@@ -293,7 +293,7 @@ export default function LeadCommandDrawer({
             </div>
             <h2 className="text-xl font-bold text-white truncate">{current.customerName}</h2>
             <p className="text-xs text-slate-400 flex items-center gap-3 mt-0.5 flex-wrap">
-              <span className="flex items-center gap-1"><Phone className="w-3 h-3 text-amber-400" /> {current.phone}</span>
+              <span className="flex items-center gap-1"><Phone className="w-3 h-3 text-[#E4B169]" /> {current.phone}</span>
               {current.email && <span className="flex items-center gap-1 truncate"><Mail className="w-3 h-3 text-slate-500" /> {current.email}</span>}
             </p>
           </div>
@@ -314,7 +314,7 @@ export default function LeadCommandDrawer({
               value={normalizedStage}
               disabled={busyAction}
               onChange={(e) => handleStageChange(e.target.value)}
-              className="bg-[#0F141C] border border-white/15 text-xs font-bold text-amber-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-amber-400"
+              className="bg-[#0F141C] border border-white/15 text-xs font-bold text-amber-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#E4B169]"
             >
               <option value="NEW_LEAD">New Lead</option>
               {PIPELINE_STAGES.map((s) => (
@@ -330,7 +330,7 @@ export default function LeadCommandDrawer({
             <Button size="sm" variant="outline" onClick={openWhatsApp} className="h-8 px-2.5 text-[11px] border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/15">
               <Send className="w-3 h-3 mr-1" /> WhatsApp
             </Button>
-            <Button size="sm" variant="outline" onClick={() => { onNavigateTab('builder', current); onClose(); }} className="h-8 px-2.5 text-[11px] border-amber-500/30 text-amber-300 hover:bg-amber-500/15">
+            <Button size="sm" variant="outline" onClick={() => { onNavigateTab('builder', current); onClose(); }} className="h-8 px-2.5 text-[11px] border-[#C68B3C]/30 text-amber-300 hover:bg-[#C68B3C]/15">
               <FileEdit className="w-3 h-3 mr-1" /> Studio
             </Button>
             <Button size="sm" variant="outline" onClick={() => { onNavigateTab('vault', current); onClose(); }} className="h-8 px-2.5 text-[11px] border-teal-500/30 text-teal-300 hover:bg-teal-500/15">
@@ -376,7 +376,7 @@ export default function LeadCommandDrawer({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 custom-scrollbar">
           {loading && !detail ? (
             <div className="py-16 flex flex-col items-center justify-center text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin text-amber-400 mb-2" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#E4B169] mb-2" />
               <span className="text-xs">Loading live CRM telemetry...</span>
             </div>
           ) : null}
@@ -387,7 +387,7 @@ export default function LeadCommandDrawer({
                 <div>
                   <span className="text-[10px] uppercase text-slate-500 font-bold">Destination</span>
                   <p className="text-white font-semibold mt-0.5 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                     {current.destination || 'Kashmir Circuit'}
                   </p>
                 </div>
@@ -422,7 +422,7 @@ export default function LeadCommandDrawer({
               <div className="p-4 rounded-xl bg-[#0F141C] border border-white/10 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white">Assigned Concierge</span>
-                  <span className="text-xs font-mono text-amber-400">{current.assignedTo || 'Unassigned'}</span>
+                  <span className="text-xs font-mono text-[#E4B169]">{current.assignedTo || 'Unassigned'}</span>
                 </div>
                 {canManage && (
                   <div className="flex items-center gap-2">
@@ -438,7 +438,7 @@ export default function LeadCommandDrawer({
                         </option>
                       ))}
                     </select>
-                    <Button size="sm" disabled={busyAction} onClick={handleAssign} className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-9 px-3">
+                    <Button size="sm" disabled={busyAction} onClick={handleAssign} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-9 px-3">
                       Reassign
                     </Button>
                   </div>
@@ -495,7 +495,7 @@ export default function LeadCommandDrawer({
                   className="bg-[#07090E] border-white/10 text-xs text-white resize-none"
                 />
                 <div className="flex justify-end">
-                  <Button type="submit" size="sm" disabled={addingNote || !noteInput.trim()} className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-8">
+                  <Button type="submit" size="sm" disabled={addingNote || !noteInput.trim()} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-8">
                     <Plus className="w-3.5 h-3.5 mr-1" /> Add Note
                   </Button>
                 </div>
@@ -556,7 +556,7 @@ export default function LeadCommandDrawer({
                   </select>
                 </div>
                 <div className="flex justify-end">
-                  <Button type="submit" size="sm" disabled={addingRem} className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-8">
+                  <Button type="submit" size="sm" disabled={addingRem} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-8">
                     <Plus className="w-3.5 h-3.5 mr-1" /> Schedule Follow-Up
                   </Button>
                 </div>
@@ -617,7 +617,7 @@ export default function LeadCommandDrawer({
                       </div>
                       <p className="text-[11px] text-slate-400 mt-0.5">{act.description}</p>
                       {act.performedBy && (
-                        <p className="text-[10px] font-mono text-amber-400/80 mt-1">By: {act.performedBy}</p>
+                        <p className="text-[10px] font-mono text-[#E4B169]/80 mt-1">By: {act.performedBy}</p>
                       )}
                     </div>
                   </div>

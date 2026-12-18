@@ -30,12 +30,12 @@ export default function MobilePortalNav({
           aria-label="Toggle Navigation Menu"
           title="Toggle Navigation Menu"
         >
-          {isOpen ? <X className="w-4 h-4 text-amber-400" /> : <Menu className="w-4 h-4 text-amber-400" />}
+          {isOpen ? <X className="w-4 h-4 text-[#E4B169]" /> : <Menu className="w-4 h-4 text-[#E4B169]" />}
         </Button>
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-2">
             <Logo isDarkBg={true} className="h-5 sm:h-6 w-auto" />
-            <span className="px-1.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[8px] font-black uppercase tracking-wider shrink-0">
+            <span className="px-1.5 py-0.5 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[8px] font-bold uppercase tracking-wider shrink-0">
               HQ
             </span>
           </div>
@@ -53,7 +53,7 @@ export default function MobilePortalNav({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-amber-400 hover:text-amber-300 hover:bg-white/[0.08] transition-colors"
+            className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#E4B169] hover:text-amber-300 hover:bg-white/[0.08] transition-colors"
             aria-label="Open Command Search"
             title="Open Command Search (⌘K)"
           >
@@ -61,8 +61,8 @@ export default function MobilePortalNav({
           </button>
         )}
         <NotificationBell />
-        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-400/30 flex items-center justify-center shrink-0">
-          <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
+        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-[#C68B3C]/35 flex items-center justify-center shrink-0">
+          <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E4B169]" />
         </div>
       </div>
     </nav>

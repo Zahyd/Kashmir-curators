@@ -110,11 +110,11 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
       {/* Header */}
       <div className="p-5 sm:p-7 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-[#0F141C] to-[#0B0F17] border border-emerald-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <CreditCard className="w-3.5 h-3.5" />
             <span>Payment Links & Settlement Ledger</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-display font-black text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">
             Collect Advances, Verify UTRs & Track Settlements
           </h2>
           <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-2xl">
@@ -136,10 +136,10 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-[#0B0F17] border-emerald-500/25 p-5 rounded-2xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">Verified Collections</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Verified Collections</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-black text-white flex items-center gap-1">
+          <div className="text-2xl font-bold text-white flex items-center gap-1">
             <IndianRupee className="w-5 h-5 text-emerald-400" />
             <span>{summary.totalCollected.toLocaleString('en-IN')}</span>
           </div>
@@ -148,11 +148,11 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
 
         <Card className="bg-[#0B0F17] border-amber-500/25 p-5 rounded-2xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">Open Payment Requests</span>
-            <Clock className="w-4 h-4 text-amber-400" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169]">Open Payment Requests</span>
+            <Clock className="w-4 h-4 text-[#E4B169]" />
           </div>
-          <div className="text-2xl font-black text-white flex items-center gap-1">
-            <IndianRupee className="w-5 h-5 text-amber-400" />
+          <div className="text-2xl font-bold text-white flex items-center gap-1">
+            <IndianRupee className="w-5 h-5 text-[#E4B169]" />
             <span>{summary.totalPendingAmount.toLocaleString('en-IN')}</span>
           </div>
           <p className="text-[11px] text-white/45 mt-1">{summary.pendingCount} pending links / scanners</p>
@@ -160,19 +160,19 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
 
         <Card className="bg-[#0B0F17] border-white/10 p-5 rounded-2xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-white/50">Total Ledger Records</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">Total Ledger Records</span>
             <Wallet className="w-4 h-4 text-sky-400" />
           </div>
-          <div className="text-2xl font-black text-white">{summary.totalTransactions}</div>
+          <div className="text-2xl font-bold text-white">{summary.totalTransactions}</div>
           <p className="text-[11px] text-white/45 mt-1">Across Razorpay & Manual UTR</p>
         </Card>
 
         <Card className="bg-[#0B0F17] border-white/10 p-5 rounded-2xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-white/50">Eligible Active Leads</span>
-            <QrCode className="w-4 h-4 text-amber-400" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">Eligible Active Leads</span>
+            <QrCode className="w-4 h-4 text-[#E4B169]" />
           </div>
-          <div className="text-2xl font-black text-white">
+          <div className="text-2xl font-bold text-white">
             {inquiries.filter((i) => String(i.status || '').toLowerCase() !== 'lost').length}
           </div>
           <p className="text-[11px] text-white/45 mt-1">Select any deal below to issue link</p>
@@ -184,8 +184,8 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
         {/* Left: Global Transaction Ledger */}
         <Card className="xl:col-span-8 bg-[#0B0F17] border-white/10 rounded-3xl p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-amber-400" />
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-[#E4B169]" />
               <span>Real-Time Transaction Ledger</span>
             </h3>
 
@@ -213,7 +213,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
                     }}
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase transition-colors ${
                       statusFilter === st
-                        ? 'bg-amber-500 text-black'
+                        ? 'bg-[#C68B3C] text-[#090F0D]'
                         : 'text-white/50 hover:text-white'
                     }`}
                   >
@@ -257,7 +257,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
                 return (
                   <div
                     key={tx.id}
-                    className="p-3.5 sm:p-4 rounded-2xl bg-[#0F141C] border border-white/10 hover:border-amber-500/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-3.5 sm:p-4 rounded-2xl bg-[#0F141C] border border-white/10 hover:border-[#C68B3C]/30 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -268,7 +268,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
                               ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                               : tx.derivedStatus === 'FAILED'
                                 ? 'bg-red-500/15 text-red-300 border-red-500/30'
-                                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                : 'bg-[#C68B3C]/15 text-amber-300 border-[#C68B3C]/30'
                           }`}
                         >
                           {tx.derivedStatus}
@@ -289,7 +289,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
 
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                       <div className="text-right">
-                        <div className="text-base font-black text-white">
+                        <div className="text-base font-bold text-white">
                           ₹{Number(tx.amount || 0).toLocaleString('en-IN')}
                         </div>
                         <div className="text-[10px] text-white/40 uppercase">{tx.type}</div>
@@ -298,7 +298,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
                         <Button
                           size="sm"
                           onClick={() => onSelectInquiry(matchedInq)}
-                          className="h-8 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-black border border-amber-500/30 text-[11px] font-bold"
+                          className="h-8 px-3 rounded-xl bg-[#C68B3C]/15 hover:bg-amber-500 text-amber-300 hover:text-black border border-[#C68B3C]/30 text-[11px] font-bold"
                         >
                           <span>Desk</span>
                           <ExternalLink className="w-3 h-3 ml-1.5" />
@@ -343,7 +343,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
         {/* Right: Quick Lead Selector to Open Payment Desk */}
         <Card className="xl:col-span-4 bg-[#0B0F17] border-white/10 rounded-3xl p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-black uppercase tracking-wider text-white">Issue Link / Verify UTR</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">Issue Link / Verify UTR</h3>
             <p className="text-[11px] text-white/50 mt-0.5">
               Select a traveler deal to launch QR checkout, Razorpay link dispatch, or manual UTR verification.
             </p>
@@ -389,7 +389,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
                         </p>
                       )}
                     </div>
-                    <ArrowRight className="w-4 h-4 text-white/30 group-hover:text-amber-400 shrink-0" />
+                    <ArrowRight className="w-4 h-4 text-white/30 group-hover:text-[#E4B169] shrink-0" />
                   </button>
                 );
               })

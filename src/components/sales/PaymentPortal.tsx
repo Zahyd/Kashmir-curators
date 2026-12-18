@@ -245,7 +245,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-amber-400 text-[10px] font-mono font-bold uppercase tracking-wider">
+            <div className="flex items-center gap-1.5 text-[#E4B169] text-[10px] font-mono font-bold uppercase tracking-wider">
               <CreditCard className="w-3.5 h-3.5" />
               <span>Razorpay &amp; UPI Settlement Desk</span>
             </div>
@@ -273,7 +273,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
           <Card className="bg-[#0F141C]/90 border border-white/10 p-5 rounded-xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <IndianRupee className="w-4 h-4 text-amber-400" />
+                <IndianRupee className="w-4 h-4 text-[#E4B169]" />
                 Payment Request Configuration
               </h3>
               <div className="flex bg-[#07090E] p-1 rounded-lg border border-white/10 text-xs">
@@ -282,7 +282,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
                   onClick={() => setPaymentType('deposit')}
                   className={cn(
                     'px-2.5 py-1 rounded font-semibold transition',
-                    paymentType === 'deposit' ? 'bg-amber-500 text-black font-bold' : 'text-slate-400 hover:text-white'
+                    paymentType === 'deposit' ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'text-slate-400 hover:text-white'
                   )}
                 >
                   30% Deposit
@@ -292,7 +292,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
                   onClick={() => setPaymentType('full')}
                   className={cn(
                     'px-2.5 py-1 rounded font-semibold transition',
-                    paymentType === 'full' ? 'bg-amber-500 text-black font-bold' : 'text-slate-400 hover:text-white'
+                    paymentType === 'full' ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'text-slate-400 hover:text-white'
                   )}
                 >
                   100% Full
@@ -321,7 +321,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
                 type="button"
                 onClick={handleGenerateScanner}
                 disabled={isGeneratingScanner}
-                className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-10 rounded-lg"
+                className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-10 rounded-lg"
               >
                 {isGeneratingScanner ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <QrCode className="w-4 h-4 mr-1.5" />}
                 Generate Razorpay Link &amp; QR
@@ -378,7 +378,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
           <Card className="bg-[#0F141C]/90 border border-white/10 p-5 rounded-xl flex flex-col items-center text-center">
             <div className="w-full flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Smartphone className="w-4 h-4 text-amber-400" /> Instant Checkout QR
+                <Smartphone className="w-4 h-4 text-[#E4B169]" /> Instant Checkout QR
               </span>
               {paymentStatus === 'success' && (
                 <Badge className="bg-emerald-500/20 text-emerald-300 text-[10px]">Verified</Badge>
@@ -398,7 +398,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
                   href={razorpayLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center px-3 h-9 rounded-md border border-amber-500/30 text-amber-300 hover:bg-amber-500/15 text-xs font-semibold"
+                  className="inline-flex items-center justify-center px-3 h-9 rounded-md border border-[#C68B3C]/30 text-amber-300 hover:bg-[#C68B3C]/15 text-xs font-semibold"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
@@ -420,11 +420,11 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
           <Card className="bg-[#0F141C]/90 border border-white/10 p-5 rounded-xl space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-white flex items-center gap-1.5 uppercase tracking-wider">
-                <Receipt className="w-3.5 h-3.5 text-amber-400" />
+                <Receipt className="w-3.5 h-3.5 text-[#E4B169]" />
                 Ledger History ({ledgerEntries.length})
               </h4>
               <button onClick={loadLedger} className="text-slate-400 hover:text-white p-1">
-                <RefreshCw className={cn('w-3.5 h-3.5', loadingLedger && 'animate-spin text-amber-400')} />
+                <RefreshCw className={cn('w-3.5 h-3.5', loadingLedger && 'animate-spin text-[#E4B169]')} />
               </button>
             </div>
 

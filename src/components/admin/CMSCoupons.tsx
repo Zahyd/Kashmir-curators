@@ -167,13 +167,13 @@ export default function CMSCoupons() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Top Header Card */}
-      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-amber-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-[#C68B3C]/25 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <Tag className="w-3.5 h-3.5" />
             <span>Growth & Conversion Engine</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">Coupons & Offers CMS</h2>
+          <h2 className="text-3xl font-display font-bold text-white">Coupons & Offers CMS</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Create promotional voucher codes for website travelers and B2B partner agencies. Real-time redemption verification during checkout.
           </p>
@@ -182,7 +182,7 @@ export default function CMSCoupons() {
         <div className="flex items-center gap-3">
           <Button
             onClick={handleOpenAdd}
-            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
+            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Create Promo Code</span>
@@ -203,7 +203,7 @@ export default function CMSCoupons() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-white/40 uppercase tracking-widest text-[9px] font-black">
+              <tr className="border-b border-white/10 text-white/40 uppercase tracking-widest text-[9px] font-bold">
                 <th className="pb-4">Coupon Code</th>
                 <th className="pb-4">Campaign Title</th>
                 <th className="pb-4">Discount</th>
@@ -220,11 +220,11 @@ export default function CMSCoupons() {
                   <td className="py-4">
                     <button
                       onClick={() => copyCode(item.code)}
-                      className="flex items-center gap-2 font-mono font-black text-amber-300 bg-amber-400/10 border border-amber-400/20 px-3 py-1.5 rounded-xl text-xs hover:bg-amber-400/20 transition-all"
+                      className="flex items-center gap-2 font-mono font-bold text-amber-300 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1.5 rounded-xl text-xs hover:bg-amber-400/20 transition-all"
                       title="Click to copy code"
                     >
                       <span>{item.code}</span>
-                      <Copy className="w-3 h-3 text-amber-400 opacity-60" />
+                      <Copy className="w-3 h-3 text-[#E4B169] opacity-60" />
                     </button>
                   </td>
                   <td className="py-4 font-bold text-white">{item.title}</td>
@@ -265,7 +265,7 @@ export default function CMSCoupons() {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleOpenEdit(item)}
-                        className="w-8 h-8 rounded-lg text-amber-400 hover:bg-amber-400/10"
+                        className="w-8 h-8 rounded-lg text-[#E4B169] hover:bg-[var(--dds-accent-saffron-soft)]"
                       >
                         <Edit className="w-3.5 h-3.5" />
                       </Button>
@@ -288,10 +288,10 @@ export default function CMSCoupons() {
 
       {/* Modal Form */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-md bg-[#0c1218] border border-amber-400/30 text-white rounded-3xl p-6">
+        <DialogContent className="max-w-md bg-[#0c1218] border border-[#C68B3C]/35 text-white rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold text-white flex items-center gap-2">
-              <Tag className="w-5 h-5 text-amber-400" />
+              <Tag className="w-5 h-5 text-[#E4B169]" />
               <span>{editingItem?.id && items.some(i => i.id === editingItem.id) ? 'Edit Promo Voucher' : 'Create New Promo Code'}</span>
             </DialogTitle>
           </DialogHeader>
@@ -299,7 +299,7 @@ export default function CMSCoupons() {
           {editingItem && (
             <div className="space-y-4 py-3">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Promo Code</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Promo Code</label>
                 <Input
                   value={editingItem.code}
                   onChange={e => setEditingItem({ ...editingItem, code: e.target.value.toUpperCase() })}
@@ -309,7 +309,7 @@ export default function CMSCoupons() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Campaign Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Campaign Name</label>
                 <Input
                   value={editingItem.title}
                   onChange={e => setEditingItem({ ...editingItem, title: e.target.value })}
@@ -320,7 +320,7 @@ export default function CMSCoupons() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Discount Type</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Discount Type</label>
                   <select
                     value={editingItem.discountType}
                     onChange={e => setEditingItem({ ...editingItem, discountType: e.target.value as any })}
@@ -331,7 +331,7 @@ export default function CMSCoupons() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                     {editingItem.discountType === 'PERCENTAGE' ? 'Discount %' : 'Amount (₹)'}
                   </label>
                   <Input
@@ -345,7 +345,7 @@ export default function CMSCoupons() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Min Order Value (₹)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Min Order Value (₹)</label>
                   <Input
                     type="number"
                     value={editingItem.minOrderValue || 0}
@@ -354,7 +354,7 @@ export default function CMSCoupons() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Max Discount Cap (₹)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Max Discount Cap (₹)</label>
                   <Input
                     type="number"
                     value={editingItem.maxDiscount || 0}
@@ -366,7 +366,7 @@ export default function CMSCoupons() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Expiry Date</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Expiry Date</label>
                   <Input
                     type="date"
                     value={editingItem.validUntil}
@@ -375,7 +375,7 @@ export default function CMSCoupons() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Usage Limit</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Usage Limit</label>
                   <Input
                     type="number"
                     value={editingItem.usageLimit || 100}
@@ -399,7 +399,7 @@ export default function CMSCoupons() {
             <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="text-xs text-white/60">
               Cancel
             </Button>
-            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase px-5 rounded-xl">
+            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase px-5 rounded-xl">
               Save Voucher
             </Button>
           </DialogFooter>

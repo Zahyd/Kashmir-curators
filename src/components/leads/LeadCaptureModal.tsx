@@ -227,7 +227,7 @@ export default function LeadCaptureModal() {
                   <span>{step === 4 ? 'VIP Concierge Confirmed' : `Stage ${step} of 3 • Progressive Curation`}</span>
                 </div>
                 {createdLead?.leadId && (
-                  <span className="font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-md border border-amber-500/25">
+                  <span className="font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-[var(--dds-accent-saffron-soft)] px-2.5 py-0.5 rounded-md border border-amber-500/25">
                     {createdLead.leadId}
                   </span>
                 )}
@@ -236,7 +236,7 @@ export default function LeadCaptureModal() {
               <div>
                 <h2
                   id="lead-modal-title"
-                  className="text-xl sm:text-2xl font-black uppercase tracking-tight text-[#111439] dark:text-white leading-tight"
+                  className="text-xl sm:text-2xl font-bold uppercase tracking-tight text-[var(--dds-ink-primary)] leading-tight"
                 >
                   {getModalTitle()}
                 </h2>
@@ -254,7 +254,7 @@ export default function LeadCaptureModal() {
               type="button"
               onClick={closeLeadModal}
               aria-label="Close trip planner"
-              className="w-9 h-9 rounded-full border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-all shrink-0"
+              className="w-9 h-9 rounded-full border border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-all shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -305,7 +305,7 @@ export default function LeadCaptureModal() {
                           "px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold transition-all duration-200 border text-left",
                           quickForm.intent === intent
                             ? "bg-[#111439] text-white border-[#111439] dark:bg-amber-400 dark:text-slate-950 dark:border-amber-400 shadow-sm font-bold"
-                            : "bg-slate-50 dark:bg-white/[0.04] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-amber-400/50 hover:bg-slate-100 dark:hover:bg-white/[0.08]"
+                            : "bg-[var(--dds-bg-subtle)] text-slate-700 dark:text-slate-300 border-[var(--dds-border-strong)] hover:border-amber-400/50 hover:bg-slate-100 dark:hover:bg-white/[0.08]"
                         )}
                       >
                         {intent}
@@ -326,7 +326,7 @@ export default function LeadCaptureModal() {
                         placeholder="e.g. Rahul Sharma"
                         value={quickForm.name}
                         onChange={e => setQuickForm({ ...quickForm, name: e.target.value })}
-                        className="h-11 sm:h-12 pl-10 bg-slate-50 dark:bg-[#121923] border-slate-200 dark:border-white/10 rounded-xl text-sm sm:text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-amber-500/30 focus-visible:border-amber-500"
+                        className="h-11 sm:h-12 pl-10 bg-slate-50 dark:bg-[#121923] border-[var(--dds-border-strong)] rounded-xl text-sm sm:text-xs font-medium text-[var(--dds-ink-primary)] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-amber-500/30 focus-visible:border-amber-500"
                       />
                     </div>
                   </div>
@@ -334,17 +334,17 @@ export default function LeadCaptureModal() {
                   <div className="space-y-1.5">
                     <label className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
                       <span>WhatsApp / Phone</span>
-                      <span className="text-amber-600 dark:text-amber-400 font-bold tracking-wider">*Required</span>
+                      <span className="text-[var(--dds-accent-saffron-ink)] font-bold tracking-wider">*Required</span>
                     </label>
                     <div className="relative">
-                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500 pointer-events-none" />
+                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--dds-accent-saffron-ink)] pointer-events-none" />
                       <Input
                         type="tel"
                         required
                         placeholder="+91 98765 43210"
                         value={quickForm.phone}
                         onChange={e => setQuickForm({ ...quickForm, phone: e.target.value })}
-                        className="h-11 sm:h-12 pl-10 bg-slate-50 dark:bg-[#121923] border-slate-200 dark:border-white/10 rounded-xl text-sm sm:text-xs font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-amber-500/30 focus-visible:border-amber-500"
+                        className="h-11 sm:h-12 pl-10 bg-slate-50 dark:bg-[#121923] border-[var(--dds-border-strong)] rounded-xl text-sm sm:text-xs font-semibold text-[var(--dds-ink-primary)] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-amber-500/30 focus-visible:border-amber-500"
                       />
                     </div>
                   </div>
@@ -363,7 +363,7 @@ export default function LeadCaptureModal() {
                         placeholder="rahul@example.com"
                         value={quickForm.email}
                         onChange={e => setQuickForm({ ...quickForm, email: e.target.value })}
-                        className="h-11 sm:h-12 pl-10 bg-slate-50 dark:bg-[#121923] border-slate-200 dark:border-white/10 rounded-xl text-sm sm:text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-amber-500/30 focus-visible:border-amber-500"
+                        className="h-11 sm:h-12 pl-10 bg-slate-50 dark:bg-[#121923] border-[var(--dds-border-strong)] rounded-xl text-sm sm:text-xs font-medium text-[var(--dds-ink-primary)] placeholder:text-slate-400 dark:placeholder:text-slate-500 focus-visible:ring-2 focus-visible:ring-amber-500/30 focus-visible:border-amber-500"
                       />
                     </div>
                   </div>
@@ -373,11 +373,11 @@ export default function LeadCaptureModal() {
                       When are you traveling?
                     </label>
                     <div className="relative">
-                      <CalendarDays className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500 pointer-events-none" />
+                      <CalendarDays className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--dds-accent-saffron-ink)] pointer-events-none" />
                       <select
                         value={quickForm.travelMonth}
                         onChange={e => setQuickForm({ ...quickForm, travelMonth: e.target.value })}
-                        className="w-full h-11 sm:h-12 pl-10 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-slate-200 dark:border-white/10 rounded-xl text-sm sm:text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
+                        className="w-full h-11 sm:h-12 pl-10 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-[var(--dds-border-strong)] rounded-xl text-sm sm:text-xs font-semibold text-[var(--dds-ink-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-[#C68B3C] cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
                       >
                         <option value="Immediate (< 15 Days)">Immediate (Next 15 Days)</option>
                         <option value="Next 30 Days">Next 30 Days (Prime Season)</option>
@@ -394,11 +394,11 @@ export default function LeadCaptureModal() {
               </div>
 
               {/* Submit Action */}
-              <div className="pt-1 border-t border-slate-100 dark:border-white/5">
+              <div className="pt-1 border-t border-[var(--dds-border-subtle)]">
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full h-auto min-h-[3.25rem] sm:min-h-[3.5rem] py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-[#111439] to-[#1d235e] hover:from-[#181d4f] hover:to-[#262e75] dark:from-amber-400 dark:to-amber-500 dark:hover:from-amber-300 dark:hover:to-amber-400 text-white dark:text-slate-950 font-black text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.14em] whitespace-normal text-center leading-snug shadow-lg shadow-amber-500/15 transition-all duration-200 active:scale-[0.99] flex items-center justify-center gap-2.5"
+                  className="w-full h-auto min-h-[3.25rem] sm:min-h-[3.5rem] py-3.5 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-[#111439] to-[#1d235e] hover:from-[#181d4f] hover:to-[#262e75] dark:from-amber-400 dark:to-amber-500 dark:hover:from-amber-300 dark:hover:to-amber-400 text-white dark:text-slate-950 font-bold text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.14em] whitespace-normal text-center leading-snug shadow-lg shadow-amber-500/15 transition-all duration-200 active:scale-[0.99] flex items-center justify-center gap-2.5"
                 >
                   {isSubmitting ? (
                     <Loader2 className="w-5 h-5 animate-spin shrink-0" />
@@ -410,7 +410,7 @@ export default function LeadCaptureModal() {
                   )}
                 </Button>
                 <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-500 dark:text-slate-400 mt-3 leading-relaxed">
-                  <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                  <Lock className="w-3 h-3 text-[var(--dds-accent-saffron-ink)] shrink-0" />
                   <span>Zero spam guarantee. Instant assignment to a senior local Kashmiri curator.</span>
                 </p>
               </div>
@@ -425,48 +425,48 @@ export default function LeadCaptureModal() {
               <div className="space-y-5">
                 {/* Adults & Children Counters */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#121923] border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#121923] border border-[var(--dds-border-strong)] flex items-center justify-between">
                     <div>
-                      <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">Adults</span>
+                      <span className="block text-xs font-extrabold uppercase tracking-wider text-[var(--dds-ink-primary)]">Adults</span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">Ages 12+</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setProfileForm(p => ({ ...p, adultsCount: Math.max(1, p.adultsCount - 1) }))}
-                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 hover:border-amber-500/50 flex items-center justify-center font-bold text-sm transition-colors"
+                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-[var(--dds-bg-surface)] hover:border-[#C68B3C] flex items-center justify-center font-bold text-sm transition-colors"
                       >
                         -
                       </button>
-                      <span className="text-base font-black w-5 text-center tabular-nums">{profileForm.adultsCount}</span>
+                      <span className="text-base font-bold w-5 text-center tabular-nums">{profileForm.adultsCount}</span>
                       <button
                         type="button"
                         onClick={() => setProfileForm(p => ({ ...p, adultsCount: Math.min(20, p.adultsCount + 1) }))}
-                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 hover:border-amber-500/50 flex items-center justify-center font-bold text-sm transition-colors"
+                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-[var(--dds-bg-surface)] hover:border-[#C68B3C] flex items-center justify-center font-bold text-sm transition-colors"
                       >
                         +
                       </button>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#121923] border border-slate-200 dark:border-white/10 flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-[#121923] border border-[var(--dds-border-strong)] flex items-center justify-between">
                     <div>
-                      <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">Children</span>
+                      <span className="block text-xs font-extrabold uppercase tracking-wider text-[var(--dds-ink-primary)]">Children</span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">Below 12 years</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
                         onClick={() => setProfileForm(p => ({ ...p, childrenCount: Math.max(0, p.childrenCount - 1) }))}
-                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 hover:border-amber-500/50 flex items-center justify-center font-bold text-sm transition-colors"
+                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-[var(--dds-bg-surface)] hover:border-[#C68B3C] flex items-center justify-center font-bold text-sm transition-colors"
                       >
                         -
                       </button>
-                      <span className="text-base font-black w-5 text-center tabular-nums">{profileForm.childrenCount}</span>
+                      <span className="text-base font-bold w-5 text-center tabular-nums">{profileForm.childrenCount}</span>
                       <button
                         type="button"
                         onClick={() => setProfileForm(p => ({ ...p, childrenCount: Math.min(10, p.childrenCount + 1) }))}
-                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-white dark:bg-white/5 hover:border-amber-500/50 flex items-center justify-center font-bold text-sm transition-colors"
+                        className="w-8 h-8 rounded-full border border-slate-200 dark:border-white/15 bg-[var(--dds-bg-surface)] hover:border-[#C68B3C] flex items-center justify-center font-bold text-sm transition-colors"
                       >
                         +
                       </button>
@@ -490,7 +490,7 @@ export default function LeadCaptureModal() {
                             "py-2.5 px-1 rounded-xl text-[11px] font-bold transition-all border text-center",
                             profileForm.nightsCount === n
                               ? "bg-[#111439] text-white border-[#111439] dark:bg-amber-400 dark:text-slate-950 dark:border-amber-400 shadow-sm"
-                              : "bg-slate-50 dark:bg-[#121923] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:border-amber-400/50"
+                              : "bg-slate-50 dark:bg-[#121923] border-[var(--dds-border-strong)] text-slate-700 dark:text-slate-300 hover:border-amber-400/50"
                           )}
                         >
                           {n}N / {n + 1}D
@@ -507,7 +507,7 @@ export default function LeadCaptureModal() {
                       <select
                         value={profileForm.arrivalCity}
                         onChange={e => setProfileForm({ ...profileForm, arrivalCity: e.target.value })}
-                        className="w-full h-11 px-3.5 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
+                        className="w-full h-11 px-3.5 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-[var(--dds-border-strong)] rounded-xl text-xs font-semibold text-[var(--dds-ink-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-[#C68B3C] cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
                       >
                         {ARRIVAL_CITIES.map(c => (
                           <option key={c} value={c}>{c}</option>
@@ -535,18 +535,18 @@ export default function LeadCaptureModal() {
                           className={cn(
                             "p-3 rounded-2xl border text-left flex items-start gap-3 transition-all",
                             active
-                              ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-amber-400/10 shadow-sm"
-                              : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
+                              ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-[var(--dds-accent-saffron-soft)] shadow-sm"
+                              : "border-[var(--dds-border-strong)] bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
                           )}
                         >
                           <div className={cn(
                             "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5",
-                            active ? "bg-[#111439] text-white dark:bg-amber-400 dark:text-slate-950" : "bg-white dark:bg-white/10 text-amber-500"
+                            active ? "bg-[#111439] text-white dark:bg-amber-400 dark:text-slate-950" : "bg-white dark:bg-white/10 text-[var(--dds-accent-saffron-ink)]"
                           )}>
                             <Icon className="w-4 h-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-extrabold uppercase text-slate-900 dark:text-white leading-tight">{style.label}</p>
+                            <p className="text-xs font-extrabold uppercase text-[var(--dds-ink-primary)] leading-tight">{style.label}</p>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">{style.desc}</p>
                           </div>
                         </button>
@@ -569,12 +569,12 @@ export default function LeadCaptureModal() {
                         className={cn(
                           "p-3 rounded-xl border text-left transition-all",
                           profileForm.budgetRange === b.id
-                            ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-amber-400/10 shadow-sm"
-                            : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
+                            ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-[var(--dds-accent-saffron-soft)] shadow-sm"
+                            : "border-[var(--dds-border-strong)] bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
                         )}
                       >
-                        <p className="text-xs font-extrabold uppercase text-slate-900 dark:text-white">{b.label}</p>
-                        <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-0.5">{b.desc}</p>
+                        <p className="text-xs font-extrabold uppercase text-[var(--dds-ink-primary)]">{b.label}</p>
+                        <p className="text-[11px] font-bold text-[var(--dds-accent-saffron-ink)] mt-0.5">{b.desc}</p>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">{b.star}</p>
                       </button>
                     ))}
@@ -583,19 +583,19 @@ export default function LeadCaptureModal() {
               </div>
 
               {/* Step 2 Actions */}
-              <div className="flex items-center gap-2.5 sm:gap-3 pt-2 border-t border-slate-100 dark:border-white/5">
+              <div className="flex items-center gap-2.5 sm:gap-3 pt-2 border-t border-[var(--dds-border-subtle)]">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setStep(1)}
-                  className="h-12 px-4 sm:px-6 rounded-xl border-slate-200 dark:border-white/10 text-xs font-bold uppercase shrink-0"
+                  className="h-12 px-4 sm:px-6 rounded-xl border-[var(--dds-border-strong)] text-xs font-bold uppercase shrink-0"
                 >
                   Back
                 </Button>
                 <Button
                   type="button"
                   onClick={() => setStep(3)}
-                  className="flex-1 min-w-0 h-auto min-h-[3rem] py-3 px-4 rounded-xl bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 font-black text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-widest whitespace-normal text-center leading-snug shadow-lg flex items-center justify-center gap-2"
+                  className="flex-1 min-w-0 h-auto min-h-[3rem] py-3 px-4 rounded-xl bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 font-bold text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-widest whitespace-normal text-center leading-snug shadow-lg flex items-center justify-center gap-2"
                 >
                   <span>Continue to Offbeat &amp; Transport</span>
                   <ChevronRight className="w-4 h-4 shrink-0" />
@@ -624,11 +624,11 @@ export default function LeadCaptureModal() {
                         className={cn(
                           "p-3 rounded-xl border text-left transition-all",
                           profileForm.wantOffbeat === opt.id
-                            ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-amber-400/10 shadow-sm"
-                            : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
+                            ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-[var(--dds-accent-saffron-soft)] shadow-sm"
+                            : "border-[var(--dds-border-strong)] bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
                         )}
                       >
-                        <p className="text-xs font-extrabold uppercase text-slate-900 dark:text-white">{opt.label}</p>
+                        <p className="text-xs font-extrabold uppercase text-[var(--dds-ink-primary)]">{opt.label}</p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{opt.desc}</p>
                       </button>
                     ))}
@@ -649,13 +649,13 @@ export default function LeadCaptureModal() {
                         className={cn(
                           "p-3 rounded-xl border text-left flex items-start gap-3 transition-all",
                           profileForm.transportPreference === trans.id
-                            ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-amber-400/10 shadow-sm"
-                            : "border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
+                            ? "border-[#111439] bg-[#111439]/5 dark:border-amber-400 dark:bg-[var(--dds-accent-saffron-soft)] shadow-sm"
+                            : "border-[var(--dds-border-strong)] bg-slate-50 dark:bg-[#121923] hover:border-amber-400/40"
                         )}
                       >
-                        <Car className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                        <Car className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
                         <div className="min-w-0">
-                          <p className="text-xs font-extrabold uppercase text-slate-900 dark:text-white leading-tight">{trans.label}</p>
+                          <p className="text-xs font-extrabold uppercase text-[var(--dds-ink-primary)] leading-tight">{trans.label}</p>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">{trans.desc}</p>
                         </div>
                       </button>
@@ -673,7 +673,7 @@ export default function LeadCaptureModal() {
                       <select
                         value={profileForm.placesVisited}
                         onChange={e => setProfileForm({ ...profileForm, placesVisited: e.target.value })}
-                        className="w-full h-11 px-3.5 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
+                        className="w-full h-11 px-3.5 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-[var(--dds-border-strong)] rounded-xl text-xs font-semibold text-[var(--dds-ink-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-[#C68B3C] cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
                       >
                         <option value="First Time in Kashmir">First Time in Kashmir</option>
                         <option value="Visited Srinagar & Gulmarg Before">Visited Srinagar &amp; Gulmarg Before</option>
@@ -692,7 +692,7 @@ export default function LeadCaptureModal() {
                       <select
                         value={profileForm.preferredAccommodation}
                         onChange={e => setProfileForm({ ...profileForm, preferredAccommodation: e.target.value })}
-                        className="w-full h-11 px-3.5 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-slate-200 dark:border-white/10 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
+                        className="w-full h-11 px-3.5 pr-9 appearance-none bg-slate-50 dark:bg-[#121923] border border-[var(--dds-border-strong)] rounded-xl text-xs font-semibold text-[var(--dds-ink-primary)] focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-[#C68B3C] cursor-pointer dark:[&>option]:bg-[#0F1620] dark:[&>option]:text-white"
                       >
                         <option value="4-Star Boutique & Heritage Houseboat">4-Star Boutique + Heritage Houseboat</option>
                         <option value="5-Star Ultra Luxury (Khyber / Taj / Lalit)">5-Star Ultra Luxury (Khyber / Taj)</option>
@@ -706,12 +706,12 @@ export default function LeadCaptureModal() {
               </div>
 
               {/* Step 3 Actions */}
-              <div className="flex items-center gap-2.5 sm:gap-3 pt-2 border-t border-slate-100 dark:border-white/5">
+              <div className="flex items-center gap-2.5 sm:gap-3 pt-2 border-t border-[var(--dds-border-subtle)]">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setStep(2)}
-                  className="h-12 px-4 sm:px-6 rounded-xl border-slate-200 dark:border-white/10 text-xs font-bold uppercase shrink-0"
+                  className="h-12 px-4 sm:px-6 rounded-xl border-[var(--dds-border-strong)] text-xs font-bold uppercase shrink-0"
                 >
                   Back
                 </Button>
@@ -719,7 +719,7 @@ export default function LeadCaptureModal() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleEnrichSubmit}
-                  className="flex-1 min-w-0 h-auto min-h-[3rem] py-3 px-4 rounded-xl bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 font-black text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-widest whitespace-normal text-center leading-snug shadow-lg flex items-center justify-center gap-2"
+                  className="flex-1 min-w-0 h-auto min-h-[3rem] py-3 px-4 rounded-xl bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-slate-950 font-bold text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-widest whitespace-normal text-center leading-snug shadow-lg flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -745,11 +745,11 @@ export default function LeadCaptureModal() {
               </div>
 
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-emerald-600 dark:text-emerald-400">
+                <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--dds-status-success)]">
                   Lead Registered Successfully
                 </span>
-                <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-slate-900 dark:text-white">
-                  Bespoke Curation <span className="text-amber-600 dark:text-amber-400">Initiated</span>
+                <h3 className="text-2xl sm:text-3xl font-bold uppercase tracking-tight text-[var(--dds-ink-primary)]">
+                  Bespoke Curation <span className="text-[var(--dds-accent-saffron-ink)]">Initiated</span>
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
                   Your travel profile has been scored and prioritized with our senior ground operations team.
@@ -757,29 +757,29 @@ export default function LeadCaptureModal() {
               </div>
 
               {/* Lead Summary Ticket */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#121923] border border-slate-200 dark:border-white/10 text-left max-w-md mx-auto space-y-3 shadow-sm">
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-2.5">
+              <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-[#121923] border border-[var(--dds-border-strong)] text-left max-w-md mx-auto space-y-3 shadow-sm">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--dds-border-strong)] pb-2.5">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Unique Lead ID</span>
-                  <span className="font-mono text-xs sm:text-sm font-black text-slate-900 dark:text-white bg-white dark:bg-black/60 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10">
+                  <span className="font-mono text-xs sm:text-sm font-bold text-[var(--dds-ink-primary)] bg-white dark:bg-black/60 px-2.5 py-1 rounded-lg border border-[var(--dds-border-strong)]">
                     {createdLead?.leadId || 'KC-2026-ACTIVE'}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-2.5">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--dds-border-strong)] pb-2.5">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Category Segment</span>
-                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400 text-right">
+                  <span className="text-xs font-bold text-[var(--dds-accent-saffron-ink)] text-right">
                     {(createdLead?.leadCategory || 'BESPOKE_KASHMIR_TOUR').replace(/_/g, ' ')}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-white/10 pb-2.5">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--dds-border-strong)] pb-2.5">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Lead Score</span>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs font-bold">
-                    <Flame className="w-3 h-3 fill-amber-500 text-amber-500" />
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] text-xs font-bold">
+                    <Flame className="w-3 h-3 fill-amber-500 text-[var(--dds-accent-saffron-ink)]" />
                     {createdLead?.leadScore || 85}/100 ({createdLead?.sentiment || 'Hot'})
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">Assigned Expert</span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  <span className="text-xs font-bold text-[var(--dds-ink-primary)]">
                     Kashmir Senior Concierge
                   </span>
                 </div>
@@ -793,7 +793,7 @@ export default function LeadCaptureModal() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full h-12 sm:h-14 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-black text-xs uppercase tracking-wider shadow-lg shadow-[#25D366]/20 transition-all active:scale-95 flex items-center justify-center gap-2.5"
+                  className="w-full h-12 sm:h-14 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-[#25D366]/20 transition-all active:scale-95 flex items-center justify-center gap-2.5"
                 >
                   <MessageCircle className="w-5 h-5 fill-white text-transparent shrink-0" />
                   <span>Chat on WhatsApp with Lead ID</span>

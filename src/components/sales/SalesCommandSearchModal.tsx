@@ -94,7 +94,7 @@ export default function SalesCommandSearchModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl bg-[#0B0F17]/98 border border-white/15 text-white p-0 rounded-2xl overflow-hidden shadow-2xl">
         <div className="p-3.5 border-b border-white/10 flex items-center gap-3 bg-[#0F141C]">
-          <Search className="w-4 h-4 text-amber-400 shrink-0" />
+          <Search className="w-4 h-4 text-[#E4B169] shrink-0" />
           <Input
             autoFocus
             value={query}
@@ -103,7 +103,7 @@ export default function SalesCommandSearchModal({
             className="border-0 bg-transparent focus-visible:ring-0 text-sm text-white placeholder:text-white/40 h-9 px-0"
           />
           {loading ? (
-            <Loader2 className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
+            <Loader2 className="w-4 h-4 text-[#E4B169] animate-spin shrink-0" />
           ) : (
             <button
               type="button"
@@ -119,7 +119,7 @@ export default function SalesCommandSearchModal({
           {/* Lead Results */}
           {results.leads.length > 0 && (
             <div className="space-y-1.5">
-              <div className="px-2 text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-[#E4B169] flex items-center gap-1.5">
                 <Users className="w-3 h-3" />
                 <span>Travelers & Inquiries ({results.leads.length})</span>
               </div>
@@ -130,7 +130,7 @@ export default function SalesCommandSearchModal({
                     onSelectLead(lead);
                     onOpenChange(false);
                   }}
-                  className="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-amber-500/15 border border-white/5 hover:border-amber-500/30 flex items-center justify-between gap-3 transition-colors"
+                  className="w-full text-left p-2.5 rounded-xl bg-white/[0.03] hover:bg-[#C68B3C]/15 border border-white/5 hover:border-[#C68B3C]/30 flex items-center justify-between gap-3 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export default function SalesCommandSearchModal({
           {/* Payment Results */}
           {results.payments.length > 0 && (
             <div className="space-y-1.5">
-              <div className="px-2 text-[10px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                 <CreditCard className="w-3 h-3" />
                 <span>Payment Ledger Matches ({results.payments.length})</span>
               </div>
@@ -188,7 +188,7 @@ export default function SalesCommandSearchModal({
           {/* Document Results */}
           {results.documents.length > 0 && (
             <div className="space-y-1.5">
-              <div className="px-2 text-[10px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+              <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
                 <FileText className="w-3 h-3" />
                 <span>Vault Documents ({results.documents.length})</span>
               </div>
@@ -217,8 +217,8 @@ export default function SalesCommandSearchModal({
 
           {/* Quick Module Navigation */}
           <div className="space-y-1.5">
-            <div className="px-2 text-[10px] font-black uppercase tracking-wider text-white/45 flex items-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-amber-400" />
+            <div className="px-2 text-[10px] font-bold uppercase tracking-wider text-white/45 flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 text-[#E4B169]" />
               <span>Workspace Modules</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">

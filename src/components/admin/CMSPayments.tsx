@@ -199,7 +199,7 @@ export default function CMSPayments() {
     <div className="space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <div className="flex items-center gap-2 text-kashmir-gold text-[10px] font-black uppercase tracking-[0.3em] mb-2">
+          <div className="flex items-center gap-2 text-kashmir-gold text-[10px] font-bold uppercase tracking-[0.3em] mb-2">
             <CreditCard className="w-4 h-4" />
             <span>Transaction Gateway</span>
           </div>
@@ -208,7 +208,7 @@ export default function CMSPayments() {
         <div className="flex items-center gap-3">
           <Button 
             onClick={openAddDialog}
-            className="rounded-xl bg-kashmir-gold text-black hover:bg-amber-500 font-black uppercase tracking-widest text-[10px] px-8 h-12"
+            className="rounded-xl bg-kashmir-gold text-black hover:bg-amber-500 font-bold uppercase tracking-widest text-[10px] px-8 h-12"
           >
             <Plus className="w-4 h-4 mr-2" /> Add Gateway
           </Button>
@@ -223,7 +223,7 @@ export default function CMSPayments() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             {methods.map((method) => (
-              <Card key={method.id} className="bg-white/[0.03] border-white/5 p-8 rounded-[2.5rem] backdrop-blur-xl relative overflow-hidden group">
+              <Card key={method.id} className="bg-white/[0.03] border-white/5 p-8 rounded-2xl backdrop-blur-xl relative overflow-hidden group">
                 <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
                   {method.type === 'upi' ? <Smartphone className="w-24 h-24" /> : <Building2 className="w-24 h-24" />}
                 </div>
@@ -237,24 +237,24 @@ export default function CMSPayments() {
                       <div className="flex items-center gap-3 mb-1">
                         <h3 className="text-xl font-bold text-white">{method.name}</h3>
                         {method.isPrimary ? (
-                          <Badge className="bg-kashmir-gold/10 text-kashmir-gold border-kashmir-gold/20 text-[8px] font-black uppercase tracking-widest px-2 py-0.5">Primary</Badge>
+                          <Badge className="bg-kashmir-gold/10 text-kashmir-gold border-kashmir-gold/20 text-[8px] font-bold uppercase tracking-widest px-2 py-0.5">Primary</Badge>
                         ) : (
                           <button 
                             onClick={() => togglePrimary(method.id)}
-                            className="text-[9px] font-black text-white/20 hover:text-kashmir-gold uppercase tracking-widest transition-all hover:scale-105"
+                            className="text-[9px] font-bold text-white/20 hover:text-kashmir-gold uppercase tracking-widest transition-all hover:scale-105"
                           >
                             Make Primary
                           </button>
                         )}
                       </div>
                       <p className="text-sm text-white/40 font-mono tracking-wider">{method.identifier}</p>
-                      <p className="text-[10px] font-black text-white/20 uppercase tracking-[0.2em] mt-2">{method.provider}</p>
+                      <p className="text-[10px] font-bold text-white/20 uppercase tracking-[0.2em] mt-2">{method.provider}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-8 w-full md:w-auto pt-6 md:pt-0 border-t md:border-t-0 border-white/5">
                     <div className="flex items-center gap-3">
-                      <span className="text-[9px] font-black text-white/20 uppercase tracking-widest">Active</span>
+                      <span className="text-[9px] font-bold text-white/20 uppercase tracking-widest">Active</span>
                       <Switch 
                         checked={method.isActive} 
                         onCheckedChange={() => toggleStatus(method.id)}
@@ -274,7 +274,7 @@ export default function CMSPayments() {
             ))}
 
             {methods.length === 0 && (
-              <div className="py-20 text-center bg-white/[0.01] border-2 border-dashed border-white/5 rounded-[3rem]">
+              <div className="py-20 text-center bg-white/[0.01] border-2 border-dashed border-white/5 rounded-2xl">
                 <Lock className="w-12 h-12 text-white/10 mx-auto mb-4" />
                 <p className="text-white/20 font-bold uppercase tracking-widest text-xs">No active payment gateways</p>
               </div>
@@ -282,7 +282,7 @@ export default function CMSPayments() {
           </div>
 
           <div className="space-y-8">
-            <Card className="bg-gradient-to-br from-kashmir-gold/10 to-transparent border-white/5 p-8 rounded-[3rem] backdrop-blur-xl">
+            <Card className="bg-gradient-to-br from-kashmir-gold/10 to-transparent border-white/5 p-8 rounded-2xl backdrop-blur-xl">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-xl bg-kashmir-gold/20 flex items-center justify-center text-kashmir-gold">
                   <ShieldCheck className="w-6 h-6" />
@@ -302,8 +302,8 @@ export default function CMSPayments() {
               </div>
             </Card>
 
-            <Card className="bg-white/5 border-white/5 p-8 rounded-[3rem] backdrop-blur-xl">
-              <h4 className="text-[10px] font-black uppercase tracking-widest text-white/20 mb-6">Volume Matrix</h4>
+            <Card className="bg-white/5 border-white/5 p-8 rounded-2xl backdrop-blur-xl">
+              <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/20 mb-6">Volume Matrix</h4>
               <div className="space-y-4">
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-white/40">Success Rate</span>
@@ -323,7 +323,7 @@ export default function CMSPayments() {
       )}
 
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="bg-[#111820] border-white/10 text-white rounded-[2rem] p-8">
+        <DialogContent className="bg-[#111820] border-white/10 text-white rounded-xl p-8">
           <DialogHeader>
             <DialogTitle>{editingId ? "Edit Payment Gateway" : "Add Payment Gateway"}</DialogTitle>
           </DialogHeader>

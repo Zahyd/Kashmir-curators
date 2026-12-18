@@ -132,21 +132,21 @@ export default function FeaturedPackages() {
   const peekItinerary = quickPeekPackage ? parseItineraryList(quickPeekPackage.itinerary) : [];
 
   return (
-    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-slate-200/60 dark:border-white/5">
-      <div className="absolute top-1/2 left-0 w-[500px] h-[500px] bg-amber-400/10 blur-[140px] -ml-64 -translate-y-1/2 pointer-events-none" />
+    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-[var(--dds-border-subtle)]">
+      <div className="absolute top-1/2 left-0 w-[500px] h-[500px] bg-[var(--dds-accent-saffron-soft)] blur-[140px] -ml-64 -translate-y-1/2 pointer-events-none" />
       <div className="absolute top-1/2 right-0 w-[500px] h-[500px] bg-purple-400/10 blur-[140px] -mr-64 -translate-y-1/2 pointer-events-none" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14 animate-fade-up">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-5">
-              <TrendingUp className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#111439] dark:text-white">
+            <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] shadow-sm mb-5">
+              <TrendingUp className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+              <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[var(--dds-ink-primary)]">
                 {badgeText}
               </span>
             </div>
-            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-[#111439] dark:text-white leading-tight tracking-tight">
+            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-[var(--dds-ink-primary)] leading-tight tracking-tight">
               {headingText.includes(' ') ? (
                 <>
                   {headingText.split(' ').slice(0, -1).join(' ')}{' '}
@@ -173,11 +173,11 @@ export default function FeaturedPackages() {
             {[...Array(4)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white dark:bg-[#0a0f12] border border-slate-200 dark:border-white/10 rounded-[2rem] p-6 space-y-4 shadow-sm"
+                className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-xl p-6 space-y-4 shadow-sm"
               >
-                <Skeleton className="h-60 w-full rounded-[1.5rem] bg-slate-100 dark:bg-white/5" />
-                <Skeleton className="h-7 w-3/4 bg-slate-100 dark:bg-white/5" />
-                <Skeleton className="h-4 w-1/2 bg-slate-100 dark:bg-white/5" />
+                <Skeleton className="h-60 w-full rounded-[1.5rem] bg-[var(--dds-bg-subtle)]" />
+                <Skeleton className="h-7 w-3/4 bg-[var(--dds-bg-subtle)]" />
+                <Skeleton className="h-4 w-1/2 bg-[var(--dds-bg-subtle)]" />
               </div>
             ))}
           </div>
@@ -191,7 +191,7 @@ export default function FeaturedPackages() {
               return (
                 <div
                   key={pkg.id}
-                  className="group animate-fade-up flex flex-col justify-between h-full bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 rounded-[2rem] overflow-hidden transition-all duration-500 hover:border-amber-400/50 hover:shadow-2xl hover:shadow-amber-500/5 hover:-translate-y-1 shadow-md shadow-slate-900/5"
+                  className="group animate-fade-up flex flex-col justify-between h-full bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 rounded-xl overflow-hidden transition-all duration-500 hover:border-amber-400/50 hover:shadow-2xl hover:shadow-amber-500/5 hover:-translate-y-1 shadow-md shadow-slate-900/5"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
                   {/* Image */}
@@ -211,12 +211,12 @@ export default function FeaturedPackages() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
                     <div className="absolute top-3.5 left-3.5 px-3 py-1 bg-black/60 backdrop-blur-md rounded-xl border border-white/10 flex items-center gap-1.5">
-                      <Sparkles className="w-3 h-3 text-amber-400" />
-                      <span className="text-[9px] font-black uppercase tracking-widest text-white">CURATED</span>
+                      <Sparkles className="w-3 h-3 text-[#E4B169]" />
+                      <span className="text-[9px] font-bold uppercase tracking-widest text-white">CURATED</span>
                     </div>
 
                     <div className="absolute top-3.5 right-3.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="px-3 py-1 bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider rounded-xl shadow-lg flex items-center gap-1">
+                      <div className="px-3 py-1 bg-[#C68B3C] text-[#090F0D] text-[10px] font-bold uppercase tracking-wider rounded-xl shadow-lg flex items-center gap-1">
                         <Eye className="w-3.5 h-3.5" />
                         <span>Quick Peek</span>
                       </div>
@@ -224,8 +224,8 @@ export default function FeaturedPackages() {
 
                     <div className="absolute bottom-3.5 left-3.5 right-3.5 flex justify-between items-end gap-2">
                       <div className="flex items-center gap-1.5 text-white drop-shadow-md min-w-0">
-                        <MapPin className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                        <span className="text-[10px] font-black uppercase tracking-wider truncate">
+                        <MapPin className="h-3.5 w-3.5 text-[#E4B169] shrink-0" />
+                        <span className="text-[10px] font-bold uppercase tracking-wider truncate">
                           {pkg.destination}
                         </span>
                       </div>
@@ -244,19 +244,19 @@ export default function FeaturedPackages() {
                             key={i}
                             className={`h-3 w-3 ${
                               i < Math.floor(pkg.rating || 5)
-                                ? 'fill-amber-400 text-amber-400'
+                                ? 'fill-amber-400 text-[#E4B169]'
                                 : 'text-slate-200 dark:text-white/20'
                             }`}
                           />
                         ))}
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-white/40 ml-1.5">
+                        <span className="text-[10px] font-bold text-[var(--dds-ink-muted)] ml-1.5">
                           {pkg.rating || 4.9} ({pkg.reviewCount || 12} Reviews)
                         </span>
                       </div>
 
                       <h3
                         onClick={() => setQuickPeekPackage(pkg)}
-                        className="font-display text-lg font-black text-[#111439] dark:text-white mb-3 hover:text-amber-500 cursor-pointer transition-colors line-clamp-2 leading-snug"
+                        className="font-display text-lg font-bold text-[var(--dds-ink-primary)] mb-3 hover:text-[var(--dds-accent-saffron-ink)] cursor-pointer transition-colors line-clamp-2 leading-snug"
                       >
                         {pkg.name}
                       </h3>
@@ -265,7 +265,7 @@ export default function FeaturedPackages() {
                         {chipItems.map((chip) => (
                           <span
                             key={chip}
-                            className="text-[10px] font-semibold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white/70 px-2 py-0.5 rounded-md border border-slate-200 dark:border-white/5 truncate max-w-[160px]"
+                            className="text-[10px] font-semibold bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)] px-2 py-0.5 rounded-md border border-[var(--dds-border-subtle)] truncate max-w-[160px]"
                           >
                             ✦ {chip}
                           </span>
@@ -274,17 +274,17 @@ export default function FeaturedPackages() {
                     </div>
 
                     {/* Footer Pricing & Actions */}
-                    <div className="border-t border-slate-100 dark:border-white/10 pt-4">
+                    <div className="border-t border-[var(--dds-border-subtle)] pt-4">
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div>
-                          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-500 dark:text-white/40 mb-0.5">
+                          <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-muted)] mb-0.5">
                             Starting From
                           </p>
                           <div className="flex items-baseline gap-1">
-                            <span className="text-xl font-black text-[#111439] dark:text-amber-400 font-mono tabular-nums">
+                            <span className="text-xl font-bold text-[#111439] dark:text-[#E4B169] font-mono tabular-nums">
                               {formatPrice(displayPrice)}
                             </span>
-                            <span className="text-[10px] text-slate-500 dark:text-white/40">/ couple</span>
+                            <span className="text-[10px] text-[var(--dds-ink-muted)]">/ couple</span>
                           </div>
                         </div>
 
@@ -299,19 +299,19 @@ export default function FeaturedPackages() {
                               sourceCta: 'PACKAGE_CARD_CUSTOM',
                             });
                           }}
-                          className="h-10 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-[10px] uppercase tracking-wider shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5"
+                          className="h-10 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-[10px] uppercase tracking-wider shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5"
                         >
                           <Sparkles className="w-3 h-3" />
                           <span>Quick Quote</span>
                         </Button>
                       </div>
 
-                      <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-white/40 pt-1">
+                      <div className="flex items-center justify-between text-[11px] text-[var(--dds-ink-muted)] pt-1">
                         <span>MAP Meals Included</span>
                         <button
                           type="button"
                           onClick={() => setQuickPeekPackage(pkg)}
-                          className="text-amber-600 dark:text-amber-400 hover:underline font-bold flex items-center gap-1"
+                          className="text-[var(--dds-accent-saffron-ink)] hover:underline font-bold flex items-center gap-1"
                         >
                           <span>Quick Peek</span>
                           <ArrowRight className="w-3 h-3" />
@@ -330,9 +330,9 @@ export default function FeaturedPackages() {
           <Button
             onClick={() => openLeadModal({ sourceCta: 'FEATURED_PORTFOLIO_PLAN' })}
             size="lg"
-            className="h-auto py-4 px-9 rounded-full bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3"
+            className="h-auto py-4 px-9 rounded-full bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-bold text-xs uppercase tracking-[0.2em] shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-3"
           >
-            <Sparkles className="w-4 h-4 text-amber-400 dark:text-black" />
+            <Sparkles className="w-4 h-4 text-[#E4B169] dark:text-black" />
             <span>Plan My Kashmir Trip</span>
           </Button>
 
@@ -340,7 +340,7 @@ export default function FeaturedPackages() {
             <Button
               size="lg"
               variant="outline"
-              className="h-auto py-4 px-9 rounded-full border-slate-300 dark:border-white/20 text-[#111439] dark:text-white font-black text-xs uppercase tracking-[0.2em] hover:bg-white dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 group"
+              className="h-auto py-4 px-9 rounded-full border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] font-bold text-xs uppercase tracking-[0.2em] hover:bg-white dark:hover:bg-white/10 transition-all hover:scale-105 active:scale-95 group"
             >
               {featuredPackagesSection?.viewAllText || 'Explore Entire Portfolio'}
               <ArrowRight className="w-4 h-4 ml-3 transition-transform group-hover:translate-x-1.5" />
@@ -363,7 +363,7 @@ export default function FeaturedPackages() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0a0f14] via-black/30 to-transparent" />
 
                 <div className="absolute top-4 left-4 flex gap-2">
-                  <Badge className="bg-amber-400 text-black font-black text-[10px] uppercase">
+                  <Badge className="bg-[#C68B3C] text-[#090F0D] font-bold text-[10px] uppercase">
                     {quickPeekPackage.destination}
                   </Badge>
                   <Badge variant="outline" className="bg-black/60 border-white/20 text-white text-[10px] font-bold">
@@ -374,13 +374,13 @@ export default function FeaturedPackages() {
                 <div className="absolute bottom-4 left-6 right-6">
                   <div className="flex items-center gap-1 mb-1">
                     {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-[#E4B169]" />
                     ))}
                     <span className="text-xs font-bold text-white/70 ml-2">
                       {quickPeekPackage.rating || 4.9} ({quickPeekPackage.reviewCount || 12} Curated Reviews)
                     </span>
                   </div>
-                  <h3 className="font-display text-2xl md:text-3xl font-black text-white leading-tight">
+                  <h3 className="font-display text-2xl md:text-3xl font-bold text-white leading-tight">
                     {quickPeekPackage.name}
                   </h3>
                 </div>
@@ -390,11 +390,11 @@ export default function FeaturedPackages() {
                 {/* Transparent Pricing Card */}
                 <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <span className="text-[10px] font-mono tracking-widest uppercase text-amber-400 block font-bold">
+                    <span className="text-[10px] font-mono tracking-widest uppercase text-[#E4B169] block font-bold">
                       All-Inclusive Transparent Tariff ({currency})
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-3xl font-black text-white font-mono tabular-nums">
+                      <span className="text-3xl font-bold text-white font-mono tabular-nums">
                         {formatPrice(quickPeekPackage.price || 24500)}
                       </span>
                       <span className="text-xs text-white/50">/ couple</span>
@@ -415,7 +415,7 @@ export default function FeaturedPackages() {
                           type="button"
                           onClick={() => setCurrency(c)}
                           className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold ${
-                            currency === c ? 'bg-amber-400 text-black' : 'bg-white/10 text-white/60 hover:text-white'
+                            currency === c ? 'bg-[#C68B3C] text-[#090F0D]' : 'bg-white/10 text-white/60 hover:text-white'
                           }`}
                         >
                           {c}
@@ -447,7 +447,7 @@ export default function FeaturedPackages() {
                       </div>
                     ))}
                     <div className="flex items-start gap-3 text-xs text-white/80">
-                      <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <ShieldCheck className="w-4 h-4 text-[#E4B169] shrink-0 mt-0.5" />
                       <span>24/7 Kashmir Flex Disruption Shield — guaranteed alternative rerouting if weather closes passes.</span>
                     </div>
                   </div>
@@ -490,7 +490,7 @@ export default function FeaturedPackages() {
                       sourceCta: 'QUICK_PEEK_CUSTOMIZE',
                     });
                   }}
-                  className="w-full h-12 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-xs rounded-xl shadow-lg shadow-amber-400/20"
+                  className="w-full h-12 bg-amber-400 hover:bg-amber-300 text-black font-bold uppercase text-xs rounded-xl shadow-lg shadow-amber-400/20"
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
                   <span>Personalize This Itinerary (Free Quote)</span>

@@ -72,17 +72,17 @@ export default function B2BPartnerSection() {
       id="b2b-os"
       className="py-16 md:py-28 bg-[#030608] text-white relative overflow-hidden border-y border-white/10"
     >
-      <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-amber-500/10 blur-[160px] pointer-events-none rounded-full" />
+      <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-[var(--dds-accent-saffron-soft)] blur-[160px] pointer-events-none rounded-full" />
       <div className="absolute bottom-0 left-1/4 w-[600px] h-[600px] bg-emerald-500/10 blur-[180px] pointer-events-none rounded-full" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
         {/* Section Header */}
         <div className="max-w-3xl mx-auto text-center mb-14">
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-400 text-[10px] font-black tracking-[0.22em] uppercase mb-5">
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 text-[#E4B169] text-[10px] font-bold tracking-[0.22em] uppercase mb-5">
             <Building2 className="w-3.5 h-3.5" />
             <span>{badgeText}</span>
           </div>
-          <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-black tracking-tight leading-tight mb-5">
+          <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-tight mb-5">
             {title} <br className="hidden md:block" />
             <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-amber-200 to-emerald-400">
               Built for Travel Agencies
@@ -96,7 +96,7 @@ export default function B2BPartnerSection() {
           {pillars.map((pillar: any, index: number) => {
             const IconComponent = ICON_MAP[pillar.icon] || Landmark;
             const colors = [
-              { border: 'hover:border-amber-400/40', bg: 'bg-amber-400/15', text: 'text-amber-400', badgeText: 'text-amber-400/90' },
+              { border: 'hover:border-amber-400/40', bg: 'bg-amber-400/15', text: 'text-[#E4B169]', badgeText: 'text-[#E4B169]/90' },
               { border: 'hover:border-emerald-400/40', bg: 'bg-emerald-400/15', text: 'text-emerald-400', badgeText: 'text-emerald-400/90' },
               { border: 'hover:border-cyan-400/40', bg: 'bg-cyan-400/15', text: 'text-cyan-400', badgeText: 'text-cyan-400/90' },
               { border: 'hover:border-purple-400/40', bg: 'bg-purple-400/15', text: 'text-purple-400', badgeText: 'text-purple-400/90' },
@@ -124,10 +124,10 @@ export default function B2BPartnerSection() {
         </div>
 
         {/* Live Catalog-Backed B2B Proposal & Margin Simulator */}
-        <div className="max-w-4xl mx-auto rounded-[2rem] bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-white/15 p-6 md:p-8 shadow-2xl relative">
+        <div className="max-w-4xl mx-auto rounded-xl bg-gradient-to-b from-white/[0.08] to-white/[0.02] border border-white/15 p-6 md:p-8 shadow-2xl relative">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
             <div>
-              <span className="text-[10px] font-mono tracking-widest text-amber-400 uppercase font-black">
+              <span className="text-[10px] font-mono tracking-widest text-[#E4B169] uppercase font-bold">
                 Live Inventory Margin Estimator • {networkLabel}
               </span>
               <h3 className="text-xl font-bold text-white mt-1">Interactive B2B Quote Simulator</h3>
@@ -139,7 +139,7 @@ export default function B2BPartnerSection() {
                 onClick={() => setPreviewMode('agent')}
                 className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs font-bold transition-all ${
                   previewMode === 'agent'
-                    ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
+                    ? 'bg-[#C68B3C] text-[#090F0D] shadow-lg shadow-amber-400/20'
                     : 'text-white/60 hover:text-white'
                 }`}
               >
@@ -189,10 +189,10 @@ export default function B2BPartnerSection() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white flex items-center gap-2">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
+                    <SlidersHorizontal className="w-3.5 h-3.5 text-[#E4B169]" />
                     Agency Margin:
                   </span>
-                  <Badge className="bg-amber-400/20 text-amber-300 border-amber-400/30 font-mono">
+                  <Badge className="bg-amber-400/20 text-amber-300 border-[#C68B3C]/35 font-mono">
                     +{markupPct}%
                   </Badge>
                 </div>
@@ -212,7 +212,7 @@ export default function B2BPartnerSection() {
                   <span className="text-white/45 text-[11px] uppercase font-bold block mb-1">
                     Estimated Wholesale Net
                   </span>
-                  <span className="text-2xl sm:text-3xl font-black text-white font-mono tabular-nums">
+                  <span className="text-2xl sm:text-3xl font-bold text-white font-mono tabular-nums">
                     {formatPrice(wholesaleNetInr)}
                   </span>
                   <span className="text-[11px] text-emerald-400 block mt-1.5">
@@ -223,7 +223,7 @@ export default function B2BPartnerSection() {
                   <span className="text-white/45 text-[11px] uppercase font-bold block mb-1">
                     Your Agency Margin ({markupPct}%)
                   </span>
-                  <span className="text-2xl sm:text-3xl font-black text-amber-400 font-mono tabular-nums">
+                  <span className="text-2xl sm:text-3xl font-bold text-[#E4B169] font-mono tabular-nums">
                     + {formatPrice(agencyMarginInr)}
                   </span>
                   <span className="text-[11px] text-white/50 block mt-1.5">
@@ -234,7 +234,7 @@ export default function B2BPartnerSection() {
                   <span className="text-white/45 text-[11px] uppercase font-bold block mb-1">
                     Client Proposal Total
                   </span>
-                  <span className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tabular-nums">
+                  <span className="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono tabular-nums">
                     {formatPrice(clientGrossInr)}
                   </span>
                   <span className="text-[11px] text-white/50 block mt-1.5">
@@ -247,14 +247,14 @@ export default function B2BPartnerSection() {
                 <div className="p-5 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <Badge className="bg-emerald-400 text-black font-black text-[10px] mb-2">
+                      <Badge className="bg-emerald-400 text-black font-bold text-[10px] mb-2">
                         YOUR AGENCY BRANDING ONLY
                       </Badge>
                       <h4 className="text-base font-bold text-white">
                         {activePackage?.name || 'Kashmir Signature Luxury Circuit'}
                       </h4>
                     </div>
-                    <span className="text-xl font-black text-amber-400 font-mono tabular-nums">
+                    <span className="text-xl font-bold text-[#E4B169] font-mono tabular-nums">
                       {formatPrice(clientGrossInr)}{' '}
                       <span className="text-xs text-white/50 font-normal">/ Couple</span>
                     </span>
@@ -288,7 +288,7 @@ export default function B2BPartnerSection() {
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <Button
                 asChild
-                className="bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase px-6 h-11 rounded-xl shadow-lg shadow-amber-400/20"
+                className="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase px-6 h-11 rounded-xl shadow-lg shadow-amber-400/20"
               >
                 <Link to="/agent/landing" className="flex items-center gap-2">
                   <span>Explore B2B CRM</span>

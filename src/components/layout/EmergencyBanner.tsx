@@ -81,7 +81,7 @@ export default function EmergencyBanner() {
       className={`w-full py-2.5 px-4 text-xs font-medium transition-all duration-300 relative z-50 shadow-lg ${
         isCritical
           ? 'bg-gradient-to-r from-red-950 via-red-900 to-black text-red-100 border-b border-red-500/30'
-          : 'bg-gradient-to-r from-amber-950 via-stone-900 to-black text-amber-100 border-b border-amber-500/30'
+          : 'bg-gradient-to-r from-amber-950 via-stone-900 to-black text-amber-100 border-b border-[#C68B3C]/30'
       }`}
     >
       <div className="container mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -96,8 +96,8 @@ export default function EmergencyBanner() {
                 isCritical ? 'bg-red-500' : 'bg-amber-500'
               }`}></span>
             </span>
-            <span className={`font-black tracking-wider uppercase px-2 py-0.5 rounded text-[10px] ${
-              isCritical ? 'bg-red-500/20 text-red-300 border border-red-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            <span className={`font-bold tracking-wider uppercase px-2 py-0.5 rounded text-[10px] ${
+              isCritical ? 'bg-red-500/20 text-red-300 border border-red-500/40' : 'bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/40'
             }`}>
               {isCritical ? 'EMERGENCY PROTOCOL' : 'TRAVEL ADVISORY'}
             </span>
@@ -126,7 +126,7 @@ export default function EmergencyBanner() {
             className={`inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold text-[11px] transition shadow-sm ${
               isCritical
                 ? 'bg-red-600 hover:bg-red-500 text-white'
-                : 'bg-amber-500 hover:bg-amber-400 text-black'
+                : 'bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]'
             }`}
           >
             <span>Corridor Status & Updates</span>

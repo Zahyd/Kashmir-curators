@@ -137,13 +137,13 @@ export default function CMSSettings() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Top Header Card */}
-      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-amber-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-[#C68B3C]/25 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <Settings className="w-3.5 h-3.5" />
             <span>HQ Operations Control</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">Platform Settings & Protocols</h2>
+          <h2 className="text-3xl font-display font-bold text-white">Platform Settings & Protocols</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Configure system emergency broadcast mode, lead routing rules, tax specifications, and contact protocols.
           </p>
@@ -153,7 +153,7 @@ export default function CMSSettings() {
           <Button
             onClick={handleSave}
             disabled={isSaving || isLoading}
-            className="h-11 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
+            className="h-11 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{isSaving ? 'Saving...' : 'Save Configuration'}</span>
@@ -179,7 +179,7 @@ export default function CMSSettings() {
               When toggled ON, an alert broadcast banner will instantly appear across the entire public platform advising travelers of snowfall or road diversions.
             </p>
             <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+              <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                 Broadcast Advisory Text
               </label>
               <Input
@@ -201,7 +201,7 @@ export default function CMSSettings() {
           <CardHeader className="p-0 pb-4">
             <CardTitle className="text-base font-bold text-white flex items-center justify-between">
               <span className="flex items-center gap-2">
-                <Bell className="w-5 h-5 text-amber-400" />
+                <Bell className="w-5 h-5 text-[#E4B169]" />
                 <span>Lead Routing & Concierge Dispatch</span>
               </span>
               <Switch checked={autoAssignLeads} onCheckedChange={setAutoAssignLeads} />
@@ -213,7 +213,7 @@ export default function CMSSettings() {
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                   Support Direct Phone
                 </label>
                 <Input
@@ -223,7 +223,7 @@ export default function CMSSettings() {
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                   Support Email
                 </label>
                 <Input
@@ -247,7 +247,7 @@ export default function CMSSettings() {
           <CardContent className="p-0 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                   Display Currency
                 </label>
                 <Input
@@ -257,7 +257,7 @@ export default function CMSSettings() {
                 />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                   Standard GST Tax (%)
                 </label>
                 <Input

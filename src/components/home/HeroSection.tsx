@@ -100,21 +100,21 @@ function HeroSelectField({
   return (
     <div className={cn(flexClass, 'rounded-[1.5rem] md:rounded-full hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-all')}>
       <div className="px-6 py-3.5 md:py-3 flex items-center gap-4">
-        <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+        <div className="w-10 h-10 rounded-full bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[var(--dds-accent-saffron-ink)] shrink-0">
           <Icon className="w-4 h-4" />
         </div>
         <div className="flex-1 text-left min-w-0">
-          <span className="block text-[9px] font-black uppercase tracking-widest text-[#4A5568] dark:text-white/50 mb-0.5">
+          <span className="block text-[9px] font-bold uppercase tracking-widest text-[#4A5568] dark:text-white/50 mb-0.5">
             {label}
           </span>
           <Select value={value} onValueChange={onValueChange}>
             <SelectTrigger
               aria-label={label}
-              className="h-auto p-0 border-none bg-transparent text-[#111439] dark:text-white font-bold focus:ring-0 text-sm md:text-base [&>svg]:hidden w-full text-left truncate"
+              className="h-auto p-0 border-none bg-transparent text-[var(--dds-ink-primary)] font-bold focus:ring-0 text-sm md:text-base [&>svg]:hidden w-full text-left truncate"
             >
               <SelectValue placeholder={placeholder} />
             </SelectTrigger>
-            <SelectContent className="bg-white dark:bg-[#0F141C] border-slate-200 dark:border-white/10 text-[#111439] dark:text-white rounded-2xl p-1.5 shadow-2xl z-50">
+            <SelectContent className="bg-white dark:bg-[#0F141C] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] rounded-2xl p-1.5 shadow-2xl z-50">
               {options.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value} className="rounded-xl cursor-pointer py-2.5 px-4">
                   {opt.label}
@@ -145,17 +145,17 @@ function HeroDateField({
         <PopoverTrigger asChild>
           <button type="button" className="w-full text-left outline-none">
             <div className="px-6 py-3.5 md:py-3 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+              <div className="w-10 h-10 rounded-full bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[var(--dds-accent-saffron-ink)] shrink-0">
                 <Icon className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
-                <span className="block text-[9px] font-black uppercase tracking-widest text-[#4A5568] dark:text-white/50 mb-0.5">
+                <span className="block text-[9px] font-bold uppercase tracking-widest text-[#4A5568] dark:text-white/50 mb-0.5">
                   {label}
                 </span>
                 <span
                   className={cn(
                     'block text-sm md:text-base font-bold truncate leading-tight',
-                    selectedDate ? 'text-[#111439] dark:text-white' : 'text-slate-400 dark:text-white/40'
+                    selectedDate ? 'text-[var(--dds-ink-primary)]' : 'text-[var(--dds-ink-muted)]'
                   )}
                 >
                   {selectedDate ? format(selectedDate, 'dd MMM yyyy') : 'Select date'}
@@ -165,7 +165,7 @@ function HeroDateField({
           </button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto p-0 bg-white dark:bg-[#0F141C] border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl z-50"
+          className="w-auto p-0 bg-white dark:bg-[#0F141C] border-[var(--dds-border-strong)] rounded-2xl shadow-2xl z-50"
           align="start"
           sideOffset={8}
         >
@@ -350,15 +350,15 @@ export default function HeroSection() {
         <div className="flex flex-col items-center text-center">
           {/* Elite Signature Eyebrow Badge */}
           <div className="inline-flex items-center gap-3 px-6 py-2.5 rounded-full bg-white/90 dark:bg-white/[0.06] border border-slate-200/90 dark:border-white/10 shadow-sm mb-8 cursor-default">
-            <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#111439] dark:text-white">
+            <Sparkles className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-pulse" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--dds-ink-primary)]">
               {hero.badgeText}
             </span>
           </div>
 
           {/* Editorial Headline (zero opacity-0 startup delay for instant LCP) */}
           <div className="max-w-5xl mb-8 space-y-4">
-            <h1 className="font-display text-3xl sm:text-5xl md:text-7xl lg:text-[5.5rem] font-black text-[#111439] dark:text-white leading-[1.03] tracking-tight">
+            <h1 className="font-display text-3xl sm:text-5xl md:text-7xl lg:text-[5.5rem] font-bold text-[var(--dds-ink-primary)] leading-[1.03] tracking-tight">
               {renderStyledTitle(hero.title)}
             </h1>
             <p className="text-base sm:text-lg md:text-xl text-[#4A5568] dark:text-white/65 font-medium max-w-2xl mx-auto leading-relaxed">
@@ -370,28 +370,28 @@ export default function HeroSection() {
           <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-4 mb-9 w-full max-w-xl sm:max-w-none px-2">
             <Button
               onClick={() => openLeadModal({ sourceCta: 'BUILD_ITINERARY', intent: 'Bespoke Itinerary' })}
-              className="w-full sm:w-auto h-12 sm:h-13 px-7 rounded-full bg-[#111439] hover:bg-[#1a205a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-black text-xs uppercase tracking-widest shadow-xl shadow-[#111439]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2.5"
+              className="w-full sm:w-auto h-12 sm:h-13 px-7 rounded-full bg-[#111439] hover:bg-[#1a205a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-bold text-xs uppercase tracking-widest shadow-xl shadow-[#111439]/20 hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2.5"
             >
-              <Sparkles className="w-4 h-4 text-amber-400 dark:text-black" />
+              <Sparkles className="w-4 h-4 text-[#E4B169] dark:text-black" />
               <span>{hero.ctaText || 'Build My Itinerary'}</span>
             </Button>
 
             <Button
               onClick={() => navigate('/planner')}
               variant="outline"
-              className="w-full sm:w-auto h-12 sm:h-13 px-6 rounded-full border-slate-300 dark:border-white/20 bg-white/85 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-[#111439] dark:text-white font-black text-xs uppercase tracking-widest shadow-sm hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
+              className="w-full sm:w-auto h-12 sm:h-13 px-6 rounded-full border-[var(--dds-border-strong)] bg-white/85 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 text-[var(--dds-ink-primary)] font-bold text-xs uppercase tracking-widest shadow-sm hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2"
             >
               <span>AI Trip Planner</span>
-              <ArrowRight className="w-3.5 h-3.5 text-amber-500" />
+              <ArrowRight className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
             </Button>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-center">
               <Button
                 onClick={() => openCallbackModal({ sourceCta: 'HERO_EXPERT' })}
                 variant="ghost"
-                className="flex-1 sm:flex-initial h-11 sm:h-13 px-4 sm:px-5 rounded-full text-[#111439] dark:text-white hover:bg-white/80 dark:hover:bg-white/10 font-bold text-[11px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all"
+                className="flex-1 sm:flex-initial h-11 sm:h-13 px-4 sm:px-5 rounded-full text-[var(--dds-ink-primary)] hover:bg-white/80 dark:hover:bg-white/10 font-bold text-[11px] uppercase tracking-widest flex items-center justify-center gap-2 transition-all"
               >
-                <Headphones className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <Headphones className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                 <span>Talk to Expert</span>
               </Button>
 
@@ -408,7 +408,7 @@ export default function HeroSection() {
 
           {/* Command Search Module */}
           <div className="w-full max-w-5xl">
-            <div className="inline-flex p-1.5 rounded-full bg-slate-100/90 dark:bg-white/[0.07] backdrop-blur-md border border-slate-200/80 dark:border-white/10 shadow-inner mb-5 overflow-x-auto max-w-full no-scrollbar">
+            <div className="inline-flex p-1.5 rounded-full bg-slate-100/90 dark:bg-white/[0.07] backdrop-blur-md border border-[var(--dds-border-strong)] shadow-inner mb-5 overflow-x-auto max-w-full no-scrollbar">
               <div className="flex items-center gap-1">
                 {SEARCH_TABS.map((tab) => {
                   const Icon = tab.icon;
@@ -422,10 +422,10 @@ export default function HeroSection() {
                         'flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs font-bold tracking-wide transition-all duration-300 whitespace-nowrap',
                         isActive
                           ? 'bg-white dark:bg-amber-400 text-[#111439] dark:text-black shadow-md shadow-slate-900/10 scale-[1.02]'
-                          : 'text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/5'
+                          : 'text-[var(--dds-ink-secondary)] hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-white/5'
                       )}
                     >
-                      <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-amber-600 dark:text-black' : 'text-amber-500')} />
+                      <Icon className={cn('w-3.5 h-3.5', isActive ? 'text-amber-600 dark:text-black' : 'text-[var(--dds-accent-saffron-ink)]')} />
                       <span>{tab.label}</span>
                     </button>
                   );
@@ -435,7 +435,7 @@ export default function HeroSection() {
 
             <form
               onSubmit={handleSearch}
-              className="bg-white/95 dark:bg-[#0a0f14]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 rounded-[2rem] md:rounded-full p-2.5 md:p-3.5 shadow-2xl shadow-slate-900/8 flex flex-col md:flex-row gap-2 md:gap-0 relative group transition-all duration-500 hover:border-slate-300 dark:hover:border-white/20"
+              className="bg-white/95 dark:bg-[#0a0f14]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 rounded-xl md:rounded-full p-2.5 md:p-3.5 shadow-2xl shadow-slate-900/8 flex flex-col md:flex-row gap-2 md:gap-0 relative group transition-all duration-500 hover:border-slate-300 dark:hover:border-white/20"
             >
               {searchTab === 'packages' && (
                 <div className="flex-1 flex flex-col md:flex-row gap-2 md:gap-0">
@@ -557,14 +557,14 @@ export default function HeroSection() {
                   <Divider />
                   <div className="flex-1 rounded-[1.5rem] md:rounded-full hover:bg-slate-50 dark:hover:bg-white/[0.04] transition-all">
                     <div className="px-6 py-3.5 md:py-3 flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[var(--dds-accent-saffron-ink)] shrink-0">
                         <Plane className="w-4 h-4" />
                       </div>
                       <div className="flex-1 text-left min-w-0">
-                        <span className="block text-[9px] font-black uppercase tracking-widest text-[#4A5568] dark:text-white/50 mb-0.5">
+                        <span className="block text-[9px] font-bold uppercase tracking-widest text-[#4A5568] dark:text-white/50 mb-0.5">
                           Flying To
                         </span>
-                        <span className="block text-sm md:text-base font-bold text-[#111439] dark:text-white leading-tight">
+                        <span className="block text-sm md:text-base font-bold text-[var(--dds-ink-primary)] leading-tight">
                           Srinagar (SXR)
                         </span>
                       </div>
@@ -624,7 +624,7 @@ export default function HeroSection() {
                 <Button
                   type="submit"
                   disabled={isSearching}
-                  className="w-full md:w-auto h-13 md:h-14 md:px-8 rounded-[1.5rem] md:rounded-full bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-[#111439]/20 hover:scale-[1.03] active:scale-95 transition-all duration-300 flex items-center justify-center gap-2.5"
+                  className="w-full md:w-auto h-13 md:h-14 md:px-8 rounded-[1.5rem] md:rounded-full bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-bold text-xs uppercase tracking-[0.2em] shadow-xl shadow-[#111439]/20 hover:scale-[1.03] active:scale-95 transition-all duration-300 flex items-center justify-center gap-2.5"
                 >
                   {isSearching ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -640,7 +640,7 @@ export default function HeroSection() {
 
             {/* Live Inventory Match Indicator */}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/10 shadow-sm font-semibold text-slate-600 dark:text-white/75">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/85 dark:bg-white/[0.04] border border-[var(--dds-border-strong)] shadow-sm font-semibold text-slate-600 dark:text-white/75">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>{liveMatchSummary}</span>
               </div>
@@ -652,7 +652,7 @@ export default function HeroSection() {
             className="w-full max-w-4xl mt-10 px-5 sm:px-6 py-3.5 rounded-3xl sm:rounded-full bg-white/90 dark:bg-[#0a0f14]/90 border border-slate-200/90 dark:border-white/10 shadow-lg shadow-slate-900/5 backdrop-blur-xl flex flex-wrap items-center justify-around gap-3 sm:gap-4 text-xs font-semibold animate-fade-up"
             style={{ animationDelay: '350ms' }}
           >
-            <Link to="/travel-status" className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-[11px] tracking-wide hover:underline">
+            <Link to="/travel-status" className="flex items-center gap-2 text-[var(--dds-status-success)] font-bold text-[11px] tracking-wide hover:underline">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -662,15 +662,15 @@ export default function HeroSection() {
 
             <div className="h-4 w-[1px] bg-slate-200 dark:bg-white/10 hidden sm:block" />
 
-            <div className="flex items-center gap-1.5 text-slate-700 dark:text-white/80 font-bold text-[11px]">
-              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+            <div className="flex items-center gap-1.5 text-[var(--dds-ink-secondary)] font-bold text-[11px]">
+              <Star className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] fill-amber-500" />
               <span>{(liveSummary?.averageRating ?? 4.95).toFixed(2)}★ Verified Rating</span>
             </div>
 
             <div className="h-4 w-[1px] bg-slate-200 dark:bg-white/10 hidden sm:block" />
 
-            <div className="flex items-center gap-1.5 text-slate-700 dark:text-white/80 font-bold text-[11px]">
-              <CheckCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+            <div className="flex items-center gap-1.5 text-[var(--dds-ink-secondary)] font-bold text-[11px]">
+              <CheckCircle className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
               <span>J&amp;K Tourism Approved</span>
             </div>
 
@@ -678,9 +678,9 @@ export default function HeroSection() {
 
             <Link
               to="/agent/landing"
-              className="flex items-center gap-1.5 text-[#111439] dark:text-amber-400 font-bold text-[11px] hover:underline"
+              className="flex items-center gap-1.5 text-[#111439] dark:text-[#E4B169] font-bold text-[11px] hover:underline"
             >
-              <Building2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <Building2 className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
               <span>B2B Agency CRM →</span>
             </Link>
           </div>
@@ -692,10 +692,10 @@ export default function HeroSection() {
           >
             {hero.stats.map((stat) => (
               <div key={stat.label} className="text-center group cursor-default">
-                <div className="font-display text-2xl sm:text-3xl md:text-4xl font-black text-[#111439] dark:text-white mb-1 md:mb-1.5 tracking-tight group-hover:text-amber-500 transition-colors duration-500 tabular-nums">
+                <div className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-[var(--dds-ink-primary)] mb-1 md:mb-1.5 tracking-tight group-hover:text-[var(--dds-accent-saffron-ink)] transition-colors duration-500 tabular-nums">
                   {stat.value}
                 </div>
-                <div className="text-[8px] sm:text-[9px] md:text-[10px] font-black uppercase tracking-[0.15em] sm:tracking-[0.28em] text-[#4A5568] dark:text-white/60 leading-tight">
+                <div className="text-[8px] sm:text-[9px] md:text-[10px] font-bold uppercase tracking-[0.15em] sm:tracking-[0.28em] text-[#4A5568] dark:text-white/60 leading-tight">
                   {stat.label}
                 </div>
               </div>
@@ -706,7 +706,7 @@ export default function HeroSection() {
 
       {/* Scroll Indicator */}
       <div className="hidden md:flex absolute bottom-5 left-1/2 -translate-x-1/2 flex-col items-center gap-2 opacity-60 hover:opacity-100 transition-opacity duration-500">
-        <span className="text-[9px] font-black uppercase tracking-[0.35em] text-[#4A5568] dark:text-white/50">Explore</span>
+        <span className="text-[9px] font-bold uppercase tracking-[0.35em] text-[#4A5568] dark:text-white/50">Explore</span>
         <div className="w-[1.5px] h-10 bg-gradient-to-b from-[#111439] dark:from-amber-400 to-transparent" />
       </div>
     </section>

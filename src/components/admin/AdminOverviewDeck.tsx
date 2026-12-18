@@ -163,7 +163,7 @@ export default function AdminOverviewDeck({
               </span>
             </div>
 
-            <h1 className="dds-editorial-title text-2xl sm:text-3xl lg:text-4xl font-medium text-[#FAF9F6] tracking-tight">
+            <h1 className="dds-os-display text-2xl sm:text-3xl lg:text-4xl font-medium text-[#FAF9F6] tracking-tight">
               {getGreeting()},{' '}
               <span className="text-[#E4B169]">
                 {operatorName?.split(' ')[0] || ROLE_LABELS[teamRole]}

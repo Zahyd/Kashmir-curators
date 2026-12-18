@@ -170,13 +170,13 @@ export default function CMSActivities() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Top Header Card */}
-      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-amber-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-[#C68B3C]/25 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <Compass className="w-3.5 h-3.5" />
             <span>Curated Valley Experiences</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">Activities & Experiences CMS</h2>
+          <h2 className="text-3xl font-display font-bold text-white">Activities & Experiences CMS</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Manage bespoke activities (Gondola snow rides, Shikara cruises, Wazwan gastronomy) available to clients in trip customization and custom itineraries.
           </p>
@@ -185,7 +185,7 @@ export default function CMSActivities() {
         <div className="flex items-center gap-3">
           <Button
             onClick={handleOpenAdd}
-            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
+            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Add Experience</span>
@@ -218,7 +218,7 @@ export default function CMSActivities() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
               <div className="absolute top-3 left-3">
-                <Badge className="bg-amber-400 text-black font-black text-[9px]">
+                <Badge className="bg-[#C68B3C] text-[#090F0D] font-bold text-[9px]">
                   {item.badge || item.category}
                 </Badge>
               </div>
@@ -242,7 +242,7 @@ export default function CMSActivities() {
 
               <div className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-white/[0.03] border border-white/5">
                 <span className="text-white/40 flex items-center gap-1"><Clock className="w-3 h-3" /> {item.duration}</span>
-                <span className="font-mono font-black text-amber-400 text-sm">₹{Number(item.price).toLocaleString()}</span>
+                <span className="font-mono font-bold text-[#E4B169] text-sm">₹{Number(item.price).toLocaleString()}</span>
               </div>
 
               <div className="pt-2 border-t border-white/10 flex items-center justify-between">
@@ -260,7 +260,7 @@ export default function CMSActivities() {
                     variant="ghost"
                     size="icon"
                     onClick={() => handleOpenEdit(item)}
-                    className="w-8 h-8 rounded-lg text-amber-400 hover:bg-amber-400/10"
+                    className="w-8 h-8 rounded-lg text-[#E4B169] hover:bg-[var(--dds-accent-saffron-soft)]"
                   >
                     <Edit className="w-3.5 h-3.5" />
                   </Button>
@@ -281,10 +281,10 @@ export default function CMSActivities() {
 
       {/* Add / Edit Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-xl bg-[#0c1218] border border-amber-400/30 text-white rounded-3xl p-6">
+        <DialogContent className="max-w-xl bg-[#0c1218] border border-[#C68B3C]/35 text-white rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold text-white flex items-center gap-2">
-              <Compass className="w-5 h-5 text-amber-400" />
+              <Compass className="w-5 h-5 text-[#E4B169]" />
               <span>{editingItem?.id && items.some(i => i.id === editingItem.id) ? 'Edit Experience' : 'Add New Experience'}</span>
             </DialogTitle>
           </DialogHeader>
@@ -292,7 +292,7 @@ export default function CMSActivities() {
           {editingItem && (
             <div className="space-y-4 py-3">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Title</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Title</label>
                 <Input
                   value={editingItem.title}
                   onChange={e => setEditingItem({ ...editingItem, title: e.target.value })}
@@ -303,7 +303,7 @@ export default function CMSActivities() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Location</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Location</label>
                   <Input
                     value={editingItem.location}
                     onChange={e => setEditingItem({ ...editingItem, location: e.target.value })}
@@ -312,7 +312,7 @@ export default function CMSActivities() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Duration</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Duration</label>
                   <Input
                     value={editingItem.duration}
                     onChange={e => setEditingItem({ ...editingItem, duration: e.target.value })}
@@ -321,7 +321,7 @@ export default function CMSActivities() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Price (₹)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Price (₹)</label>
                   <Input
                     type="number"
                     value={editingItem.price}
@@ -333,7 +333,7 @@ export default function CMSActivities() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Category</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Category</label>
                   <Input
                     value={editingItem.category}
                     onChange={e => setEditingItem({ ...editingItem, category: e.target.value })}
@@ -342,7 +342,7 @@ export default function CMSActivities() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Badge Label</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Badge Label</label>
                   <Input
                     value={editingItem.badge}
                     onChange={e => setEditingItem({ ...editingItem, badge: e.target.value })}
@@ -353,7 +353,7 @@ export default function CMSActivities() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Description</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Description</label>
                 <Textarea
                   value={editingItem.description}
                   onChange={e => setEditingItem({ ...editingItem, description: e.target.value })}
@@ -363,7 +363,7 @@ export default function CMSActivities() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Image URL</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Image URL</label>
                 <div className="flex gap-2">
                   <Input
                     value={editingItem.image}
@@ -396,7 +396,7 @@ export default function CMSActivities() {
             <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="text-xs text-white/60">
               Cancel
             </Button>
-            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase px-5 rounded-xl">
+            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase px-5 rounded-xl">
               Save Experience
             </Button>
           </DialogFooter>

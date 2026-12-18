@@ -193,9 +193,9 @@ export default function NotificationBell() {
         aria-label="Operational Notifications & Alerts"
         title="Operational Notifications & Alerts"
       >
-        <Bell className={cn("w-4 h-4 text-foreground/70 transition-transform", unreadCount > 0 && "animate-wiggle text-amber-500")} />
+        <Bell className={cn("w-4 h-4 text-foreground/70 transition-transform", unreadCount > 0 && "animate-wiggle text-[var(--dds-accent-saffron-ink)]")} />
         {unreadCount > 0 && (
-          <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow-md border-2 border-background animate-pulse">
+          <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center shadow-md border-2 border-background animate-pulse">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -208,11 +208,11 @@ export default function NotificationBell() {
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-border/60 bg-muted/20 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center border border-amber-500/20">
-                <Bell className="w-4 h-4 text-amber-500" />
+              <div className="w-8 h-8 rounded-xl bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center border border-[#C68B3C]/25">
+                <Bell className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
               </div>
               <div>
-                <h4 className="text-xs font-black text-foreground uppercase tracking-wider">Ops Command Feed</h4>
+                <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">Ops Command Feed</h4>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">{unreadCount} unread alerts</p>
               </div>
             </div>
@@ -226,7 +226,7 @@ export default function NotificationBell() {
                 className="w-8 h-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
                 title={soundEnabled ? "Mute audio chimes" : "Enable audio chimes"}
               >
-                {soundEnabled ? <Volume2 className="w-4 h-4 text-amber-500" /> : <VolumeX className="w-4 h-4" />}
+                {soundEnabled ? <Volume2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" /> : <VolumeX className="w-4 h-4" />}
               </Button>
               
               {/* Mark All Read */}
@@ -263,7 +263,7 @@ export default function NotificationBell() {
                   key={tab}
                   onClick={() => setFilter(tab)}
                   className={cn(
-                    "flex-1 py-1 px-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all",
+                    "flex-1 py-1 px-1.5 rounded-lg text-[9px] font-bold uppercase tracking-wider transition-all",
                     filter === tab
                       ? "bg-background text-foreground shadow-sm font-bold"
                       : "text-muted-foreground hover:text-foreground"
@@ -305,7 +305,7 @@ export default function NotificationBell() {
                     ) : notif.priority === 'high' ? (
                       <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
                     ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <Sparkles className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
                     )}
                   </div>
 
@@ -352,7 +352,7 @@ export default function NotificationBell() {
               ))
             ) : (
               <div className="p-8 text-center flex flex-col items-center justify-center space-y-2 text-muted-foreground">
-                <Sparkles className="w-6 h-6 text-amber-500/50" />
+                <Sparkles className="w-6 h-6 text-[var(--dds-accent-saffron-ink)]/50" />
                 <p className="text-xs font-bold">No active intelligence briefs</p>
                 <p className="text-[10px] text-muted-foreground">All operational alerts have been acknowledged.</p>
               </div>

@@ -79,11 +79,11 @@ export default function CMSReports() {
       {/* Top Header Card */}
       <div className="p-8 rounded-3xl bg-gradient-to-br from-emerald-500/10 via-white/[0.02] to-transparent border border-emerald-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <TrendingUp className="w-3.5 h-3.5" />
             <span>Fiscal Performance & Telemetry</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">Reports & Financial Intelligence</h2>
+          <h2 className="text-3xl font-display font-bold text-white">Reports & Financial Intelligence</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Audit gross revenue, net margin margins, vendor dues, lead-to-booking conversions, and downloadable CSV audits.
           </p>
@@ -105,7 +105,7 @@ export default function CMSReports() {
           </div>
           <Button
             onClick={exportCSV}
-            className="h-11 px-5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-emerald-400/20 flex items-center gap-2"
+            className="h-11 px-5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-emerald-400/20 flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
             <span>Export CSV</span>
@@ -116,8 +116,8 @@ export default function CMSReports() {
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block mb-1">Gross Revenue</span>
-          <div className="text-3xl font-display font-black text-white">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Gross Revenue</span>
+          <div className="text-3xl font-display font-bold text-white">
             ₹{totalRev.toLocaleString()}
           </div>
           <span className="text-[10px] text-emerald-400 font-bold mt-2 flex items-center gap-1">
@@ -126,24 +126,24 @@ export default function CMSReports() {
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block mb-1">Net Operating Margin</span>
-          <div className="text-3xl font-display font-black text-emerald-400">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Net Operating Margin</span>
+          <div className="text-3xl font-display font-bold text-emerald-400">
             ₹{netProfit.toLocaleString()}
           </div>
           <span className="text-[10px] text-white/40 block mt-2">Estimated ~22% Gross Profit</span>
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block mb-1">Avg Booking Size</span>
-          <div className="text-3xl font-display font-black text-amber-300">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Avg Booking Size</span>
+          <div className="text-3xl font-display font-bold text-amber-300">
             ₹{avgBookingValue.toLocaleString()}
           </div>
           <span className="text-[10px] text-white/40 block mt-2">Across Packages & Stays</span>
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block mb-1">Lead Conversion Rate</span>
-          <div className="text-3xl font-display font-black text-cyan-400">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Lead Conversion Rate</span>
+          <div className="text-3xl font-display font-bold text-cyan-400">
             {stats?.conversionRate || '24.8%'}
           </div>
           <span className="text-[10px] text-cyan-400 font-bold mt-2 block">Direct & B2B Proposals</span>
@@ -154,7 +154,7 @@ export default function CMSReports() {
       <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
         <CardHeader className="p-0 pb-4 flex flex-row items-center justify-between">
           <CardTitle className="text-base font-bold text-white flex items-center gap-2">
-            <Package className="w-4 h-4 text-amber-400" />
+            <Package className="w-4 h-4 text-[#E4B169]" />
             <span>Tour Package Performance Ranking</span>
           </CardTitle>
           <Badge variant="outline" className="text-white/50 text-[10px]">Real-Time Telemetry</Badge>
@@ -162,7 +162,7 @@ export default function CMSReports() {
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-white/40 uppercase tracking-widest text-[9px] font-black">
+              <tr className="border-b border-white/10 text-white/40 uppercase tracking-widest text-[9px] font-bold">
                 <th className="pb-3">Expedition Title</th>
                 <th className="pb-3">Primary Sector</th>
                 <th className="pb-3">Retail Price</th>

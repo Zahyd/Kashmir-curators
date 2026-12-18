@@ -117,26 +117,26 @@ function AgentCard({
   };
   
   return (
-    <div className="p-6 rounded-2xl bg-[#0b1015]/90 border border-white/5 hover:border-amber-500/30 transition-all duration-300 group relative overflow-hidden flex flex-col justify-between shadow-xl">
+    <div className="p-6 rounded-2xl bg-[#0b1015]/90 border border-white/5 hover:border-[#C68B3C]/30 transition-all duration-300 group relative overflow-hidden flex flex-col justify-between shadow-xl">
       <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-        <Briefcase className="w-16 h-16 text-amber-400" />
+        <Briefcase className="w-16 h-16 text-[#E4B169]" />
       </div>
       
       <div>
         <div className="flex items-center gap-4 mb-6">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-transparent border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-lg uppercase shadow-inner">
+          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-transparent border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] font-bold text-lg uppercase shadow-inner">
             {agent.companyName ? agent.companyName.charAt(0) : 'A'}
           </div>
           <div className="text-left flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <h3 className="font-bold text-white text-sm group-hover:text-amber-400 transition-colors truncate">
+              <h3 className="font-bold text-white text-sm group-hover:text-[#E4B169] transition-colors truncate">
                 {agent.companyName}
               </h3>
               <Badge className={cn(
-                "text-[8px] font-black uppercase tracking-wider px-2 py-0.5",
+                "text-[8px] font-bold uppercase tracking-wider px-2 py-0.5",
                 agent.status === 'APPROVED' ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" :
                 agent.status === 'REJECTED' ? "bg-rose-500/10 text-rose-400 border border-rose-500/30" :
-                "bg-amber-500/10 text-amber-400 border border-amber-500/30"
+                "bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/30"
               )}>
                 {agent.status}
               </Badge>
@@ -149,18 +149,18 @@ function AgentCard({
 
         <div className="space-y-2.5 mb-6 text-left text-xs text-white/60">
           <p className="flex items-center gap-2.5 truncate">
-            <User className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <User className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
             <span className="truncate">{agent.user?.name || 'Contact N/A'}</span>
           </p>
           <p className="flex items-center gap-2.5 truncate">
-            <Mail className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <Mail className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
             <a href={`mailto:${agent.user?.email}`} className="truncate hover:text-white transition-colors">
               {agent.user?.email || 'N/A'}
             </a>
           </p>
           <div className="flex items-center justify-between">
             <p className="flex items-center gap-2.5 text-xs truncate">
-              <Phone className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <Phone className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
               <span>{agent.user?.phone || 'No Contact'}</span>
             </p>
             {agent.user?.phone && (
@@ -177,19 +177,19 @@ function AgentCard({
             )}
           </div>
           <p className="flex items-center gap-2.5 truncate text-white/40">
-            <FileText className="w-3.5 h-3.5 text-amber-400/60 shrink-0" />
+            <FileText className="w-3.5 h-3.5 text-[#E4B169]/60 shrink-0" />
             <span className="truncate">License: {agent.licenseNumber || 'Not filed'}</span>
           </p>
         </div>
 
         <div className="space-y-1.5 mb-6 text-left">
-          <label className="text-[9px] font-black uppercase tracking-widest text-white/40">Commission Override</label>
+          <label className="text-[9px] font-bold uppercase tracking-widest text-white/40">Commission Override</label>
           <div className="relative">
             <input
               type="number"
               value={commInput}
               onChange={(e) => setCommInput(parseFloat(e.target.value) || 0)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl h-9 px-3 text-xs text-white focus:outline-none focus:border-amber-400"
+              className="w-full bg-black/40 border border-white/10 rounded-xl h-9 px-3 text-xs text-white focus:outline-none focus:border-[#E4B169]"
             />
             <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 text-xs font-bold">%</span>
           </div>
@@ -202,7 +202,7 @@ function AgentCard({
             <Button
               onClick={() => handleUpdate('APPROVED')}
               disabled={isUpdating}
-              className="flex-1 bg-amber-500 hover:bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider h-9 rounded-xl transition-all"
+              className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-[10px] font-bold uppercase tracking-wider h-9 rounded-xl transition-all"
             >
               Approve
             </Button>
@@ -210,7 +210,7 @@ function AgentCard({
               onClick={() => handleUpdate('REJECTED')}
               disabled={isUpdating}
               variant="destructive"
-              className="flex-1 bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 text-[10px] font-black uppercase tracking-wider h-9 rounded-xl transition-all"
+              className="flex-1 bg-rose-500/15 hover:bg-rose-500 text-rose-400 hover:text-white border border-rose-500/20 text-[10px] font-bold uppercase tracking-wider h-9 rounded-xl transition-all"
             >
               Reject
             </Button>
@@ -541,7 +541,7 @@ export default function CMSUsers() {
     if (totalSpent >= 100000 || bookingCount >= 3) {
       tierName = 'Curator Elite';
       tierKey = 'elite';
-      tierColor = 'bg-amber-500/15 text-amber-400 border-amber-500/35';
+      tierColor = 'bg-[#C68B3C]/15 text-[#E4B169] border-amber-500/35';
       TierIcon = Crown;
     } else if (totalSpent >= 40000 || bookingCount >= 1) {
       tierName = 'Gold Member';
@@ -567,19 +567,19 @@ export default function CMSUsers() {
     switch (role.toLowerCase()) {
       case 'admin':
       case 'director':
-        return <Badge className="bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[9px] font-black uppercase tracking-wider">Director</Badge>;
+        return <Badge className="bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[9px] font-bold uppercase tracking-wider">Director</Badge>;
       case 'sales':
-        return <Badge className="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[9px] font-black uppercase tracking-wider">Sales Specialist</Badge>;
+        return <Badge className="bg-[#C68B3C]/15 text-[#E4B169] border border-[#C68B3C]/30 text-[9px] font-bold uppercase tracking-wider">Sales Specialist</Badge>;
       case 'operations':
-        return <Badge className="bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[9px] font-black uppercase tracking-wider">Operations Lead</Badge>;
+        return <Badge className="bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[9px] font-bold uppercase tracking-wider">Operations Lead</Badge>;
       case 'marketing':
-        return <Badge className="bg-purple-500/15 text-purple-400 border border-purple-500/30 text-[9px] font-black uppercase tracking-wider">Marketing</Badge>;
+        return <Badge className="bg-purple-500/15 text-purple-400 border border-purple-500/30 text-[9px] font-bold uppercase tracking-wider">Marketing</Badge>;
       case 'finance':
-        return <Badge className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[9px] font-black uppercase tracking-wider">Finance</Badge>;
+        return <Badge className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[9px] font-bold uppercase tracking-wider">Finance</Badge>;
       case 'agent':
-        return <Badge className="bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 text-[9px] font-black uppercase tracking-wider">B2B Partner</Badge>;
+        return <Badge className="bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 text-[9px] font-bold uppercase tracking-wider">B2B Partner</Badge>;
       default:
-        return <Badge className="bg-white/5 text-white/60 border border-white/10 text-[9px] font-black uppercase tracking-wider">Traveler Client</Badge>;
+        return <Badge className="bg-white/5 text-white/60 border border-white/10 text-[9px] font-bold uppercase tracking-wider">Traveler Client</Badge>;
     }
   };
 
@@ -751,7 +751,7 @@ export default function CMSUsers() {
       {/* Top Header Command Bar */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-gradient-to-r from-amber-500/[0.04] via-transparent to-transparent p-6 rounded-3xl border border-white/5 backdrop-blur-xl">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 text-[10px] font-black uppercase tracking-[0.25em] mb-1">
+          <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
             <Users className="w-3.5 h-3.5" />
             <span>Identity & Client CRM Intelligence</span>
           </div>
@@ -771,7 +771,7 @@ export default function CMSUsers() {
             className="h-10 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/80 text-xs font-bold gap-2"
             title="Synchronize Identity Vault"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", refreshing && "animate-spin")} />
+            <RefreshCw className={cn("w-3.5 h-3.5 text-[#E4B169]", refreshing && "animate-spin")} />
             <span className="hidden sm:inline">Sync Vault</span>
           </Button>
 
@@ -790,7 +790,7 @@ export default function CMSUsers() {
               onClick={() => setViewMode('grid')}
               className={cn(
                 "p-2 rounded-lg text-xs transition-colors",
-                viewMode === 'grid' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                viewMode === 'grid' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
               )}
               title="Grid Card View"
             >
@@ -800,7 +800,7 @@ export default function CMSUsers() {
               onClick={() => setViewMode('table')}
               className={cn(
                 "p-2 rounded-lg text-xs transition-colors",
-                viewMode === 'table' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                viewMode === 'table' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
               )}
               title="Dense Table View"
             >
@@ -810,7 +810,7 @@ export default function CMSUsers() {
 
           <Button 
             onClick={() => setShowAddTeamModal(true)}
-            className="h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
+            className="h-10 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
           >
             <UserPlus className="w-3.5 h-3.5" /> 
             <span>Recruit Team Node</span>
@@ -823,9 +823,9 @@ export default function CMSUsers() {
         {/* Card 1: Total Portfolio */}
         <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-white/10 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Total Accounts</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Total Accounts</span>
             <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-white/60">
-              <Users className="w-4 h-4 text-amber-400" />
+              <Users className="w-4 h-4 text-[#E4B169]" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
@@ -846,7 +846,7 @@ export default function CMSUsers() {
         {/* Card 2: Active Travelers */}
         <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-emerald-500/20 hover:border-emerald-500/40 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Active Travelers</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Active Travelers</span>
             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -865,15 +865,15 @@ export default function CMSUsers() {
         </div>
 
         {/* Card 3: Portfolio Lifetime Value */}
-        <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-amber-500/25 hover:border-amber-500/40 transition-all relative overflow-hidden group shadow-lg">
+        <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-amber-500/25 hover:border-[#C68B3C]/60 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">Portfolio Spend (LTV)</span>
-            <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">Portfolio Spend (LTV)</span>
+            <div className="w-8 h-8 rounded-lg bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[#E4B169]">
               <Receipt className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <p className="text-2xl lg:text-3xl font-display font-bold text-amber-400">
+            <p className="text-2xl lg:text-3xl font-display font-bold text-[#E4B169]">
               ₹{portfolioStats.totalRevenue.toLocaleString()}
             </p>
           </div>
@@ -885,7 +885,7 @@ export default function CMSUsers() {
         {/* Card 4: VIP Curators & B2B Partners */}
         <div className="p-5 rounded-2xl bg-[#090e13]/90 border border-purple-500/20 hover:border-purple-500/40 transition-all relative overflow-hidden group shadow-lg">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-widest text-white/40">VIP & B2B Nodes</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-white/40">VIP & B2B Nodes</span>
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400">
               <Crown className="w-4 h-4" />
             </div>
@@ -913,9 +913,9 @@ export default function CMSUsers() {
             <button
               onClick={() => { setActiveTab('clients'); setSearchTerm(''); }}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
+                "px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
                 activeTab === 'clients'
-                  ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
+                  ? "bg-[#C68B3C] text-[#090F0D] shadow-lg "
                   : "text-white/50 hover:text-white"
               )}
             >
@@ -931,9 +931,9 @@ export default function CMSUsers() {
             <button
               onClick={() => { setActiveTab('agents'); setSearchTerm(''); }}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
+                "px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
                 activeTab === 'agents'
-                  ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
+                  ? "bg-[#C68B3C] text-[#090F0D] shadow-lg "
                   : "text-white/50 hover:text-white"
               )}
             >
@@ -949,9 +949,9 @@ export default function CMSUsers() {
             <button
               onClick={() => { setActiveTab('team'); setSearchTerm(''); }}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
+                "px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
                 activeTab === 'team'
-                  ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
+                  ? "bg-[#C68B3C] text-[#090F0D] shadow-lg "
                   : "text-white/50 hover:text-white"
               )}
             >
@@ -967,9 +967,9 @@ export default function CMSUsers() {
             <button
               onClick={() => { setActiveTab('all'); setSearchTerm(''); }}
               className={cn(
-                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
+                "px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shrink-0 flex items-center gap-2",
                 activeTab === 'all'
-                  ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20"
+                  ? "bg-[#C68B3C] text-[#090F0D] shadow-lg "
                   : "text-white/50 hover:text-white"
               )}
             >
@@ -1005,7 +1005,7 @@ export default function CMSUsers() {
               }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-amber-400"
+              className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-[#E4B169]"
             />
             {searchTerm && (
               <button 
@@ -1023,7 +1023,7 @@ export default function CMSUsers() {
               <select
                 value={tierFilter}
                 onChange={(e) => setTierFilter(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+                className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
               >
                 <option value="all" className="bg-[#0d1217]">All VIP Tiers</option>
                 <option value="elite" className="bg-[#0d1217]">👑 Curator Elite (₹1L+)</option>
@@ -1039,7 +1039,7 @@ export default function CMSUsers() {
               <select
                 value={activityFilter}
                 onChange={(e) => setActivityFilter(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+                className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
               >
                 <option value="all" className="bg-[#0d1217]">All Activity</option>
                 <option value="with_bookings" className="bg-[#0d1217]">Has Bookings</option>
@@ -1054,7 +1054,7 @@ export default function CMSUsers() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+              className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
             >
               <option value="recent" className="bg-[#0d1217]">Enrolled (Newest First)</option>
               <option value="oldest" className="bg-[#0d1217]">Enrolled (Oldest First)</option>
@@ -1071,19 +1071,19 @@ export default function CMSUsers() {
           <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-white/5 text-xs text-white/50">
             <span className="text-[10px] uppercase font-bold text-white/30">Active Filters:</span>
             {searchTerm && (
-              <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
+              <span className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
                 Search: "{searchTerm}"
                 <X className="w-3 h-3 cursor-pointer" onClick={() => setSearchTerm('')} />
               </span>
             )}
             {tierFilter !== 'all' && (
-              <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
+              <span className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
                 Tier: {tierFilter}
                 <X className="w-3 h-3 cursor-pointer" onClick={() => setTierFilter('all')} />
               </span>
             )}
             {activityFilter !== 'all' && (
-              <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
+              <span className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 px-2 py-0.5 rounded-md text-[10px] flex items-center gap-1">
                 Activity: {activityFilter}
                 <X className="w-3 h-3 cursor-pointer" onClick={() => setActivityFilter('all')} />
               </span>
@@ -1103,7 +1103,7 @@ export default function CMSUsers() {
       {loading ? (
         <div className="py-24 text-center opacity-60 flex flex-col items-center justify-center gap-4">
           <div className="w-10 h-10 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs uppercase font-black tracking-widest text-white/60">
+          <p className="text-xs uppercase font-bold tracking-widest text-white/60">
             Querying Kashmir Curators Identity Vault...
           </p>
         </div>
@@ -1140,14 +1140,14 @@ export default function CMSUsers() {
             return (
               <div 
                 key={u.id}
-                className="p-6 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-amber-500/30 transition-all duration-300 group relative flex flex-col justify-between shadow-xl"
+                className="p-6 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-[#C68B3C]/30 transition-all duration-300 group relative flex flex-col justify-between shadow-xl"
               >
                 {/* Background Watermark Icon */}
                 <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity pointer-events-none">
                   {u.role === 'user' ? (
-                    <Users className="w-20 h-20 text-amber-400" />
+                    <Users className="w-20 h-20 text-[#E4B169]" />
                   ) : (
-                    <Shield className="w-20 h-20 text-amber-400" />
+                    <Shield className="w-20 h-20 text-[#E4B169]" />
                   )}
                 </div>
 
@@ -1155,12 +1155,12 @@ export default function CMSUsers() {
                   {/* Card Header: Avatar & Identity */}
                   <div className="flex items-start justify-between gap-3 mb-5">
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-transparent border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-lg uppercase shadow-inner shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-transparent border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] font-bold text-lg uppercase shadow-inner shrink-0">
                         {u.name.charAt(0)}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <h3 className="font-bold text-white text-base group-hover:text-amber-400 transition-colors truncate">
+                          <h3 className="font-bold text-white text-base group-hover:text-[#E4B169] transition-colors truncate">
                             {u.name}
                           </h3>
                         </div>
@@ -1168,7 +1168,7 @@ export default function CMSUsers() {
                           {u.role !== 'user' ? (
                             getRoleBadge(u.role)
                           ) : (
-                            <Badge className={cn("text-[8px] font-black uppercase tracking-wider px-2 py-0.5 border flex items-center gap-1", financials.tierColor)}>
+                            <Badge className={cn("text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 border flex items-center gap-1", financials.tierColor)}>
                               <TierIcon className="w-2.5 h-2.5" />
                               <span>{financials.tierName}</span>
                             </Badge>
@@ -1193,7 +1193,7 @@ export default function CMSUsers() {
                   {/* Contact Info & One-Click Channels */}
                   <div className="space-y-2 mb-5 text-xs text-white/60">
                     <p className="flex items-center gap-2.5 truncate">
-                      <Mail className="w-3.5 h-3.5 text-amber-400/80 shrink-0" />
+                      <Mail className="w-3.5 h-3.5 text-[#E4B169]/80 shrink-0" />
                       <a href={`mailto:${u.email}`} className="truncate hover:text-white transition-colors">
                         {u.email}
                       </a>
@@ -1201,7 +1201,7 @@ export default function CMSUsers() {
                     
                     <div className="flex items-center justify-between">
                       <p className="flex items-center gap-2.5 truncate">
-                        <Phone className="w-3.5 h-3.5 text-amber-400/80 shrink-0" />
+                        <Phone className="w-3.5 h-3.5 text-[#E4B169]/80 shrink-0" />
                         <span>{u.phone || 'No phone recorded'}</span>
                       </p>
                       {u.phone && (
@@ -1227,7 +1227,7 @@ export default function CMSUsers() {
                     </div>
 
                     <p className="flex items-center gap-2.5 text-white/40">
-                      <Calendar className="w-3.5 h-3.5 text-amber-400/60 shrink-0" />
+                      <Calendar className="w-3.5 h-3.5 text-[#E4B169]/60 shrink-0" />
                       <span>Enrolled {new Date(u.createdAt).toLocaleDateString()}</span>
                     </p>
                   </div>
@@ -1236,23 +1236,23 @@ export default function CMSUsers() {
                   {u.role === 'user' ? (
                     <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-white/[0.02] border border-white/5 mb-4 text-center">
                       <div>
-                        <span className="text-[8px] font-black uppercase tracking-wider text-white/30 block mb-0.5">LTV Spend</span>
-                        <span className="font-mono font-bold text-amber-400 text-xs">
+                        <span className="text-[8px] font-bold uppercase tracking-wider text-white/30 block mb-0.5">LTV Spend</span>
+                        <span className="font-mono font-bold text-[#E4B169] text-xs">
                           ₹{financials.totalSpent > 0 ? financials.totalSpent.toLocaleString() : '0'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[8px] font-black uppercase tracking-wider text-white/30 block mb-0.5">Bookings</span>
+                        <span className="text-[8px] font-bold uppercase tracking-wider text-white/30 block mb-0.5">Bookings</span>
                         <span className="font-bold text-white text-xs">{financials.bookingCount}</span>
                       </div>
                       <div>
-                        <span className="text-[8px] font-black uppercase tracking-wider text-white/30 block mb-0.5">Inquiries</span>
+                        <span className="text-[8px] font-bold uppercase tracking-wider text-white/30 block mb-0.5">Inquiries</span>
                         <span className="font-bold text-white text-xs">{financials.inquiryCount}</span>
                       </div>
                     </div>
                   ) : (
                     <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 mb-4 flex items-center justify-between text-xs">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-white/40">Capacity & Auth</span>
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-white/40">Capacity & Auth</span>
                       <span className="font-bold text-white/80">Max {u.leadCapacity || 5} Leads / Day</span>
                     </div>
                   )}
@@ -1263,7 +1263,7 @@ export default function CMSUsers() {
                       {notes.tags?.length > 0 && (
                         <div className="flex flex-wrap gap-1 mb-1">
                           {notes.tags.map(t => (
-                            <span key={t} className="text-[8px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 px-1.5 py-0.2 rounded">
+                            <span key={t} className="text-[8px] font-bold bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/25 px-1.5 py-0.2 rounded">
                               #{t}
                             </span>
                           ))}
@@ -1282,7 +1282,7 @@ export default function CMSUsers() {
                 <div className="flex items-center gap-2 pt-3 border-t border-white/5 mt-2">
                   <Button
                     onClick={() => openDossier(u)}
-                    className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-amber-500 hover:text-black border border-white/10 text-white/80 text-[10px] font-black uppercase tracking-wider transition-all duration-200"
+                    className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-amber-500 hover:text-black border border-white/10 text-white/80 text-[10px] font-bold uppercase tracking-wider transition-all duration-200"
                   >
                     Inspect Dossier
                   </Button>
@@ -1312,7 +1312,7 @@ export default function CMSUsers() {
         <div className="bg-[#090e13]/90 border border-white/5 rounded-3xl overflow-hidden shadow-xl">
           <div className="overflow-x-auto custom-scrollbar">
             <table className="w-full text-left text-xs">
-              <thead className="bg-white/[0.02] border-b border-white/5 text-[9px] font-black uppercase tracking-widest text-white/40">
+              <thead className="bg-white/[0.02] border-b border-white/5 text-[9px] font-bold uppercase tracking-widest text-white/40">
                 <tr>
                   <th className="py-4 px-6">Client Identity</th>
                   <th className="py-4 px-4">Contact Channels</th>
@@ -1337,11 +1337,11 @@ export default function CMSUsers() {
                     >
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-transparent border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-sm uppercase shrink-0">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/20 to-transparent border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] font-bold text-sm uppercase shrink-0">
                             {u.name.charAt(0)}
                           </div>
                           <div>
-                            <p className="font-bold text-white group-hover:text-amber-400 transition-colors">
+                            <p className="font-bold text-white group-hover:text-[#E4B169] transition-colors">
                               {u.name}
                             </p>
                             <p className="text-[10px] text-white/40 font-mono">
@@ -1377,14 +1377,14 @@ export default function CMSUsers() {
                         {u.role !== 'user' ? (
                           getRoleBadge(u.role)
                         ) : (
-                          <Badge className={cn("text-[8px] font-black uppercase tracking-wider px-2 py-0.5 border flex items-center gap-1 w-max", fin.tierColor)}>
+                          <Badge className={cn("text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 border flex items-center gap-1 w-max", fin.tierColor)}>
                             <TierIcon className="w-2.5 h-2.5" />
                             <span>{fin.tierName}</span>
                           </Badge>
                         )}
                       </td>
 
-                      <td className="py-4 px-4 text-right font-mono font-bold text-amber-400">
+                      <td className="py-4 px-4 text-right font-mono font-bold text-[#E4B169]">
                         ₹{fin.totalSpent.toLocaleString()}
                       </td>
 
@@ -1450,14 +1450,14 @@ export default function CMSUsers() {
               {/* Dossier Header */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/5 pb-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/25 to-transparent border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold text-2xl uppercase shadow-inner">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/25 to-transparent border border-[#C68B3C]/40 flex items-center justify-center text-[#E4B169] font-bold text-2xl uppercase shadow-inner">
                     {u.name.charAt(0)}
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-2xl font-display font-bold text-white">{u.name}</h2>
                       {u.role === 'user' ? (
-                        <Badge className={cn("text-[9px] font-black uppercase tracking-wider px-2 py-0.5 border flex items-center gap-1", fin.tierColor)}>
+                        <Badge className={cn("text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border flex items-center gap-1", fin.tierColor)}>
                           <TierIcon className="w-3 h-3" />
                           <span>{fin.tierName}</span>
                         </Badge>
@@ -1502,19 +1502,19 @@ export default function CMSUsers() {
               {/* Dossier Telemetry KPI Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-5 border-b border-white/5 text-center">
                 <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Lifetime Spend</span>
-                  <span className="font-mono font-bold text-amber-400 text-base">₹{fin.totalSpent.toLocaleString()}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Lifetime Spend</span>
+                  <span className="font-mono font-bold text-[#E4B169] text-base">₹{fin.totalSpent.toLocaleString()}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Total Bookings</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Total Bookings</span>
                   <span className="font-bold text-white text-base">{fin.bookingCount}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Inquiries Logged</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Inquiries Logged</span>
                   <span className="font-bold text-white text-base">{fin.inquiryCount}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Avg Order Value</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Avg Order Value</span>
                   <span className="font-mono font-bold text-emerald-400 text-base">
                     ₹{fin.bookingCount > 0 ? Math.round(fin.totalSpent / fin.bookingCount).toLocaleString() : '0'}
                   </span>
@@ -1527,7 +1527,7 @@ export default function CMSUsers() {
                   onClick={() => setDossierTab('bookings')}
                   className={cn(
                     "flex-1 py-2 rounded-lg text-xs font-bold transition-all",
-                    dossierTab === 'bookings' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white"
+                    dossierTab === 'bookings' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white"
                   )}
                 >
                   Bookings Ledger ({fin.userBookings.length})
@@ -1536,7 +1536,7 @@ export default function CMSUsers() {
                   onClick={() => setDossierTab('inquiries')}
                   className={cn(
                     "flex-1 py-2 rounded-lg text-xs font-bold transition-all",
-                    dossierTab === 'inquiries' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white"
+                    dossierTab === 'inquiries' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white"
                   )}
                 >
                   Inquiries ({u.inquiries?.length || 0})
@@ -1545,7 +1545,7 @@ export default function CMSUsers() {
                   onClick={() => setDossierTab('notes')}
                   className={cn(
                     "flex-1 py-2 rounded-lg text-xs font-bold transition-all",
-                    dossierTab === 'notes' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white"
+                    dossierTab === 'notes' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white"
                   )}
                 >
                   Curator Notes & Tags
@@ -1564,10 +1564,10 @@ export default function CMSUsers() {
                       <div
                         key={b.id}
                         onClick={() => setSelectedBookingForView(b)}
-                        className="p-4 rounded-xl bg-white/[0.02] hover:bg-amber-500/[0.04] border border-white/5 hover:border-amber-500/20 transition-all cursor-pointer flex items-center justify-between gap-4 group"
+                        className="p-4 rounded-xl bg-white/[0.02] hover:bg-amber-500/[0.04] border border-white/5 hover:border-[#C68B3C]/25 transition-all cursor-pointer flex items-center justify-between gap-4 group"
                       >
                         <div className="min-w-0">
-                          <p className="font-bold text-white group-hover:text-amber-400 transition-colors text-sm truncate">
+                          <p className="font-bold text-white group-hover:text-[#E4B169] transition-colors text-sm truncate">
                             {b.itemName}
                           </p>
                           <p className="text-[10px] text-white/40 uppercase tracking-wider font-mono mt-0.5">
@@ -1577,9 +1577,9 @@ export default function CMSUsers() {
                         <div className="text-right shrink-0">
                           <p className="text-sm font-mono font-bold text-white">₹{b.totalAmount.toLocaleString()}</p>
                           <Badge className={cn(
-                            "text-[8px] font-black uppercase tracking-wider border-none px-2 py-0.5 mt-1",
+                            "text-[8px] font-bold uppercase tracking-wider border-none px-2 py-0.5 mt-1",
                             b.status === 'confirmed' ? "bg-emerald-500/20 text-emerald-400" :
-                            b.status === 'pending' ? "bg-amber-500/20 text-amber-400" : "bg-rose-500/20 text-rose-400"
+                            b.status === 'pending' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "bg-rose-500/20 text-rose-400"
                           )}>
                             {b.status}
                           </Badge>
@@ -1604,8 +1604,8 @@ export default function CMSUsers() {
                         className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <p className="font-bold text-amber-400 text-sm">{inq.destination}</p>
-                          <Badge className="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[9px]">
+                          <p className="font-bold text-[#E4B169] text-sm">{inq.destination}</p>
+                          <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/25 text-[9px]">
                             {inq.status}
                           </Badge>
                         </div>
@@ -1638,13 +1638,13 @@ export default function CMSUsers() {
                     <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/[0.07] via-slate-900/60 to-black/80 border border-amber-500/25 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400">
+                          <div className="w-6 h-6 rounded-lg bg-[#C68B3C]/20 flex items-center justify-center text-[#E4B169]">
                             <Sparkles className="w-3.5 h-3.5" />
                           </div>
                           <div>
                             <h5 className="text-xs font-bold text-white flex items-center gap-1.5">
                               AI Concierge Memory & Dossier
-                              <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 text-[8px] font-black uppercase px-1.5 py-0">
+                              <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 text-[8px] font-bold uppercase px-1.5 py-0">
                                 Neon Live Sync
                               </Badge>
                             </h5>
@@ -1662,34 +1662,34 @@ export default function CMSUsers() {
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           {aiPreferences.dietary && (
                             <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                              <span className="text-[9px] font-black uppercase text-amber-400/80 block">Dietary</span>
+                              <span className="text-[9px] font-bold uppercase text-[#E4B169]/80 block">Dietary</span>
                               <span className="text-white font-semibold">{aiPreferences.dietary}</span>
                             </div>
                           )}
                           {aiPreferences.roomPreference && (
                             <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                              <span className="text-[9px] font-black uppercase text-amber-400/80 block">Stay & Rooms</span>
+                              <span className="text-[9px] font-bold uppercase text-[#E4B169]/80 block">Stay & Rooms</span>
                               <span className="text-white font-semibold">{aiPreferences.roomPreference}</span>
                             </div>
                           )}
                           {aiPreferences.travelParty && (
                             <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                              <span className="text-[9px] font-black uppercase text-amber-400/80 block">Travel Party</span>
+                              <span className="text-[9px] font-bold uppercase text-[#E4B169]/80 block">Travel Party</span>
                               <span className="text-white font-semibold">{aiPreferences.travelParty}</span>
                             </div>
                           )}
                           {aiPreferences.budgetTier && (
                             <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                              <span className="text-[9px] font-black uppercase text-amber-400/80 block">Budget Tier</span>
+                              <span className="text-[9px] font-bold uppercase text-[#E4B169]/80 block">Budget Tier</span>
                               <span className="text-white font-semibold">{aiPreferences.budgetTier}</span>
                             </div>
                           )}
                           {aiPreferences.destinations && aiPreferences.destinations.length > 0 && (
                             <div className="col-span-2 p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
-                              <span className="text-[9px] font-black uppercase text-amber-400/80 block mb-1">Destinations of Interest</span>
+                              <span className="text-[9px] font-bold uppercase text-[#E4B169]/80 block mb-1">Destinations of Interest</span>
                               <div className="flex flex-wrap gap-1">
                                 {aiPreferences.destinations.map((d: string) => (
-                                  <span key={d} className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 text-[10px] font-medium border border-amber-500/20">
+                                  <span key={d} className="px-2 py-0.5 rounded-md bg-[var(--dds-accent-saffron-soft)] text-amber-300 text-[10px] font-medium border border-[#C68B3C]/25">
                                     {d}
                                   </span>
                                 ))}
@@ -1706,7 +1706,7 @@ export default function CMSUsers() {
                       {/* Recent Concierge Service Requests */}
                       {aiRequests.length > 0 && (
                         <div className="pt-2 border-t border-white/10 space-y-1.5">
-                          <span className="text-[9px] font-black uppercase tracking-wider text-white/40 block">
+                          <span className="text-[9px] font-bold uppercase tracking-wider text-white/40 block">
                             Logged Service Requests ({aiRequests.length})
                           </span>
                           {aiRequests.slice(-3).reverse().map((req: any) => (
@@ -1715,7 +1715,7 @@ export default function CMSUsers() {
                                 <span className="font-bold text-amber-300 mr-2">#{req.id}</span>
                                 <span className="text-white/80">{req.title}</span>
                               </div>
-                              <Badge className="bg-amber-500/20 text-amber-300 border-none text-[8px] uppercase">
+                              <Badge className="bg-[#C68B3C]/20 text-amber-300 border-none text-[8px] uppercase">
                                 {req.status}
                               </Badge>
                             </div>
@@ -1725,7 +1725,7 @@ export default function CMSUsers() {
                     </div>
 
                     <div>
-                      <label className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2 block">
+                      <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2 block">
                         Private Curator Notes & Guest Preferences
                       </label>
                     <textarea
@@ -1733,17 +1733,17 @@ export default function CMSUsers() {
                       onChange={(e) => setEditingNoteText(e.target.value)}
                       placeholder="e.g. VIP Honeymooners from Mumbai, prefers top floor luxury chalet in Gulmarg, strict vegetarian dietary requirements, celebrate anniversary on Day 3..."
                       rows={4}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl p-3.5 text-xs text-white placeholder:text-white/30 focus:border-amber-400 focus:outline-none"
+                      className="w-full bg-black/40 border border-white/10 rounded-xl p-3.5 text-xs text-white placeholder:text-white/30 focus:border-[#E4B169] focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2 block">
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2 block">
                       Client Tags
                     </label>
                     <div className="flex flex-wrap gap-2 mb-3">
                       {currentNotes.tags?.map(t => (
-                        <span key={t} className="bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5">
+                        <span key={t} className="bg-[#C68B3C]/15 text-amber-300 border border-[#C68B3C]/30 px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5">
                           #{t}
                           <X 
                             className="w-3 h-3 cursor-pointer hover:text-rose-400" 
@@ -1791,7 +1791,7 @@ export default function CMSUsers() {
 
                   <Button
                     onClick={() => saveCuratorNote(u.id, editingNoteText, currentNotes.tags || [])}
-                    className="w-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg shadow-amber-500/15 gap-2"
+                    className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg shadow-amber-500/15 gap-2"
                   >
                     <Save className="w-4 h-4" /> Save Curator Notes & Tags
                   </Button>
@@ -1825,7 +1825,7 @@ export default function CMSUsers() {
 
             <form onSubmit={handleSaveUserUpdate} className="space-y-4 py-4 text-left">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Full Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Full Name</label>
                 <Input
                   required
                   value={editFormData.name}
@@ -1835,7 +1835,7 @@ export default function CMSUsers() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Phone Number</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Phone Number</label>
                 <Input
                   placeholder="+91 9900000000"
                   value={editFormData.phone}
@@ -1845,11 +1845,11 @@ export default function CMSUsers() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Operational Role</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Operational Role</label>
                 <select
                   value={editFormData.role}
                   onChange={(e) => setEditFormData(prev => ({ ...prev, role: e.target.value }))}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white focus:border-amber-400 focus:outline-none"
+                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white focus:border-[#E4B169] focus:outline-none"
                 >
                   <option value="user" className="bg-[#090e13]">Traveler Client</option>
                   <option value="sales" className="bg-[#090e13]">Sales Specialist</option>
@@ -1861,7 +1861,7 @@ export default function CMSUsers() {
 
               {editFormData.role !== 'user' && (
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Daily Lead Capacity</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Daily Lead Capacity</label>
                   <Input
                     type="number"
                     min="1"
@@ -1885,7 +1885,7 @@ export default function CMSUsers() {
                 <Button
                   type="submit"
                   disabled={isUpdatingUser}
-                  className="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
+                  className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
                 >
                   {isUpdatingUser ? 'Saving...' : 'Save Profile'}
                 </Button>
@@ -1900,7 +1900,7 @@ export default function CMSUsers() {
         <Dialog open={showAddTeamModal} onOpenChange={setShowAddTeamModal}>
           <DialogContent className="max-w-md bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
             <DialogHeader>
-              <div className="flex items-center gap-2 text-amber-400 text-[10px] font-black uppercase tracking-[0.25em] mb-1">
+              <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
                 <Briefcase className="w-3.5 h-3.5" />
                 <span>Personnel Recruitment</span>
               </div>
@@ -1911,7 +1911,7 @@ export default function CMSUsers() {
             <form onSubmit={handleCreateTeamMember} className="space-y-4 py-4 text-left">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Full Name *</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Full Name *</label>
                   <Input
                     placeholder="e.g. Aamir Shah"
                     required
@@ -1921,7 +1921,7 @@ export default function CMSUsers() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Employee Code *</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Employee Code *</label>
                   <Input
                     placeholder="e.g. SALES002"
                     required
@@ -1933,7 +1933,7 @@ export default function CMSUsers() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Email Address *</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Email Address *</label>
                 <Input
                   type="email"
                   placeholder="name@kashmirconnect.com"
@@ -1946,7 +1946,7 @@ export default function CMSUsers() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Phone Number</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Phone Number</label>
                   <Input
                     placeholder="+91 9900000000"
                     value={teamFormData.phone}
@@ -1955,11 +1955,11 @@ export default function CMSUsers() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Role *</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Role *</label>
                   <select
                     value={teamFormData.role}
                     onChange={(e) => setTeamFormData(prev => ({ ...prev, role: e.target.value }))}
-                    className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white focus:border-amber-400 focus:outline-none"
+                    className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white focus:border-[#E4B169] focus:outline-none"
                   >
                     <option value="sales" className="bg-[#090e13]">Sales Specialist</option>
                     <option value="operations" className="bg-[#090e13]">Operations & Assets</option>
@@ -1970,7 +1970,7 @@ export default function CMSUsers() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Daily Lead Capacity</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Daily Lead Capacity</label>
                 <Input
                   type="number"
                   min="1"
@@ -1994,7 +1994,7 @@ export default function CMSUsers() {
                 <Button
                   type="submit"
                   disabled={submittingTeam}
-                  className="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
+                  className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
                 >
                   {submittingTeam ? 'Registering...' : 'Enroll Member'}
                 </Button>
@@ -2053,29 +2053,29 @@ export default function CMSUsers() {
             <div className="py-5 space-y-4 text-left">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Service Item</span>
-                  <h4 className="text-base font-bold text-amber-400">{selectedBookingForView.itemName}</h4>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Service Item</span>
+                  <h4 className="text-base font-bold text-[#E4B169]">{selectedBookingForView.itemName}</h4>
                   <p className="text-[10px] text-white/40 uppercase tracking-widest mt-0.5">{selectedBookingForView.type}</p>
                 </div>
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Amount</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Amount</span>
                   <p className="text-2xl font-mono font-bold text-white">₹{selectedBookingForView.totalAmount.toLocaleString()}</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4 border-t border-white/5 pt-4">
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Status</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Status</span>
                   <Badge className={cn(
-                    "text-[8px] font-black uppercase tracking-wider px-2 py-0.5",
+                    "text-[8px] font-bold uppercase tracking-wider px-2 py-0.5",
                     selectedBookingForView.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-400' :
-                    selectedBookingForView.status === 'pending' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400'
+                    selectedBookingForView.status === 'pending' ? 'bg-[#C68B3C]/20 text-[#E4B169]' : 'bg-rose-500/20 text-rose-400'
                   )}>
                     {selectedBookingForView.status}
                   </Badge>
                 </div>
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/30 block mb-1">Booking Date</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/30 block mb-1">Booking Date</span>
                   <p className="text-xs font-bold text-white">{new Date(selectedBookingForView.bookingDate).toLocaleDateString()}</p>
                 </div>
               </div>
@@ -2086,7 +2086,7 @@ export default function CMSUsers() {
                   : selectedBookingForView.details;
                 return (
                   <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-white/30 block">Cab Transfer Routing</span>
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-white/30 block">Cab Transfer Routing</span>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <div>
                         <span className="text-white/40 text-[9px] block">Pickup</span>

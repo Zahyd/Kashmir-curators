@@ -85,8 +85,8 @@ export default function SalesAnalyticsPanel() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-            <BarChart3 className="w-4 h-4 text-amber-400" />
+          <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-[#E4B169]" />
             <span>Revenue & Conversion Telemetry</span>
           </h3>
           <p className="text-[11px] text-white/45 mt-0.5">
@@ -184,7 +184,7 @@ export default function SalesAnalyticsPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card className="bg-[#0B0F17] border-white/10 rounded-3xl p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-amber-400" />
+            <MapPin className="w-4 h-4 text-[#E4B169]" />
             <span className="text-xs font-bold text-white">Top Kashmir Circuits by Volume</span>
           </div>
           {data.topDestinations.length === 0 ? (
@@ -200,7 +200,7 @@ export default function SalesAnalyticsPanel() {
                     <div className="text-xs font-bold text-white">{dest.destination}</div>
                     <div className="text-[10px] text-white/45">{dest.count} inquiries</div>
                   </div>
-                  <div className="text-xs font-black text-amber-300">
+                  <div className="text-xs font-bold text-amber-300">
                     ₹{dest.valueINR.toLocaleString('en-IN')}
                   </div>
                 </div>
@@ -238,7 +238,7 @@ export default function SalesAnalyticsPanel() {
                         </div>
                       </div>
                     </div>
-                    <div className="text-xs font-black text-emerald-300 shrink-0">
+                    <div className="text-xs font-bold text-emerald-300 shrink-0">
                       ₹{rep.revenueINR.toLocaleString('en-IN')}
                     </div>
                   </div>

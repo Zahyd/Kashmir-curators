@@ -821,7 +821,7 @@ export default function CMSHotels() {
       {/* Top Header Command Bar */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-gradient-to-r from-amber-500/[0.04] via-transparent to-transparent p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-white/5 backdrop-blur-xl">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 text-[10px] font-black uppercase tracking-[0.25em] mb-1">
+          <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
             <Building className="w-3.5 h-3.5" />
             <span>Hospitality CRM & Accommodation Management</span>
           </div>
@@ -837,7 +837,7 @@ export default function CMSHotels() {
           {/* Hotel selector */}
           {hotels.length > 0 && (
             <div className="flex items-center bg-black/40 border border-white/10 rounded-xl px-3 h-10">
-              <span className="text-[9px] font-black text-amber-400 uppercase tracking-widest mr-2 shrink-0">Property:</span>
+              <span className="text-[9px] font-bold text-[#E4B169] uppercase tracking-widest mr-2 shrink-0">Property:</span>
               <select
                 value={selectedHotelId}
                 onChange={(e) => setSelectedHotelId(e.target.value)}
@@ -857,7 +857,7 @@ export default function CMSHotels() {
             className="h-10 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/80 text-xs font-bold gap-2"
             title="Synchronize Hospitality Data"
           >
-            <RefreshCw className={cn("w-3.5 h-3.5 text-amber-400", refreshing && "animate-spin")} />
+            <RefreshCw className={cn("w-3.5 h-3.5 text-[#E4B169]", refreshing && "animate-spin")} />
             <span className="hidden sm:inline">Sync</span>
           </Button>
 
@@ -867,7 +867,7 @@ export default function CMSHotels() {
             className="h-10 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/80 text-xs font-bold gap-2"
             title="Configure Public Hotels Hero Banner"
           >
-            <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+            <ImageIcon className="w-3.5 h-3.5 text-[#E4B169]" />
             <span className="hidden sm:inline">Hero Banner</span>
           </Button>
 
@@ -883,7 +883,7 @@ export default function CMSHotels() {
 
           <Button 
             onClick={openCreateDialog}
-            className="h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
+            className="h-10 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
           >
             <Plus className="w-3.5 h-3.5" /> 
             <span>Commission Property</span>
@@ -894,7 +894,7 @@ export default function CMSHotels() {
       {/* Modern Executive Telemetry Ribbon */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3.5">
         {[
-          { label: 'Occupancy Rate', value: `${kpi.occupancyRate}%`, color: 'text-amber-400', desc: 'Active rooms booked' },
+          { label: 'Occupancy Rate', value: `${kpi.occupancyRate}%`, color: 'text-[#E4B169]', desc: 'Active rooms booked' },
           { label: "Today's Check-Ins", value: kpi.todayCheckIns, color: 'text-white', desc: 'Arriving guests' },
           { label: "Today's Check-Outs", value: kpi.todayCheckOuts, color: 'text-white/80', desc: 'Departing guests' },
           { label: 'Room Inventory', value: `${kpi.occupiedRooms} / ${kpi.availableRooms + kpi.occupiedRooms}`, color: 'text-emerald-400', desc: 'Occupied vs Total' },
@@ -902,7 +902,7 @@ export default function CMSHotels() {
           { label: 'Service Alerts', value: kpi.alertsCount || 0, color: (kpi.alertsCount > 0 ? 'text-rose-400' : 'text-white/40'), desc: 'Maintenance tickets' }
         ].map(card => (
           <div key={card.label} className="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-white/10 transition-all flex flex-col justify-between shadow-lg">
-            <span className="text-[8px] font-black uppercase text-white/40 tracking-wider block">{card.label}</span>
+            <span className="text-[8px] font-bold uppercase text-white/40 tracking-wider block">{card.label}</span>
             <span className={cn("text-lg sm:text-xl lg:text-2xl font-display font-bold mt-1", card.color)}>{card.value}</span>
             <span className="text-[8px] sm:text-[9px] text-white/30 block mt-0.5 truncate">{card.desc}</span>
           </div>
@@ -925,9 +925,9 @@ export default function CMSHotels() {
               key={tab.id}
               onClick={() => setCurrentTab(tab.id as any)}
               className={cn(
-                "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 shrink-0",
+                "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shrink-0",
                 currentTab === tab.id 
-                  ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20 font-black"
+                  ? "bg-[#C68B3C] text-[#090F0D] shadow-lg  font-bold"
                   : "text-white/50 hover:text-white"
               )}
             >
@@ -962,7 +962,7 @@ export default function CMSHotels() {
                   <p className="text-white/40 text-xs font-bold uppercase tracking-wider">
                     No physical rooms registered for this property yet.
                   </p>
-                  <Button onClick={() => setRoomDialogOpen(true)} className="mt-3 bg-amber-500 text-black text-xs font-bold h-9 rounded-xl">
+                  <Button onClick={() => setRoomDialogOpen(true)} className="mt-3 bg-[#C68B3C] text-[#090F0D] text-xs font-bold h-9 rounded-xl">
                     + Add First Room
                   </Button>
                 </div>
@@ -971,7 +971,7 @@ export default function CMSHotels() {
                   {hotelRooms.map(room => (
                     <div 
                       key={room.id} 
-                      className="bg-black/40 border border-white/10 hover:border-amber-500/30 p-4 rounded-2xl space-y-2.5 relative overflow-hidden group transition-all"
+                      className="bg-black/40 border border-white/10 hover:border-[#C68B3C]/30 p-4 rounded-2xl space-y-2.5 relative overflow-hidden group transition-all"
                     >
                       <div className="flex justify-between items-start">
                         <div>
@@ -980,7 +980,7 @@ export default function CMSHotels() {
                         </div>
                         <Badge className={cn("border-none text-[8px] px-2 py-0.5 font-bold uppercase",
                           room.status === 'AVAILABLE' ? 'bg-emerald-500/15 text-emerald-400' :
-                          room.status === 'OCCUPIED' ? 'bg-rose-500/15 text-rose-400' : 'bg-amber-500/15 text-amber-400'
+                          room.status === 'OCCUPIED' ? 'bg-rose-500/15 text-rose-400' : 'bg-[#C68B3C]/15 text-[#E4B169]'
                         )}>
                           {room.status}
                         </Badge>
@@ -990,7 +990,7 @@ export default function CMSHotels() {
                         <span className="text-white/40">Cleanliness:</span>
                         <span className={cn("font-bold uppercase",
                           room.housekeeping === 'CLEAN' ? 'text-emerald-400' :
-                          room.housekeeping === 'INSPECTED' ? 'text-amber-400' : 'text-rose-400'
+                          room.housekeeping === 'INSPECTED' ? 'text-[#E4B169]' : 'text-rose-400'
                         )}>
                           {room.housekeeping}
                         </span>
@@ -998,7 +998,7 @@ export default function CMSHotels() {
 
                       {/* Interactive Hover Operator Actions */}
                       <div className="absolute inset-0 bg-[#090e13]/95 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-center items-center gap-1.5 p-3 z-10">
-                        <span className="text-[9px] font-black uppercase text-amber-400 tracking-wider">Room {room.roomNumber}</span>
+                        <span className="text-[9px] font-bold uppercase text-[#E4B169] tracking-wider">Room {room.roomNumber}</span>
                         <div className="flex gap-1.5 w-full">
                           <Button size="sm" variant="outline" className="flex-1 text-[8px] h-7 bg-white/5 border-white/10 text-white" onClick={() => handleUpdateRoomStatus(room.id, room.status === 'AVAILABLE' ? 'OCCUPIED' : 'AVAILABLE')}>
                             {room.status === 'AVAILABLE' ? 'Check-In' : 'Check-Out'}
@@ -1020,7 +1020,7 @@ export default function CMSHotels() {
             {/* AI Room Allocator suggestions & Quick Actions */}
             <div className="lg:col-span-4 space-y-6">
               <div className="bg-[#090e13]/90 border border-white/5 rounded-3xl p-6 shadow-xl relative overflow-hidden">
-                <div className="flex items-center gap-2 mb-2 text-amber-400">
+                <div className="flex items-center gap-2 mb-2 text-[#E4B169]">
                   <Sparkles className="w-4 h-4 animate-pulse" />
                   <h3 className="text-sm font-bold uppercase tracking-wider text-white">
                     Smart Allocator Suggestions
@@ -1032,7 +1032,7 @@ export default function CMSHotels() {
 
                 <div className="space-y-3">
                   <div className="p-3.5 bg-white/[0.02] border border-white/5 rounded-xl space-y-2 text-xs">
-                    <span className="text-[9px] font-black uppercase text-amber-400 block tracking-wider">
+                    <span className="text-[9px] font-bold uppercase text-[#E4B169] block tracking-wider">
                       Recommended Matches:
                     </span>
                     <p className="text-white/80 leading-relaxed text-[11px]">
@@ -1043,7 +1043,7 @@ export default function CMSHotels() {
                     </p>
                   </div>
 
-                  <Button className="w-full bg-amber-500 hover:bg-amber-400 text-black text-xs font-black uppercase tracking-wider h-11 rounded-xl shadow-lg">
+                  <Button className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold uppercase tracking-wider h-11 rounded-xl shadow-lg">
                     Auto-Allocate Recommended Rooms
                   </Button>
                 </div>
@@ -1051,7 +1051,7 @@ export default function CMSHotels() {
 
               {/* Operations Quick Actions */}
               <div className="bg-[#090e13]/90 border border-white/5 rounded-3xl p-6 shadow-xl space-y-3">
-                <h4 className="text-xs font-black uppercase tracking-widest text-white/40">Quick Operations</h4>
+                <h4 className="text-xs font-bold uppercase tracking-widest text-white/40">Quick Operations</h4>
                 <div className="grid grid-cols-2 gap-2">
                   <Button onClick={() => setRoomDialogOpen(true)} variant="outline" className="h-10 bg-white/5 border-white/10 text-white text-xs rounded-xl">
                     + Add Room
@@ -1081,7 +1081,7 @@ export default function CMSHotels() {
                   placeholder="Search by hotel name, location, contact..."
                   value={registrySearch}
                   onChange={(e) => setRegistrySearch(e.target.value)}
-                  className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-amber-400"
+                  className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-[#E4B169]"
                 />
                 {registrySearch && (
                   <button onClick={() => setRegistrySearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white">
@@ -1095,7 +1095,7 @@ export default function CMSHotels() {
                 <select
                   value={registryLocationFilter}
                   onChange={(e) => setRegistryLocationFilter(e.target.value)}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
                 >
                   <option value="all" className="bg-[#090e13]">All Locations</option>
                   <option value="srinagar" className="bg-[#090e13]">Srinagar</option>
@@ -1111,7 +1111,7 @@ export default function CMSHotels() {
                 <select
                   value={registryStarFilter}
                   onChange={(e) => setRegistryStarFilter(e.target.value)}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
                 >
                   <option value="all" className="bg-[#090e13]">All Grades</option>
                   <option value="5" className="bg-[#090e13]">5-Star Luxury</option>
@@ -1127,7 +1127,7 @@ export default function CMSHotels() {
                     onClick={() => setRegistryViewMode('grid')}
                     className={cn(
                       "p-2 rounded-lg text-xs transition-colors",
-                      registryViewMode === 'grid' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                      registryViewMode === 'grid' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
                     )}
                     title="Grid Cards"
                   >
@@ -1137,7 +1137,7 @@ export default function CMSHotels() {
                     onClick={() => setRegistryViewMode('table')}
                     className={cn(
                       "p-2 rounded-lg text-xs transition-colors",
-                      registryViewMode === 'table' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                      registryViewMode === 'table' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
                     )}
                     title="Dense Table"
                   >
@@ -1161,7 +1161,7 @@ export default function CMSHotels() {
               {filteredHotels.map(hotel => (
                 <div
                   key={hotel.id}
-                  className="rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-amber-500/30 transition-all duration-300 group flex flex-col justify-between overflow-hidden shadow-xl"
+                  className="rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-[#C68B3C]/30 transition-all duration-300 group flex flex-col justify-between overflow-hidden shadow-xl"
                 >
                   <div>
                     {/* Image Banner */}
@@ -1170,7 +1170,7 @@ export default function CMSHotels() {
                         <img src={hotel.imageUrl} alt={hotel.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-500/10 to-transparent">
-                          <BedDouble className="w-12 h-12 text-amber-400/40" />
+                          <BedDouble className="w-12 h-12 text-[#E4B169]/40" />
                         </div>
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
@@ -1178,7 +1178,7 @@ export default function CMSHotels() {
                       {/* Grade stars overlay */}
                       <div className="absolute top-3 left-3 flex items-center gap-1 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-lg border border-white/10">
                         {[...Array(hotel.starRating || 4)].map((_, i) => (
-                          <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                          <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-[#E4B169]" />
                         ))}
                       </div>
 
@@ -1186,7 +1186,7 @@ export default function CMSHotels() {
                       <div className="absolute top-3 right-3">
                         <button onClick={() => toggleActive(hotel)}>
                           <Badge className={cn(
-                            "text-[8px] font-black uppercase tracking-wider px-2 py-0.5 border cursor-pointer",
+                            "text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 border cursor-pointer",
                             hotel.isActive ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/30" : "bg-rose-500/20 text-rose-400 border-rose-500/30"
                           )}>
                             {hotel.isActive ? 'Active' : 'Offline'}
@@ -1197,11 +1197,11 @@ export default function CMSHotels() {
                       {/* Location & Rating */}
                       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
                         <span className="flex items-center gap-1 text-white/90 font-bold bg-black/40 backdrop-blur-md px-2 py-1 rounded-md">
-                          <MapPin className="w-3 h-3 text-amber-400" />
+                          <MapPin className="w-3 h-3 text-[#E4B169]" />
                           {hotel.location}
                         </span>
                         <span className="flex items-center gap-1 text-amber-300 font-bold bg-black/40 backdrop-blur-md px-2 py-1 rounded-md text-[10px]">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                          <Star className="w-3 h-3 fill-amber-400 text-[#E4B169]" />
                           {hotel.rating} ({hotel.reviewCount})
                         </span>
                       </div>
@@ -1210,7 +1210,7 @@ export default function CMSHotels() {
                     {/* Details */}
                     <div className="p-5 space-y-3">
                       <div>
-                        <h3 className="font-bold text-white text-base group-hover:text-amber-400 transition-colors line-clamp-1">
+                        <h3 className="font-bold text-white text-base group-hover:text-[#E4B169] transition-colors line-clamp-1">
                           {hotel.name}
                         </h3>
                         {hotel.description && (
@@ -1224,7 +1224,7 @@ export default function CMSHotels() {
                       <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-white/60 space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="truncate flex items-center gap-1.5">
-                            <Users className="w-3 h-3 text-amber-400 shrink-0" />
+                            <Users className="w-3 h-3 text-[#E4B169] shrink-0" />
                             {hotel.contactName || 'Manager N/A'}
                           </span>
                           {hotel.contactPhone && (
@@ -1245,8 +1245,8 @@ export default function CMSHotels() {
                       {/* Pricing */}
                       <div className="flex items-baseline justify-between pt-2 border-t border-white/5">
                         <div>
-                          <span className="text-[8px] font-black uppercase tracking-wider text-white/40 block">Starting Tariff</span>
-                          <span className="text-xl font-mono font-bold text-amber-400">₹{hotel.pricePerNight.toLocaleString()}</span>
+                          <span className="text-[8px] font-bold uppercase tracking-wider text-white/40 block">Starting Tariff</span>
+                          <span className="text-xl font-mono font-bold text-[#E4B169]">₹{hotel.pricePerNight.toLocaleString()}</span>
                           <span className="text-[9px] text-white/30 ml-1">/ night</span>
                         </div>
                         <Badge variant="outline" className="border-white/10 text-white/60 text-[9px]">
@@ -1261,9 +1261,9 @@ export default function CMSHotels() {
                     <Button
                       onClick={() => setDossierHotel(hotel)}
                       variant="outline"
-                      className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/90 text-[10px] font-black uppercase tracking-wider gap-1.5"
+                      className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/90 text-[10px] font-bold uppercase tracking-wider gap-1.5"
                     >
-                      <Eye className="w-3 h-3 text-amber-400" />
+                      <Eye className="w-3 h-3 text-[#E4B169]" />
                       <span>Property Dossier</span>
                     </Button>
                     <Button
@@ -1294,7 +1294,7 @@ export default function CMSHotels() {
               <div className="overflow-x-auto custom-scrollbar">
                 <Table>
                   <TableHeader className="bg-white/[0.02] border-b border-white/5">
-                    <TableRow className="border-none text-[9px] font-black uppercase tracking-widest text-white/40">
+                    <TableRow className="border-none text-[9px] font-bold uppercase tracking-widest text-white/40">
                       <TableHead className="py-4 px-6 text-white/40">Property Node</TableHead>
                       <TableHead className="py-4 px-4 text-white/40">Location</TableHead>
                       <TableHead className="py-4 px-4 text-white/40">Star Grade</TableHead>
@@ -1313,7 +1313,7 @@ export default function CMSHotels() {
                               {h.imageUrl ? (
                                 <img src={h.imageUrl} alt={h.name} className="w-full h-full object-cover" />
                               ) : (
-                                <BedDouble className="w-5 h-5 text-amber-400 m-3" />
+                                <BedDouble className="w-5 h-5 text-[#E4B169] m-3" />
                               )}
                             </div>
                             <div>
@@ -1325,7 +1325,7 @@ export default function CMSHotels() {
 
                         <TableCell className="py-4 px-4">
                           <span className="flex items-center gap-1.5 text-xs text-white/80">
-                            <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
+                            <MapPin className="w-3 h-3 text-[#E4B169] shrink-0" />
                             {h.location}
                           </span>
                         </TableCell>
@@ -1333,12 +1333,12 @@ export default function CMSHotels() {
                         <TableCell className="py-4 px-4">
                           <div className="flex items-center gap-0.5">
                             {[...Array(h.starRating || 4)].map((_, i) => (
-                              <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
+                              <Star key={i} className="w-2.5 h-2.5 fill-amber-400 text-[#E4B169]" />
                             ))}
                           </div>
                         </TableCell>
 
-                        <TableCell className="py-4 px-4 text-right font-mono font-bold text-amber-400">
+                        <TableCell className="py-4 px-4 text-right font-mono font-bold text-[#E4B169]">
                           ₹{h.pricePerNight.toLocaleString()}
                         </TableCell>
 
@@ -1349,7 +1349,7 @@ export default function CMSHotels() {
 
                         <TableCell className="py-4 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                           <button onClick={() => toggleActive(h)}>
-                            <Badge className={cn("text-[8px] font-black uppercase tracking-wider px-2 py-0.5 border cursor-pointer",
+                            <Badge className={cn("text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 border cursor-pointer",
                               h.isActive ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-rose-500/15 text-rose-400 border-rose-500/30"
                             )}>
                               {h.isActive ? 'Active' : 'Offline'}
@@ -1360,7 +1360,7 @@ export default function CMSHotels() {
                         <TableCell className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1.5">
                             <button onClick={() => setDossierHotel(h)} className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white" title="View Dossier">
-                              <Eye className="w-3.5 h-3.5 text-amber-400" />
+                              <Eye className="w-3.5 h-3.5 text-[#E4B169]" />
                             </button>
                             <button onClick={() => openEditDialog(h)} className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white" title="Edit">
                               <Pencil className="w-3.5 h-3.5" />
@@ -1392,7 +1392,7 @@ export default function CMSHotels() {
               <Button onClick={() => setCategoryDialogOpen(true)} variant="outline" className="h-10 bg-white/5 border-white/10 text-white text-xs rounded-xl font-bold">
                 <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Category
               </Button>
-              <Button onClick={() => setRoomDialogOpen(true)} className="h-10 bg-amber-500 hover:bg-amber-400 text-black text-xs font-black uppercase tracking-wider rounded-xl">
+              <Button onClick={() => setRoomDialogOpen(true)} className="h-10 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold uppercase tracking-wider rounded-xl">
                 <Plus className="w-3.5 h-3.5 mr-1.5" /> Add Physical Room
               </Button>
             </div>
@@ -1408,8 +1408,8 @@ export default function CMSHotels() {
                   </Badge>
                 </div>
                 <div className="border-t border-b border-white/5 py-2.5">
-                  <span className="text-[8px] font-black uppercase tracking-wider text-white/40 block">Base Nightly Rate</span>
-                  <span className="text-lg font-mono font-bold text-amber-400">₹{cat.basePrice.toLocaleString()}</span>
+                  <span className="text-[8px] font-bold uppercase tracking-wider text-white/40 block">Base Nightly Rate</span>
+                  <span className="text-lg font-mono font-bold text-[#E4B169]">₹{cat.basePrice.toLocaleString()}</span>
                 </div>
                 <p className="text-xs text-white/50 line-clamp-2">
                   {JSON.parse(cat.amenities || '[]').join(', ') || 'Standard room amenities'}
@@ -1434,7 +1434,7 @@ export default function CMSHotels() {
               <h3 className="text-xl font-display font-bold text-white tracking-tight">Housekeeping & Maintenance</h3>
               <p className="text-xs text-white/40 mt-0.5">Track repair tickets, room cleanliness audits & service logs</p>
             </div>
-            <Button onClick={() => setMaintenanceDialogOpen(true)} className="h-10 bg-amber-500 hover:bg-amber-400 text-black text-xs font-black uppercase tracking-wider rounded-xl">
+            <Button onClick={() => setMaintenanceDialogOpen(true)} className="h-10 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold uppercase tracking-wider rounded-xl">
               <Plus className="w-3.5 h-3.5 mr-1.5" /> Log Repair Ticket
             </Button>
           </div>
@@ -1444,12 +1444,12 @@ export default function CMSHotels() {
               <div key={log.id} className="p-5 rounded-2xl bg-[#090e13]/90 border border-white/5 shadow-xl space-y-3 relative group">
                 <div className="flex justify-between items-start">
                   <div>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-white/30 block">Room Node</span>
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-white/30 block">Room Node</span>
                     <h4 className="font-bold text-white text-base">Room {log.roomNumber}</h4>
                   </div>
                   <Badge className={cn("border-none text-[8px] uppercase font-bold",
                     log.status === 'PENDING' ? 'bg-rose-500/15 text-rose-400' :
-                    log.status === 'IN_PROGRESS' ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400'
+                    log.status === 'IN_PROGRESS' ? 'bg-[#C68B3C]/15 text-[#E4B169]' : 'bg-emerald-500/15 text-emerald-400'
                   )}>
                     {log.status}
                   </Badge>
@@ -1478,7 +1478,7 @@ export default function CMSHotels() {
               <h3 className="text-xl font-display font-bold text-white tracking-tight">Settlements & Payouts</h3>
               <p className="text-xs text-white/40 mt-0.5">Manage partner net disbursements, transaction IDs & commission dues</p>
             </div>
-            <Button onClick={() => setSettlementDialogOpen(true)} className="h-10 bg-amber-500 hover:bg-amber-400 text-black text-xs font-black uppercase tracking-wider rounded-xl">
+            <Button onClick={() => setSettlementDialogOpen(true)} className="h-10 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold uppercase tracking-wider rounded-xl">
               <Plus className="w-3.5 h-3.5 mr-1.5" /> Log Partner Settlement
             </Button>
           </div>
@@ -1486,7 +1486,7 @@ export default function CMSHotels() {
           <div className="bg-[#090e13]/90 border border-white/5 rounded-3xl overflow-hidden shadow-xl">
             <Table>
               <TableHeader className="bg-white/[0.02] border-b border-white/5">
-                <TableRow className="border-none text-[9px] font-black uppercase tracking-widest text-white/40">
+                <TableRow className="border-none text-[9px] font-bold uppercase tracking-widest text-white/40">
                   <TableHead className="py-4 px-6 text-white/40">Settlement ID</TableHead>
                   <TableHead className="py-4 px-4 text-white/40">Gross Amount</TableHead>
                   <TableHead className="py-4 px-4 text-white/40">Commission Dues</TableHead>
@@ -1522,8 +1522,8 @@ export default function CMSHotels() {
               { label: 'Net Operations Margin', value: `₹${(kpi.monthlyRevenue - kpi.commissionDue).toLocaleString()}`, desc: 'Excluding agency commissions' }
             ].map(card => (
               <div key={card.label} className="p-6 rounded-2xl bg-[#090e13]/90 border border-white/5 shadow-xl">
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/40">{card.label}</p>
-                <p className="text-3xl font-display font-bold mt-2 text-amber-400">{card.value}</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">{card.label}</p>
+                <p className="text-3xl font-display font-bold mt-2 text-[#E4B169]">{card.value}</p>
                 <span className="text-[10px] text-white/30 block mt-1">{card.desc}</span>
               </div>
             ))}
@@ -1552,7 +1552,7 @@ export default function CMSHotels() {
                 <img src={dossierHotel.imageUrl} alt={dossierHotel.name} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-white/5">
-                  <BedDouble className="w-12 h-12 text-amber-400/40" />
+                  <BedDouble className="w-12 h-12 text-[#E4B169]/40" />
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
@@ -1560,18 +1560,18 @@ export default function CMSHotels() {
                 <div>
                   <div className="flex items-center gap-1 mb-1">
                     {[...Array(dossierHotel.starRating || 4)].map((_, i) => (
-                      <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
+                      <Star key={i} className="w-3 h-3 fill-amber-400 text-[#E4B169]" />
                     ))}
                   </div>
                   <h2 className="text-2xl font-display font-bold text-white">{dossierHotel.name}</h2>
                   <p className="text-xs text-white/60 flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3 text-amber-400" />
+                    <MapPin className="w-3 h-3 text-[#E4B169]" />
                     {dossierHotel.location}
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-[9px] font-black uppercase text-white/40 block">Starting Tariff</span>
-                  <span className="text-xl font-mono font-bold text-amber-400">₹{dossierHotel.pricePerNight.toLocaleString()}</span>
+                  <span className="text-[9px] font-bold uppercase text-white/40 block">Starting Tariff</span>
+                  <span className="text-xl font-mono font-bold text-[#E4B169]">₹{dossierHotel.pricePerNight.toLocaleString()}</span>
                 </div>
               </div>
             </div>
@@ -1579,14 +1579,14 @@ export default function CMSHotels() {
             <div className="space-y-5 text-left text-xs">
               {dossierHotel.description && (
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">Property Introduction</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1">Property Introduction</h4>
                   <p className="text-white/80 leading-relaxed">{dossierHotel.description}</p>
                 </div>
               )}
 
               {/* Contact Manager Strip */}
               <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-amber-400">B2B Partner Contact</h4>
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169]">B2B Partner Contact</h4>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <span className="text-white/40 text-[10px] block">Resident Manager</span>
@@ -1620,7 +1620,7 @@ export default function CMSHotels() {
               {/* Amenities */}
               {dossierHotel.amenities && dossierHotel.amenities.length > 0 && (
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-2">Amenities & Features</h4>
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-2">Amenities & Features</h4>
                   <div className="flex flex-wrap gap-1.5">
                     {dossierHotel.amenities.map((am, i) => (
                       <span key={i} className="text-[10px] bg-white/5 border border-white/5 px-2.5 py-1 rounded-lg text-white/80">
@@ -1636,7 +1636,7 @@ export default function CMSHotels() {
               <Button variant="outline" onClick={() => setDossierHotel(null)} className="flex-1 bg-white/5 border-white/10 text-white text-xs h-11 rounded-xl">
                 Close Dossier
               </Button>
-              <Button onClick={() => { const h = dossierHotel; setDossierHotel(null); openEditDialog(h); }} className="flex-1 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold h-11 rounded-xl">
+              <Button onClick={() => { const h = dossierHotel; setDossierHotel(null); openEditDialog(h); }} className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold h-11 rounded-xl">
                 Edit Property
               </Button>
             </DialogFooter>
@@ -1658,14 +1658,14 @@ export default function CMSHotels() {
             <button
               type="button"
               onClick={() => setDialogTab('basic')}
-              className={cn("flex-1 py-1.5 rounded-lg text-xs font-bold transition-all", dialogTab === 'basic' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white")}
+              className={cn("flex-1 py-1.5 rounded-lg text-xs font-bold transition-all", dialogTab === 'basic' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white")}
             >
               1. Basic Information
             </button>
             <button
               type="button"
               onClick={() => setDialogTab('crm')}
-              className={cn("flex-1 py-1.5 rounded-lg text-xs font-bold transition-all", dialogTab === 'crm' ? "bg-amber-500 text-black shadow" : "text-white/50 hover:text-white")}
+              className={cn("flex-1 py-1.5 rounded-lg text-xs font-bold transition-all", dialogTab === 'crm' ? "bg-[#C68B3C] text-[#090F0D] shadow" : "text-white/50 hover:text-white")}
             >
               2. B2B Partner Contract & CRM
             </button>
@@ -1676,7 +1676,7 @@ export default function CMSHotels() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Property Name *</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Property Name *</label>
                     <Input
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -1686,7 +1686,7 @@ export default function CMSHotels() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Geographic Location *</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Geographic Location *</label>
                     <Input
                       value={formData.location}
                       onChange={(e) => setFormData({ ...formData, location: e.target.value })}
@@ -1699,7 +1699,7 @@ export default function CMSHotels() {
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Star Grading</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Star Grading</label>
                     <select
                       value={formData.starRating.toString()}
                       onChange={(e) => setFormData({ ...formData, starRating: Number(e.target.value) })}
@@ -1711,7 +1711,7 @@ export default function CMSHotels() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Price / Night (₹)</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Price / Night (₹)</label>
                     <Input
                       type="number"
                       value={formData.pricePerNight}
@@ -1720,7 +1720,7 @@ export default function CMSHotels() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">User Rating</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">User Rating</label>
                     <Input
                       type="number"
                       step="0.1"
@@ -1734,7 +1734,7 @@ export default function CMSHotels() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Cover Image</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Cover Image</label>
                   <MediaPicker
                     value={formData.imageUrl || ''}
                     onChange={(url) => setFormData({ ...formData, imageUrl: url })}
@@ -1742,7 +1742,7 @@ export default function CMSHotels() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Editorial Description</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Editorial Description</label>
                   <Textarea
                     value={formData.description || ''}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -1753,7 +1753,7 @@ export default function CMSHotels() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Amenities (One per line)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Amenities (One per line)</label>
                   <Textarea
                     value={amenitiesInput}
                     onChange={(e) => setAmenitiesInput(e.target.value)}
@@ -1767,7 +1767,7 @@ export default function CMSHotels() {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Official Contact Person</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Official Contact Person</label>
                     <Input
                       value={formData.contactName || ''}
                       onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
@@ -1776,7 +1776,7 @@ export default function CMSHotels() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Official Contact Email</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Official Contact Email</label>
                     <Input
                       value={formData.contactEmail || ''}
                       onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
@@ -1788,7 +1788,7 @@ export default function CMSHotels() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Phone Contact</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Phone Contact</label>
                     <Input
                       value={formData.contactPhone || ''}
                       onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
@@ -1797,7 +1797,7 @@ export default function CMSHotels() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Settlement Terms</label>
+                    <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Settlement Terms</label>
                     <select
                       value={formData.paymentTerms || 'Prepayment'}
                       onChange={(e) => setFormData({ ...formData, paymentTerms: e.target.value })}
@@ -1812,7 +1812,7 @@ export default function CMSHotels() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">B2B Commission Structure</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">B2B Commission Structure</label>
                   <Input
                     value={formData.commissionStructure || ''}
                     onChange={(e) => setFormData({ ...formData, commissionStructure: e.target.value })}
@@ -1838,7 +1838,7 @@ export default function CMSHotels() {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
+              className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               {editingHotel ? 'Confirm Reconfiguration' : 'Authorize Commissioning'}
@@ -1855,26 +1855,26 @@ export default function CMSHotels() {
           </DialogHeader>
           <div className="space-y-4 py-3 text-left">
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Category Name</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Category Name</label>
               <Input className="bg-white/5 border-white/10 rounded-xl h-11 text-xs" value={categoryFormData.name} onChange={e => setCategoryFormData({ ...categoryFormData, name: e.target.value })} placeholder="e.g. Deluxe Suite" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Base Price (₹)</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Base Price (₹)</label>
                 <Input type="number" className="bg-white/5 border-white/10 rounded-xl h-11 text-xs font-mono font-bold" value={categoryFormData.basePrice} onChange={e => setCategoryFormData({ ...categoryFormData, basePrice: Number(e.target.value) })} />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Capacity (Pax)</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Capacity (Pax)</label>
                 <Input type="number" className="bg-white/5 border-white/10 rounded-xl h-11 text-xs" value={categoryFormData.capacity} onChange={e => setCategoryFormData({ ...categoryFormData, capacity: Number(e.target.value) })} />
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Amenities (comma-separated)</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Amenities (comma-separated)</label>
               <Input className="bg-white/5 border-white/10 rounded-xl h-11 text-xs" value={categoryFormData.amenities} onChange={e => setCategoryFormData({ ...categoryFormData, amenities: e.target.value })} placeholder="Bathtub, Balcony, WiFi" />
             </div>
           </div>
           <DialogFooter className="pt-3 border-t border-white/5">
-            <Button onClick={handleSaveCategory} className="w-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase text-xs h-11 rounded-xl" disabled={savingCategory}>
+            <Button onClick={handleSaveCategory} className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase text-xs h-11 rounded-xl" disabled={savingCategory}>
               Create Category
             </Button>
           </DialogFooter>
@@ -1889,7 +1889,7 @@ export default function CMSHotels() {
           </DialogHeader>
           <div className="space-y-4 py-3 text-left">
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Room Category</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Room Category</label>
               <select
                 value={roomFormData.categoryId}
                 onChange={e => setRoomFormData({ ...roomFormData, categoryId: e.target.value })}
@@ -1903,17 +1903,17 @@ export default function CMSHotels() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Room Number</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Room Number</label>
                 <Input className="bg-white/5 border-white/10 rounded-xl h-11 text-xs font-mono font-bold" value={roomFormData.roomNumber} onChange={e => setRoomFormData({ ...roomFormData, roomNumber: e.target.value })} placeholder="e.g. 302" />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Floor</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Floor</label>
                 <Input className="bg-white/5 border-white/10 rounded-xl h-11 text-xs" value={roomFormData.floor} onChange={e => setRoomFormData({ ...roomFormData, floor: e.target.value })} placeholder="e.g. 3rd Floor" />
               </div>
             </div>
           </div>
           <DialogFooter className="pt-3 border-t border-white/5">
-            <Button onClick={handleSaveRoom} className="w-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase text-xs h-11 rounded-xl" disabled={savingRoom}>
+            <Button onClick={handleSaveRoom} className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase text-xs h-11 rounded-xl" disabled={savingRoom}>
               Register Room
             </Button>
           </DialogFooter>
@@ -1928,7 +1928,7 @@ export default function CMSHotels() {
           </DialogHeader>
           <div className="space-y-4 py-3 text-left">
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Select Room Number</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Select Room Number</label>
               <select
                 value={maintenanceFormData.roomNumber}
                 onChange={e => setMaintenanceFormData({ ...maintenanceFormData, roomNumber: e.target.value })}
@@ -1941,12 +1941,12 @@ export default function CMSHotels() {
               </select>
             </div>
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Issue / Repairs Task</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Issue / Repairs Task</label>
               <Input className="bg-white/5 border-white/10 rounded-xl h-11 text-xs" value={maintenanceFormData.task} onChange={e => setMaintenanceFormData({ ...maintenanceFormData, task: e.target.value })} placeholder="e.g. AC cooling issue" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Priority</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Priority</label>
                 <select
                   value={maintenanceFormData.priority}
                   onChange={e => setMaintenanceFormData({ ...maintenanceFormData, priority: e.target.value })}
@@ -1958,13 +1958,13 @@ export default function CMSHotels() {
                 </select>
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Estimated Cost (₹)</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Estimated Cost (₹)</label>
                 <Input type="number" className="bg-white/5 border-white/10 rounded-xl h-11 text-xs font-mono" value={maintenanceFormData.cost || ''} onChange={e => setMaintenanceFormData({ ...maintenanceFormData, cost: Number(e.target.value) })} />
               </div>
             </div>
           </div>
           <DialogFooter className="pt-3 border-t border-white/5">
-            <Button onClick={handleSaveMaintenance} className="w-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase text-xs h-11 rounded-xl" disabled={savingMaintenance}>
+            <Button onClick={handleSaveMaintenance} className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase text-xs h-11 rounded-xl" disabled={savingMaintenance}>
               Log Maintenance Request
             </Button>
           </DialogFooter>
@@ -1979,26 +1979,26 @@ export default function CMSHotels() {
           </DialogHeader>
           <div className="space-y-4 py-3 text-left">
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Gross Settlement Amount (₹)</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Gross Settlement Amount (₹)</label>
               <Input type="number" className="bg-white/5 border-white/10 rounded-xl h-11 text-xs font-mono font-bold" value={settlementFormData.amount} onChange={e => setSettlementFormData({ ...settlementFormData, amount: Number(e.target.value) })} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Commission Dues (₹)</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Commission Dues (₹)</label>
                 <Input type="number" className="bg-white/5 border-white/10 rounded-xl h-11 text-xs font-mono text-rose-400" value={settlementFormData.commissionDues} onChange={e => setSettlementFormData({ ...settlementFormData, commissionDues: Number(e.target.value) })} />
               </div>
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Net Paid (₹)</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Net Paid (₹)</label>
                 <Input type="number" className="bg-white/5 border-white/10 rounded-xl h-11 text-xs font-mono text-emerald-400 font-bold" value={settlementFormData.netPaid} onChange={e => setSettlementFormData({ ...settlementFormData, netPaid: Number(e.target.value) })} />
               </div>
             </div>
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Transaction Ref / ID</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Transaction Ref / ID</label>
               <Input className="bg-white/5 border-white/10 rounded-xl h-11 text-xs font-mono" value={settlementFormData.transactionRef} onChange={e => setSettlementFormData({ ...settlementFormData, transactionRef: e.target.value })} placeholder="UTR / Txn code..." />
             </div>
           </div>
           <DialogFooter className="pt-3 border-t border-white/5">
-            <Button onClick={handleSaveSettlement} className="w-full bg-amber-500 hover:bg-amber-400 text-black font-black uppercase text-xs h-11 rounded-xl" disabled={savingSettlement}>
+            <Button onClick={handleSaveSettlement} className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase text-xs h-11 rounded-xl" disabled={savingSettlement}>
               Disburse & Settle Partner
             </Button>
           </DialogFooter>
@@ -2009,7 +2009,7 @@ export default function CMSHotels() {
       <Dialog open={heroDialogOpen} onOpenChange={setHeroDialogOpen}>
         <DialogContent className="max-w-xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
-            <div className="flex items-center gap-2 text-amber-400 text-[10px] font-black uppercase tracking-[0.25em] mb-1">
+            <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
               <ImageIcon className="w-3.5 h-3.5" />
               <span>Landing Page Hero Configuration</span>
             </div>
@@ -2019,7 +2019,7 @@ export default function CMSHotels() {
 
           <div className="space-y-4 py-4 text-left">
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Hero Background Image</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Hero Background Image</label>
               <MediaPicker
                 value={heroImage}
                 onChange={(url) => setHeroImage(url)}
@@ -2033,7 +2033,7 @@ export default function CMSHotels() {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Hero Headline</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Hero Headline</label>
               <Input
                 value={heroTitle}
                 onChange={(e) => setHeroTitle(e.target.value)}
@@ -2043,7 +2043,7 @@ export default function CMSHotels() {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/40 block mb-1">Hero Subheadline</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Hero Subheadline</label>
               <Textarea
                 value={heroSubtitle}
                 onChange={(e) => setHeroSubtitle(e.target.value)}
@@ -2066,7 +2066,7 @@ export default function CMSHotels() {
             <Button
               onClick={handleSaveHero}
               disabled={savingHero}
-              className="flex-1 bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
+              className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-xs h-11 rounded-xl shadow-lg"
             >
               {savingHero ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
               Save Configuration

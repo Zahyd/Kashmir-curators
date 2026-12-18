@@ -69,19 +69,19 @@ export default function Testimonials() {
   };
 
   return (
-    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-slate-200/60 dark:border-white/5">
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-amber-400/10 blur-[140px] -mr-64 -mt-64 pointer-events-none" />
+    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-[var(--dds-border-subtle)]">
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[var(--dds-accent-saffron-soft)] blur-[140px] -mr-64 -mt-64 pointer-events-none" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-6xl">
         {/* Header */}
         <div className="flex flex-col items-center text-center mb-14 md:mb-20 animate-fade-up">
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-5">
-            <MessageSquareQuote className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#111439] dark:text-white">
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] shadow-sm mb-5">
+            <MessageSquareQuote className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+            <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[var(--dds-ink-primary)]">
               {badgeText}
             </span>
           </div>
-          <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-[#111439] dark:text-white tracking-tight mb-5">
+          <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-[var(--dds-ink-primary)] tracking-tight mb-5">
             {headingText.includes(' ') ? (
               <>
                 {headingText.split(' ').slice(0, -1).join(' ')}{' '}
@@ -99,14 +99,14 @@ export default function Testimonials() {
         </div>
 
         {/* Testimonial Slider Card */}
-        <div className="relative p-6 sm:p-10 md:p-14 rounded-[2.5rem] bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 shadow-xl shadow-slate-900/5">
+        <div className="relative p-6 sm:p-10 md:p-14 rounded-2xl bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 shadow-xl shadow-slate-900/5">
           <Quote className="hidden md:block absolute top-8 right-12 h-32 w-32 text-[#111439]/[0.04] dark:text-white/[0.04] pointer-events-none" />
 
           <div className="relative z-10 flex flex-col md:flex-row items-center gap-10 md:gap-14">
             <div className="flex-1 min-h-[260px] sm:min-h-[280px] relative w-full">
               {isLoading ? (
                 <div className="flex items-center justify-center h-64">
-                  <p className="text-[#4A5568] dark:text-white/60 font-black uppercase tracking-widest animate-pulse text-xs">
+                  <p className="text-[#4A5568] dark:text-white/60 font-bold uppercase tracking-widest animate-pulse text-xs">
                     Loading Guest Chronicles...
                   </p>
                 </div>
@@ -128,14 +128,14 @@ export default function Testimonials() {
                           className={cn(
                             'h-4 w-4',
                             i < testimonial.rating
-                              ? 'fill-amber-500 text-amber-500'
+                              ? 'fill-amber-500 text-[var(--dds-accent-saffron-ink)]'
                               : 'text-slate-200 dark:text-white/20'
                           )}
                         />
                       ))}
                     </div>
 
-                    <p className="text-xl sm:text-2xl md:text-4xl font-display font-medium text-[#111439] dark:text-white leading-snug tracking-tight mb-8 italic">
+                    <p className="text-xl sm:text-2xl md:text-4xl font-display font-medium text-[var(--dds-ink-primary)] leading-snug tracking-tight mb-8 italic">
                       "{testimonial.text}"
                     </p>
 
@@ -148,17 +148,17 @@ export default function Testimonials() {
                           height={64}
                           loading="lazy"
                           decoding="async"
-                          className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-slate-200 dark:border-white/10 shadow-md"
+                          className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-[var(--dds-border-strong)] shadow-md"
                         />
                         <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 bg-amber-500 rounded-lg flex items-center justify-center border-2 border-white dark:border-[#0a0f14] shadow-sm">
                           <Quote className="w-3 h-3 text-white fill-white" />
                         </div>
                       </div>
                       <div className="min-w-0">
-                        <h3 className="text-base sm:text-lg font-black text-[#111439] dark:text-white tracking-tight uppercase truncate">
+                        <h3 className="text-base sm:text-lg font-bold text-[var(--dds-ink-primary)] tracking-tight uppercase truncate">
                           {testimonial.name}
                         </h3>
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#4A5568] dark:text-white/55 truncate">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#4A5568] dark:text-white/55 truncate">
                           {testimonial.location} • {testimonial.tripType}
                         </p>
                       </div>
@@ -175,7 +175,7 @@ export default function Testimonials() {
                 size="icon"
                 onClick={handlePrev}
                 aria-label="Previous testimonial"
-                className="w-12 h-12 rounded-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-[#111439] dark:text-white hover:bg-[#111439] dark:hover:bg-amber-400 hover:text-white dark:hover:text-black transition-all shadow-sm"
+                className="w-12 h-12 rounded-full bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] hover:bg-[#111439] dark:hover:bg-amber-400 hover:text-white dark:hover:text-black transition-all shadow-sm"
               >
                 <ChevronLeft className="h-5 w-5" />
               </Button>
@@ -205,7 +205,7 @@ export default function Testimonials() {
                 size="icon"
                 onClick={handleNext}
                 aria-label="Next testimonial"
-                className="w-12 h-12 rounded-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-[#111439] dark:text-white hover:bg-[#111439] dark:hover:bg-amber-400 hover:text-white dark:hover:text-black transition-all shadow-sm"
+                className="w-12 h-12 rounded-full bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] hover:bg-[#111439] dark:hover:bg-amber-400 hover:text-white dark:hover:text-black transition-all shadow-sm"
               >
                 <ChevronRight className="h-5 w-5" />
               </Button>

@@ -69,7 +69,7 @@ const SIGNATURE_BLUEPRINTS = [
     theme: 'HONEYMOON_LUXURY',
     image: 'https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&q=80&w=800',
     tag: 'MOST POPULAR',
-    tagColor: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+    tagColor: 'bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/30',
     vehicle: 'Toyota Innova Crysta VIP',
     hotels: 'Wangnoo Cedar Houseboat + Pahalgam Riverside + Highland Chalet'
   },
@@ -369,13 +369,13 @@ export default function SelectionRequired({
     <div className="max-w-6xl mx-auto py-4 sm:py-8 md:py-12 animate-in fade-in duration-500 px-1 sm:px-4 space-y-6 sm:space-y-10">
       
       {/* 1. Contextual Module Header Banner */}
-      <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2.5rem] bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-amber-400/20 shadow-2xl backdrop-blur-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
+      <div className="p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-2xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-[#C68B3C]/25 shadow-2xl backdrop-blur-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5 sm:gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2">
-            {Icon ? <Icon className="w-3.5 h-3.5 text-amber-400" /> : <Sparkles className="w-3.5 h-3.5 text-amber-400" />}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
+            {Icon ? <Icon className="w-3.5 h-3.5 text-[#E4B169]" /> : <Sparkles className="w-3.5 h-3.5 text-[#E4B169]" />}
             <span>{showAiStudio ? 'AI Autonomous Itinerary Studio' : title}</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-black text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-white tracking-tight">
             {showAiStudio ? 'Curate Luxury Kashmir Itineraries' : title}
           </h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
@@ -390,13 +390,13 @@ export default function SelectionRequired({
               variant="outline"
               className="w-full sm:w-auto h-11 px-5 rounded-xl sm:rounded-2xl border-white/20 bg-white/5 hover:bg-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
             >
-              <Compass className="w-4 h-4 text-amber-400" />
+              <Compass className="w-4 h-4 text-[#E4B169]" />
               <span>Open Clean Studio</span>
             </Button>
 
             <Button 
               onClick={() => setIsCustomModalOpen(true)}
-              className="w-full sm:w-auto h-11 px-6 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
+              className="w-full sm:w-auto h-11 px-6 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-xs uppercase tracking-wider shadow-lg  flex items-center justify-center gap-2"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Manual Custom Lead</span>
@@ -408,18 +408,18 @@ export default function SelectionRequired({
       {/* 2. AI INSTANT CURATION CONTROL MODULE (Studio Mode Only) */}
       {showAiStudio && (
       <>
-      <Card className="bg-[#0b1016]/90 border border-amber-500/30 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2.5rem] shadow-2xl shadow-black/60 relative overflow-hidden backdrop-blur-2xl">
+      <Card className="bg-[#0b1016]/90 border border-[#C68B3C]/30 p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-2xl shadow-2xl shadow-black/60 relative overflow-hidden backdrop-blur-2xl">
         <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/5 blur-3xl pointer-events-none" />
         
         <div className="flex items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <div className="w-10 h-10 rounded-2xl bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169]">
               <Sparkles className="w-5 h-5 animate-spin" style={{ animationDuration: '6s' }} />
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white flex items-center gap-2">
                 <span>1-Click AI Itinerary Copilot</span>
-                <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-mono">
+                <Badge className="bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30 text-[9px] font-mono">
                   Autonomous 5s Engine
                 </Badge>
               </h3>
@@ -431,11 +431,11 @@ export default function SelectionRequired({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {/* Duration Selector */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-black uppercase tracking-wider text-white/50 block">Duration</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 block">Duration</label>
             <select
               value={aiDuration}
               onChange={e => setAiDuration(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-semibold focus:outline-none focus:border-amber-400/50"
+              className="w-full h-11 px-3.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-semibold focus:outline-none focus:border-[#E4B169]/50"
             >
               <option value="4 Days" className="bg-[#0b1016] text-white">4 Days / 3 Nights</option>
               <option value="5 Days" className="bg-[#0b1016] text-white">5 Days / 4 Nights</option>
@@ -448,11 +448,11 @@ export default function SelectionRequired({
 
           {/* Theme / Persona */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-black uppercase tracking-wider text-white/50 block">Traveler Theme</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 block">Traveler Theme</label>
             <select
               value={aiTheme}
               onChange={e => setAiTheme(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-semibold focus:outline-none focus:border-amber-400/50"
+              className="w-full h-11 px-3.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-semibold focus:outline-none focus:border-[#E4B169]/50"
             >
               <option value="HONEYMOON" className="bg-[#0b1016] text-white">❤️ Honeymoon & Romance</option>
               <option value="FAMILY_LEISURE" className="bg-[#0b1016] text-white">👨‍👩‍👧‍👦 Family Alpine Leisure</option>
@@ -464,11 +464,11 @@ export default function SelectionRequired({
 
           {/* Hotel Tier */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-black uppercase tracking-wider text-white/50 block">Lodging Tier</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 block">Lodging Tier</label>
             <select
               value={aiTier}
               onChange={e => setAiTier(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-semibold focus:outline-none focus:border-amber-400/50"
+              className="w-full h-11 px-3.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs font-semibold focus:outline-none focus:border-[#E4B169]/50"
             >
               <option value="5-Star Luxury Boutique" className="bg-[#0b1016] text-white">5-Star Mountain Boutique</option>
               <option value="Royal Heritage Houseboat" className="bg-[#0b1016] text-white">Royal Heritage Houseboat</option>
@@ -478,12 +478,12 @@ export default function SelectionRequired({
 
           {/* Guest Name / Reference */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-black uppercase tracking-wider text-white/50 block">Client Name (Optional)</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 block">Client Name (Optional)</label>
             <Input
               value={guestName}
               onChange={e => setGuestName(e.target.value)}
               placeholder="e.g. Dr. Verma Family"
-              className="h-11 bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-amber-400/50"
+              className="h-11 bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-[#E4B169]/50"
             />
           </div>
         </div>
@@ -497,7 +497,7 @@ export default function SelectionRequired({
           <Button
             onClick={handleAiAutoGenerate}
             disabled={isAiGenerating}
-            className="w-full sm:w-auto h-12 px-8 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-widest shadow-xl shadow-amber-400/20 flex items-center justify-center gap-3 transition-transform hover:scale-105 active:scale-95"
+            className="w-full sm:w-auto h-12 px-8 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-widest shadow-xl shadow-amber-400/20 flex items-center justify-center gap-3 transition-transform hover:scale-105 active:scale-95"
           >
             {isAiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             <span>{isAiGenerating ? 'Synthesizing Luxury Itinerary...' : '✨ Generate with AI in 5s'}</span>
@@ -510,7 +510,7 @@ export default function SelectionRequired({
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-              <Crown className="w-4 h-4 text-amber-400" />
+              <Crown className="w-4 h-4 text-[#E4B169]" />
               <span>Signature Kashmir Master Circuits</span>
             </h3>
             <p className="text-xs text-white/50">Instant 1-click curated routes ready to personalize and quote.</p>
@@ -540,16 +540,16 @@ export default function SelectionRequired({
                   </span>
                 </div>
 
-                <h4 className="font-bold text-white text-xs group-hover:text-amber-400 transition-colors line-clamp-1 mb-1">
+                <h4 className="font-bold text-white text-xs group-hover:text-[#E4B169] transition-colors line-clamp-1 mb-1">
                   {bp.title}
                 </h4>
                 <p className="text-[10px] text-white/50 line-clamp-1 mb-2 font-mono flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-amber-500 shrink-0" />
+                  <MapPin className="w-3 h-3 text-[var(--dds-accent-saffron-ink)] shrink-0" />
                   <span>{bp.destinations}</span>
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-amber-400 font-bold group-hover:translate-x-1 transition-transform">
+              <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-[#E4B169] font-bold group-hover:translate-x-1 transition-transform">
                 <span>Load in Studio</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </div>
@@ -564,7 +564,7 @@ export default function SelectionRequired({
       <div className="space-y-4 pt-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-amber-400" />
+            <Zap className="w-4 h-4 text-[#E4B169]" />
             <h3 className="text-sm font-bold text-white uppercase tracking-widest">
               <span>{mode === 'payments' ? 'Select Inquiry for Payment Link' : mode === 'vault' ? 'Select Client Vault Folder' : 'Active Pipeline Deals'}</span>
             </h3>
@@ -592,11 +592,11 @@ export default function SelectionRequired({
                 className="group bg-[#0b1016]/80 border border-white/10 p-5 rounded-3xl hover:bg-[#0f1620] hover:border-amber-400/40 transition-all cursor-pointer flex items-center justify-between gap-4 shadow-lg"
               >
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-sm shrink-0">
+                  <div className="w-11 h-11 rounded-2xl bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] font-bold text-sm shrink-0">
                     {(inq.customerName || 'T').charAt(0)}
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-white group-hover:text-amber-400 transition-colors truncate text-sm">
+                    <h4 className="font-bold text-white group-hover:text-[#E4B169] transition-colors truncate text-sm">
                       {inq.customerName}
                     </h4>
                     <p className="text-[10px] text-white/40 uppercase tracking-wider mt-0.5 truncate font-mono">
@@ -609,7 +609,7 @@ export default function SelectionRequired({
                   <Badge variant="outline" className="border-white/15 text-white/60 text-[9px] uppercase tracking-wider">
                     {inq.leadStage || inq.status}
                   </Badge>
-                  <Button variant="ghost" size="icon" className="w-9 h-9 rounded-xl text-white/40 group-hover:text-amber-400 group-hover:bg-amber-400/10">
+                  <Button variant="ghost" size="icon" className="w-9 h-9 rounded-xl text-white/40 group-hover:text-[#E4B169] group-hover:bg-[var(--dds-accent-saffron-soft)]">
                     <ArrowRight className="w-4 h-4" />
                   </Button>
                 </div>
@@ -634,57 +634,57 @@ export default function SelectionRequired({
         <Dialog open={isCustomModalOpen} onOpenChange={setIsCustomModalOpen}>
           <DialogContent className="max-w-xl bg-[#0b1016]/95 backdrop-blur-3xl border border-white/10 text-white p-8 rounded-3xl shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div className="mb-6">
-              <Badge className="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[9px] font-bold uppercase tracking-wider mb-2">
+              <Badge className="bg-[#C68B3C]/15 text-[#E4B169] border border-[#C68B3C]/30 text-[9px] font-bold uppercase tracking-wider mb-2">
                 Manual Lead Setup
               </Badge>
-              <h2 className="text-2xl font-display font-black text-white">Create Custom Package Lead</h2>
+              <h2 className="text-2xl font-display font-bold text-white">Create Custom Package Lead</h2>
               <p className="text-white/50 text-xs mt-1">Configure traveler particulars to attach to your new itinerary.</p>
             </div>
 
             <form onSubmit={handleCustomSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50">Customer Name</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50">Customer Name</label>
                   <Input 
                     required 
                     value={customForm.customerName}
                     onChange={(e) => setCustomForm({...customForm, customerName: e.target.value})}
                     placeholder="e.g. Ananya Sharma" 
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-amber-400"
+                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-[#E4B169]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50">Email Address</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50">Email Address</label>
                   <Input 
                     type="email"
                     required 
                     value={customForm.email}
                     onChange={(e) => setCustomForm({...customForm, email: e.target.value})}
                     placeholder="ananya@example.com" 
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-amber-400"
+                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-[#E4B169]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50">WhatsApp Phone</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50">WhatsApp Phone</label>
                   <Input 
                     required 
                     value={customForm.phone}
                     onChange={(e) => setCustomForm({...customForm, phone: e.target.value})}
                     placeholder="+91 98765 43210" 
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-amber-400"
+                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-[#E4B169]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50">Duration</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50">Duration</label>
                   <Input 
                     required 
                     value={customForm.duration}
                     onChange={(e) => setCustomForm({...customForm, duration: e.target.value})}
                     placeholder="e.g. 6 Days" 
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-amber-400"
+                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl focus:border-[#E4B169]"
                   />
                 </div>
               </div>
@@ -701,7 +701,7 @@ export default function SelectionRequired({
                 <Button 
                   type="submit" 
                   disabled={isCreatingCustom}
-                  className="bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider px-6 rounded-xl"
+                  className="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider px-6 rounded-xl"
                 >
                   {isCreatingCustom ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <PlusCircle className="w-4 h-4 mr-2" />}
                   Create & Launch Studio

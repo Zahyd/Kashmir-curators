@@ -92,13 +92,13 @@ export default function CMSSeo() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Top Header Card */}
-      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-amber-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-[#C68B3C]/25 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <Search className="w-3.5 h-3.5" />
             <span>Search & Social Optimization</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">SEO Management Suite</h2>
+          <h2 className="text-3xl font-display font-bold text-white">SEO Management Suite</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Configure global meta titles, descriptions, canonical URLs, Open Graph preview cards, and Schema.org structured data.
           </p>
@@ -117,7 +117,7 @@ export default function CMSSeo() {
           <Button
             onClick={handleSave}
             disabled={isSaving}
-            className="h-11 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
+            className="h-11 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
           >
             <Save className="w-4 h-4" />
             <span>{isSaving ? 'Saving...' : 'Save & Deploy SEO'}</span>
@@ -131,13 +131,13 @@ export default function CMSSeo() {
           <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl space-y-4">
             <CardHeader className="p-0 pb-3">
               <CardTitle className="text-base font-bold text-white flex items-center gap-2">
-                <Globe className="w-4 h-4 text-amber-400" />
+                <Globe className="w-4 h-4 text-[#E4B169]" />
                 <span>Search Engine Meta Tags</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 space-y-4">
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                   Brand / Organization Site Name
                 </label>
                 <Input
@@ -149,10 +149,10 @@ export default function CMSSeo() {
 
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 block">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 block">
                     Page Meta Title
                   </label>
-                  <span className={`text-[10px] font-mono ${metaTitle.length > 60 ? 'text-amber-400 font-bold' : 'text-white/40'}`}>
+                  <span className={`text-[10px] font-mono ${metaTitle.length > 60 ? 'text-[#E4B169] font-bold' : 'text-white/40'}`}>
                     {metaTitle.length}/60 chars recommended
                   </span>
                 </div>
@@ -165,10 +165,10 @@ export default function CMSSeo() {
 
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 block">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 block">
                     Meta Description
                   </label>
-                  <span className={`text-[10px] font-mono ${metaDesc.length > 160 ? 'text-amber-400 font-bold' : 'text-white/40'}`}>
+                  <span className={`text-[10px] font-mono ${metaDesc.length > 160 ? 'text-[#E4B169] font-bold' : 'text-white/40'}`}>
                     {metaDesc.length}/160 chars recommended
                   </span>
                 </div>
@@ -181,7 +181,7 @@ export default function CMSSeo() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                   Keywords (Comma Separated)
                 </label>
                 <Input
@@ -193,7 +193,7 @@ export default function CMSSeo() {
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                     Canonical Base URL
                   </label>
                   <Input
@@ -203,7 +203,7 @@ export default function CMSSeo() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                     Google Site Verification Tag
                   </label>
                   <Input
@@ -215,7 +215,7 @@ export default function CMSSeo() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
                   Social Sharing Image (Open Graph / Twitter)
                 </label>
                 <div className="flex gap-2">

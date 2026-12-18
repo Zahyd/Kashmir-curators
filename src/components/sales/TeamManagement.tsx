@@ -163,7 +163,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#0F141C]/90 p-5 rounded-xl border border-white/10 shadow-lg">
         <div>
           <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-amber-400" />
+            <Shield className="w-5 h-5 text-[#E4B169]" />
             <h2 className="text-xl font-bold text-white tracking-wide">
               Team Roster &amp; RBAC Management
             </h2>
@@ -178,7 +178,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
             <Button
               size="sm"
               onClick={openCreateModal}
-              className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-9 px-3.5"
+              className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-9 px-3.5"
             >
               <UserPlus className="w-3.5 h-3.5 mr-1.5" />
               Add Concierge
@@ -190,7 +190,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
             onClick={() => { setLoading(true); fetchTeam(); }}
             className="border-white/10 text-slate-300 hover:text-white h-9 px-3"
           >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin text-[#E4B169]' : ''}`} />
             <span>Refresh</span>
           </Button>
         </div>
@@ -198,9 +198,9 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
 
       {/* Permissions Matrix Ribbon */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <Card className="bg-[#0F141C]/80 border border-amber-500/30 p-4 rounded-xl">
+        <Card className="bg-[#0F141C]/80 border border-[#C68B3C]/30 p-4 rounded-xl">
           <div className="flex items-center gap-2 mb-1.5">
-            <Badge className="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px]">DIRECTOR</Badge>
+            <Badge className="bg-[#C68B3C]/20 text-[#E4B169] border border-[#C68B3C]/30 text-[10px]">DIRECTOR</Badge>
             <span className="text-xs font-semibold text-white">Full OS &amp; Roster Control</span>
           </div>
           <p className="text-[11px] text-slate-400">
@@ -253,12 +253,12 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
           return (
             <Card
               key={member.id}
-              className="bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/30 p-4 rounded-xl shadow-lg transition-all flex flex-col justify-between"
+              className="bg-[#0F141C]/90 border border-white/10 hover:border-[#C68B3C]/30 p-4 rounded-xl shadow-lg transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center font-bold text-amber-400 text-xs shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center font-bold text-[#E4B169] text-xs shrink-0">
                       {(member.name || 'S').charAt(0)}
                     </div>
                     <div className="min-w-0">
@@ -304,7 +304,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
               </div>
 
               <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-                <span className="text-amber-400/90 font-medium truncate">{roleLabel}</span>
+                <span className="text-[#E4B169]/90 font-medium truncate">{roleLabel}</span>
                 {canModifyTeam && (
                   <div className="flex items-center gap-1 shrink-0">
                     <Button
@@ -395,7 +395,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
               <Button type="button" variant="outline" onClick={() => setModalOpen(false)} className="border-white/10 text-slate-300 h-9 text-xs">
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving} className="bg-amber-500 hover:bg-amber-400 text-black font-bold h-9 text-xs px-4">
+              <Button type="submit" disabled={saving} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold h-9 text-xs px-4">
                 {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : null}
                 {editingMember ? 'Save Changes' : 'Create Concierge'}
               </Button>

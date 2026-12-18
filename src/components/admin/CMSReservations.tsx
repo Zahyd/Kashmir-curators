@@ -1106,7 +1106,7 @@ Kashmir Curators`;
   const getStatusBadgeColor = (status: string) => {
     switch (status) {
       case 'Confirmed': return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
-      case 'Hold': return 'bg-amber-500/20 text-amber-400 border-amber-500/30 animate-pulse';
+      case 'Hold': return 'bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/30 animate-pulse';
       case 'Sent': return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
       case 'Pending': return 'bg-purple-500/20 text-purple-400 border-purple-500/30';
       case 'Rejected': return 'bg-red-500/20 text-red-400 border-red-500/30';
@@ -1441,14 +1441,14 @@ Kashmir Curators`;
   return (
     <div className="space-y-12 animate-in fade-in duration-700">
       {/* Title Header */}
-      <div className="relative overflow-hidden p-10 rounded-[3rem] bg-gradient-to-br from-kashmir-gold/10 via-transparent to-transparent border border-white/5 shadow-2xl">
+      <div className="relative overflow-hidden p-10 rounded-2xl bg-gradient-to-br from-kashmir-gold/10 via-transparent to-transparent border border-white/5 shadow-2xl">
         <div className="absolute top-0 right-0 w-64 h-64 bg-kashmir-gold/5 blur-[80px] -mr-32 -mt-32" />
         <div className="relative z-10 flex flex-col md:flex-row justify-between items-center gap-8">
           <div className="space-y-2">
-            <Badge className="bg-kashmir-gold text-black hover:bg-kashmir-gold border-none font-black px-4 py-1 rounded-full text-[10px] uppercase tracking-[0.2em] mb-4">
+            <Badge className="bg-kashmir-gold text-black hover:bg-kashmir-gold border-none font-bold px-4 py-1 rounded-full text-[10px] uppercase tracking-[0.2em] mb-4">
               Operations Control
             </Badge>
-            <h1 className="text-4xl font-display font-black text-white leading-tight">Hotel Reservations</h1>
+            <h1 className="text-4xl font-display font-bold text-white leading-tight">Hotel Reservations</h1>
             <p className="text-white/40 text-sm max-w-xl font-medium leading-relaxed">
               Create, confirm, and audit reservations for partner hotels. Live sync of contract rates, seasonal pricing adjustments, and hold timers.
             </p>
@@ -1469,21 +1469,21 @@ Kashmir Curators`;
             <div className="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center">
               <CalendarCheck className="h-6 w-6 text-purple-400" />
             </div>
-            <Badge className="bg-purple-500/20 text-purple-400 border-none font-black text-[9px] uppercase tracking-wider">Pending/Sent</Badge>
+            <Badge className="bg-purple-500/20 text-purple-400 border-none font-bold text-[9px] uppercase tracking-wider">Pending/Sent</Badge>
           </div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-1">Confirmation Queue</p>
-          <div className="text-3xl font-display font-black text-white">{pendingCount} <span className="text-xs text-white/30 font-medium">B2B requests</span></div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-1">Confirmation Queue</p>
+          <div className="text-3xl font-display font-bold text-white">{pendingCount} <span className="text-xs text-white/30 font-medium">B2B requests</span></div>
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-2xl p-6 rounded-3xl backdrop-blur-xl relative overflow-hidden transition-all duration-300 hover:border-kashmir-gold/20">
           <div className="flex justify-between items-start mb-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
-              <Clock className="h-6 w-6 text-amber-400" />
+            <div className="w-12 h-12 rounded-xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center">
+              <Clock className="h-6 w-6 text-[#E4B169]" />
             </div>
-            <Badge className="bg-amber-500/20 text-amber-400 border-none font-black text-[9px] uppercase tracking-wider">Active</Badge>
+            <Badge className="bg-[#C68B3C]/20 text-[#E4B169] border-none font-bold text-[9px] uppercase tracking-wider">Active</Badge>
           </div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-1">Temporary Holds</p>
-          <div className="text-3xl font-display font-black text-white">{activeHolds} <span className="text-xs text-white/30 font-medium">running timers</span></div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-1">Temporary Holds</p>
+          <div className="text-3xl font-display font-bold text-white">{activeHolds} <span className="text-xs text-white/30 font-medium">running timers</span></div>
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-2xl p-6 rounded-3xl backdrop-blur-xl relative overflow-hidden transition-all duration-300 hover:border-kashmir-gold/20">
@@ -1491,10 +1491,10 @@ Kashmir Curators`;
             <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
               <Calendar className="h-6 w-6 text-blue-400" />
             </div>
-            <Badge className="bg-blue-500/20 text-blue-400 border-none font-black text-[9px] uppercase tracking-wider">Check-in</Badge>
+            <Badge className="bg-blue-500/20 text-blue-400 border-none font-bold text-[9px] uppercase tracking-wider">Check-in</Badge>
           </div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-1">Arrivals Today</p>
-          <div className="text-3xl font-display font-black text-white">{checkinsToday} <span className="text-xs text-white/30 font-medium">guests</span></div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-1">Arrivals Today</p>
+          <div className="text-3xl font-display font-bold text-white">{checkinsToday} <span className="text-xs text-white/30 font-medium">guests</span></div>
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-2xl p-6 rounded-3xl backdrop-blur-xl relative overflow-hidden transition-all duration-300 hover:border-kashmir-gold/20">
@@ -1502,15 +1502,15 @@ Kashmir Curators`;
             <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
               <TrendingUp className="h-6 w-6 text-emerald-400" />
             </div>
-            <Badge className="bg-emerald-500/20 text-emerald-400 border-none font-black text-[9px] uppercase tracking-wider">Pipeline</Badge>
+            <Badge className="bg-emerald-500/20 text-emerald-400 border-none font-bold text-[9px] uppercase tracking-wider">Pipeline</Badge>
           </div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-1">Est. Gross Profits</p>
-          <div className="text-3xl font-display font-black text-white">₹{totalMarginVal.toLocaleString()} <span className="text-xs text-white/30 font-medium">/ ₹{totalDuesVal.toLocaleString()} dues</span></div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-1">Est. Gross Profits</p>
+          <div className="text-3xl font-display font-bold text-white">₹{totalMarginVal.toLocaleString()} <span className="text-xs text-white/30 font-medium">/ ₹{totalDuesVal.toLocaleString()} dues</span></div>
         </Card>
       </div>
 
       {/* Toolbar / Filters */}
-      <Card className="bg-white/[0.02] border-white/5 p-6 rounded-[2rem] backdrop-blur-xl">
+      <Card className="bg-white/[0.02] border-white/5 p-6 rounded-xl backdrop-blur-xl">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           <div className="relative">
             <Input 
@@ -1586,29 +1586,29 @@ Kashmir Curators`;
       </Card>
 
       {/* Main Data Table */}
-      <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-2xl rounded-[2.5rem] overflow-hidden backdrop-blur-xl">
+      <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-2xl rounded-2xl overflow-hidden backdrop-blur-xl">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4">
             <Loader2 className="w-8 h-8 text-kashmir-gold animate-spin" />
-            <p className="text-white/20 text-xs font-black uppercase tracking-widest">Compiling operations data...</p>
+            <p className="text-white/20 text-xs font-bold uppercase tracking-widest">Compiling operations data...</p>
           </div>
         ) : reservations.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4 text-center">
             <CalendarCheck className="w-12 h-12 text-white/10" />
-            <p className="text-white/20 text-xs font-black uppercase tracking-widest">No reservations found matching filters</p>
+            <p className="text-white/20 text-xs font-bold uppercase tracking-widest">No reservations found matching filters</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-white/[0.02] border-b border-white/10">
                 <TableRow className="hover:bg-transparent border-white/10">
-                  <TableHead className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200/90 h-14 pl-6">Guest / Inquiry</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200/90 h-14">Hotel particulars</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200/90 h-14">Check-in / out</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200/90 h-14">Hold countdown</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200/90 h-14">Financial grid</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200/90 h-14">Status</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-200/90 h-14 text-right pr-6">Quick actions</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/90 h-14 pl-6">Guest / Inquiry</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/90 h-14">Hotel particulars</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/90 h-14">Check-in / out</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/90 h-14">Hold countdown</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/90 h-14">Financial grid</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/90 h-14">Status</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/90 h-14 text-right pr-6">Quick actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -1649,7 +1649,7 @@ Kashmir Curators`;
                     <TableCell>
                       <div className="space-y-1">
                         <p className="text-xs text-white/80 font-bold">{`${new Date(item.checkIn).toLocaleDateString()} → ${new Date(item.checkOut).toLocaleDateString()}`}</p>
-                        <p className="text-[10px] text-white/30 uppercase tracking-widest font-black">
+                        <p className="text-[10px] text-white/30 uppercase tracking-widest font-bold">
                           {Math.max(1, Math.ceil((new Date(item.checkOut).getTime() - new Date(item.checkIn).getTime()) / (1000 * 60 * 60 * 24)))} Nights
                         </p>
                       </div>
@@ -1658,8 +1658,8 @@ Kashmir Curators`;
                     {/* Hold Countdown */}
                     <TableCell>
                       {item.status === 'Hold' ? (
-                        <div className="flex items-center gap-2 text-amber-400 font-mono text-xs font-black">
-                          <Clock className="w-3.5 h-3.5 text-amber-400" />
+                        <div className="flex items-center gap-2 text-[#E4B169] font-mono text-xs font-bold">
+                          <Clock className="w-3.5 h-3.5 text-[#E4B169]" />
                           <span>{formatCountdown(item.holdUntil)}</span>
                         </div>
                       ) : (
@@ -1682,7 +1682,7 @@ Kashmir Curators`;
 
                     {/* Status Badge */}
                     <TableCell>
-                      <Badge className={cn("border bg-transparent px-3 py-1 text-[9px] font-black uppercase tracking-widest", getStatusBadgeColor(item.status))}>
+                      <Badge className={cn("border bg-transparent px-3 py-1 text-[9px] font-bold uppercase tracking-widest", getStatusBadgeColor(item.status))}>
                         {item.status}
                       </Badge>
                     </TableCell>
@@ -1779,7 +1779,7 @@ Kashmir Curators`;
           <Button 
             onClick={() => setTimelineOpen(true)}
             variant="ghost" 
-            className="rounded-xl bg-white/5 border border-white/5 text-[10px] font-black uppercase tracking-widest px-6 h-12 hover:text-kashmir-gold"
+            className="rounded-xl bg-white/5 border border-white/5 text-[10px] font-bold uppercase tracking-widest px-6 h-12 hover:text-kashmir-gold"
           >
             Open Audit logs feed <ChevronRight className="w-3 h-3 ml-2" />
           </Button>
@@ -1788,7 +1788,7 @@ Kashmir Curators`;
 
       {/* Creation / Editing Modal Form */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-4xl bg-[#0a0f14]/98 border-white/10 text-white rounded-[2.5rem] backdrop-blur-3xl overflow-y-auto max-h-[90vh] custom-scrollbar p-10">
+        <DialogContent className="max-w-4xl bg-[#0a0f14]/98 border-white/10 text-white rounded-2xl backdrop-blur-3xl overflow-y-auto max-h-[90vh] custom-scrollbar p-10">
           <DialogHeader className="mb-6">
             <DialogTitle className="text-2xl font-display font-bold text-white flex items-center gap-3">
               <CalendarCheck className="w-6 h-6 text-kashmir-gold" />
@@ -1801,7 +1801,7 @@ Kashmir Curators`;
               <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-8 h-8 text-emerald-400" />
               </div>
-              <h3 className="text-2xl font-display font-black text-white">Booking Request Created Successfully!</h3>
+              <h3 className="text-2xl font-display font-bold text-white">Booking Request Created Successfully!</h3>
               <p className="text-white/50 text-sm max-w-lg mx-auto leading-relaxed">
                 We have created the reservations in the Kashmir Curators database. You can now share confirmation vouchers or booking links directly with the respective hotel reservation desks.
               </p>
@@ -1867,10 +1867,10 @@ Kashmir Curators`;
                 {/* Left Column: Basic Details */}
                 <div className="space-y-6">
                   <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-kashmir-gold/60 mb-2">Guest & Lead parameters</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-kashmir-gold/60 mb-2">Guest & Lead parameters</h3>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Link Trip Inquiry (Optional)</label>
+                      <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Link Trip Inquiry (Optional)</label>
                       <Select 
                         value={formData.inquiryId || "none"} 
                         onValueChange={(val) => handleInquiryChange(val === "none" ? "" : val)}
@@ -1888,7 +1888,7 @@ Kashmir Curators`;
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Guest Full Name</label>
+                      <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Guest Full Name</label>
                       <Input 
                         value={formData.guestName}
                         onChange={(e) => setFormData({...formData, guestName: e.target.value})}
@@ -1899,7 +1899,7 @@ Kashmir Curators`;
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Guest Email</label>
+                        <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Guest Email</label>
                         <Input 
                           value={formData.guestEmail}
                           onChange={(e) => setFormData({...formData, guestEmail: e.target.value})}
@@ -1908,7 +1908,7 @@ Kashmir Curators`;
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Guest Phone</label>
+                        <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Guest Phone</label>
                         <Input 
                           value={formData.guestPhone}
                           onChange={(e) => setFormData({...formData, guestPhone: e.target.value})}
@@ -1923,10 +1923,10 @@ Kashmir Curators`;
                 {/* Right Column: Financial Breakdown & Timeline */}
                 <div className="space-y-6">
                   <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-emerald-400 mb-2">Consolidated Calculations</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400 mb-2">Consolidated Calculations</h3>
 
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Payment Status</label>
+                      <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Payment Status</label>
                       <Select value={formData.paymentStatus} onValueChange={(val) => setFormData({...formData, paymentStatus: val})}>
                         <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white">
                           <SelectValue placeholder="Payment status" />
@@ -1957,7 +1957,7 @@ Kashmir Curators`;
                   </div>
 
                   <div className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-[0.2em] text-white/40 ml-1">Special requests & notes</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-white/40 ml-1">Special requests & notes</h3>
                     <Textarea 
                       value={formData.specialRequests}
                       onChange={(e) => setFormData({...formData, specialRequests: e.target.value})}
@@ -1993,7 +1993,7 @@ Kashmir Curators`;
                   return (
                     <Card key={index} className="p-6 bg-white/[0.02] border border-white/5 rounded-3xl space-y-6 relative">
                       <div className="flex justify-between items-center pb-4 border-b border-white/5">
-                        <span className="text-xs font-black uppercase tracking-[0.2em] text-kashmir-gold">
+                        <span className="text-xs font-bold uppercase tracking-[0.2em] text-kashmir-gold">
                           Stay #{index + 1} details
                         </span>
                         {hotelStays.length > 1 && !activeReservation && (
@@ -2012,7 +2012,7 @@ Kashmir Curators`;
                         {/* Left: Hotel & Room Particulars */}
                         <div className="space-y-4">
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Select Hotel Partner</label>
+                            <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Select Hotel Partner</label>
                             <div className="relative">
                               <Input 
                                 value={stay.hotelSearchQuery}
@@ -2076,7 +2076,7 @@ Kashmir Curators`;
 
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Check-in Date</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Check-in Date</label>
                               <Input 
                                 type="date"
                                 value={stay.checkIn}
@@ -2085,7 +2085,7 @@ Kashmir Curators`;
                               />
                             </div>
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Check-out Date</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Check-out Date</label>
                               <Input 
                                 type="date"
                                 value={stay.checkOut}
@@ -2097,7 +2097,7 @@ Kashmir Curators`;
 
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Room Type</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Room Type</label>
                               {roomTypes.length > 0 ? (
                                 <Select 
                                   value={stay.roomType} 
@@ -2130,7 +2130,7 @@ Kashmir Curators`;
                             </div>
 
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Meal Plan</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Meal Plan</label>
                               <Select value={stay.mealPlan} onValueChange={(val) => updateStay(index, { mealPlan: val })}>
                                 <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white">
                                   <SelectValue placeholder="Meal Plan" />
@@ -2147,7 +2147,7 @@ Kashmir Curators`;
 
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Rooms Count</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Rooms Count</label>
                               <Input 
                                 type="number"
                                 value={stay.roomsCount}
@@ -2163,7 +2163,7 @@ Kashmir Curators`;
                             </div>
 
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Stay Status</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Stay Status</label>
                               <Select value={stay.status} onValueChange={(val) => updateStay(index, { status: val })}>
                                 <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white">
                                   <SelectValue placeholder="Select Status" />
@@ -2182,12 +2182,12 @@ Kashmir Curators`;
 
                           {stay.status === 'Hold' && (
                             <div className="space-y-2 animate-in fade-in duration-300">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-amber-400 ml-1">Hold Until Timer</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] ml-1">Hold Until Timer</label>
                               <Input 
                                 type="datetime-local"
                                 value={stay.holdUntil}
                                 onChange={(e) => updateStay(index, { holdUntil: e.target.value })}
-                                className="bg-[#0a0f14]/80 border-amber-500/20 focus:border-amber-400 rounded-xl h-11 text-amber-300"
+                                className="bg-[#0a0f14]/80 border-[#C68B3C]/25 focus:border-[#E4B169] rounded-xl h-11 text-amber-300"
                               />
                             </div>
                           )}
@@ -2195,11 +2195,11 @@ Kashmir Curators`;
 
                         {/* Right: Stay Financial Parameters */}
                         <div className="space-y-4">
-                          <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">Stay Financial parameters</h4>
+                          <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-400">Stay Financial parameters</h4>
                           
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Contract rate / night</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Contract rate / night</label>
                               <div className="relative">
                                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 text-xs font-bold">₹</div>
                                 <Input 
@@ -2212,7 +2212,7 @@ Kashmir Curators`;
                             </div>
                             
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Seasonal markup</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Seasonal markup</label>
                               <div className="relative">
                                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 text-xs font-bold">₹</div>
                                 <Input 
@@ -2227,7 +2227,7 @@ Kashmir Curators`;
 
                           <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Gross Total Amount</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Gross Total Amount</label>
                               <div className="relative">
                                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30 text-xs font-bold">₹</div>
                                 <Input 
@@ -2240,7 +2240,7 @@ Kashmir Curators`;
                             </div>
 
                             <div className="space-y-2">
-                              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Commission rate (%)</label>
+                              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Commission rate (%)</label>
                               <div className="relative">
                                 <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 text-xs font-bold">%</div>
                                 <Input 
@@ -2286,9 +2286,9 @@ Kashmir Curators`;
                               )}
                               {allotmentInfo.exceeded && (
                                 <div className="flex items-start gap-2">
-                                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                                  <AlertTriangle className="w-4 h-4 text-[#E4B169] shrink-0 mt-0.5" />
                                   <div>
-                                    <p className="font-bold text-amber-400">Allotment Cap Exceeded</p>
+                                    <p className="font-bold text-[#E4B169]">Allotment Cap Exceeded</p>
                                     <p className="text-red-300/80">Requested {stay.roomsCount} rooms, but only {allotmentInfo.remaining} rooms are available (Allotment limit: {allotmentLimit}, already booked: {allotmentInfo.bookedCount}).</p>
                                   </div>
                                 </div>
@@ -2305,7 +2305,7 @@ Kashmir Curators`;
               {/* Historical timeline logs (Only show when editing) */}
               {activeReservation && activeReservation.auditLogs && (
                 <div className="mt-8 pt-8 border-t border-white/5 space-y-4">
-                  <h3 className="text-sm font-black uppercase tracking-[0.2em] text-white/30 pl-1">Lifecycle Audit logs trail</h3>
+                  <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-white/30 pl-1">Lifecycle Audit logs trail</h3>
                   <div className="space-y-4 pl-4 border-l border-white/5 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
                     {JSON.parse(activeReservation.auditLogs || '[]').map((log: any, idx: number) => (
                       <div key={idx} className="relative text-xs">
@@ -2340,7 +2340,7 @@ Kashmir Curators`;
                 <Button 
                   onClick={handleSaveReservation} 
                   disabled={saving}
-                  className="bg-kashmir-gold hover:bg-amber-500 text-black font-bold uppercase tracking-widest px-6 h-12 rounded-xl transition-all flex items-center gap-2"
+                  className="bg-kashmir-gold hover:bg-[#C68B3C] text-[#090F0D] font-bold uppercase tracking-widest px-6 h-12 rounded-xl transition-all flex items-center gap-2"
                 >
                   {saving ? <Loader2 className="w-4 h-4 animate-spin text-black" /> : 'Save Reservation'}
                 </Button>
@@ -2365,7 +2365,7 @@ Kashmir Curators`;
               Confirming this booking will lock contract rates, clear hold timers, and finalize dues. Please enter the hotel booking confirmation reference code.
             </p>
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/40 ml-1">Confirmation reference code</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 ml-1">Confirmation reference code</label>
               <Input 
                 value={confirmRefCode}
                 onChange={(e) => setConfirmRefCode(e.target.value)}

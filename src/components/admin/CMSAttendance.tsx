@@ -219,11 +219,11 @@ export default function CMSAttendance() {
         <div>
           <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-emerald-400 animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400">
               Live Workforce Telemetry • Asia/Kolkata (IST)
             </span>
           </div>
-          <h2 className="text-xl font-black text-white mt-1">
+          <h2 className="text-xl font-bold text-white mt-1">
             Employee Attendance, Working Hours & Live Presence
           </h2>
           <p className="text-xs text-white/50 mt-0.5">
@@ -246,7 +246,7 @@ export default function CMSAttendance() {
           <Button 
             size="sm"
             onClick={handleExportCSV}
-            className="rounded-xl bg-amber-400 hover:bg-amber-500 text-black font-black text-xs gap-1.5 h-9 shadow-lg shadow-amber-400/20"
+            className="rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs gap-1.5 h-9 shadow-lg shadow-amber-400/20"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -257,11 +257,11 @@ export default function CMSAttendance() {
       {/* KPI Ribbon */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-[#0a0f14]/80 border-white/10 p-5 rounded-2xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/40 block">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-white/40 block">
             Clocked-In Today
           </span>
           <div className="flex items-baseline justify-between mt-2">
-            <span className="text-3xl font-black text-white">{totalClockedIn}</span>
+            <span className="text-3xl font-bold text-white">{totalClockedIn}</span>
             <Badge className="bg-blue-500/10 text-blue-400 border-none font-bold text-[10px]">
               Shifts
             </Badge>
@@ -269,11 +269,11 @@ export default function CMSAttendance() {
         </Card>
 
         <Card className="bg-[#0a0f14]/80 border-emerald-500/20 p-5 rounded-2xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 block">
             Active Online Now
           </span>
           <div className="flex items-baseline justify-between mt-2">
-            <span className="text-3xl font-black text-emerald-400">{totalActiveOnline}</span>
+            <span className="text-3xl font-bold text-emerald-400">{totalActiveOnline}</span>
             <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>Live Desk</span>
@@ -281,22 +281,22 @@ export default function CMSAttendance() {
           </div>
         </Card>
 
-        <Card className="bg-[#0a0f14]/80 border-amber-500/20 p-5 rounded-2xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">
+        <Card className="bg-[#0a0f14]/80 border-[#C68B3C]/25 p-5 rounded-2xl backdrop-blur-xl">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] block">
             On Lunch / Tea Break
           </span>
           <div className="flex items-baseline justify-between mt-2">
-            <span className="text-3xl font-black text-amber-400">{totalOnBreak}</span>
-            <Coffee className="w-4 h-4 text-amber-400" />
+            <span className="text-3xl font-bold text-[#E4B169]">{totalOnBreak}</span>
+            <Coffee className="w-4 h-4 text-[#E4B169]" />
           </div>
         </Card>
 
         <Card className="bg-[#0a0f14]/80 border-white/10 p-5 rounded-2xl backdrop-blur-xl">
-          <span className="text-[10px] font-black uppercase tracking-widest text-purple-400 block">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-purple-400 block">
             Productive Hours Logged
           </span>
           <div className="flex items-baseline justify-between mt-2">
-            <span className="text-3xl font-black text-purple-400">{totalWorkHoursLogged}h</span>
+            <span className="text-3xl font-bold text-purple-400">{totalWorkHoursLogged}h</span>
             <Activity className="w-4 h-4 text-purple-400" />
           </div>
         </Card>
@@ -345,7 +345,7 @@ export default function CMSAttendance() {
       {/* Live Presence Teammates Grid */}
       <div>
         <div className="flex items-center justify-between mb-3 px-1">
-          <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
+          <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>Active Operational Radar ({filteredPresence.length} Staff Online)</span>
           </h3>
@@ -365,29 +365,29 @@ export default function CMSAttendance() {
                   className={cn(
                     "p-5 rounded-2xl border transition-all duration-300",
                     isBreak 
-                      ? "bg-amber-500/[0.04] border-amber-500/20" 
+                      ? "bg-amber-500/[0.04] border-[#C68B3C]/25" 
                       : "bg-[#0a0f14]/80 border-white/10 hover:border-emerald-500/40"
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className={cn(
-                        "w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm",
+                        "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm",
                         isBreak 
-                          ? "bg-amber-500/10 text-amber-400 border border-amber-500/30" 
+                          ? "bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/30" 
                           : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
                       )}>
                         {member.employeeName.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <h4 className="text-sm font-black text-white truncate max-w-[160px]">
+                        <h4 className="text-sm font-bold text-white truncate max-w-[160px]">
                           {member.employeeName}
                         </h4>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <Badge variant="outline" className="font-mono text-[9px] border-white/10 text-white/60 px-1 py-0">
                             {member.employeeCode}
                           </Badge>
-                          <span className="text-[10px] text-amber-400 font-bold capitalize">
+                          <span className="text-[10px] text-[#E4B169] font-bold capitalize">
                             {member.role}
                           </span>
                         </div>
@@ -395,9 +395,9 @@ export default function CMSAttendance() {
                     </div>
 
                     <Badge className={cn(
-                      "text-[9px] font-black uppercase tracking-wider px-2 py-0.5",
+                      "text-[9px] font-bold uppercase tracking-wider px-2 py-0.5",
                       isBreak 
-                        ? "bg-amber-500/10 text-amber-400 border border-amber-500/30" 
+                        ? "bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/30" 
                         : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
                     )}>
                       {isBreak ? 'On Break' : 'Active'}
@@ -421,7 +421,7 @@ export default function CMSAttendance() {
                     </div>
                     <div>
                       <span className="text-white/40 block text-[9px] uppercase font-bold">Break Logged</span>
-                      <span className="font-bold text-amber-400">{member.breakMinutes || 0}m</span>
+                      <span className="font-bold text-[#E4B169]">{member.breakMinutes || 0}m</span>
                     </div>
                   </div>
                 </Card>
@@ -442,7 +442,7 @@ export default function CMSAttendance() {
       <Card className="bg-[#0a0f14]/80 border-white/10 rounded-2xl p-6 backdrop-blur-xl">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-base font-black text-white">Authoritative Attendance & Shift Registry</h3>
+            <h3 className="text-base font-bold text-white">Authoritative Attendance & Shift Registry</h3>
             <p className="text-xs text-white/40">Historical timestamps, daily work hours, and logout records.</p>
           </div>
           <Badge variant="outline" className="text-xs text-white/50 border-white/10">
@@ -454,15 +454,15 @@ export default function CMSAttendance() {
           <Table>
             <TableHeader className="bg-white/[0.02]">
               <TableRow className="border-white/5">
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Date</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Employee Code</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Employee Name</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Role</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">First Login</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Last Logout</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Productive Work</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Break</TableHead>
-                <TableHead className="text-white/40 text-[10px] font-black uppercase">Status</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Date</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Employee Code</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Employee Name</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Role</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">First Login</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Last Logout</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Productive Work</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Break</TableHead>
+                <TableHead className="text-white/40 text-[10px] font-bold uppercase">Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -474,7 +474,7 @@ export default function CMSAttendance() {
                   return (
                     <TableRow key={rec.id} className="border-white/5 hover:bg-white/[0.02]">
                       <TableCell className="font-mono text-xs text-white/90">{rec.date}</TableCell>
-                      <TableCell className="font-mono text-xs text-amber-400 font-bold">{rec.employeeCode}</TableCell>
+                      <TableCell className="font-mono text-xs text-[#E4B169] font-bold">{rec.employeeCode}</TableCell>
                       <TableCell className="text-xs font-bold text-white">{rec.employeeName}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-[10px] border-white/10 text-white/60 capitalize">
@@ -494,14 +494,14 @@ export default function CMSAttendance() {
                       <TableCell className="text-xs font-bold text-emerald-400">
                         {workHrs}h {workMins}m
                       </TableCell>
-                      <TableCell className="text-xs text-amber-400 font-bold">
+                      <TableCell className="text-xs text-[#E4B169] font-bold">
                         {rec.totalBreakMinutes || 0}m
                       </TableCell>
                       <TableCell>
                         <Badge className={cn(
                           "text-[9px] font-bold uppercase",
                           rec.status === 'PRESENT' && "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20",
-                          rec.status === 'ON_BREAK' && "bg-amber-500/10 text-amber-400 border border-amber-500/20",
+                          rec.status === 'ON_BREAK' && "bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/25",
                           rec.status === 'CLOCKED_OUT' && "bg-white/5 text-white/40 border border-white/10"
                         )}>
                           {rec.status.replace(/_/g, ' ')}

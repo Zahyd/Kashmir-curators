@@ -137,7 +137,7 @@ export default function SalesNotificationCenter({ onNavigateLink }: SalesNotific
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-black text-[10px] font-black flex items-center justify-center shadow-lg"
+            className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C68B3C] text-[#090F0D] text-[10px] font-bold flex items-center justify-center shadow-lg"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -148,10 +148,10 @@ export default function SalesNotificationCenter({ onNavigateLink }: SalesNotific
         <div className="absolute right-0 mt-2 w-[340px] sm:w-[400px] max-w-[92vw] rounded-2xl bg-[#0B0F17] border border-white/15 shadow-2xl z-50 overflow-hidden">
           <div className="p-3.5 border-b border-white/10 bg-[#0F141C] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-black uppercase tracking-wider text-white">Notification Center</span>
+              <Sparkles className="w-4 h-4 text-[#E4B169]" />
+              <span className="text-xs font-bold uppercase tracking-wider text-white">Notification Center</span>
               {unreadCount > 0 && (
-                <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/30 text-[10px]">
+                <Badge className="bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/30 text-[10px]">
                   {unreadCount} new
                 </Badge>
               )}
@@ -171,7 +171,7 @@ export default function SalesNotificationCenter({ onNavigateLink }: SalesNotific
                   variant="ghost"
                   disabled={ackingAll}
                   onClick={handleAckAll}
-                  className="h-7 px-2 text-[10px] font-bold text-amber-300 hover:bg-amber-500/10"
+                  className="h-7 px-2 text-[10px] font-bold text-amber-300 hover:bg-[var(--dds-accent-saffron-soft)]"
                 >
                   <CheckCheck className="w-3.5 h-3.5 mr-1" />
                   Ack All
@@ -196,7 +196,7 @@ export default function SalesNotificationCenter({ onNavigateLink }: SalesNotific
                   key={m}
                   onClick={() => setFilterMode(m)}
                   className={`px-2 py-1 rounded text-[10px] font-bold ${
-                    filterMode === m ? 'bg-amber-500 text-black' : 'text-white/50 hover:text-white'
+                    filterMode === m ? 'bg-[#C68B3C] text-[#090F0D]' : 'text-white/50 hover:text-white'
                   }`}
                 >
                   {m}

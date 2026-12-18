@@ -101,8 +101,8 @@ const STAGES: {
     key: 'QUOTE_SENT',
     label: 'Quote Sent',
     shortLabel: 'Quoted',
-    color: 'border-amber-500/30 bg-amber-500/[0.02]',
-    badge: 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+    color: 'border-[#C68B3C]/30 bg-amber-500/[0.02]',
+    badge: 'bg-[#C68B3C]/20 text-[#E4B169] border border-[#C68B3C]/30',
     icon: FileEdit,
     emptyTitle: 'No Pending Quotes',
     emptyDesc: 'Curated itineraries dispatched to guests.'
@@ -210,13 +210,13 @@ function DraggableDealCard({
           </span>
         </div>
         <p className="text-[11px] text-slate-300 flex items-center gap-1 truncate mb-2">
-          <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
+          <MapPin className="w-3 h-3 text-[#E4B169] shrink-0" />
           <span className="truncate">{deal.destination || 'Kashmir Tour'}</span>
           <span className="text-slate-600">•</span>
           <span className="text-slate-400 shrink-0 font-mono">{deal.duration || '5N/6D'}</span>
         </p>
         <div className="flex items-center justify-between text-[11px] text-slate-400 bg-white/[0.03] px-2 py-1.5 rounded-lg border border-white/5">
-          <a href={`tel:${deal.phone}`} className="hover:text-amber-400 flex items-center gap-1 truncate">
+          <a href={`tel:${deal.phone}`} className="hover:text-[#E4B169] flex items-center gap-1 truncate">
             <Phone className="w-3 h-3 text-slate-500 shrink-0" />
             <span className="truncate">{deal.phone}</span>
           </a>
@@ -246,7 +246,7 @@ function DraggableDealCard({
             size="sm"
             variant="outline"
             onClick={() => onOpenItineraryBuilder(deal)}
-            className="h-7 text-[11px] border-amber-400/30 text-amber-300 hover:bg-amber-400/10 px-2"
+            className="h-7 text-[11px] border-[#C68B3C]/35 text-amber-300 hover:bg-[var(--dds-accent-saffron-soft)] px-2"
           >
             <FileEdit className="w-3 h-3 mr-1" /> Studio
           </Button>
@@ -256,7 +256,7 @@ function DraggableDealCard({
           value={currentNormalized}
           disabled={isBusy}
           onChange={(e) => onStageChange(deal.id, e.target.value as PipelineStage)}
-          className="w-full h-7 bg-[#0F141C] border border-white/10 rounded-md px-2 text-[11px] font-semibold text-slate-200 focus:border-amber-400 focus:outline-none"
+          className="w-full h-7 bg-[#0F141C] border border-white/10 rounded-md px-2 text-[11px] font-semibold text-slate-200 focus:border-[#E4B169] focus:outline-none"
         >
           {STAGES.map((opt) => (
             <option key={opt.key} value={opt.key}>
@@ -565,7 +565,7 @@ export const ActivePipelineKanban: React.FC<ActivePipelineKanbanProps> = ({
                   onClick={() => setFilterScope('my')}
                   className={cn(
                     'px-2.5 py-1 rounded text-[11px] font-semibold transition',
-                    filterScope === 'my' ? 'bg-amber-500 text-black font-bold' : 'text-slate-400 hover:text-white'
+                    filterScope === 'my' ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'text-slate-400 hover:text-white'
                   )}
                 >
                   My Deals
@@ -574,7 +574,7 @@ export const ActivePipelineKanban: React.FC<ActivePipelineKanbanProps> = ({
                   onClick={() => setFilterScope('all')}
                   className={cn(
                     'px-2.5 py-1 rounded text-[11px] font-semibold transition',
-                    filterScope === 'all' ? 'bg-amber-500 text-black font-bold' : 'text-slate-400 hover:text-white'
+                    filterScope === 'all' ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'text-slate-400 hover:text-white'
                   )}
                 >
                   All Team
@@ -583,7 +583,7 @@ export const ActivePipelineKanban: React.FC<ActivePipelineKanbanProps> = ({
             )}
 
             {onCreateDeal && (
-              <Button size="sm" onClick={onCreateDeal} className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-9 px-3">
+              <Button size="sm" onClick={onCreateDeal} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-9 px-3">
                 <Plus className="w-3.5 h-3.5 mr-1" /> New Deal
               </Button>
             )}
@@ -595,7 +595,7 @@ export const ActivePipelineKanban: React.FC<ActivePipelineKanbanProps> = ({
               className="border-white/10 text-slate-300 hover:text-white h-9 px-2.5"
               title="Refresh pipeline"
             >
-              <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin text-amber-400')} />
+              <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin text-[#E4B169]')} />
             </Button>
           </div>
         </div>
@@ -607,7 +607,7 @@ export const ActivePipelineKanban: React.FC<ActivePipelineKanbanProps> = ({
           onClick={() => setMobileStageFilter('ALL')}
           className={cn(
             'px-3 py-1.5 rounded-lg text-xs font-bold shrink-0',
-            mobileStageFilter === 'ALL' ? 'bg-amber-500 text-black' : 'bg-[#0F141C] text-slate-400 border border-white/10'
+            mobileStageFilter === 'ALL' ? 'bg-[#C68B3C] text-[#090F0D]' : 'bg-[#0F141C] text-slate-400 border border-white/10'
           )}
         >
           All ({visibleDeals.length})
@@ -625,7 +625,7 @@ export const ActivePipelineKanban: React.FC<ActivePipelineKanbanProps> = ({
               onClick={() => setMobileStageFilter(s.key)}
               className={cn(
                 'px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 flex items-center gap-1.5',
-                mobileStageFilter === s.key ? 'bg-amber-500 text-black' : 'bg-[#0F141C] text-slate-400 border border-white/10'
+                mobileStageFilter === s.key ? 'bg-[#C68B3C] text-[#090F0D]' : 'bg-[#0F141C] text-slate-400 border border-white/10'
               )}
             >
               <span>{s.shortLabel}</span>

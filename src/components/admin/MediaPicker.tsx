@@ -239,7 +239,7 @@ export default function MediaPicker({
                 variant="secondary" 
                 size="sm"
                 disabled={converting}
-                className="rounded-xl font-bold bg-amber-500 text-black hover:bg-amber-400 transition-all gap-1.5 shadow-md shadow-amber-500/20"
+                className="rounded-xl font-bold bg-[#C68B3C] text-[#090F0D] hover:bg-amber-400 transition-all gap-1.5 shadow-md "
                 onClick={handleMakeTransparent}
                 title="Remove black/dark background and convert to transparent PNG"
               >
@@ -370,7 +370,7 @@ export default function MediaPicker({
                     />
                     {urlError && (
                       <div className="absolute inset-0 bg-red-950/40 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
-                        <span className="text-sm font-black text-red-400">Unable to load image preview</span>
+                        <span className="text-sm font-bold text-red-400">Unable to load image preview</span>
                         <span className="text-[10px] text-white/50 mt-1 max-w-xs">Please verify the URL is a direct link to an image file (PNG, JPG, WEBP, or data URI)</span>
                       </div>
                     )}

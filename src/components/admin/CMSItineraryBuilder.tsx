@@ -238,11 +238,11 @@ export default function CMSItineraryBuilder() {
       {/* Top Header Card */}
       <div className="p-8 rounded-3xl bg-gradient-to-br from-purple-500/10 via-white/[0.02] to-transparent border border-purple-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-400/15 border border-purple-400/30 text-purple-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-400/15 border border-purple-400/30 text-purple-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <Compass className="w-3.5 h-3.5" />
             <span>Master Expedition Architect</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">Visual Itinerary Builder</h2>
+          <h2 className="text-3xl font-display font-bold text-white">Visual Itinerary Builder</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Design day-by-day blueprints with route waypoints, high-res photos, inclusions, and client highlights for packages and public itineraries.
           </p>
@@ -251,7 +251,7 @@ export default function CMSItineraryBuilder() {
         <div className="flex items-center gap-3">
           <Button
             onClick={handleOpenAddDay}
-            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
+            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Add Day</span>
@@ -273,7 +273,7 @@ export default function CMSItineraryBuilder() {
           <Card key={day.day} className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl overflow-hidden hover:border-amber-400/40 transition-all">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               <div className="md:col-span-1 flex flex-col items-center justify-center">
-                <span className="w-12 h-12 rounded-2xl bg-amber-400 text-black font-display font-black text-lg flex items-center justify-center shadow-lg shadow-amber-400/20">
+                <span className="w-12 h-12 rounded-2xl bg-[#C68B3C] text-[#090F0D] font-display font-bold text-lg flex items-center justify-center shadow-lg shadow-amber-400/20">
                   {day.day}
                 </span>
                 <span className="text-[9px] font-mono uppercase tracking-widest text-white/40 mt-1">DAY</span>
@@ -289,7 +289,7 @@ export default function CMSItineraryBuilder() {
 
               <div className="md:col-span-6 space-y-2">
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-amber-400 border-amber-400/30 text-[9px] font-mono">
+                  <Badge variant="outline" className="text-[#E4B169] border-[#C68B3C]/35 text-[9px] font-mono">
                     {day.subtitle}
                   </Badge>
                   <span className="text-xs text-white/40 font-mono">{day.duration}</span>
@@ -333,10 +333,10 @@ export default function CMSItineraryBuilder() {
 
       {/* Edit Day Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-2xl bg-[#0c1218] border border-amber-400/30 text-white rounded-3xl p-6">
+        <DialogContent className="max-w-2xl bg-[#0c1218] border border-[#C68B3C]/35 text-white rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold text-white flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-amber-400" />
+              <Calendar className="w-5 h-5 text-[#E4B169]" />
               <span>Configure Day {editingDay?.day}</span>
             </DialogTitle>
           </DialogHeader>
@@ -345,7 +345,7 @@ export default function CMSItineraryBuilder() {
             <div className="space-y-4 py-3 max-h-[500px] overflow-y-auto pr-2">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1 block">Day Title</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 block">Day Title</label>
                   <Input
                     value={editingDay.title}
                     onChange={e => setEditingDay({ ...editingDay, title: e.target.value })}
@@ -353,7 +353,7 @@ export default function CMSItineraryBuilder() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1 block">Protocol Subtitle</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 block">Protocol Subtitle</label>
                   <Input
                     value={editingDay.subtitle}
                     onChange={e => setEditingDay({ ...editingDay, subtitle: e.target.value })}
@@ -364,7 +364,7 @@ export default function CMSItineraryBuilder() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1 block">Transit Route</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 block">Transit Route</label>
                   <Input
                     value={editingDay.route}
                     onChange={e => setEditingDay({ ...editingDay, route: e.target.value })}
@@ -373,7 +373,7 @@ export default function CMSItineraryBuilder() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1 block">Distance / Duration</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 block">Distance / Duration</label>
                   <Input
                     value={editingDay.duration}
                     onChange={e => setEditingDay({ ...editingDay, duration: e.target.value })}
@@ -384,7 +384,7 @@ export default function CMSItineraryBuilder() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1 block">Detailed Day Description</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 block">Detailed Day Description</label>
                 <Textarea
                   value={editingDay.description}
                   onChange={e => setEditingDay({ ...editingDay, description: e.target.value })}
@@ -394,7 +394,7 @@ export default function CMSItineraryBuilder() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1 block">Cover Photo URL</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 block">Cover Photo URL</label>
                 <div className="flex gap-2">
                   <Input
                     value={editingDay.image}
@@ -414,7 +414,7 @@ export default function CMSItineraryBuilder() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1 block">Highlights (One per line)</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1 block">Highlights (One per line)</label>
                 <Textarea
                   value={editingDay.highlights.join('\n')}
                   onChange={e => setEditingDay({ ...editingDay, highlights: e.target.value.split('\n').filter(Boolean) })}
@@ -429,7 +429,7 @@ export default function CMSItineraryBuilder() {
             <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="text-xs text-white/60">
               Cancel
             </Button>
-            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase px-5 rounded-xl">
+            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase px-5 rounded-xl">
               Save Day Plan
             </Button>
           </DialogFooter>

@@ -75,19 +75,19 @@ export default function UnifiedClosingCta() {
 
   return (
     <section className="py-16 md:py-24 bg-[#070b0f] text-white relative overflow-hidden">
-      <div className="absolute top-1/2 left-10 w-[450px] h-[450px] bg-amber-500/10 blur-[150px] -translate-y-1/2 pointer-events-none rounded-full" />
+      <div className="absolute top-1/2 left-10 w-[450px] h-[450px] bg-[var(--dds-accent-saffron-soft)] blur-[150px] -translate-y-1/2 pointer-events-none rounded-full" />
       <div className="absolute top-1/2 right-10 w-[450px] h-[450px] bg-emerald-500/10 blur-[150px] -translate-y-1/2 pointer-events-none rounded-full" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
           {/* Card 1: Direct Traveler Consultation (Integrated w/ Sales CRM) */}
-          <div className="p-7 sm:p-10 md:p-12 rounded-[2.5rem] bg-white/[0.04] border border-white/10 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+          <div className="p-7 sm:p-10 md:p-12 rounded-2xl bg-white/[0.04] border border-white/10 flex flex-col justify-between relative overflow-hidden shadow-2xl">
             <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-400 text-xs font-bold uppercase tracking-wider mb-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-[#E4B169] text-xs font-bold uppercase tracking-wider mb-6">
                 <Compass className="w-3.5 h-3.5" />
                 <span>For Discerning Travelers</span>
               </div>
-              <h3 className="font-display text-3xl md:text-4xl font-black text-white leading-tight mb-4">
+              <h3 className="font-display text-3xl md:text-4xl font-bold text-white leading-tight mb-4">
                 {title.includes('?') ? (
                   <>
                     {title.replace('?', '')} <br />
@@ -117,18 +117,18 @@ export default function UnifiedClosingCta() {
                     placeholder="Your Full Name"
                     value={contactForm.name}
                     onChange={(e) => setContactForm((prev) => ({ ...prev, name: e.target.value }))}
-                    className="bg-black/40 border-white/15 text-white placeholder:text-white/40 rounded-xl h-12 text-sm focus:border-amber-400"
+                    className="bg-black/40 border-white/15 text-white placeholder:text-white/40 rounded-xl h-12 text-sm focus:border-[#E4B169]"
                   />
                   <Input
                     placeholder="WhatsApp Phone or Email"
                     value={contactForm.phoneOrEmail}
                     onChange={(e) => setContactForm((prev) => ({ ...prev, phoneOrEmail: e.target.value }))}
-                    className="bg-black/40 border-white/15 text-white placeholder:text-white/40 rounded-xl h-12 text-sm focus:border-amber-400"
+                    className="bg-black/40 border-white/15 text-white placeholder:text-white/40 rounded-xl h-12 text-sm focus:border-[#E4B169]"
                   />
                   <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full h-12 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-xs rounded-xl transition-all shadow-lg shadow-amber-400/20"
+                    className="w-full h-12 bg-amber-400 hover:bg-amber-300 text-black font-bold uppercase text-xs rounded-xl transition-all shadow-lg shadow-amber-400/20"
                   >
                     {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
                     <span>{buttonText}</span>
@@ -141,20 +141,20 @@ export default function UnifiedClosingCta() {
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" /> {closingCta.responseTimeText || '24/7 Local Kashmir DMC'}
               </span>
-              <Link to="/planner" className="text-amber-400 hover:underline font-bold flex items-center gap-1">
+              <Link to="/planner" className="text-[#E4B169] hover:underline font-bold flex items-center gap-1">
                 Custom Trip Planner <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
 
           {/* Card 2: Single Focused B2B CRM Gateway */}
-          <div className="p-7 sm:p-10 md:p-12 rounded-[2.5rem] bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-amber-400/25 flex flex-col justify-between relative overflow-hidden shadow-2xl">
+          <div className="p-7 sm:p-10 md:p-12 rounded-2xl bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-[#C68B3C]/30 flex flex-col justify-between relative overflow-hidden shadow-2xl">
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/30 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-6">
                 <Building2 className="w-3.5 h-3.5" />
                 <span>For Travel Agencies &amp; Partners</span>
               </div>
-              <h3 className="font-display text-3xl md:text-4xl font-black text-white leading-tight mb-4">
+              <h3 className="font-display text-3xl md:text-4xl font-bold text-white leading-tight mb-4">
                 Partner On Kashmir’s <br />
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-amber-300">
                   B2B Travel Operating System
@@ -176,7 +176,7 @@ export default function UnifiedClosingCta() {
               <div className="flex flex-col sm:flex-row gap-3">
                 <Button
                   asChild
-                  className="flex-1 h-12 bg-emerald-500 hover:bg-emerald-400 text-black font-black uppercase text-xs rounded-xl shadow-lg shadow-emerald-500/20"
+                  className="flex-1 h-12 bg-emerald-500 hover:bg-emerald-400 text-black font-bold uppercase text-xs rounded-xl shadow-lg shadow-emerald-500/20"
                 >
                   <Link to="/agent/landing" className="flex items-center justify-center gap-2">
                     <span>Explore Agency CRM</span>

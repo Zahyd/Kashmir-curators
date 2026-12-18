@@ -207,7 +207,7 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
               placeholder="Filter modules..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-9 pl-9 pr-14 bg-white/[0.04] border-white/10 text-xs text-white placeholder:text-white/30 rounded-xl focus:border-amber-400/50 focus:ring-amber-400/20"
+              className="h-9 pl-9 pr-14 bg-white/[0.04] border-white/10 text-xs text-white placeholder:text-white/30 rounded-xl focus:border-[#E4B169]/50 focus:ring-amber-400/20"
             />
             {searchQuery ? (
               <button 
@@ -240,19 +240,19 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
                   className="w-full justify-between bg-white/[0.02] border-white/10 hover:border-amber-400/40 hover:bg-white/[0.06] text-white/80 hover:text-white transition-all rounded-xl h-9 px-3 text-xs group"
                 >
                   <div className="flex items-center gap-2">
-                    <PlusCircle className="w-3.5 h-3.5 text-amber-400 group-hover:rotate-90 transition-transform duration-300" />
+                    <PlusCircle className="w-3.5 h-3.5 text-[#E4B169] group-hover:rotate-90 transition-transform duration-300" />
                     <span className="text-[11px] font-bold uppercase tracking-wider">Quick Action</span>
                   </div>
                   <ChevronRight className="w-3 h-3 text-white/30 group-hover:translate-x-0.5 transition-transform" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-60 bg-[#0a0f14]/98 backdrop-blur-2xl border-white/10 text-white p-1.5 rounded-2xl shadow-2xl z-[80]">
-                <DropdownMenuLabel className="px-3 py-2 text-[9px] font-black uppercase tracking-[0.2em] text-amber-300/70">
+                <DropdownMenuLabel className="px-3 py-2 text-[9px] font-bold uppercase tracking-[0.2em] text-amber-300/70">
                   Command Dispatch
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator className="bg-white/10 mx-1" />
                 <DropdownMenuItem onClick={() => { onSectionChange('packages'); if (onClose) onClose(); }} className="cursor-pointer hover:bg-white/10 p-2.5 rounded-xl gap-2.5">
-                  <Package className="w-4 h-4 text-amber-400" />
+                  <Package className="w-4 h-4 text-[#E4B169]" />
                   <div className="flex flex-col">
                     <span className="text-xs font-bold text-white">New Tour Package</span>
                     <span className="text-[9px] text-white/40">Add luxury collection</span>
@@ -290,7 +290,7 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
             const itemsInCategory = menuItems.filter(i => i.category === category);
             return (
               <div key={category} className="space-y-1">
-                <div className="px-3 pt-1 pb-1 text-[9px] font-black uppercase tracking-[0.2em] text-white/60">
+                <div className="px-3 pt-1 pb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-white/60">
                   {category}
                 </div>
                 {itemsInCategory.map((item) => {
@@ -350,19 +350,19 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
           <div className="grid grid-cols-3 gap-1">
             <Link
               to="/hospitality"
-              className="px-2 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase tracking-wider text-center truncate transition-colors"
+              className="px-2 py-1.5 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 hover:bg-[#C68B3C]/20 text-amber-300 text-[9px] font-bold uppercase tracking-wider text-center truncate transition-colors"
             >
               Hotel OS
             </Link>
             <Link
               to="/sales/portal"
-              className="px-2 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 text-purple-300 text-[9px] font-black uppercase tracking-wider text-center truncate transition-colors"
+              className="px-2 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20 hover:bg-purple-500/20 text-purple-300 text-[9px] font-bold uppercase tracking-wider text-center truncate transition-colors"
             >
               Sales CRM
             </Link>
             <Link
               to="/agent"
-              className="px-2 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase tracking-wider text-center truncate transition-colors"
+              className="px-2 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 hover:bg-emerald-500/20 text-emerald-300 text-[9px] font-bold uppercase tracking-wider text-center truncate transition-colors"
             >
               Agent B2B
             </Link>
@@ -373,9 +373,9 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
               onSectionChange('profile');
               if (onClose) onClose();
             }}
-            className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.02] border border-white/5 hover:border-amber-400/30 hover:bg-white/[0.05] transition-all cursor-pointer group"
+            className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.02] border border-white/5 hover:border-[#C68B3C]/35 hover:bg-white/[0.05] transition-all cursor-pointer group"
           >
-            <div className="w-8 h-8 rounded-lg bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400 font-black text-xs shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/35 flex items-center justify-center text-[#E4B169] font-bold text-xs shrink-0">
               {activeOperator?.name ? activeOperator.name.charAt(0) : 'Z'}
             </div>
             <div className="flex-1 min-w-0">
@@ -383,7 +383,7 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
                 {activeOperator?.name || 'Zahid Riyaz'}
               </p>
               <div className="flex items-center gap-1.5">
-                <span className="text-[8px] font-black uppercase tracking-widest text-amber-400">
+                <span className="text-[8px] font-bold uppercase tracking-widest text-[#E4B169]">
                   {ROLE_LABELS[role] || 'Director'}
                 </span>
                 <span className="text-[8px] text-white/65 font-mono">• {activeOperator?.code || 'ADMIN001'}</span>
@@ -394,9 +394,9 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
           <div className="grid grid-cols-2 gap-1.5">
             <Link 
               to="/"
-              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.02] border border-white/5 hover:border-amber-400/30 hover:bg-white/[0.05] text-white/60 hover:text-white transition-all text-[10px] font-bold uppercase tracking-wider"
+              className="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.02] border border-white/5 hover:border-[#C68B3C]/35 hover:bg-white/[0.05] text-white/60 hover:text-white transition-all text-[10px] font-bold uppercase tracking-wider"
             >
-              <ExternalLink className="w-3 h-3 text-amber-400" />
+              <ExternalLink className="w-3 h-3 text-[#E4B169]" />
               <span>Live Site</span>
             </Link>
             

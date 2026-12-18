@@ -157,7 +157,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 bg-[#0F141C]/90 p-4 rounded-xl border border-white/10 shadow-lg">
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Users className="w-5 h-5 text-amber-400" />
+            <Users className="w-5 h-5 text-[#E4B169]" />
             Client Directory &amp; CRM Ledger
           </h2>
           <p className="text-xs text-slate-400">
@@ -183,7 +183,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
                   key={tab}
                   onClick={() => { setStageFilter(tab); setPage(1); }}
                   className={`px-2.5 py-1 rounded font-medium transition text-[11px] ${
-                    stageFilter === tab ? 'bg-amber-500 text-black font-bold' : 'text-slate-400 hover:text-white'
+                    stageFilter === tab ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   {tab}
@@ -195,7 +195,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
               <Button
                 size="sm"
                 onClick={onCreateClient}
-                className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-9 px-3 shrink-0"
+                className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-9 px-3 shrink-0"
               >
                 <UserPlus className="w-3.5 h-3.5 mr-1.5" />
                 Add Client
@@ -209,7 +209,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
               className="border-white/10 text-slate-300 hover:text-white h-9 px-2.5 shrink-0"
               title="Refresh directory"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#E4B169]' : ''}`} />
             </Button>
           </div>
         </div>
@@ -252,13 +252,13 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
             return (
               <Card
                 key={client.id}
-                className="bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/40 p-4 rounded-xl shadow-lg transition-all flex flex-col justify-between"
+                className="bg-[#0F141C]/90 border border-white/10 hover:border-[#C68B3C]/60 p-4 rounded-xl shadow-lg transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className="text-[10px] font-mono text-amber-400/90">
+                        <span className="text-[10px] font-mono text-[#E4B169]/90">
                           {client.leadId || `#${client.id.slice(0, 8)}`}
                         </span>
                         {valINR > 0 && (
@@ -277,7 +277,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
                           ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] shrink-0'
                           : stage === 'LOST'
                           ? 'bg-slate-600/30 text-slate-300 border border-white/10 text-[10px] shrink-0'
-                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] shrink-0'
+                          : 'bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30 text-[10px] shrink-0'
                       }
                     >
                       {stage.replace(/_/g, ' ')}
@@ -296,7 +296,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
                       </div>
                     )}
                     <div className="flex items-center gap-2 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                       <span className="truncate">
                         {client.destination || 'Kashmir Circuit'} ({client.duration || '5N/6D'})
                       </span>
@@ -359,7 +359,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
                           size="sm"
                           variant="outline"
                           onClick={() => onNavigateTab('builder', client)}
-                          className="h-7 px-1.5 text-[10px] border-amber-500/30 text-amber-300 hover:bg-amber-500/15"
+                          className="h-7 px-1.5 text-[10px] border-[#C68B3C]/30 text-amber-300 hover:bg-[#C68B3C]/15"
                         >
                           <FileEdit className="w-3 h-3 mr-1" /> Studio
                         </Button>

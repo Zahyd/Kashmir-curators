@@ -125,7 +125,7 @@ export default function FloatingActions() {
             <Sparkles className="w-4 h-4 text-kashmir-gold" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-kashmir-gold leading-none mb-1">Live Curation</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-kashmir-gold leading-none mb-1">Live Curation</p>
             <p className="text-white text-xs font-semibold truncate leading-snug">{bookings[socialIdx].message}</p>
             <div className="flex items-center gap-2 mt-0.5 text-[10px] text-white/40">
               <span className="truncate">{bookings[socialIdx].details}</span>
@@ -146,7 +146,7 @@ export default function FloatingActions() {
                 setIsOpen(false);
                 openLeadModal({ sourceCta: 'FLOATING_PLAN_TRIP' });
               }}
-              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-xl hover:scale-105 transition-all text-xs font-black uppercase tracking-wider"
+              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-xl hover:scale-105 transition-all text-xs font-bold uppercase tracking-wider"
             >
               <Sparkles className="w-4 h-4" />
               <span>Plan My Kashmir Trip</span>
@@ -157,9 +157,9 @@ export default function FloatingActions() {
                 setIsOpen(false);
                 openCallbackModal({ sourceCta: 'FLOATING_CALLBACK' });
               }}
-              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#111439] text-white border border-white/20 shadow-xl hover:scale-105 transition-all text-xs font-black uppercase tracking-wider"
+              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#111439] text-white border border-white/20 shadow-xl hover:scale-105 transition-all text-xs font-bold uppercase tracking-wider"
             >
-              <Phone className="w-4 h-4 text-amber-400" />
+              <Phone className="w-4 h-4 text-[#E4B169]" />
               <span>Request a Callback</span>
             </button>
 
@@ -168,7 +168,7 @@ export default function FloatingActions() {
                 setIsOpen(false);
                 openLeadModal({ sourceCta: 'FLOATING_EXPERT', intent: 'Talk to a Local Kashmir Specialist' });
               }}
-              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-slate-900 text-white border border-slate-700 shadow-xl hover:scale-105 transition-all text-xs font-black uppercase tracking-wider"
+              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-slate-900 text-white border border-slate-700 shadow-xl hover:scale-105 transition-all text-xs font-bold uppercase tracking-wider"
             >
               <Headphones className="w-4 h-4 text-blue-400" />
               <span>Talk to a Local Expert</span>
@@ -179,7 +179,7 @@ export default function FloatingActions() {
                 setIsOpen(false);
                 openWhatsAppLead({ intent: 'Direct Concierge Chat' });
               }}
-              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white shadow-xl hover:scale-105 transition-all text-xs font-black uppercase tracking-wider"
+              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#25D366] hover:bg-[#20ba5a] text-white shadow-xl hover:scale-105 transition-all text-xs font-bold uppercase tracking-wider"
             >
               <MessageCircle className="w-4 h-4" />
               <span>WhatsApp Us</span>

@@ -44,19 +44,19 @@ export default function FAQSection() {
   const faqs = [...staticFAQs, ...(Array.isArray(cmsFaqs) ? cmsFaqs : [])];
 
   return (
-    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-slate-200/60 dark:border-white/5">
-      <div className="absolute top-1/2 right-0 w-96 h-96 bg-amber-400/10 blur-[140px] -mr-48 -translate-y-1/2 pointer-events-none" />
+    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-[var(--dds-border-subtle)]">
+      <div className="absolute top-1/2 right-0 w-96 h-96 bg-[var(--dds-accent-saffron-soft)] blur-[140px] -mr-48 -translate-y-1/2 pointer-events-none" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10">
         <div className="max-w-4xl mx-auto">
           <div className="flex flex-col items-center text-center mb-14 md:mb-16 animate-fade-up">
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-5">
-              <HelpCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#111439] dark:text-white">
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] shadow-sm mb-5">
+              <HelpCircle className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+              <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[var(--dds-ink-primary)]">
                 {badgeText}
               </span>
             </div>
-            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-[#111439] dark:text-white tracking-tight mb-5 uppercase">
+            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-[var(--dds-ink-primary)] tracking-tight mb-5 uppercase">
               {headingText.includes(' ') ? (
                 <>
                   {headingText.split(' ').slice(0, -1).join(' ')}{' '}
@@ -80,7 +80,7 @@ export default function FAQSection() {
               {[...Array(4)].map((_, i) => (
                 <div
                   key={i}
-                  className="bg-white dark:bg-[#0a0f14] border border-slate-200 dark:border-white/10 rounded-2xl px-8 py-6 shadow-sm"
+                  className="bg-white dark:bg-[#0a0f14] border border-[var(--dds-border-strong)] rounded-2xl px-8 py-6 shadow-sm"
                 >
                   <Skeleton className="h-7 w-3/4 bg-slate-100 dark:bg-white/10" />
                 </div>
@@ -94,9 +94,9 @@ export default function FAQSection() {
                   value={`item-${index}`}
                   className="bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 rounded-[1.75rem] px-6 sm:px-8 transition-all duration-300 data-[state=open]:border-amber-400/50 data-[state=open]:shadow-lg group overflow-hidden shadow-sm shadow-slate-900/5"
                 >
-                  <AccordionTrigger className="text-left font-display text-base sm:text-xl font-black text-[#111439] dark:text-white hover:no-underline py-6 group-data-[state=open]:text-amber-600 dark:group-data-[state=open]:text-amber-400 transition-colors">
+                  <AccordionTrigger className="text-left font-display text-base sm:text-xl font-bold text-[var(--dds-ink-primary)] hover:no-underline py-6 group-data-[state=open]:text-amber-600 dark:group-data-[state=open]:text-[#E4B169] transition-colors">
                     <div className="flex items-center gap-4 sm:gap-6">
-                      <span className="text-[10px] font-mono text-slate-400 dark:text-white/40 group-data-[state=open]:text-amber-500 transition-colors shrink-0">
+                      <span className="text-[10px] font-mono text-[var(--dds-ink-muted)] group-data-[state=open]:text-[var(--dds-accent-saffron-ink)] transition-colors shrink-0">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span>{faq.question}</span>
@@ -111,13 +111,13 @@ export default function FAQSection() {
           )}
 
           {/* Support Liaison CTA */}
-          <div className="mt-14 p-6 sm:p-8 rounded-[2rem] bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-up shadow-md shadow-slate-900/5">
+          <div className="mt-14 p-6 sm:p-8 rounded-xl bg-white dark:bg-[#0a0f14] border border-slate-200/90 dark:border-white/10 flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-up shadow-md shadow-slate-900/5">
             <div className="flex items-center gap-5 text-center md:text-left flex-col sm:flex-row">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/10 flex items-center justify-center border border-amber-500/20 shrink-0">
-                <ShieldCheck className="w-7 h-7 text-amber-600 dark:text-amber-400" />
+              <div className="w-14 h-14 rounded-2xl bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center border border-[#C68B3C]/25 shrink-0">
+                <ShieldCheck className="w-7 h-7 text-[var(--dds-accent-saffron-ink)]" />
               </div>
               <div>
-                <h3 className="text-lg sm:text-xl font-black text-[#111439] dark:text-white tracking-tight">
+                <h3 className="text-lg sm:text-xl font-bold text-[var(--dds-ink-primary)] tracking-tight">
                   Need Private Liaison or B2B Onboarding?
                 </h3>
                 <p className="text-xs sm:text-sm font-medium text-[#4A5568] dark:text-white/60 mt-0.5">
@@ -128,7 +128,7 @@ export default function FAQSection() {
             <button
               type="button"
               onClick={() => openCallbackModal({ sourceCta: 'FAQ_LIAISON', intent: 'Private Liaison Desk' })}
-              className="w-full md:w-auto px-8 py-4 rounded-2xl bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-black text-xs uppercase tracking-[0.2em] transition-all duration-300 hover:scale-105 active:scale-95 shadow-md shrink-0"
+              className="w-full md:w-auto px-8 py-4 rounded-2xl bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-bold text-xs uppercase tracking-[0.2em] transition-all duration-300 hover:scale-105 active:scale-95 shadow-md shrink-0"
             >
               Secure Direct Line
             </button>

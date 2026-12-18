@@ -97,11 +97,11 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
       {/* 1. Unclaimed Leads & SLA Breaches */}
-      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
+      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-[#C68B3C]/60 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
         <div>
           <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-nowrap gap-1 min-h-[22px] overflow-hidden">
             <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 min-w-0">
-              <Users className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <Users className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
               <span className="truncate">Unclaimed</span>
             </span>
             {metrics.slaBreachedCount > 0 ? (
@@ -152,7 +152,7 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
         </div>
         <div className="mt-2 text-[10px] sm:text-[11px] text-slate-400 flex items-center justify-between gap-1 truncate">
           <span className="flex items-center gap-1 truncate">
-            <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
+            <Sparkles className="w-3 h-3 text-[#E4B169] shrink-0" />
             <span className="truncate">
               {(metrics.confirmedRevenue ?? metrics.confirmedValue)
                 ? `₹${Number(metrics.confirmedRevenue ?? metrics.confirmedValue).toLocaleString('en-IN')} booked`
@@ -168,14 +168,14 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
       </Card>
 
       {/* 3. Monthly Conversion Rate */}
-      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-amber-500/40 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
+      <Card className="relative overflow-hidden bg-[#0F141C]/90 border border-white/10 hover:border-[#C68B3C]/60 transition-all p-3 sm:p-4 rounded-xl shadow-lg shadow-black/40 backdrop-blur-md flex flex-col justify-between min-h-[118px] sm:min-h-[124px]">
         <div>
           <div className="flex items-center justify-between mb-1.5 sm:mb-2 flex-nowrap gap-1 min-h-[22px] overflow-hidden">
             <span className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 min-w-0">
-              <TrendingUp className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <TrendingUp className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
               <span className="truncate">Conversion</span>
             </span>
-            <span className="text-[9px] sm:text-[10px] text-amber-400/80 font-mono shrink-0">30D</span>
+            <span className="text-[9px] sm:text-[10px] text-[#E4B169]/80 font-mono shrink-0">30D</span>
           </div>
           <div className="flex items-baseline justify-between mt-1">
             <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -212,7 +212,7 @@ export const SalesMetricsRibbon: React.FC<SalesMetricsRibbonProps> = ({ refreshS
               className="text-slate-400 hover:text-white transition-colors p-0.5 shrink-0"
               title="Refresh metrics"
             >
-              <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+              <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin text-[#E4B169]' : ''}`} />
             </button>
           </div>
           <div className="flex items-baseline justify-between mt-1">

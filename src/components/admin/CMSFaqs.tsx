@@ -216,25 +216,25 @@ export default function CMSFaqs() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h2 className="text-3xl font-display font-bold text-white tracking-tight">Intelligence Base</h2>
-          <p className="text-white/40 text-sm mt-1 uppercase tracking-widest font-black">Managing {faqs.length} FAQ Nodes</p>
+          <p className="text-white/40 text-sm mt-1 uppercase tracking-widest font-bold">Managing {faqs.length} FAQ Nodes</p>
         </div>
-        <Button onClick={openCreateDialog} className="w-full md:w-auto bg-kashmir-gold text-black hover:bg-amber-500 font-black px-8 h-14 rounded-2xl shadow-xl shadow-kashmir-gold/10 transition-all">
+        <Button onClick={openCreateDialog} className="w-full md:w-auto bg-kashmir-gold text-black hover:bg-amber-500 font-bold px-8 h-14 rounded-2xl shadow-xl shadow-kashmir-gold/10 transition-all">
           <Plus className="h-5 w-5 mr-2" /> 
           <span className="text-[10px] uppercase tracking-[0.2em]">Index Intelligence</span>
         </Button>
       </div>
 
       {/* Desktop View */}
-      <div className="hidden lg:block bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-[2.5rem] overflow-hidden backdrop-blur-3xl shadow-inner relative group">
+      <div className="hidden lg:block bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-2xl overflow-hidden backdrop-blur-3xl shadow-inner relative group">
         <div className="absolute inset-0 bg-gradient-to-br from-kashmir-gold/[0.02] to-transparent pointer-events-none" />
         <Table>
           <TableHeader className="bg-white/[0.02] border-b border-white/10">
             <TableRow className="hover:bg-transparent border-none">
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase py-6 pl-10">Sequence</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Inquiry Node</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Classification</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Status</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase text-right pr-10">Controls</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase py-6 pl-10">Sequence</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Inquiry Node</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Classification</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Status</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase text-right pr-10">Controls</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-white/5">
@@ -243,7 +243,7 @@ export default function CMSFaqs() {
                 <TableCell className="py-8 pl-10">
                   <div className="flex items-center gap-4">
                     <GripVertical className="h-4 w-4 text-white/10 group-hover/row:text-kashmir-gold/40 transition-colors" />
-                    <span className="text-white/40 font-black text-sm">{item.sortOrder.toString().padStart(2, '0')}</span>
+                    <span className="text-white/40 font-bold text-sm">{item.sortOrder.toString().padStart(2, '0')}</span>
                   </div>
                 </TableCell>
                 <TableCell>
@@ -253,14 +253,14 @@ export default function CMSFaqs() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="border-white/10 text-white/40 uppercase text-[9px] font-black tracking-widest px-3 py-1 rounded-lg">
+                  <Badge variant="outline" className="border-white/10 text-white/40 uppercase text-[9px] font-bold tracking-widest px-3 py-1 rounded-lg">
                     {item.category}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <button onClick={() => toggleActive(item)} className="group/toggle">
                     <Badge className={cn(
-                      "rounded-xl border-none px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.2em] transition-all duration-300",
+                      "rounded-xl border-none px-4 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] transition-all duration-300",
                       item.isActive ? "bg-emerald-500/10 text-emerald-400 group-hover/toggle:bg-emerald-500/20" : "bg-red-500/10 text-red-400 group-hover/toggle:bg-red-500/20"
                     )}>
                       {item.isActive ? 'Active' : 'Archived'}
@@ -286,17 +286,17 @@ export default function CMSFaqs() {
       {/* Mobile View */}
       <div className="lg:hidden space-y-6">
         {faqs.map((item) => (
-          <Card key={item.id} className="bg-white/[0.02] border-white/5 p-8 rounded-[2.5rem] space-y-8 relative overflow-hidden group">
+          <Card key={item.id} className="bg-white/[0.02] border-white/5 p-8 rounded-2xl space-y-8 relative overflow-hidden group">
             <div className="flex items-center justify-between">
                <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
                     <HelpCircle className="w-5 h-5 text-kashmir-gold/60" />
                   </div>
-                  <Badge variant="outline" className="border-white/10 text-white/40 uppercase text-[8px] font-black tracking-widest px-2 py-0.5 rounded-lg">
+                  <Badge variant="outline" className="border-white/10 text-white/40 uppercase text-[8px] font-bold tracking-widest px-2 py-0.5 rounded-lg">
                     {item.category}
                   </Badge>
                </div>
-               <span className="text-white/20 font-black text-sm">#{item.sortOrder.toString().padStart(2, '0')}</span>
+               <span className="text-white/20 font-bold text-sm">#{item.sortOrder.toString().padStart(2, '0')}</span>
             </div>
 
             <div className="space-y-4">
@@ -306,9 +306,9 @@ export default function CMSFaqs() {
 
             <div className="flex items-center justify-between py-6 border-t border-b border-white/5">
               <div className="space-y-1">
-                <p className="text-[9px] font-black uppercase tracking-widest text-white/20">System Status</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-white/20">System Status</p>
                 <Badge className={cn(
-                  "border-none rounded-lg px-3 py-1 text-[9px] font-black uppercase tracking-widest w-fit",
+                  "border-none rounded-lg px-3 py-1 text-[9px] font-bold uppercase tracking-widest w-fit",
                   item.isActive ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
                 )}>
                   {item.isActive ? 'Active' : 'Archived'}
@@ -317,7 +317,7 @@ export default function CMSFaqs() {
             </div>
 
             <div className="flex gap-4">
-              <Button onClick={() => openEditDialog(item)} className="flex-1 bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 h-14 rounded-2xl font-black transition-all">
+              <Button onClick={() => openEditDialog(item)} className="flex-1 bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 h-14 rounded-2xl font-bold transition-all">
                 <Pencil className="w-4 h-4 mr-2" />
                 <span className="text-[9px] uppercase tracking-widest">Update Node</span>
               </Button>
@@ -336,14 +336,14 @@ export default function CMSFaqs() {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-xl bg-[#0a0f12] border-white/10 text-white rounded-[2.5rem] overflow-hidden">
+        <DialogContent className="max-w-xl bg-[#0a0f12] border-white/10 text-white rounded-2xl overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-kashmir-gold/5 via-transparent to-transparent pointer-events-none" />
           <DialogHeader className="p-10 pb-0">
-            <DialogTitle className="text-3xl font-display font-black tracking-tight">{editingItem ? 'Update Intelligence Node' : 'Index New Inquiry'}</DialogTitle>
+            <DialogTitle className="text-3xl font-display font-bold tracking-tight">{editingItem ? 'Update Intelligence Node' : 'Index New Inquiry'}</DialogTitle>
           </DialogHeader>
           <div className="p-10 space-y-6 overflow-y-auto max-h-[70vh] custom-scrollbar">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">The Inquiry</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">The Inquiry</label>
               <Input
                 className="bg-white/5 border-white/10 rounded-xl h-14 focus:border-kashmir-gold/50 transition-all text-base"
                 value={formData.question}
@@ -353,7 +353,7 @@ export default function CMSFaqs() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">System Response</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">System Response</label>
               <Textarea
                 className="bg-white/5 border-white/10 rounded-2xl min-h-[160px] py-4 text-base resize-none"
                 value={formData.answer}
@@ -364,7 +364,7 @@ export default function CMSFaqs() {
 
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Classification</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Classification</label>
                 <div className="relative group">
                   <LayoutGrid className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-kashmir-gold/50 transition-colors" />
                   <Input
@@ -376,7 +376,7 @@ export default function CMSFaqs() {
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Sort Sequence</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Sort Sequence</label>
                 <div className="relative group">
                   <Hash className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-kashmir-gold/50 transition-colors" />
                   <Input
@@ -392,7 +392,7 @@ export default function CMSFaqs() {
             <div className="flex items-center justify-between p-6 bg-white/5 rounded-2xl border border-white/5">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-bold text-white">Production Visibility</span>
-                <span className="text-[9px] text-white/30 uppercase tracking-widest font-black">Visible in Help Center</span>
+                <span className="text-[9px] text-white/30 uppercase tracking-widest font-bold">Visible in Help Center</span>
               </div>
               <Switch
                 checked={formData.isActive}
@@ -400,7 +400,7 @@ export default function CMSFaqs() {
               />
             </div>
 
-            <Button onClick={handleSave} className="w-full h-16 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-2xl transition-all shadow-xl shadow-kashmir-gold/20" disabled={saving}>
+            <Button onClick={handleSave} className="w-full h-16 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-2xl transition-all shadow-xl shadow-kashmir-gold/20" disabled={saving}>
               {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : (editingItem ? 'Confirm Update' : 'Authorize Indexing')}
             </Button>
           </div>
@@ -408,9 +408,9 @@ export default function CMSFaqs() {
       </Dialog>
 
       <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-[2.5rem]">
+        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-2xl font-black">Erase Intelligence?</AlertDialogTitle>
+            <AlertDialogTitle className="text-2xl font-bold">Erase Intelligence?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/60">
               Are you sure you want to erase this FAQ from the knowledge base? This action cannot be undone.
             </AlertDialogDescription>

@@ -75,15 +75,15 @@ export default function CallbackRequestModal() {
       />
 
       {/* Modal Box */}
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#0c1216] border border-slate-200 dark:border-white/10 rounded-3xl sm:rounded-[2.5rem] shadow-2xl z-10 overflow-hidden text-[#111439] dark:text-white my-auto max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-300">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#0c1216] border border-[var(--dds-border-strong)] rounded-3xl sm:rounded-2xl shadow-2xl z-10 overflow-hidden text-[var(--dds-ink-primary)] my-auto max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-300">
         
         {/* Ambient Glow */}
-        <div className="absolute top-0 right-0 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-48 h-48 bg-[var(--dds-accent-saffron-soft)] rounded-full blur-3xl pointer-events-none" />
 
         {/* Close Button */}
         <button
           onClick={handleClose}
-          className="absolute top-6 right-6 w-9 h-9 rounded-full border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-500 hover:text-[#111439] dark:hover:text-white transition-all hover:scale-105 active:scale-95 z-20"
+          className="absolute top-6 right-6 w-9 h-9 rounded-full border border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] flex items-center justify-center text-slate-500 hover:text-[#111439] dark:hover:text-white transition-all hover:scale-105 active:scale-95 z-20"
         >
           <X className="w-4 h-4" />
         </button>
@@ -91,11 +91,11 @@ export default function CallbackRequestModal() {
         {!submittedLead ? (
           <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-4 sm:space-y-6 relative z-10 overflow-y-auto max-h-[calc(92vh-120px)]">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-[9px] font-black uppercase tracking-widest mb-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 text-[var(--dds-accent-saffron-ink)] text-[9px] font-bold uppercase tracking-widest mb-3">
                 <Headphones className="w-3 h-3 text-amber-600" /> Instant Local Expert Liaison
               </div>
-              <h3 className="text-2xl font-black uppercase tracking-tight text-[#111439] dark:text-white">
-                Request an <span className="text-amber-600 dark:text-amber-400">Instant Callback</span>
+              <h3 className="text-2xl font-bold uppercase tracking-tight text-[var(--dds-ink-primary)]">
+                Request an <span className="text-[var(--dds-accent-saffron-ink)]">Instant Callback</span>
               </h3>
               <p className="text-xs text-[#4A5568] dark:text-white/60 mt-1">
                 Skip the forms. Leave your phone number and our senior Kashmir travel curator will call you directly to design your trip.
@@ -104,7 +104,7 @@ export default function CallbackRequestModal() {
 
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#4A5568] dark:text-white/60">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[#4A5568] dark:text-white/60">
                   Your Full Name
                 </label>
                 <div className="relative">
@@ -113,39 +113,39 @@ export default function CallbackRequestModal() {
                     placeholder="e.g. Priya Patel"
                     value={name}
                     onChange={e => setName(e.target.value)}
-                    className="h-12 pl-11 bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-[#111439] dark:text-white focus:bg-white"
+                    className="h-12 pl-11 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-xl text-xs font-bold text-[var(--dds-ink-primary)] focus:bg-white"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#4A5568] dark:text-white/60 flex items-center justify-between">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[#4A5568] dark:text-white/60 flex items-center justify-between">
                   <span>Phone / Mobile Number</span>
                   <span className="text-amber-600 font-bold">*Required</span>
                 </label>
                 <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
+                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                   <Input
                     type="tel"
                     required
                     placeholder="+91 98765 43210"
                     value={phone}
                     onChange={e => setPhone(e.target.value)}
-                    className="h-12 pl-11 bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 rounded-xl text-xs font-black text-[#111439] dark:text-white focus:bg-white"
+                    className="h-12 pl-11 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-xl text-xs font-bold text-[var(--dds-ink-primary)] focus:bg-white"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#4A5568] dark:text-white/60">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[#4A5568] dark:text-white/60">
                   Preferred Call Time Window
                 </label>
                 <div className="relative">
-                  <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
+                  <Clock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                   <select
                     value={preferredTime}
                     onChange={e => setPreferredTime(e.target.value)}
-                    className="w-full h-12 pl-11 pr-4 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl text-xs font-bold text-[#111439] dark:text-white focus:outline-none focus:bg-white cursor-pointer"
+                    className="w-full h-12 pl-11 pr-4 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-xl text-xs font-bold text-[var(--dds-ink-primary)] focus:outline-none focus:bg-white cursor-pointer"
                   >
                     <option value="Within 15 Minutes">🔥 Urgent: Within 15 Minutes</option>
                     <option value="Today Afternoon (1 PM - 4 PM)">Today Afternoon (1 PM - 4 PM)</option>
@@ -156,7 +156,7 @@ export default function CallbackRequestModal() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-widest text-[#4A5568] dark:text-white/60">
+                <label className="text-[10px] font-bold uppercase tracking-widest text-[#4A5568] dark:text-white/60">
                   Any Specific Question or Destination in Mind?
                 </label>
                 <Textarea
@@ -164,7 +164,7 @@ export default function CallbackRequestModal() {
                   placeholder="e.g. Planning a 5-day honeymoon in Gulmarg & Pahalgam with snow activities..."
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
-                  className="bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 rounded-xl text-xs font-medium text-[#111439] dark:text-white focus:bg-white resize-none"
+                  className="bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-xl text-xs font-medium text-[var(--dds-ink-primary)] focus:bg-white resize-none"
                 />
               </div>
             </div>
@@ -172,7 +172,7 @@ export default function CallbackRequestModal() {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-14 rounded-2xl bg-[#111439] hover:bg-[#1a205a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-black text-xs uppercase tracking-widest shadow-xl transition-all duration-300 hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-2"
+              className="w-full h-14 rounded-2xl bg-[#111439] hover:bg-[#1a205a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-bold text-xs uppercase tracking-widest shadow-xl transition-all duration-300 hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -191,18 +191,18 @@ export default function CallbackRequestModal() {
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[9px] font-black uppercase tracking-widest text-emerald-600">Hot Callback Dispatched</span>
-              <h3 className="text-2xl font-black uppercase tracking-tight text-[#111439] dark:text-white">
-                We're Preparing <span className="text-amber-600 dark:text-amber-400">Your Call</span>
+              <span className="text-[9px] font-bold uppercase tracking-widest text-emerald-600">Hot Callback Dispatched</span>
+              <h3 className="text-2xl font-bold uppercase tracking-tight text-[var(--dds-ink-primary)]">
+                We're Preparing <span className="text-[var(--dds-accent-saffron-ink)]">Your Call</span>
               </h3>
               <p className="text-xs text-[#4A5568] dark:text-white/60">
-                A senior destination specialist will call <span className="font-bold text-[#111439] dark:text-white">{phone}</span> {preferredTime.toLowerCase()}.
+                A senior destination specialist will call <span className="font-bold text-[var(--dds-ink-primary)]">{phone}</span> {preferredTime.toLowerCase()}.
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-xs font-mono font-bold flex justify-between items-center">
+            <div className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-xs font-mono font-bold flex justify-between items-center">
               <span className="text-[10px] uppercase font-sans text-slate-400">Lead ID</span>
-              <span className="text-amber-600 dark:text-amber-400">{submittedLead.leadId}</span>
+              <span className="text-[var(--dds-accent-saffron-ink)]">{submittedLead.leadId}</span>
             </div>
 
             <div className="space-y-3 pt-2">
@@ -212,7 +212,7 @@ export default function CallbackRequestModal() {
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full h-12 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-black text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg"
+                className="w-full h-12 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg"
               >
                 <MessageCircle className="w-4 h-4 fill-white text-transparent" />
                 <span>Need Answer Right Now? Chat on WhatsApp</span>
@@ -221,7 +221,7 @@ export default function CallbackRequestModal() {
               <Button
                 variant="ghost"
                 onClick={handleClose}
-                className="w-full text-xs font-black uppercase tracking-widest text-slate-500 hover:text-[#111439] dark:hover:text-white"
+                className="w-full text-xs font-bold uppercase tracking-widest text-slate-500 hover:text-[#111439] dark:hover:text-white"
               >
                 Close Window
               </Button>

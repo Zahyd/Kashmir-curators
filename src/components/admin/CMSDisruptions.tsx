@@ -156,7 +156,7 @@ export default function CMSDisruptions() {
       {/* Header with Emergency Toggle & New Advisory */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-white">Disruptions & Travel Advisories</h2>
+          <h2 className="text-2xl font-bold text-white">Disruptions & Travel Advisories</h2>
           <p className="text-xs text-white/50 mt-1">
             Publish verified traffic, snow, and pass bulletins with automated traveler alert dispatch and alternative routing.
           </p>
@@ -166,7 +166,7 @@ export default function CMSDisruptions() {
           <Button
             onClick={handleToggleEmergencyMode}
             disabled={isTogglingEmergency}
-            className={`font-black text-xs uppercase tracking-wider h-11 px-5 rounded-xl transition ${
+            className={`font-bold text-xs uppercase tracking-wider h-11 px-5 rounded-xl transition ${
               emergencyActive
                 ? 'bg-red-600 hover:bg-red-700 text-white shadow-[0_0_20px_rgba(239,68,68,0.5)]'
                 : 'bg-white/10 hover:bg-white/20 text-white'
@@ -189,20 +189,20 @@ export default function CMSDisruptions() {
       {/* Disruption Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white/[0.02] border border-white/5 p-5 rounded-2xl">
-          <span className="text-[10px] font-black uppercase text-white/40 block">Published Advisories</span>
-          <span className="text-2xl font-black text-white mt-1 block">{advisories.length}</span>
+          <span className="text-[10px] font-bold uppercase text-white/40 block">Published Advisories</span>
+          <span className="text-2xl font-bold text-white mt-1 block">{advisories.length}</span>
           <span className="text-[11px] text-white/50 mt-0.5 block">Verified Ground Bulletins</span>
         </div>
 
         <div className="bg-white/[0.02] border border-white/5 p-5 rounded-2xl">
-          <span className="text-[10px] font-black uppercase text-amber-400 block">Affected Bookings</span>
-          <span className="text-2xl font-black text-white mt-1 block">{affectedBookings.length}</span>
+          <span className="text-[10px] font-bold uppercase text-[#E4B169] block">Affected Bookings</span>
+          <span className="text-2xl font-bold text-white mt-1 block">{affectedBookings.length}</span>
           <span className="text-[11px] text-white/50 mt-0.5 block">Cross-referenced with corridor itineraries</span>
         </div>
 
         <div className="bg-white/[0.02] border border-white/5 p-5 rounded-2xl">
-          <span className="text-[10px] font-black uppercase text-emerald-400 block">Kashmir Flex Status</span>
-          <span className="text-2xl font-black text-emerald-400 mt-1 block">READY</span>
+          <span className="text-[10px] font-bold uppercase text-emerald-400 block">Kashmir Flex Status</span>
+          <span className="text-2xl font-bold text-emerald-400 mt-1 block">READY</span>
           <span className="text-[11px] text-white/50 mt-0.5 block">Automated wallet refunds & rerouting</span>
         </div>
       </div>
@@ -221,7 +221,7 @@ export default function CMSDisruptions() {
                       item.severity === 'CRITICAL_EMERGENCY' || item.status === 'Closed'
                         ? 'bg-red-500/20 text-red-400 border-red-500/40'
                         : item.severity === 'WARNING' || item.status === 'Caution'
-                        ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+                        ? 'bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/40'
                         : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
                     }`}>
                       {item.severity} - {item.status}
@@ -266,7 +266,7 @@ export default function CMSDisruptions() {
 
           <form onSubmit={handleCreateAdvisory} className="space-y-4 text-xs mt-2">
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Corridor / Location Name</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Corridor / Location Name</label>
               <Input
                 placeholder="e.g. Sonamarg & Zojila Pass or Gulmarg Gondola Phase 2"
                 value={formData.location}
@@ -277,7 +277,7 @@ export default function CMSDisruptions() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Corridor Status</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Corridor Status</label>
                 <Select value={formData.status} onValueChange={(val) => setFormData({ ...formData, status: val })}>
                   <SelectTrigger className="bg-white/5 border-white/10 text-white h-10 rounded-xl">
                     <SelectValue />
@@ -292,7 +292,7 @@ export default function CMSDisruptions() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Severity Level</label>
+                <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Severity Level</label>
                 <Select value={formData.severity} onValueChange={(val) => setFormData({ ...formData, severity: val })}>
                   <SelectTrigger className="bg-white/5 border-white/10 text-white h-10 rounded-xl">
                     <SelectValue />
@@ -309,7 +309,7 @@ export default function CMSDisruptions() {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Official Verification Source</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Official Verification Source</label>
               <Input
                 placeholder="e.g. J&K Traffic Police, IMD Srinagar, Border Roads Organisation"
                 value={formData.source}
@@ -319,7 +319,7 @@ export default function CMSDisruptions() {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Ground Observations & Details</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Ground Observations & Details</label>
               <Textarea
                 placeholder="Describe road clearance, snow accumulation, flight diversions, or pass opening times..."
                 value={formData.message}
@@ -329,7 +329,7 @@ export default function CMSDisruptions() {
             </div>
 
             <div>
-              <label className="text-[10px] font-black uppercase text-white/40 block mb-1">Recommended Tourist Action</label>
+              <label className="text-[10px] font-bold uppercase text-white/40 block mb-1">Recommended Tourist Action</label>
               <Input
                 placeholder="e.g. Divert to Doodhpathri, carry tire snow chains, or shift departure time"
                 value={formData.recommendedAction}

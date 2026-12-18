@@ -120,11 +120,11 @@ export default function InquiryVaultHub({ inquiries, onSelectInquiry }: InquiryV
       {/* Header */}
       <div className="p-5 sm:p-7 rounded-3xl bg-gradient-to-br from-sky-500/10 via-[#0F141C] to-[#0B0F17] border border-sky-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <FolderKanban className="w-3.5 h-3.5" />
             <span>Inquiry Vault & Compliance Registry</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-display font-black text-white tracking-tight">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">
             Traveler KYC, Passports & Confirmed Vouchers
           </h2>
           <p className="text-xs sm:text-sm text-white/60 mt-1 max-w-2xl">
@@ -145,25 +145,25 @@ export default function InquiryVaultHub({ inquiries, onSelectInquiry }: InquiryV
       {/* Vault KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-[#0B0F17] border-white/10 p-5 rounded-2xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-white/50">Total Archived Files</span>
-          <div className="text-2xl font-black text-white mt-1">{summary.total}</div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">Total Archived Files</span>
+          <div className="text-2xl font-bold text-white mt-1">{summary.total}</div>
           <p className="text-[11px] text-white/40 mt-1">
             {(summary.totalBytes / (1024 * 1024)).toFixed(2)} MB vaulted
           </p>
         </Card>
         <Card className="bg-[#0B0F17] border-emerald-500/25 p-5 rounded-2xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">Verified KYC & Vouchers</span>
-          <div className="text-2xl font-black text-white mt-1">{summary.verified}</div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Verified KYC & Vouchers</span>
+          <div className="text-2xl font-bold text-white mt-1">{summary.verified}</div>
           <p className="text-[11px] text-white/40 mt-1">Audit cleared</p>
         </Card>
         <Card className="bg-[#0B0F17] border-amber-500/25 p-5 rounded-2xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">Pending Review</span>
-          <div className="text-2xl font-black text-white mt-1">{summary.pending}</div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169]">Pending Review</span>
+          <div className="text-2xl font-bold text-white mt-1">{summary.pending}</div>
           <p className="text-[11px] text-white/40 mt-1">Awaiting concierge sign-off</p>
         </Card>
         <Card className="bg-[#0B0F17] border-red-500/25 p-5 rounded-2xl">
-          <span className="text-[10px] font-black uppercase tracking-wider text-red-400">Rejected / Resubmit</span>
-          <div className="text-2xl font-black text-white mt-1">{summary.rejected}</div>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-red-400">Rejected / Resubmit</span>
+          <div className="text-2xl font-bold text-white mt-1">{summary.rejected}</div>
           <p className="text-[11px] text-white/40 mt-1">Requires client replacement</p>
         </Card>
       </div>
@@ -172,7 +172,7 @@ export default function InquiryVaultHub({ inquiries, onSelectInquiry }: InquiryV
         {/* Global Documents Feed */}
         <Card className="xl:col-span-8 bg-[#0B0F17] border-white/10 rounded-3xl p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-sky-400" />
               <span>Vault Document Queue</span>
             </h3>
@@ -216,7 +216,7 @@ export default function InquiryVaultHub({ inquiries, onSelectInquiry }: InquiryV
                       setPage(1);
                     }}
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase ${
-                      statusFilter === st ? 'bg-amber-500 text-black' : 'text-white/50 hover:text-white'
+                      statusFilter === st ? 'bg-[#C68B3C] text-[#090F0D]' : 'text-white/50 hover:text-white'
                     }`}
                   >
                     {st}
@@ -273,7 +273,7 @@ export default function InquiryVaultHub({ inquiries, onSelectInquiry }: InquiryV
                               ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                               : doc.status === 'REJECTED'
                                 ? 'bg-red-500/15 text-red-300 border-red-500/30'
-                                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                : 'bg-[#C68B3C]/15 text-amber-300 border-[#C68B3C]/30'
                           }`}
                         >
                           {doc.status}
@@ -321,7 +321,7 @@ export default function InquiryVaultHub({ inquiries, onSelectInquiry }: InquiryV
                           size="sm"
                           variant="outline"
                           onClick={() => onSelectInquiry(matchedInq)}
-                          className="h-8 px-2.5 rounded-xl border-amber-500/30 text-amber-300 text-[11px] font-bold"
+                          className="h-8 px-2.5 rounded-xl border-[#C68B3C]/30 text-amber-300 text-[11px] font-bold"
                         >
                           Folder
                         </Button>
@@ -365,7 +365,7 @@ export default function InquiryVaultHub({ inquiries, onSelectInquiry }: InquiryV
         {/* Right: Quick Lead Vault Folder Selector */}
         <Card className="xl:col-span-4 bg-[#0B0F17] border-white/10 rounded-3xl p-5 space-y-4">
           <div>
-            <h3 className="text-sm font-black uppercase tracking-wider text-white">Open Client Folder</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-white">Open Client Folder</h3>
             <p className="text-[11px] text-white/50 mt-0.5">
               Select a deal to upload new ID proofs, vouchers, tickets, or compliance documents.
             </p>

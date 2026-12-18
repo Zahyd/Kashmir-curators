@@ -32,7 +32,7 @@ function getActivityIcon(type: string) {
     case 'PAYMENT_CAPTURED':
       return <CreditCard className="w-3.5 h-3.5 text-emerald-400" />;
     case 'STAGE_CHANGE':
-      return <GitBranch className="w-3.5 h-3.5 text-amber-400" />;
+      return <GitBranch className="w-3.5 h-3.5 text-[#E4B169]" />;
     case 'DOCUMENT_UPLOADED':
     case 'DOCUMENT_VERIFIED':
     case 'DOCUMENT_DELETED':
@@ -127,8 +127,8 @@ export default function RecentActivityTimeline({ onInspectLeadId, limit = 10 }: 
     <Card className="bg-[#0B0F17] border-white/10 rounded-3xl p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-amber-400" />
-          <h3 className="text-sm font-black uppercase tracking-wider text-white">Real-Time Activity Feed</h3>
+          <Activity className="w-4 h-4 text-[#E4B169]" />
+          <h3 className="text-sm font-bold uppercase tracking-wider text-white">Real-Time Activity Feed</h3>
         </div>
 
         <div className="flex items-center gap-2">
@@ -187,7 +187,7 @@ export default function RecentActivityTimeline({ onInspectLeadId, limit = 10 }: 
               key={act.id}
               onClick={() => act.inquiryId && onInspectLeadId?.(act.inquiryId)}
               className={`p-3 rounded-2xl bg-[#0F141C] border border-white/5 flex items-start gap-3 transition-colors ${
-                onInspectLeadId && act.inquiryId ? 'cursor-pointer hover:border-amber-500/30' : ''
+                onInspectLeadId && act.inquiryId ? 'cursor-pointer hover:border-[#C68B3C]/30' : ''
               }`}
             >
               <div className="w-8 h-8 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 mt-0.5">
@@ -197,7 +197,7 @@ export default function RecentActivityTimeline({ onInspectLeadId, limit = 10 }: 
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-white truncate">{act.title}</span>
                   {act.inquiry?.customerName && (
-                    <Badge variant="outline" className="border-amber-500/30 text-amber-300 text-[9px] shrink-0">
+                    <Badge variant="outline" className="border-[#C68B3C]/30 text-amber-300 text-[9px] shrink-0">
                       {act.inquiry.customerName}
                     </Badge>
                   )}

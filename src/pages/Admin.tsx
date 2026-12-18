@@ -326,7 +326,7 @@ export default function Admin() {
                 </DropdownMenuLabel>
                 <DropdownMenuItem asChild className="cursor-pointer hover:bg-white/10 p-2.5 rounded-xl gap-2.5 text-xs">
                   <Link to="/hospitality" className="flex items-center gap-2.5">
-                    <Building className="w-4 h-4 text-amber-400" />
+                    <Building className="w-4 h-4 text-[#E4B169]" />
                     <span>Hospitality OS</span>
                   </Link>
                 </DropdownMenuItem>

@@ -85,8 +85,8 @@ const PORTAL_CONFIG: Record<string, { label: string; prefix: string; color: stri
   HOSPITALITY: {
     label: 'Hospitality Desk',
     prefix: 'KC-HOSP-',
-    color: 'text-amber-400',
-    badgeBg: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+    color: 'text-[#E4B169]',
+    badgeBg: 'bg-[var(--dds-accent-saffron-soft)] text-amber-300 border-[#C68B3C]/30',
     route: '/hospitality',
     description: 'Hotel reservations, property rate negotiation & reception confirmations'
   },
@@ -358,15 +358,15 @@ Open the link above and enter your Unique Access Key to access your operational 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-amber-500/10 text-amber-300 border-amber-500/30 text-[10px] font-mono uppercase tracking-widest px-2 py-0.5">
+            <Badge className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border-[#C68B3C]/30 text-[10px] font-mono uppercase tracking-widest px-2 py-0.5">
               SuperAdmin Security Protocol
             </Badge>
             <Badge className="bg-emerald-500/10 text-emerald-300 border-emerald-500/30 text-[10px] font-mono uppercase tracking-widest px-2 py-0.5">
               PostgreSQL Sync Active
             </Badge>
           </div>
-          <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-3">
-            <KeyRound className="w-7 h-7 text-amber-400" />
+          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-3">
+            <KeyRound className="w-7 h-7 text-[#E4B169]" />
             Portal Access Keys & Teammate Permissions
           </h1>
           <p className="text-sm text-slate-400 mt-1 max-w-3xl">
@@ -383,7 +383,7 @@ Open the link above and enter your Unique Access Key to access your operational 
             disabled={loading}
             className="border-white/10 bg-white/[0.02] hover:bg-white/[0.05] text-slate-300 gap-2 h-10 px-4"
           >
-            <RefreshCw className={cn("w-4 h-4 text-amber-400", loading && "animate-spin")} />
+            <RefreshCw className={cn("w-4 h-4 text-[#E4B169]", loading && "animate-spin")} />
             Refresh
           </Button>
 
@@ -391,7 +391,7 @@ Open the link above and enter your Unique Access Key to access your operational 
             variant="outline"
             size="sm"
             onClick={() => window.open('/hospitality', '_blank')}
-            className="border-amber-500/30 bg-amber-500/5 hover:bg-amber-500/10 text-amber-300 gap-2 h-10 px-4"
+            className="border-[#C68B3C]/30 bg-amber-500/5 hover:bg-[var(--dds-accent-saffron-soft)] text-amber-300 gap-2 h-10 px-4"
           >
             <ExternalLink className="w-4 h-4" />
             Test Hospitality Gate
@@ -400,7 +400,7 @@ Open the link above and enter your Unique Access Key to access your operational 
           <Button
             size="sm"
             onClick={() => setIsGenerateOpen(true)}
-            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold gap-2 h-10 px-5 shadow-lg shadow-amber-500/20"
+            className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold gap-2 h-10 px-5 shadow-lg "
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             Generate Access Key(s)
@@ -416,7 +416,7 @@ Open the link above and enter your Unique Access Key to access your operational 
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Keys Issued</span>
               <KeyRound className="w-4 h-4 text-slate-400" />
             </div>
-            <div className="text-2xl font-black text-white mt-2 font-mono">{stats.total}</div>
+            <div className="text-2xl font-bold text-white mt-2 font-mono">{stats.total}</div>
             <p className="text-[10px] text-slate-500 mt-1">Cryptographically unique</p>
           </CardContent>
         </Card>
@@ -427,19 +427,19 @@ Open the link above and enter your Unique Access Key to access your operational 
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Active Keys</span>
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
             </div>
-            <div className="text-2xl font-black text-emerald-300 mt-2 font-mono">{stats.active}</div>
+            <div className="text-2xl font-bold text-emerald-300 mt-2 font-mono">{stats.active}</div>
             <p className="text-[10px] text-emerald-500/80 mt-1">Unlocked & valid</p>
           </CardContent>
         </Card>
 
-        <Card className="bg-[#0b1015]/80 border-amber-500/20 backdrop-blur-md">
+        <Card className="bg-[#0b1015]/80 border-[#C68B3C]/25 backdrop-blur-md">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">Hospitality Desk</span>
-              <Hotel className="w-4 h-4 text-amber-400" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#E4B169]">Hospitality Desk</span>
+              <Hotel className="w-4 h-4 text-[#E4B169]" />
             </div>
-            <div className="text-2xl font-black text-amber-300 mt-2 font-mono">{stats.hospitality}</div>
-            <p className="text-[10px] text-amber-500/80 mt-1">Reservation team passes</p>
+            <div className="text-2xl font-bold text-amber-300 mt-2 font-mono">{stats.hospitality}</div>
+            <p className="text-[10px] text-[var(--dds-accent-saffron-ink)]/80 mt-1">Reservation team passes</p>
           </CardContent>
         </Card>
 
@@ -449,7 +449,7 @@ Open the link above and enter your Unique Access Key to access your operational 
               <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">Sales / Fleet / Ops</span>
               <Users className="w-4 h-4 text-sky-400" />
             </div>
-            <div className="text-2xl font-black text-sky-300 mt-2 font-mono">{stats.otherPortals}</div>
+            <div className="text-2xl font-bold text-sky-300 mt-2 font-mono">{stats.otherPortals}</div>
             <p className="text-[10px] text-sky-500/80 mt-1">Multi-portal passes</p>
           </CardContent>
         </Card>
@@ -460,7 +460,7 @@ Open the link above and enter your Unique Access Key to access your operational 
               <span className="text-[11px] font-bold uppercase tracking-wider text-rose-400">Revoked / Expired</span>
               <ShieldAlert className="w-4 h-4 text-rose-400" />
             </div>
-            <div className="text-2xl font-black text-rose-400 mt-2 font-mono">{stats.revoked}</div>
+            <div className="text-2xl font-bold text-rose-400 mt-2 font-mono">{stats.revoked}</div>
             <p className="text-[10px] text-rose-500/80 mt-1">Access immediately denied</p>
           </CardContent>
         </Card>
@@ -492,7 +492,7 @@ Open the link above and enter your Unique Access Key to access your operational 
                   className={cn(
                     "px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5",
                     selectedPortal === key
-                      ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                      ? "bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/40"
                       : "text-slate-400 hover:text-white hover:bg-white/5"
                   )}
                 >
@@ -563,7 +563,7 @@ Open the link above and enter your Unique Access Key to access your operational 
                 <TableRow>
                   <TableCell colSpan={8} className="text-center py-16 text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-3">
-                      <RefreshCw className="w-6 h-6 text-amber-400 animate-spin" />
+                      <RefreshCw className="w-6 h-6 text-[#E4B169] animate-spin" />
                       <p className="text-sm font-medium">Loading portal access keys from Neon DB...</p>
                     </div>
                   </TableCell>
@@ -580,7 +580,7 @@ Open the link above and enter your Unique Access Key to access your operational 
                       <Button
                         size="sm"
                         onClick={() => setIsGenerateOpen(true)}
-                        className="bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs mt-2"
+                        className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs mt-2"
                       >
                         <Plus className="w-3.5 h-3.5 mr-1" />
                         Generate Key Now
@@ -603,7 +603,7 @@ Open the link above and enter your Unique Access Key to access your operational 
                           <span className={cn(
                             "px-2.5 py-1 rounded-md text-xs tracking-wider border",
                             item.status === 'ACTIVE' && !isExpired
-                              ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                              ? "bg-[var(--dds-accent-saffron-soft)] text-amber-300 border-[#C68B3C]/30"
                               : "bg-slate-800 text-slate-400 border-slate-700"
                           )}>
                             {item.accessKey}
@@ -659,7 +659,7 @@ Open the link above and enter your Unique Access Key to access your operational 
                       <TableCell>
                         <div className="text-xs">
                           <div className="text-slate-300 font-mono flex items-center gap-1.5">
-                            <span className="font-bold text-amber-400">{item.usageCount || 0}</span> logins
+                            <span className="font-bold text-[#E4B169]">{item.usageCount || 0}</span> logins
                           </div>
                           <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-1">
                             <Clock className="w-3 h-3" />
@@ -737,7 +737,7 @@ Open the link above and enter your Unique Access Key to access your operational 
                             title="Copy Teammate Dispatch Info (WhatsApp/Email)"
                             className="h-8 px-2 text-xs border border-white/10 hover:bg-white/10 text-slate-300 gap-1"
                           >
-                            <Share2 className="w-3.5 h-3.5 text-amber-400" />
+                            <Share2 className="w-3.5 h-3.5 text-[#E4B169]" />
                             <span className="hidden sm:inline">Share</span>
                           </Button>
 
@@ -767,15 +767,15 @@ Open the link above and enter your Unique Access Key to access your operational 
         <DialogContent className="sm:max-w-xl bg-[#0b1015] border border-white/15 text-white shadow-2xl p-6">
           <DialogHeader>
             <div className="flex items-center gap-2 mb-1">
-              <Badge className="bg-amber-500/10 text-amber-300 border-amber-500/30 text-[10px] font-mono uppercase">
+              <Badge className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border-[#C68B3C]/30 text-[10px] font-mono uppercase">
                 Access Engine
               </Badge>
               <Badge className="bg-blue-500/10 text-blue-300 border-blue-500/30 text-[10px] font-mono uppercase">
                 Bulk Generator Ready
               </Badge>
             </div>
-            <DialogTitle className="text-xl font-black tracking-tight flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-amber-400" />
+            <DialogTitle className="text-xl font-bold tracking-tight flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-[#E4B169]" />
               Generate Unique Portal Access Keys
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
@@ -802,7 +802,7 @@ Open the link above and enter your Unique Access Key to access your operational 
                   </SelectContent>
                 </Select>
                 <p className="text-[10px] text-slate-500 mt-1">
-                  Prefix: <span className="font-mono text-amber-400">{PORTAL_CONFIG[portalType]?.prefix}</span>
+                  Prefix: <span className="font-mono text-[#E4B169]">{PORTAL_CONFIG[portalType]?.prefix}</span>
                 </p>
               </div>
 
@@ -939,12 +939,12 @@ Open the link above and enter your Unique Access Key to access your operational 
 
       {/* Success / Batch Handoff Dialog */}
       <Dialog open={isSuccessOpen} onOpenChange={setIsSuccessOpen}>
-        <DialogContent className="sm:max-w-lg bg-[#0b1015] border border-amber-500/30 text-white shadow-2xl p-6">
+        <DialogContent className="sm:max-w-lg bg-[#0b1015] border border-[#C68B3C]/30 text-white shadow-2xl p-6">
           <DialogHeader>
             <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mb-2">
               <CheckCircle2 className="w-6 h-6" />
             </div>
-            <DialogTitle className="text-xl font-black text-white">
+            <DialogTitle className="text-xl font-bold text-white">
               Successfully Minted {newlyCreatedKeys.length} Portal Key(s)!
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-400">
@@ -987,7 +987,7 @@ Open the link above and enter your Unique Access Key to access your operational 
               <Button
                 variant="outline"
                 onClick={() => handleCopyDispatchMessage(newlyCreatedKeys[0])}
-                className="border-amber-500/30 text-amber-300 hover:bg-amber-500/10 gap-1.5 text-xs w-full sm:w-auto"
+                className="border-[#C68B3C]/30 text-amber-300 hover:bg-[var(--dds-accent-saffron-soft)] gap-1.5 text-xs w-full sm:w-auto"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 Copy WhatsApp Handoff Message
@@ -995,7 +995,7 @@ Open the link above and enter your Unique Access Key to access your operational 
             )}
             <Button
               onClick={() => setIsSuccessOpen(false)}
-              className="bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs w-full sm:w-auto ml-auto"
+              className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs w-full sm:w-auto ml-auto"
             >
               Done
             </Button>

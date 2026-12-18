@@ -179,7 +179,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
       return { isBreached: false, remainingText, badgeColor: 'bg-orange-500/20 text-orange-400 border border-orange-500/40', calculatedPriority: 'HIGH' };
     }
     if (remainingSeconds < 600) {
-      return { isBreached: false, remainingText, badgeColor: 'bg-amber-500/20 text-amber-400 border border-amber-500/30', calculatedPriority: 'MEDIUM' };
+      return { isBreached: false, remainingText, badgeColor: 'bg-[#C68B3C]/20 text-[#E4B169] border border-[#C68B3C]/30', calculatedPriority: 'MEDIUM' };
     }
     return { isBreached: false, remainingText, badgeColor: 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30', calculatedPriority: 'LOW' };
   };
@@ -218,7 +218,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
           <div className="flex items-center gap-2 flex-nowrap overflow-hidden min-h-[28px]">
             <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
             <h2 className="text-base sm:text-lg font-bold text-white tracking-wide truncate">Live Inbound Lead Queue</h2>
-            <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs shrink-0 whitespace-nowrap">
+            <Badge className="bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30 text-xs shrink-0 whitespace-nowrap">
               {unclaimedLeads.length} Unclaimed
             </Badge>
           </div>
@@ -253,7 +253,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
             </select>
 
             {onCreateLead && (
-              <Button size="sm" onClick={onCreateLead} className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-9 px-3 shrink-0">
+              <Button size="sm" onClick={onCreateLead} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-9 px-3 shrink-0">
                 <Plus className="w-3.5 h-3.5 mr-1" /> New Lead
               </Button>
             )}
@@ -266,7 +266,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
               aria-label="Refresh live lead queue"
               title="Refresh queue"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-amber-400' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#E4B169]' : ''}`} />
             </Button>
           </div>
         </div>
@@ -322,13 +322,13 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
               <Card
                 key={lead.id}
                 className={`bg-[#0F141C]/95 border rounded-xl p-4 flex flex-col justify-between transition-all ${
-                  sla.isBreached ? 'border-rose-500/40' : 'border-white/10 hover:border-amber-500/40'
+                  sla.isBreached ? 'border-rose-500/40' : 'border-white/10 hover:border-[#C68B3C]/60'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[11px] font-mono text-amber-400">
+                      <span className="text-[11px] font-mono text-[#E4B169]">
                         {lead.leadId || `#${lead.id.slice(0, 8)}`}
                       </span>
                       {(lead.sourceCta?.includes('META') || lead.leadCategory === 'META_AD_CONVERT') && (
@@ -356,7 +356,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
 
                   <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-[#07090E]/80 border border-white/5 mb-3 text-xs">
                     <div className="flex items-center gap-1.5 text-slate-300 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                       <span className="truncate">{lead.destination || 'Kashmir Circuit'}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-300">
@@ -378,7 +378,7 @@ export const LiveLeadQueue: React.FC<LiveLeadQueueProps> = ({
                   <Button
                     onClick={() => handleAtomicClaim(lead)}
                     disabled={isClaiming}
-                    className="w-full bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-9 rounded-lg flex items-center justify-center gap-1.5"
+                    className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-9 rounded-lg flex items-center justify-center gap-1.5"
                   >
                     {isClaiming ? (
                       <>

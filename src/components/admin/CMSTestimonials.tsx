@@ -222,25 +222,25 @@ export default function CMSTestimonials() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h2 className="text-3xl font-display font-bold text-white tracking-tight">Traveler Voices</h2>
-          <p className="text-white/40 text-sm mt-1 uppercase tracking-widest font-black">Curating {testimonials.length} Experiences</p>
+          <p className="text-white/40 text-sm mt-1 uppercase tracking-widest font-bold">Curating {testimonials.length} Experiences</p>
         </div>
-        <Button onClick={openCreateDialog} className="w-full md:w-auto bg-kashmir-gold text-black hover:bg-amber-500 font-black px-8 h-14 rounded-2xl shadow-xl shadow-kashmir-gold/10 transition-all">
+        <Button onClick={openCreateDialog} className="w-full md:w-auto bg-kashmir-gold text-black hover:bg-amber-500 font-bold px-8 h-14 rounded-2xl shadow-xl shadow-kashmir-gold/10 transition-all">
           <Plus className="h-5 w-5 mr-2" /> 
           <span className="text-[10px] uppercase tracking-[0.2em]">Register Voice</span>
         </Button>
       </div>
 
       {/* Desktop View */}
-      <div className="hidden lg:block bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-[2.5rem] overflow-hidden backdrop-blur-3xl shadow-inner relative group">
+      <div className="hidden lg:block bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-2xl overflow-hidden backdrop-blur-3xl shadow-inner relative group">
         <div className="absolute inset-0 bg-gradient-to-br from-kashmir-gold/[0.02] to-transparent pointer-events-none" />
         <Table>
           <TableHeader className="bg-white/[0.02] border-b border-white/10">
             <TableRow className="hover:bg-transparent border-none">
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase py-6 pl-10">Traveler Identity</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Experience Snippet</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Sentiment</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Status</TableHead>
-              <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase text-right pr-10">Controls</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase py-6 pl-10">Traveler Identity</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Experience Snippet</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Sentiment</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Status</TableHead>
+              <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase text-right pr-10">Controls</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-white/5">
@@ -277,7 +277,7 @@ export default function CMSTestimonials() {
                 <TableCell>
                   <button onClick={() => toggleActive(item)} className="group/toggle">
                     <Badge className={cn(
-                      "rounded-xl border-none px-4 py-1.5 text-[9px] font-black uppercase tracking-[0.2em] transition-all duration-300",
+                      "rounded-xl border-none px-4 py-1.5 text-[9px] font-bold uppercase tracking-[0.2em] transition-all duration-300",
                       item.isActive ? "bg-emerald-500/10 text-emerald-400 group-hover/toggle:bg-emerald-500/20" : "bg-red-500/10 text-red-400 group-hover/toggle:bg-red-500/20"
                     )}>
                       {item.isActive ? 'Displayed' : 'Hidden'}
@@ -303,7 +303,7 @@ export default function CMSTestimonials() {
       {/* Mobile View */}
       <div className="lg:hidden space-y-6">
         {testimonials.map((item) => (
-          <Card key={item.id} className="bg-white/[0.02] border-white/5 p-8 rounded-[2.5rem] space-y-8 relative overflow-hidden group">
+          <Card key={item.id} className="bg-white/[0.02] border-white/5 p-8 rounded-2xl space-y-8 relative overflow-hidden group">
             <div className="flex items-center gap-6">
               <div className="w-16 h-16 rounded-2xl bg-white/5 overflow-hidden border border-white/10 shrink-0 shadow-2xl relative">
                 {item.avatar ? (
@@ -328,7 +328,7 @@ export default function CMSTestimonials() {
 
             <div className="grid grid-cols-2 gap-6 py-6 border-t border-b border-white/5">
               <div className="space-y-1">
-                <p className="text-[9px] font-black uppercase tracking-widest text-white/20">Sentiment Score</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-white/20">Sentiment Score</p>
                 <div className="flex items-center gap-1 mt-1">
                   {[...Array(item.rating)].map((_, i) => (
                     <Star key={i} className="h-3 w-3 fill-kashmir-gold text-kashmir-gold" />
@@ -336,9 +336,9 @@ export default function CMSTestimonials() {
                 </div>
               </div>
               <div className="space-y-1">
-                <p className="text-[9px] font-black uppercase tracking-widest text-white/20">Visibility</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-white/20">Visibility</p>
                 <Badge className={cn(
-                  "border-none rounded-lg px-3 py-1 text-[9px] font-black uppercase tracking-widest w-fit",
+                  "border-none rounded-lg px-3 py-1 text-[9px] font-bold uppercase tracking-widest w-fit",
                   item.isActive ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
                 )}>
                   {item.isActive ? 'Displayed' : 'Hidden'}
@@ -347,7 +347,7 @@ export default function CMSTestimonials() {
             </div>
 
             <div className="flex gap-4">
-              <Button onClick={() => openEditDialog(item)} className="flex-1 bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 h-14 rounded-2xl font-black transition-all">
+              <Button onClick={() => openEditDialog(item)} className="flex-1 bg-white/5 border border-white/10 text-white/60 hover:text-white hover:bg-white/10 h-14 rounded-2xl font-bold transition-all">
                 <Pencil className="w-4 h-4 mr-2" />
                 <span className="text-[9px] uppercase tracking-widest">Re-edit Voice</span>
               </Button>
@@ -366,15 +366,15 @@ export default function CMSTestimonials() {
       </div>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-xl bg-[#0a0f12] border-white/10 text-white rounded-[2.5rem] overflow-hidden">
+        <DialogContent className="max-w-xl bg-[#0a0f12] border-white/10 text-white rounded-2xl overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-kashmir-gold/5 via-transparent to-transparent pointer-events-none" />
           <DialogHeader className="p-10 pb-0">
-            <DialogTitle className="text-3xl font-display font-black tracking-tight">{editingItem ? 'Re-edit Traveler Voice' : 'Register New Voice'}</DialogTitle>
+            <DialogTitle className="text-3xl font-display font-bold tracking-tight">{editingItem ? 'Re-edit Traveler Voice' : 'Register New Voice'}</DialogTitle>
           </DialogHeader>
           <div className="p-10 space-y-6 overflow-y-auto max-h-[70vh] custom-scrollbar">
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Identity</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Identity</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-14 focus:border-kashmir-gold/50 transition-all text-base"
                   value={formData.name}
@@ -383,7 +383,7 @@ export default function CMSTestimonials() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Origin</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Origin</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-14 focus:border-kashmir-gold/50 transition-all text-base"
                   value={formData.location || ''}
@@ -394,7 +394,7 @@ export default function CMSTestimonials() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">The Experience</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">The Experience</label>
               <Textarea
                 className="bg-white/5 border-white/10 rounded-2xl min-h-[140px] py-4 text-base resize-none"
                 value={formData.content}
@@ -405,7 +405,7 @@ export default function CMSTestimonials() {
 
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Sentiment Rating</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Sentiment Rating</label>
                 <Select
                   value={formData.rating.toString()}
                   onValueChange={(v) => setFormData({ ...formData, rating: Number(v) })}
@@ -421,7 +421,7 @@ export default function CMSTestimonials() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Reference Node</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Reference Node</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-14"
                   value={formData.packageName || ''}
@@ -432,7 +432,7 @@ export default function CMSTestimonials() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Traveler Portrait</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Traveler Portrait</label>
               <MediaPicker
                 value={formData.avatar || ''}
                 onChange={(url) => setFormData({ ...formData, avatar: url })}
@@ -442,7 +442,7 @@ export default function CMSTestimonials() {
             <div className="flex items-center justify-between p-6 bg-white/5 rounded-2xl border border-white/5">
               <div className="flex flex-col gap-1">
                 <span className="text-xs font-bold text-white">Public Visibility</span>
-                <span className="text-[9px] text-white/30 uppercase tracking-widest font-black">Display on Marketing Site</span>
+                <span className="text-[9px] text-white/30 uppercase tracking-widest font-bold">Display on Marketing Site</span>
               </div>
               <Switch
                 checked={formData.isActive}
@@ -450,7 +450,7 @@ export default function CMSTestimonials() {
               />
             </div>
 
-            <Button onClick={handleSave} className="w-full h-16 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-2xl transition-all shadow-xl shadow-kashmir-gold/20" disabled={saving}>
+            <Button onClick={handleSave} className="w-full h-16 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-2xl transition-all shadow-xl shadow-kashmir-gold/20" disabled={saving}>
               {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : (editingItem ? 'Confirm Edits' : 'Authorize Publication')}
             </Button>
           </div>
@@ -458,9 +458,9 @@ export default function CMSTestimonials() {
       </Dialog>
 
       <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-[2.5rem]">
+        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-2xl">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-2xl font-black">Discard Traveler Voice?</AlertDialogTitle>
+            <AlertDialogTitle className="text-2xl font-bold">Discard Traveler Voice?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/60">
               Are you sure you want to discard this testimonial? This action will remove the traveler's feedback from the public site.
             </AlertDialogDescription>

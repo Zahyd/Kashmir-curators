@@ -92,11 +92,11 @@ export default function CMSAuditLogs() {
       {/* Top Header Card */}
       <div className="p-8 rounded-3xl bg-gradient-to-br from-blue-500/10 via-white/[0.02] to-transparent border border-blue-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-400/15 border border-blue-400/30 text-blue-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-400/15 border border-blue-400/30 text-blue-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <Shield className="w-3.5 h-3.5" />
             <span>Security & Governance Audit</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">Platform Audit Trail</h2>
+          <h2 className="text-3xl font-display font-bold text-white">Platform Audit Trail</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Real-time chronological log of administrative modifications, content releases, lead reassignments, and booking confirmations from Neon DB.
           </p>
@@ -163,7 +163,7 @@ export default function CMSAuditLogs() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-white/10 text-white/40 uppercase tracking-widest text-[9px] font-black">
+                <tr className="border-b border-white/10 text-white/40 uppercase tracking-widest text-[9px] font-bold">
                   <th className="pb-3">Timestamp</th>
                   <th className="pb-3">Operator / User</th>
                   <th className="pb-3">Module</th>

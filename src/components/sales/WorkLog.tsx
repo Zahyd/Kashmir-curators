@@ -136,7 +136,7 @@ export default function WorkLog() {
 
   const shiftBadge = activeSession?.isActive
     ? activeSession.isOnBreak
-      ? { label: 'ON BREAK', style: 'bg-amber-500/20 text-amber-300 border-amber-500/30' }
+      ? { label: 'ON BREAK', style: 'bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/30' }
       : { label: 'SHIFT ACTIVE', style: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' }
     : { label: todayAttendance?.status || 'CLOCKED OUT', style: 'bg-slate-700/40 text-slate-300 border-white/10' };
 
@@ -145,7 +145,7 @@ export default function WorkLog() {
       {/* Header & Live Shift Controls */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-[#0F141C]/90 border border-white/10 p-5 rounded-xl shadow-lg">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 text-[10px] font-mono font-bold uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-mono font-bold uppercase tracking-wider mb-1">
             <Timer className="w-3.5 h-3.5" />
             <span>Attendance & Shift Telemetry</span>
           </div>
@@ -174,7 +174,7 @@ export default function WorkLog() {
                 onClick={handleToggleBreak}
                 disabled={actionBusy}
                 variant="outline"
-                className="border-amber-500/30 text-amber-300 hover:bg-amber-500/15 text-xs font-bold h-9 px-3.5 rounded-lg"
+                className="border-[#C68B3C]/30 text-amber-300 hover:bg-[#C68B3C]/15 text-xs font-bold h-9 px-3.5 rounded-lg"
               >
                 <Coffee className="w-3.5 h-3.5 mr-1.5" />
                 {activeSession.isOnBreak ? 'Resume Work' : 'Take Break'}
@@ -197,7 +197,7 @@ export default function WorkLog() {
             className="border-white/10 text-slate-300 hover:text-white h-9 px-2.5"
             title="Refresh work log"
           >
-            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin text-amber-400')} />
+            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin text-[#E4B169]')} />
           </Button>
         </div>
       </div>
@@ -208,7 +208,7 @@ export default function WorkLog() {
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Logged Hours (Last 7 Shifts)</p>
           <div className="flex items-baseline justify-between mt-2 mb-2">
             <h3 className="text-2xl font-extrabold text-white">{weeklyWorkHours} hrs</h3>
-            <span className="text-xs font-mono text-amber-400">{weeklyTargetProgress}% of 45h</span>
+            <span className="text-xs font-mono text-[#E4B169]">{weeklyTargetProgress}% of 45h</span>
           </div>
           <Progress value={weeklyTargetProgress} className="h-1.5 bg-white/5" />
         </Card>
@@ -239,7 +239,7 @@ export default function WorkLog() {
         <Card className="lg:col-span-2 bg-[#0F141C]/90 border border-white/10 p-5 rounded-xl">
           <div className="flex items-center justify-between mb-6">
             <h4 className="text-sm font-bold text-white flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-amber-400" />
+              <Calendar className="w-4 h-4 text-[#E4B169]" />
               Recent Shift Hours
             </h4>
             <span className="text-[11px] text-slate-400">Asia/Kolkata</span>
@@ -291,7 +291,7 @@ export default function WorkLog() {
                       <p className="font-bold text-white truncate">{m.employeeName}</p>
                       <p className="text-[10px] text-slate-400 font-mono">{m.employeeCode} • {m.assignedDesk}</p>
                     </div>
-                    <Badge className={m.isOnBreak ? 'bg-amber-500/20 text-amber-300 text-[9px]' : 'bg-emerald-500/20 text-emerald-300 text-[9px]'}>
+                    <Badge className={m.isOnBreak ? 'bg-[#C68B3C]/20 text-amber-300 text-[9px]' : 'bg-emerald-500/20 text-emerald-300 text-[9px]'}>
                       {m.status}
                     </Badge>
                   </div>

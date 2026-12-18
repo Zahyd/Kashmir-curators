@@ -68,17 +68,17 @@ export default function MobileSalesBottomBar({
               className={cn(
                 "flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 relative group active:scale-95 touch-manipulation select-none min-h-[48px]",
                 isActive
-                  ? "text-amber-300 bg-amber-400/10 font-bold border border-amber-400/20 shadow-sm shadow-amber-500/10"
+                  ? "text-amber-300 bg-[var(--dds-accent-saffron-soft)] font-bold border border-[#C68B3C]/25 shadow-sm shadow-amber-500/10"
                   : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
               )}
             >
               <div className="relative">
                 <Icon className={cn(
                   "w-4 h-4 transition-transform duration-200",
-                  isActive ? "text-amber-400 scale-110" : "text-slate-400 group-hover:text-white"
+                  isActive ? "text-[#E4B169] scale-110" : "text-slate-400 group-hover:text-white"
                 )} />
                 {tab.badge !== undefined && tab.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2 min-w-[15px] h-3.5 px-1 rounded-full bg-amber-500 text-black text-[8px] font-black flex items-center justify-center shadow-md animate-pulse">
+                  <span className="absolute -top-1.5 -right-2 min-w-[15px] h-3.5 px-1 rounded-full bg-[#C68B3C] text-[#090F0D] text-[8px] font-bold flex items-center justify-center shadow-md animate-pulse">
                     {tab.badge > 99 ? '99+' : tab.badge}
                   </span>
                 )}
@@ -103,12 +103,12 @@ export default function MobileSalesBottomBar({
           className={cn(
             "flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all duration-200 relative group active:scale-95 touch-manipulation select-none min-h-[48px]",
             isSidebarOpen
-              ? "text-amber-300 bg-amber-400/15 font-bold border border-amber-400/30"
+              ? "text-amber-300 bg-amber-400/15 font-bold border border-[#C68B3C]/35"
               : "text-slate-400 hover:text-white hover:bg-white/[0.04]"
           )}
         >
           {isSidebarOpen ? (
-            <X className="w-4 h-4 text-amber-400" />
+            <X className="w-4 h-4 text-[#E4B169]" />
           ) : (
             <Menu className="w-4 h-4 text-slate-400 group-hover:text-white" />
           )}

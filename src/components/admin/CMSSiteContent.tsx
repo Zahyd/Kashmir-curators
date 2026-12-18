@@ -374,7 +374,7 @@ export default function CMSSiteContent() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-medium mb-1 block flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-amber-500" />
+                <MapPin className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
                 <span>Physical Office Address</span>
               </label>
               <Input
@@ -430,17 +430,17 @@ export default function CMSSiteContent() {
       </Card>
 
       {/* Signature Itinerary Section */}
-      <Card className="bg-[#0a0f14]/40 bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-[2.5rem] p-8 backdrop-blur-3xl relative overflow-hidden shadow-2xl">
+      <Card className="bg-[#0a0f14]/40 bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-2xl p-8 backdrop-blur-3xl relative overflow-hidden shadow-2xl">
         <div className="absolute inset-0 bg-gradient-to-br from-kashmir-gold/[0.02] to-transparent pointer-events-none" />
         <CardHeader className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6">
           <div>
-            <CardTitle className="text-xl font-display font-black text-white uppercase tracking-tight">Signature Itinerary Configuration</CardTitle>
-            <p className="text-[10px] text-white/30 font-black uppercase tracking-widest mt-1">Manage the flagship 6-day kashmir tour experience route</p>
+            <CardTitle className="text-xl font-display font-bold text-white uppercase tracking-tight">Signature Itinerary Configuration</CardTitle>
+            <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest mt-1">Manage the flagship 6-day kashmir tour experience route</p>
           </div>
           <Button 
             onClick={() => saveSection('signatureItinerary')} 
             disabled={saving === 'signatureItinerary'}
-            className="w-full md:w-auto bg-white text-black hover:bg-kashmir-gold hover:text-black font-black px-6 h-12 rounded-xl transition-all duration-300 shadow-lg"
+            className="w-full md:w-auto bg-white text-black hover:bg-kashmir-gold hover:text-black font-bold px-6 h-12 rounded-xl transition-all duration-300 shadow-lg"
           >
             {saving === 'signatureItinerary' ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -453,7 +453,7 @@ export default function CMSSiteContent() {
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Itinerary Section Title</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Itinerary Section Title</label>
               <Input
                 value={content.signatureItinerary?.title || ''}
                 onChange={(e) => updateField('signatureItinerary', 'title', e.target.value)}
@@ -462,7 +462,7 @@ export default function CMSSiteContent() {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Itinerary Section Subtitle</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Itinerary Section Subtitle</label>
               <Input
                 value={content.signatureItinerary?.subtitle || ''}
                 onChange={(e) => updateField('signatureItinerary', 'subtitle', e.target.value)}
@@ -474,7 +474,7 @@ export default function CMSSiteContent() {
 
           {/* Days Accordion/Editor */}
           <div className="border-t border-white/5 pt-6 space-y-6">
-            <h4 className="text-sm font-black uppercase tracking-widest text-white/40 mb-4">Day-by-Day Blueprints</h4>
+            <h4 className="text-sm font-bold uppercase tracking-widest text-white/40 mb-4">Day-by-Day Blueprints</h4>
             
             <Accordion type="single" collapsible defaultValue="day-1" className="w-full space-y-4">
               {Array.from({ length: 6 }).map((_, idx) => {
@@ -523,14 +523,14 @@ export default function CMSSiteContent() {
                   <AccordionItem key={dayNum} value={`day-${dayNum}`} className="border border-white/5 rounded-3xl bg-white/[0.01] overflow-hidden">
                     <AccordionTrigger className="hover:no-underline px-6 py-4 flex items-center justify-between group">
                       <div className="flex items-center gap-4 text-left">
-                        <div className="w-10 h-10 rounded-xl bg-kashmir-gold text-black flex items-center justify-center font-display font-black text-sm">
+                        <div className="w-10 h-10 rounded-xl bg-kashmir-gold text-black flex items-center justify-center font-display font-bold text-sm">
                           D0{dayNum}
                         </div>
                         <div>
                           <h5 className="font-bold text-white text-xs tracking-wider group-hover:text-kashmir-gold transition-colors">
                             {dayData.title || `Day ${dayNum} Settings`}
                           </h5>
-                          <span className="text-[10px] text-white/30 font-black uppercase tracking-wider block mt-0.5">
+                          <span className="text-[10px] text-white/30 font-bold uppercase tracking-wider block mt-0.5">
                             {dayData.route || 'No Route Set'} {dayData.duration ? `• ${dayData.duration}` : ''}
                           </span>
                         </div>
@@ -539,7 +539,7 @@ export default function CMSSiteContent() {
                     <AccordionContent className="p-6 border-t border-white/5 bg-black/10 space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Day Title</label>
+                          <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Day Title</label>
                           <Input
                             value={dayData.title || ''}
                             onChange={(e) => updateDayField('title', e.target.value)}
@@ -548,7 +548,7 @@ export default function CMSSiteContent() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Day Subtitle</label>
+                          <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Day Subtitle</label>
                           <Input
                             value={dayData.subtitle || ''}
                             onChange={(e) => updateDayField('subtitle', e.target.value)}
@@ -557,7 +557,7 @@ export default function CMSSiteContent() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Route Waypoints</label>
+                          <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Route Waypoints</label>
                           <Input
                             value={dayData.route || ''}
                             onChange={(e) => updateDayField('route', e.target.value)}
@@ -566,7 +566,7 @@ export default function CMSSiteContent() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Distance / Duration</label>
+                          <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Distance / Duration</label>
                           <Input
                             value={dayData.duration || ''}
                             onChange={(e) => updateDayField('duration', e.target.value)}
@@ -578,7 +578,7 @@ export default function CMSSiteContent() {
 
                       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Display Image</label>
+                          <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Display Image</label>
                           <MediaPicker
                             value={dayData.image || ''}
                             onChange={(url) => updateDayField('image', url)}
@@ -586,7 +586,7 @@ export default function CMSSiteContent() {
                         </div>
                         
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Day Description</label>
+                          <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Day Description</label>
                           <Textarea
                             value={dayData.description || ''}
                             onChange={(e) => updateDayField('description', e.target.value)}
@@ -597,7 +597,7 @@ export default function CMSSiteContent() {
                         </div>
 
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Highlights (one per line)</label>
+                          <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Highlights (one per line)</label>
                           <Textarea
                             value={(dayData.highlights || []).join('\n')}
                             onChange={(e) => updateDayField('highlights', e.target.value.split('\n').filter(Boolean))}
@@ -610,7 +610,7 @@ export default function CMSSiteContent() {
 
                       {/* Inclusions Row */}
                       <div className="space-y-2 pt-2">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1 block">Day Inclusions</label>
+                        <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1 block">Day Inclusions</label>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                           {Array.from({ length: 3 }).map((_, incIdx) => {
                             const inclusion = (dayData.inclusions || [])[incIdx] || { icon: 'plane', label: '' };
@@ -655,7 +655,7 @@ export default function CMSSiteContent() {
               <Button 
                 onClick={() => saveSection('signatureItinerary')} 
                 disabled={saving === 'signatureItinerary'}
-                className="w-full md:w-auto bg-kashmir-gold text-black hover:bg-white hover:text-black font-black px-8 h-12 rounded-xl transition-all duration-300 shadow-lg"
+                className="w-full md:w-auto bg-kashmir-gold text-black hover:bg-white hover:text-black font-bold px-8 h-12 rounded-xl transition-all duration-300 shadow-lg"
               >
                 {saving === 'signatureItinerary' ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />

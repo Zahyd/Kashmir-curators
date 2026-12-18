@@ -142,7 +142,7 @@ export default function LeadFormModal({
       <DialogContent className="bg-[#0B0F17] border border-white/10 text-white max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl">
         <DialogHeader>
           <DialogTitle className="text-lg font-bold text-white flex items-center gap-2">
-            {isEditing ? <Save className="w-4 h-4 text-amber-400" /> : <UserPlus className="w-4 h-4 text-amber-400" />}
+            {isEditing ? <Save className="w-4 h-4 text-[#E4B169]" /> : <UserPlus className="w-4 h-4 text-[#E4B169]" />}
             {isEditing ? `Edit Lead: ${initialLead?.customerName}` : 'Add New Lead / Private Client'}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-400">
@@ -259,7 +259,7 @@ export default function LeadFormModal({
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value)}
-                className="mt-1 w-full bg-[#07090E] border border-white/10 text-white h-9 rounded-md px-2.5 text-xs focus:outline-none focus:border-amber-400"
+                className="mt-1 w-full bg-[#07090E] border border-white/10 text-white h-9 rounded-md px-2.5 text-xs focus:outline-none focus:border-[#E4B169]"
               >
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
@@ -283,7 +283,7 @@ export default function LeadFormModal({
                 <select
                   value={assignedTo}
                   onChange={(e) => setAssignedTo(e.target.value)}
-                  className="mt-1 w-full bg-[#07090E] border border-white/10 text-white h-9 rounded-md px-2.5 text-xs focus:outline-none focus:border-amber-400"
+                  className="mt-1 w-full bg-[#07090E] border border-white/10 text-white h-9 rounded-md px-2.5 text-xs focus:outline-none focus:border-[#E4B169]"
                 >
                   <option value="">Leave Unclaimed (Live Queue)</option>
                   {teamMembers.map((m) => (
@@ -319,7 +319,7 @@ export default function LeadFormModal({
             <Button
               type="submit"
               disabled={saving}
-              className="bg-amber-500 hover:bg-amber-400 text-black font-bold h-9 px-4 text-xs"
+              className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold h-9 px-4 text-xs"
             >
               {saving ? (
                 <>

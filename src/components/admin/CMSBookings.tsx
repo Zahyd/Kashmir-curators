@@ -293,7 +293,7 @@ export default function CMSBookings() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'confirmed': return <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20">Confirmed</Badge>;
-      case 'pending': return <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20">Pending</Badge>;
+      case 'pending': return <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border-[#C68B3C]/25">Pending</Badge>;
       case 'cancelled': return <Badge className="bg-red-500/10 text-red-400 border-red-500/20">Cancelled</Badge>;
       case 'completed': return <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/20">Completed</Badge>;
       default: return <Badge>{status}</Badge>;
@@ -304,7 +304,7 @@ export default function CMSBookings() {
     <div className="space-y-10 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <div className="flex items-center gap-2 text-kashmir-gold text-[10px] font-black uppercase tracking-[0.3em] mb-2">
+          <div className="flex items-center gap-2 text-kashmir-gold text-[10px] font-bold uppercase tracking-[0.3em] mb-2">
             <Package className="w-4 h-4" />
             <span>Master Booking Engine</span>
           </div>
@@ -313,11 +313,11 @@ export default function CMSBookings() {
         <div className="flex items-center gap-3">
           <Button 
             onClick={() => setCreateDialogOpen(true)}
-            className="rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 hover:shadow-amber-500/40 hover:scale-[1.02] font-black text-xs uppercase tracking-wider px-7 h-12 shadow-xl shadow-amber-500/25 transition-all"
+            className="rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 hover:shadow-amber-500/40 hover:scale-[1.02] font-bold text-xs uppercase tracking-wider px-7 h-12 shadow-xl shadow-amber-500/25 transition-all"
           >
             <Plus className="w-4 h-4 mr-2" /> New Booking
           </Button>
-          <Button variant="outline" onClick={handleExportCSV} className="rounded-2xl bg-white/[0.04] border border-white/15 hover:border-amber-400/40 hover:bg-white/[0.08] text-white/90 hover:text-white text-xs font-black uppercase tracking-wider px-6 h-12 transition-all shadow-sm cursor-pointer">
+          <Button variant="outline" onClick={handleExportCSV} className="rounded-2xl bg-white/[0.04] border border-white/15 hover:border-amber-400/40 hover:bg-white/[0.08] text-white/90 hover:text-white text-xs font-bold uppercase tracking-wider px-6 h-12 transition-all shadow-sm cursor-pointer">
             <Download className="w-4 h-4 mr-2 text-kashmir-gold" /> Export CSV
           </Button>
         </div>
@@ -331,13 +331,13 @@ export default function CMSBookings() {
               placeholder="Search by client name, ID or service..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-12 bg-white/[0.04] border border-white/15 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/10 text-white placeholder:text-white/40 rounded-2xl h-14 text-sm transition-all shadow-inner"
+              className="pl-12 bg-white/[0.04] border border-white/15 focus:border-[#E4B169]/60 focus:ring-2 focus:ring-amber-400/10 text-white placeholder:text-white/40 rounded-2xl h-14 text-sm transition-all shadow-inner"
             />
           </div>
           <div className="flex gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-14 px-6 rounded-2xl bg-white/[0.04] border border-white/15 hover:border-amber-400/40 text-white/90 gap-2 text-xs font-black uppercase tracking-wider transition-all shadow-sm">
+                <Button variant="outline" className="h-14 px-6 rounded-2xl bg-white/[0.04] border border-white/15 hover:border-amber-400/40 text-white/90 gap-2 text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
                   <Filter className="w-4 h-4" /> {statusFilter === 'all' ? 'All Status' : statusFilter}
                 </Button>
               </DropdownMenuTrigger>
@@ -356,7 +356,7 @@ export default function CMSBookings() {
           {filteredBookings.map((booking) => (
             <div 
               key={booking.id}
-              className="p-4 sm:p-6 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] hover:border-amber-400/30 transition-all duration-300 group cursor-pointer shadow-lg"
+              className="p-4 sm:p-6 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] hover:border-[#C68B3C]/35 transition-all duration-300 group cursor-pointer shadow-lg"
               onClick={() => setSelectedBooking(booking)}
             >
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6">
@@ -379,7 +379,7 @@ export default function CMSBookings() {
                 </div>
                 <div className="flex items-center gap-3 sm:gap-6 w-full sm:w-auto justify-between sm:justify-end pt-2 sm:pt-0 border-t border-white/5 sm:border-t-0">
                   <div className="text-left sm:text-right">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-white/20 mb-1 hidden sm:block">Payment State</p>
+                    <p className="text-[9px] font-bold uppercase tracking-widest text-white/20 mb-1 hidden sm:block">Payment State</p>
                     {getStatusBadge(booking.status)}
                   </div>
                   <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -419,14 +419,14 @@ export default function CMSBookings() {
             <>
               <DialogHeader>
                 <DialogTitle className="text-xl sm:text-3xl font-display font-bold">Booking Intelligence</DialogTitle>
-                <p className="text-white/40 text-xs uppercase tracking-widest font-black mt-2">REF: {selectedBooking.id}</p>
+                <p className="text-white/40 text-xs uppercase tracking-widest font-bold mt-2">REF: {selectedBooking.id}</p>
               </DialogHeader>
               
               <div className="py-5 sm:py-8 space-y-6 sm:space-y-10">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
                   <div className="space-y-6">
                     <div>
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 block mb-2">Customer Details</label>
+                      <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 block mb-2">Customer Details</label>
                       <h4 className="text-xl font-bold text-white">{selectedBooking.user.name}</h4>
                       <p className="text-sm text-white/40 flex items-center gap-2 mt-1"><Mail className="w-3.5 h-3.5" /> {selectedBooking.user.email}</p>
                       {selectedBooking.user.phone && (
@@ -434,17 +434,17 @@ export default function CMSBookings() {
                       )}
                     </div>
                     <div>
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 block mb-2">Service Selection</label>
+                      <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 block mb-2">Service Selection</label>
                       <h4 className="text-lg font-bold text-kashmir-gold">{selectedBooking.itemName}</h4>
                       <p className="text-xs text-white/40 uppercase tracking-widest mt-1">{selectedBooking.type}</p>
                     </div>
                   </div>
                   <div className="space-y-6">
                     <div className="p-6 rounded-3xl bg-white/5 border border-white/5 space-y-3">
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 block">Financial Summary</label>
+                      <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 block">Financial Summary</label>
                       {selectedBooking.totalAmount > 0 ? (
                         <>
-                          <p className="text-3xl font-display font-black text-white">₹{selectedBooking.totalAmount.toLocaleString()}</p>
+                          <p className="text-3xl font-display font-bold text-white">₹{selectedBooking.totalAmount.toLocaleString()}</p>
                           <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest mt-1">Confirmed Pricing</p>
                         </>
                       ) : (
@@ -465,11 +465,11 @@ export default function CMSBookings() {
                     </div>
                     <div className="flex gap-4 items-center">
                       <div className="flex-1">
-                        <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 block mb-2">Current State</label>
+                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 block mb-2">Current State</label>
                         {getStatusBadge(selectedBooking.status)}
                       </div>
                       <div className="flex-1">
-                        <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 block mb-2">Booking Date</label>
+                        <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 block mb-2">Booking Date</label>
                         <p className="text-sm font-bold text-white">{new Date(selectedBooking.bookingDate).toLocaleDateString()}</p>
                       </div>
                     </div>
@@ -479,24 +479,24 @@ export default function CMSBookings() {
                 {/* Linked Services or Cab Allocation Details */}
                 {selectedBooking.type === 'cab' && (
                   <div className="p-6 rounded-3xl bg-white/5 border border-white/5 space-y-4">
-                    <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20">Cab Allocation & Route Intelligence</h5>
+                    <h5 className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Cab Allocation & Route Intelligence</h5>
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div>
-                        <p className="text-white/40 text-[10px] uppercase font-black tracking-wider">Pickup Location</p>
+                        <p className="text-white/40 text-[10px] uppercase font-bold tracking-wider">Pickup Location</p>
                         <p className="font-semibold text-white/90">{selectedBooking.details?.pickupLocation || 'Not specified'}</p>
                       </div>
                       <div>
-                        <p className="text-white/40 text-[10px] uppercase font-black tracking-wider">Drop Location</p>
+                        <p className="text-white/40 text-[10px] uppercase font-bold tracking-wider">Drop Location</p>
                         <p className="font-semibold text-white/90">{selectedBooking.details?.dropLocation || 'Not specified'}</p>
                       </div>
                       <div>
-                        <p className="text-white/40 text-[10px] uppercase font-black tracking-wider">Schedule</p>
+                        <p className="text-white/40 text-[10px] uppercase font-bold tracking-wider">Schedule</p>
                         <p className="font-semibold text-white/90">
                           {selectedBooking.details?.pickupDateTime ? new Date(selectedBooking.details.pickupDateTime).toLocaleString() : 'Pending'}
                         </p>
                       </div>
                       <div>
-                        <p className="text-white/40 text-[10px] uppercase font-black tracking-wider">Trip Category / Distance</p>
+                        <p className="text-white/40 text-[10px] uppercase font-bold tracking-wider">Trip Category / Distance</p>
                         <p className="font-semibold text-white/90 font-mono">
                           {selectedBooking.details?.tripType === 'package-automation' ? 'Package Auto-Generated' : 'Custom Cab Booking'} 
                           {selectedBooking.details?.estimatedDistance ? ` (${selectedBooking.details.estimatedDistance} KM)` : ''}
@@ -506,7 +506,7 @@ export default function CMSBookings() {
                     
                     {/* Chauffeur Allocation */}
                     <div className="pt-4 border-t border-white/5">
-                      <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 mb-3">Vehicle & Driver Details</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 mb-3">Vehicle & Driver Details</p>
                       {selectedBooking.details?.cabAllocation ? (
                         <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                           <div className="flex items-center gap-4">
@@ -545,7 +545,7 @@ export default function CMSBookings() {
                       
                       return (
                         <div className="pt-4 border-t border-white/5 space-y-3">
-                          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20">Operational Financial Summary</p>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Operational Financial Summary</p>
                           <div className={cn(
                             "p-5 rounded-2xl border backdrop-blur-md relative overflow-hidden space-y-3 text-xs",
                             isProfitable ? "bg-emerald-500/5 border-emerald-500/10" : "bg-red-500/5 border-red-500/10"
@@ -568,7 +568,7 @@ export default function CMSBookings() {
                             </div>
                             
                             <div className="space-y-1.5 text-[10px] text-white/60">
-                              <span className="text-[9px] font-black uppercase tracking-widest text-white/30 block mb-0.5">Operational Cost Breakdown</span>
+                              <span className="text-[9px] font-bold uppercase tracking-widest text-white/30 block mb-0.5">Operational Cost Breakdown</span>
                               <div className="grid grid-cols-2 gap-x-4 gap-y-1">
                                 <div className="flex justify-between">
                                   <span>Chauffeur Allowance:</span>
@@ -601,13 +601,13 @@ export default function CMSBookings() {
                             
                             <div className="flex justify-between items-center pt-2 border-t border-white/5">
                               <div className="flex flex-col">
-                                <span className="text-[9px] font-black uppercase tracking-widest text-white/30">Net Profit Margin</span>
-                                <span className={cn("text-base font-black mt-0.5", isProfitable ? "text-emerald-400" : "text-red-400")}>
+                                <span className="text-[9px] font-bold uppercase tracking-widest text-white/30">Net Profit Margin</span>
+                                <span className={cn("text-base font-bold mt-0.5", isProfitable ? "text-emerald-400" : "text-red-400")}>
                                   ₹{profit.toLocaleString()}
                                 </span>
                               </div>
                               <span className={cn(
-                                "text-[9px] font-black uppercase px-2 py-0.5 rounded-lg",
+                                "text-[9px] font-bold uppercase px-2 py-0.5 rounded-lg",
                                 isProfitable ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
                               )}>
                                 {profitPercent.toFixed(1)}% Margin
@@ -623,7 +623,7 @@ export default function CMSBookings() {
                       const parentBooking = bookings.find(b => b.id === selectedBooking.details.parentPackageBookingId);
                       return parentBooking ? (
                         <div className="pt-4 border-t border-white/5">
-                          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20 mb-2">Linked Package</p>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20 mb-2">Linked Package</p>
                           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between">
                             <div>
                               <p className="font-bold text-white text-sm">{parentBooking.itemName}</p>
@@ -641,7 +641,7 @@ export default function CMSBookings() {
                   const linkedCabBooking = bookings.find(b => b.type === 'cab' && b.details?.parentPackageBookingId === selectedBooking.id);
                   return linkedCabBooking ? (
                     <div className="p-6 rounded-3xl bg-white/5 border border-white/5 space-y-4">
-                      <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-white/20">Linked Cab Transfer Operations</h5>
+                      <h5 className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/20">Linked Cab Transfer Operations</h5>
                       <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-xl bg-kashmir-gold/10 flex items-center justify-center text-kashmir-gold shrink-0">
@@ -659,7 +659,7 @@ export default function CMSBookings() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge className="bg-emerald-500/10 text-emerald-400 border-none rounded-md px-2 py-0.5 text-[8px] font-black uppercase tracking-wider">
+                          <Badge className="bg-emerald-500/10 text-emerald-400 border-none rounded-md px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider">
                             Auto-Generated
                           </Badge>
                           <span className="text-[10px] font-mono border border-white/10 rounded px-2 py-0.5 text-white/40 uppercase">#{linkedCabBooking.id.slice(-6)}</span>
@@ -687,7 +687,7 @@ export default function CMSBookings() {
                       onClick={() => {
                         navigate(`/sales/portal?inquiryId=${inquiryId}`);
                       }}
-                      className="w-full bg-kashmir-gold text-black hover:bg-amber-500 rounded-xl h-14 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-kashmir-gold/15 mb-4"
+                      className="w-full bg-kashmir-gold text-black hover:bg-amber-500 rounded-xl h-14 font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-kashmir-gold/15 mb-4"
                     >
                       <Sparkles className="w-4 h-4 mr-2" /> Open in Itinerary Builder
                     </Button>
@@ -704,19 +704,19 @@ export default function CMSBookings() {
                       }
                       updateStatus(selectedBooking.id, 'confirmed', quoteVal);
                     }}
-                    className="flex-1 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-black rounded-xl h-14 font-black text-[10px] uppercase tracking-widest border border-emerald-500/20"
+                    className="flex-1 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-black rounded-xl h-14 font-bold text-[10px] uppercase tracking-widest border border-emerald-500/20"
                   >
                     <CheckCircle2 className="w-4 h-4 mr-2" /> Confirm & Issue
                   </Button>
                   <Button 
                     onClick={() => updateStatus(selectedBooking.id, 'completed')}
-                    className="flex-1 bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white rounded-xl h-14 font-black text-[10px] uppercase tracking-widest border border-blue-500/20"
+                    className="flex-1 bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white rounded-xl h-14 font-bold text-[10px] uppercase tracking-widest border border-blue-500/20"
                   >
                     <CheckCircle2 className="w-4 h-4 mr-2" /> Mark Completed
                   </Button>
                   <Button 
                     onClick={() => updateStatus(selectedBooking.id, 'cancelled')}
-                    className="flex-1 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-xl h-14 font-black text-[10px] uppercase tracking-widest border border-red-500/20"
+                    className="flex-1 bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white rounded-xl h-14 font-bold text-[10px] uppercase tracking-widest border border-red-500/20"
                   >
                     <XCircle className="w-4 h-4 mr-2" /> Terminate/Refund
                   </Button>
@@ -725,7 +725,7 @@ export default function CMSBookings() {
                       setBookingToDelete(selectedBooking);
                       setDeleteConfirmOpen(true);
                     }}
-                    className="flex-grow bg-rose-500/10 text-rose-500 hover:bg-rose-600 hover:text-white rounded-xl h-14 font-black text-[10px] uppercase tracking-widest border border-rose-500/25"
+                    className="flex-grow bg-rose-500/10 text-rose-500 hover:bg-rose-600 hover:text-white rounded-xl h-14 font-bold text-[10px] uppercase tracking-widest border border-rose-500/25"
                   >
                     <Trash2 className="w-4 h-4 mr-2" /> Delete Record
                   </Button>
@@ -738,16 +738,16 @@ export default function CMSBookings() {
 
       {/* Create Booking Dialog */}
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#0d1216] border-white/10 text-white rounded-[3rem] p-10 max-h-[90vh] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10">
+        <DialogContent className="max-w-2xl bg-[#0d1216] border-white/10 text-white rounded-2xl p-10 max-h-[90vh] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10">
           <DialogHeader>
             <DialogTitle className="text-3xl font-display font-bold text-white mb-2">New Manual Booking</DialogTitle>
-            <p className="text-white/40 text-xs uppercase tracking-widest font-black">Register a new client booking manually</p>
+            <p className="text-white/40 text-xs uppercase tracking-widest font-bold">Register a new client booking manually</p>
           </DialogHeader>
 
           <form onSubmit={handleCreateBooking} className="py-6 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/40">Client Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Client Name</label>
                 <Input
                   required
                   placeholder="e.g. John Doe"
@@ -758,7 +758,7 @@ export default function CMSBookings() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/40">Client Email</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Client Email</label>
                 <Input
                   required
                   type="email"
@@ -770,7 +770,7 @@ export default function CMSBookings() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/40">Client Phone (Optional)</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Client Phone (Optional)</label>
                 <Input
                   placeholder="e.g. +91 9906XXXXXX"
                   value={createForm.clientPhone}
@@ -780,7 +780,7 @@ export default function CMSBookings() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/40">Booking Type</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Booking Type</label>
                 <select
                   value={createForm.type}
                   onChange={(e) => setCreateForm({ ...createForm, type: e.target.value as any })}
@@ -793,7 +793,7 @@ export default function CMSBookings() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/40">Service / Item Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Service / Item Name</label>
                 <Input
                   required
                   placeholder={
@@ -808,7 +808,7 @@ export default function CMSBookings() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/40">Scheduled Date</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Scheduled Date</label>
                 <Input
                   required
                   type="datetime-local"
@@ -819,7 +819,7 @@ export default function CMSBookings() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/40">Agreed Amount (INR)</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/40">Agreed Amount (INR)</label>
                 <Input
                   required
                   type="number"
@@ -834,11 +834,11 @@ export default function CMSBookings() {
             {/* Cab Specific Details */}
             {createForm.type === 'cab' && (
               <div className="p-6 rounded-3xl bg-white/[0.02] border border-white/5 space-y-4">
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-kashmir-gold">Cab Route & Schedule Setup</h4>
+                <h4 className="text-[10px] font-bold uppercase tracking-widest text-kashmir-gold">Cab Route & Schedule Setup</h4>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-white/40">Pickup Location</label>
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-white/40">Pickup Location</label>
                     <Input
                       placeholder="e.g. Srinagar Airport (SXR)"
                       value={createForm.pickupLocation}
@@ -848,7 +848,7 @@ export default function CMSBookings() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-white/40">Drop Location</label>
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-white/40">Drop Location</label>
                     <Input
                       placeholder="e.g. Gulmarg Resort"
                       value={createForm.dropLocation}
@@ -858,7 +858,7 @@ export default function CMSBookings() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-white/40">Pickup Date & Time</label>
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-white/40">Pickup Date & Time</label>
                     <Input
                       type="datetime-local"
                       value={createForm.pickupDateTime}
@@ -868,7 +868,7 @@ export default function CMSBookings() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[9px] font-black uppercase tracking-wider text-white/40">Drop Date & Time</label>
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-white/40">Drop Date & Time</label>
                     <Input
                       type="datetime-local"
                       value={createForm.dropDateTime}
@@ -885,13 +885,13 @@ export default function CMSBookings() {
                 type="button"
                 variant="outline"
                 onClick={() => setCreateDialogOpen(false)}
-                className="flex-1 rounded-xl h-12 text-[10px] font-black uppercase tracking-widest bg-white/5 border-white/5"
+                className="flex-1 rounded-xl h-12 text-[10px] font-bold uppercase tracking-widest bg-white/5 border-white/5"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
-                className="flex-1 rounded-xl h-12 text-[10px] font-black uppercase tracking-widest bg-kashmir-gold text-black hover:bg-kashmir-gold/90 border-none"
+                className="flex-1 rounded-xl h-12 text-[10px] font-bold uppercase tracking-widest bg-kashmir-gold text-black hover:bg-kashmir-gold/90 border-none"
               >
                 Confirm Booking
               </Button>
@@ -902,7 +902,7 @@ export default function CMSBookings() {
 
       {/* Delete Confirmation AlertDialog */}
       <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <AlertDialogContent className="bg-[#0d1216] border-white/10 text-white rounded-[3rem] p-10 max-w-md">
+        <AlertDialogContent className="bg-[#0d1216] border-white/10 text-white rounded-2xl p-10 max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-2xl font-display font-bold text-white">Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/60 text-sm mt-3">
@@ -910,7 +910,7 @@ export default function CMSBookings() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-8 flex gap-4">
-            <AlertDialogCancel className="flex-1 rounded-xl h-12 text-[10px] font-black uppercase tracking-widest bg-white/5 border-white/5 text-white hover:bg-white/10 hover:text-white border-none">
+            <AlertDialogCancel className="flex-1 rounded-xl h-12 text-[10px] font-bold uppercase tracking-widest bg-white/5 border-white/5 text-white hover:bg-white/10 hover:text-white border-none">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
@@ -920,7 +920,7 @@ export default function CMSBookings() {
                   setDeleteConfirmOpen(false);
                 }
               }}
-              className="flex-1 rounded-xl h-12 text-[10px] font-black uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 border-none"
+              className="flex-1 rounded-xl h-12 text-[10px] font-bold uppercase tracking-widest bg-red-600 text-white hover:bg-red-700 border-none"
             >
               Delete Permanently
             </AlertDialogAction>

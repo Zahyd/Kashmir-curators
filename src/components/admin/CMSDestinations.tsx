@@ -129,13 +129,13 @@ export default function CMSDestinations() {
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       {/* Top Header Card */}
-      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-amber-400/20 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-[#C68B3C]/25 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
             <MapPin className="w-3.5 h-3.5" />
             <span>Signature Locations Module</span>
           </div>
-          <h2 className="text-3xl font-display font-black text-white">Destinations Showcase CMS</h2>
+          <h2 className="text-3xl font-display font-bold text-white">Destinations Showcase CMS</h2>
           <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
             Manage the iconic valley destinations displayed in the interactive masonry grid on the public landing page.
           </p>
@@ -144,7 +144,7 @@ export default function CMSDestinations() {
         <div className="flex items-center gap-3">
           <Button
             onClick={handleOpenAdd}
-            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
+            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>Add Destination</span>
@@ -164,13 +164,13 @@ export default function CMSDestinations() {
       <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
         <CardHeader className="p-0 pb-4">
           <CardTitle className="text-base font-bold text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-400" />
+            <Sparkles className="w-4 h-4 text-[#E4B169]" />
             <span>Section Headings & Copy</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Badge Label</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Badge Label</label>
             <Input 
               value={badgeText} 
               onChange={e => setBadgeText(e.target.value)} 
@@ -178,7 +178,7 @@ export default function CMSDestinations() {
             />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Main Heading</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Main Heading</label>
             <Input 
               value={sectionTitle} 
               onChange={e => setSectionTitle(e.target.value)} 
@@ -186,7 +186,7 @@ export default function CMSDestinations() {
             />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Subheading / Description</label>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Subheading / Description</label>
             <Input 
               value={sectionSubtitle} 
               onChange={e => setSectionSubtitle(e.target.value)} 
@@ -218,7 +218,7 @@ export default function CMSDestinations() {
                 </Badge>
               </div>
               <div className="absolute bottom-3 left-4 right-4">
-                <span className="text-[9px] font-mono uppercase tracking-widest text-amber-400 font-bold block">{item.tagline}</span>
+                <span className="text-[9px] font-mono uppercase tracking-widest text-[#E4B169] font-bold block">{item.tagline}</span>
                 <h3 className="text-xl font-bold text-white font-display">{item.name}</h3>
               </div>
             </div>
@@ -248,7 +248,7 @@ export default function CMSDestinations() {
                     variant="ghost"
                     size="icon"
                     onClick={() => handleOpenEdit(item)}
-                    className="w-8 h-8 rounded-lg text-amber-400 hover:bg-amber-400/10"
+                    className="w-8 h-8 rounded-lg text-[#E4B169] hover:bg-[var(--dds-accent-saffron-soft)]"
                     title="Edit Destination"
                   >
                     <Edit className="w-3.5 h-3.5" />
@@ -271,10 +271,10 @@ export default function CMSDestinations() {
 
       {/* Add / Edit Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-xl bg-[#0c1218] border border-amber-400/30 text-white rounded-3xl p-6">
+        <DialogContent className="max-w-xl bg-[#0c1218] border border-[#C68B3C]/35 text-white rounded-3xl p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold text-white flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-amber-400" />
+              <MapPin className="w-5 h-5 text-[#E4B169]" />
               <span>{editingItem?.id && items.some(i => i.id === editingItem.id) ? 'Edit Destination' : 'Add New Destination'}</span>
             </DialogTitle>
           </DialogHeader>
@@ -283,7 +283,7 @@ export default function CMSDestinations() {
             <div className="space-y-4 py-3">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Destination Name</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Destination Name</label>
                   <Input
                     value={editingItem.name}
                     onChange={e => setEditingItem({ ...editingItem, name: e.target.value })}
@@ -292,7 +292,7 @@ export default function CMSDestinations() {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Tagline</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Tagline</label>
                   <Input
                     value={editingItem.tagline}
                     onChange={e => setEditingItem({ ...editingItem, tagline: e.target.value })}
@@ -303,7 +303,7 @@ export default function CMSDestinations() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Short Description</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Short Description</label>
                 <Textarea
                   value={editingItem.desc}
                   onChange={e => setEditingItem({ ...editingItem, desc: e.target.value })}
@@ -314,7 +314,7 @@ export default function CMSDestinations() {
               </div>
 
               <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Cover Image URL</label>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Cover Image URL</label>
                 <div className="flex gap-2">
                   <Input
                     value={editingItem.image}
@@ -340,7 +340,7 @@ export default function CMSDestinations() {
 
               <div className="grid grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-white/50 mb-1.5 block">Grid Span Format</label>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Grid Span Format</label>
                   <select
                     value={editingItem.colSpan?.includes('col-span-2') ? 'wide' : 'standard'}
                     onChange={e => {
@@ -382,7 +382,7 @@ export default function CMSDestinations() {
             <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="text-xs text-white/60">
               Cancel
             </Button>
-            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase px-5 rounded-xl">
+            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase px-5 rounded-xl">
               Save Destination
             </Button>
           </DialogFooter>

@@ -75,20 +75,20 @@ export default function DestinationsGrid() {
 
   return (
     <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors">
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-amber-400/10 blur-[140px] -mr-64 -mt-64 pointer-events-none" />
+      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[var(--dds-accent-saffron-soft)] blur-[140px] -mr-64 -mt-64 pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-400/10 blur-[140px] -ml-64 -mb-64 pointer-events-none" />
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
         {/* Clean Editorial Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-14 animate-fade-up">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#111439] dark:text-white">
+            <div className="inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] shadow-sm mb-5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+              <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[var(--dds-ink-primary)]">
                 {badgeText}
               </span>
             </div>
-            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-[#111439] dark:text-white leading-tight tracking-tight">
+            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-[var(--dds-ink-primary)] leading-tight tracking-tight">
               {title.includes(' ') ? (
                 <>
                   {title.split(' ').slice(0, -1).join(' ')}{' '}
@@ -114,7 +114,7 @@ export default function DestinationsGrid() {
             <Link
               key={dest.name || dest.id}
               to={`/packages?destination=${encodeURIComponent(dest.name)}`}
-              className={`group relative overflow-hidden rounded-[2rem] border border-slate-200/90 dark:border-white/10 shadow-xl shadow-slate-900/5 bg-[#0a0f12] ${getBentoGridSpan(
+              className={`group relative overflow-hidden rounded-xl border border-slate-200/90 dark:border-white/10 shadow-xl shadow-slate-900/5 bg-[#0a0f12] ${getBentoGridSpan(
                 index,
                 items.length
               )} animate-fade-up transition-all duration-700 hover:border-amber-400/60 hover:shadow-2xl hover:scale-[1.008]`}
@@ -138,7 +138,7 @@ export default function DestinationsGrid() {
                   <span className="text-white/30">•</span>
                   <span className="text-amber-300">{dest.driveTime}</span>
                 </div>
-                <div className="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-mono font-black text-emerald-300 tabular-nums">
+                <div className="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-[10px] font-mono font-bold text-emerald-300 tabular-nums">
                   From {formatPrice(dest.startingPriceInr || 22000)}
                 </div>
               </div>
@@ -146,13 +146,13 @@ export default function DestinationsGrid() {
               {/* Bottom Overlay Content */}
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-8 flex flex-col justify-end">
                 <div className="flex items-center gap-2 mb-2">
-                  <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400">
+                  <MapPin className="w-3.5 h-3.5 text-[#E4B169]" />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#E4B169]">
                     {dest.tagline}
                   </span>
                 </div>
 
-                <h3 className="font-display text-2xl sm:text-3xl md:text-4xl font-black text-white mb-2">
+                <h3 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-2">
                   {dest.name}
                 </h3>
 
@@ -160,10 +160,10 @@ export default function DestinationsGrid() {
                   {dest.desc}
                 </p>
 
-                <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/70 group-hover:text-amber-300 transition-colors duration-300">
+                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70 group-hover:text-amber-300 transition-colors duration-300">
                   <span>Explore {dest.name} Collection</span>
                   <div className="w-8 h-[1px] bg-white/30 group-hover:w-12 group-hover:bg-amber-400 transition-all duration-500" />
-                  <ArrowRight className="w-4 h-4 text-amber-400 transition-transform duration-300 group-hover:translate-x-1" />
+                  <ArrowRight className="w-4 h-4 text-[#E4B169] transition-transform duration-300 group-hover:translate-x-1" />
                 </div>
               </div>
             </Link>
@@ -171,14 +171,14 @@ export default function DestinationsGrid() {
         </div>
 
         {/* Offbeat Destinations Lead Capture Banner */}
-        <div className="mt-12 p-7 md:p-9 rounded-[2rem] bg-white dark:bg-white/[0.03] border border-slate-200/90 dark:border-white/10 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-up">
+        <div className="mt-12 p-7 md:p-9 rounded-xl bg-[var(--dds-bg-surface)] border border-slate-200/90 dark:border-white/10 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6 animate-fade-up">
           <div className="space-y-1.5 text-center md:text-left">
-            <div className="inline-flex items-center gap-2 text-amber-600 dark:text-amber-400 text-[10px] font-black uppercase tracking-widest">
+            <div className="inline-flex items-center gap-2 text-[var(--dds-accent-saffron-ink)] text-[10px] font-bold uppercase tracking-widest">
               <Compass className="w-3.5 h-3.5" /> Untouched Borderlands &amp; Permit Circuits
             </div>
-            <h3 className="text-xl md:text-2xl font-black uppercase text-[#111439] dark:text-white tracking-tight">
+            <h3 className="text-xl md:text-2xl font-bold uppercase text-[var(--dds-ink-primary)] tracking-tight">
               Craving Offbeat Kashmir?{' '}
-              <span className="text-amber-600 dark:text-amber-400">Gurez, Bangus &amp; Warwan</span>
+              <span className="text-[var(--dds-accent-saffron-ink)]">Gurez, Bangus &amp; Warwan</span>
             </h3>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-white/55 max-w-xl">
               Beyond the classic five valleys, our native guides secure frontier permits, satellite-backed logistics, and boutique wooden homestays.
@@ -192,9 +192,9 @@ export default function DestinationsGrid() {
                   intent: 'North Kashmir Offbeat Places (Gurez & Bangus)',
                 })
               }
-              className="h-12 px-7 rounded-full bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-black text-xs uppercase tracking-widest shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+              className="h-12 px-7 rounded-full bg-[#111439] hover:bg-[#1c225a] dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-black font-bold text-xs uppercase tracking-widest shadow-md hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
             >
-              <Sparkles className="w-4 h-4 text-amber-400 dark:text-black" />
+              <Sparkles className="w-4 h-4 text-[#E4B169] dark:text-black" />
               <span>Plan My Kashmir Trip</span>
             </Button>
             <Button
@@ -205,9 +205,9 @@ export default function DestinationsGrid() {
                   intent: 'Offbeat Kashmir Inquiry',
                 })
               }
-              className="h-12 px-6 rounded-full border-slate-300 dark:border-white/20 text-[#111439] dark:text-white font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
+              className="h-12 px-6 rounded-full border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] font-bold text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all flex items-center gap-2"
             >
-              <Headphones className="w-4 h-4 text-amber-500" />
+              <Headphones className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
               <span>Talk to Specialist</span>
             </Button>
           </div>

@@ -74,9 +74,9 @@ export default function DynamicCurationTicker() {
   const speed = ticker?.speed || 35;
 
   return (
-    <div className="w-full bg-white dark:bg-[#070b0e] border-y border-slate-200 dark:border-white/10 py-3.5 overflow-hidden relative z-20 shadow-sm transition-colors">
+    <div className="w-full bg-[var(--dds-bg-surface)] border-y border-[var(--dds-border-strong)] py-3.5 overflow-hidden relative z-20 shadow-sm transition-colors">
       {/* Live Dispatch Pill */}
-      <div className="hidden md:flex items-center gap-2 absolute left-4 top-1/2 -translate-y-1/2 z-20 px-3 py-1 rounded-full bg-[#111439] dark:bg-amber-400 text-white dark:text-black text-[9px] font-mono font-black uppercase tracking-widest shadow-md">
+      <div className="hidden md:flex items-center gap-2 absolute left-4 top-1/2 -translate-y-1/2 z-20 px-3 py-1 rounded-full bg-[#111439] dark:bg-amber-400 text-white dark:text-black text-[9px] font-mono font-bold uppercase tracking-widest shadow-md">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-black animate-pulse" />
         <span>{ticker?.badgeText || 'LIVE OS FEED'}</span>
       </div>
@@ -102,13 +102,13 @@ export default function DynamicCurationTicker() {
         {[...items, ...items].map((item, idx) => {
           const content = (
             <div className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-[#4A5568] dark:text-white/60 hover:text-[#111439] dark:hover:text-white transition-colors duration-300">
-              {item.type === 'booking' && <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
-              {item.type === 'curation' && <Sparkles className="w-4 h-4 text-amber-500 animate-pulse shrink-0" />}
+              {item.type === 'booking' && <ShieldCheck className="w-4 h-4 text-[var(--dds-status-success)] shrink-0" />}
+              {item.type === 'curation' && <Sparkles className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-pulse shrink-0" />}
               {item.type === 'advisory' && <Compass className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />}
-              {item.type === 'warning' && <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />}
+              {item.type === 'warning' && <AlertTriangle className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" />}
 
-              <span className="text-[#111439] dark:text-white font-bold">{item.message}</span>
-              <span className="text-[9px] font-mono font-semibold text-slate-500 dark:text-white/50 bg-slate-100 dark:bg-white/10 border border-slate-200 dark:border-white/10 px-2.5 py-0.5 rounded-full tabular-nums">
+              <span className="text-[var(--dds-ink-primary)] font-bold">{item.message}</span>
+              <span className="text-[9px] font-mono font-semibold text-[var(--dds-ink-muted)] bg-slate-100 dark:bg-white/10 border border-[var(--dds-border-strong)] px-2.5 py-0.5 rounded-full tabular-nums">
                 {item.time}
               </span>
             </div>

@@ -109,7 +109,7 @@ export default function FleetSection() {
       : DEFAULT_VEHICLES;
 
   return (
-    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-slate-200/60 dark:border-white/5">
+    <section className="py-16 md:py-28 bg-[#F8F8F9] dark:bg-[#05080a] relative overflow-hidden transition-colors border-t border-[var(--dds-border-subtle)]">
       <div className="absolute top-1/2 left-1/4 w-[600px] h-[400px] bg-amber-500/5 blur-[160px] rounded-full pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-[500px] h-[350px] bg-sky-500/5 blur-[160px] rounded-full pointer-events-none" />
 
@@ -117,13 +117,13 @@ export default function FleetSection() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-14 animate-fade-up">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-5">
-              <Car className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span className="text-[9px] font-black uppercase tracking-[0.3em] text-[#111439] dark:text-white">
+            <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] shadow-sm mb-5">
+              <Car className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+              <span className="text-[9px] font-bold uppercase tracking-[0.3em] text-[var(--dds-ink-primary)]">
                 {badgeText}
               </span>
             </div>
-            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-black text-[#111439] dark:text-white leading-tight tracking-tight">
+            <h2 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-[var(--dds-ink-primary)] leading-tight tracking-tight">
               {headingText.includes(' ') ? (
                 <>
                   {headingText.split(' ').slice(0, -1).join(' ')}{' '}
@@ -137,7 +137,7 @@ export default function FleetSection() {
                 </span>
               )}
             </h2>
-            <p className="mt-4 text-slate-600 dark:text-white/60 text-sm md:text-base font-medium max-w-xl leading-relaxed">
+            <p className="mt-4 text-[var(--dds-ink-secondary)] text-sm md:text-base font-medium max-w-xl leading-relaxed">
               {descriptionText}
             </p>
           </div>
@@ -146,7 +146,7 @@ export default function FleetSection() {
             <Link to="/driver">
               <Button
                 variant="ghost"
-                className="h-12 px-5 rounded-2xl text-xs font-bold text-slate-600 dark:text-white/70 hover:text-amber-600 dark:hover:text-amber-400"
+                className="h-12 px-5 rounded-2xl text-xs font-bold text-[var(--dds-ink-secondary)] hover:text-amber-600 dark:hover:text-[#E4B169]"
               >
                 Fleet Owner OS →
               </Button>
@@ -154,10 +154,10 @@ export default function FleetSection() {
             <Button
               onClick={() => navigate('/cabs')}
               variant="outline"
-              className="h-12 px-7 rounded-2xl bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border-slate-200 dark:border-white/10 text-[#111439] dark:text-white font-bold text-xs uppercase tracking-widest gap-3 shadow-sm hover:border-amber-400/40 transition-all shrink-0"
+              className="h-12 px-7 rounded-2xl bg-[var(--dds-bg-surface)] hover:bg-slate-100 dark:hover:bg-white/10 border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] font-bold text-xs uppercase tracking-widest gap-3 shadow-sm hover:border-amber-400/40 transition-all shrink-0"
             >
               <span>Explore All Fleet</span>
-              <ArrowRight className="w-4 h-4 text-amber-500" />
+              <ArrowRight className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
             </Button>
           </div>
         </div>
@@ -168,7 +168,7 @@ export default function FleetSection() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-96 rounded-[2rem] bg-white dark:bg-white/5 animate-pulse border border-slate-200 dark:border-white/5"
+                className="h-96 rounded-xl bg-[var(--dds-bg-surface)] animate-pulse border border-[var(--dds-border-subtle)]"
               />
             ))}
           </div>
@@ -178,12 +178,12 @@ export default function FleetSection() {
               <div
                 key={cab.id}
                 onClick={() => navigate(`/cabs?cab=${cab.id}`)}
-                className="group relative rounded-[2rem] bg-white dark:bg-[#0a0f14] border border-slate-200/80 dark:border-white/10 p-6 flex flex-col justify-between transition-all duration-500 hover:shadow-2xl hover:shadow-amber-500/5 hover:-translate-y-1.5 hover:border-amber-400/40 cursor-pointer overflow-hidden shadow-md shadow-slate-900/5"
+                className="group relative rounded-xl bg-white dark:bg-[#0a0f14] border border-[var(--dds-border-strong)] p-6 flex flex-col justify-between transition-all duration-500 hover:shadow-2xl hover:shadow-amber-500/5 hover:-translate-y-1.5 hover:border-amber-400/40 cursor-pointer overflow-hidden shadow-md shadow-slate-900/5"
               >
-                <div className="absolute top-0 right-0 w-44 h-44 bg-amber-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-amber-500/10 transition-colors" />
+                <div className="absolute top-0 right-0 w-44 h-44 bg-amber-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-[var(--dds-accent-saffron-soft)] transition-colors" />
 
                 <div>
-                  <div className="relative h-48 sm:h-52 overflow-hidden rounded-2xl border border-slate-200/70 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60 flex items-center justify-center p-3 mb-5">
+                  <div className="relative h-48 sm:h-52 overflow-hidden rounded-2xl border border-slate-200/70 dark:border-white/10 bg-[var(--dds-bg-subtle)]/60 flex items-center justify-center p-3 mb-5">
                     <div className="absolute bottom-3 w-4/5 h-6 bg-slate-950/20 dark:bg-black/60 blur-[14px] rounded-[100%]" />
                     <img
                       src={optimizeImageUrl(cab.image, 560)}
@@ -208,13 +208,13 @@ export default function FleetSection() {
                   </div>
 
                   <div className="space-y-3">
-                    <h3 className="font-display text-xl sm:text-2xl font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors truncate">
+                    <h3 className="font-display text-xl sm:text-2xl font-bold text-[var(--dds-ink-primary)] group-hover:text-amber-600 dark:group-hover:text-[#E4B169] transition-colors truncate">
                       {cab.name}
                     </h3>
 
-                    <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-white/45">
+                    <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/45">
                       <span className="flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-amber-500" />
+                        <Users className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
                         {cab.capacity} Guests
                       </span>
                       <span className="flex items-center gap-1.5">
@@ -227,7 +227,7 @@ export default function FleetSection() {
                       {cab.features.slice(0, 3).map((feat: string, idx: number) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-1 rounded-lg text-[9px] font-bold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-white/70 border border-slate-200/60 dark:border-white/5 truncate max-w-[200px]"
+                          className="px-2.5 py-1 rounded-lg text-[9px] font-bold bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)] border border-[var(--dds-border-subtle)] truncate max-w-[200px]"
                         >
                           {feat}
                         </span>
@@ -237,18 +237,18 @@ export default function FleetSection() {
                 </div>
 
                 {/* Footer Pricing & Action */}
-                <div className="mt-6 pt-5 border-t border-slate-100 dark:border-white/10 flex items-center justify-between gap-4">
+                <div className="mt-6 pt-5 border-t border-[var(--dds-border-subtle)] flex items-center justify-between gap-4">
                   <div>
-                    <span className="block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/40">
+                    <span className="block text-[9px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)]">
                       Transit Tariff
                     </span>
                     <div className="flex items-baseline gap-1.5 flex-wrap">
-                      <span className="text-xl font-black text-slate-900 dark:text-amber-400 font-mono tabular-nums">
+                      <span className="text-xl font-bold text-slate-900 dark:text-[#E4B169] font-mono tabular-nums">
                         {formatPrice(cab.pricePerKm, { decimals: cab.pricePerKm < 100 ? 2 : 0 })}
                       </span>
-                      <span className="text-[10px] font-bold text-slate-500 dark:text-white/50">/ km</span>
+                      <span className="text-[10px] font-bold text-[var(--dds-ink-muted)]">/ km</span>
                       {cab.basePrice > 0 && (
-                        <span className="text-[10px] font-medium text-slate-400 dark:text-white/40 font-mono">
+                        <span className="text-[10px] font-medium text-[var(--dds-ink-muted)] font-mono">
                           (Base {formatPrice(cab.basePrice)})
                         </span>
                       )}

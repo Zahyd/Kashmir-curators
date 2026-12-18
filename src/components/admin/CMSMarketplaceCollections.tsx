@@ -104,7 +104,7 @@ export default function CMSMarketplaceCollections() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <Layers className="w-5 h-5 text-amber-400" />
+            <Layers className="w-5 h-5 text-[#E4B169]" />
             Homepage Marketplace Collection Engine
           </h2>
           <p className="text-xs text-white/60 mt-1">
@@ -178,7 +178,7 @@ export default function CMSMarketplaceCollections() {
             <Button
               type="submit"
               disabled={saving}
-              className="w-full bg-amber-500 hover:bg-amber-600 text-black font-bold"
+              className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4 mr-1" />}
               Add Block

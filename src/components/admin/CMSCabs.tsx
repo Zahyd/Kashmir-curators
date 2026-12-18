@@ -1391,11 +1391,11 @@ export default function CMSCabs() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case 'Available': return <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 uppercase text-[8px] font-black tracking-widest px-3 py-1">Available</Badge>;
-      case 'On Trip': return <Badge className="bg-red-500/10 text-red-400 border-red-500/20 uppercase text-[8px] font-black tracking-widest px-3 py-1">On Trip</Badge>;
-      case 'Maintenance': return <Badge className="bg-orange-500/10 text-orange-400 border-orange-500/20 uppercase text-[8px] font-black tracking-widest px-3 py-1">In Workshop</Badge>;
-      case 'Offline': return <Badge className="bg-neutral-500/10 text-neutral-400 border-neutral-500/20 uppercase text-[8px] font-black tracking-widest px-3 py-1">Offline</Badge>;
-      default: return <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 uppercase text-[8px] font-black tracking-widest px-3 py-1">Reserved</Badge>;
+      case 'Available': return <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 uppercase text-[8px] font-bold tracking-widest px-3 py-1">Available</Badge>;
+      case 'On Trip': return <Badge className="bg-red-500/10 text-red-400 border-red-500/20 uppercase text-[8px] font-bold tracking-widest px-3 py-1">On Trip</Badge>;
+      case 'Maintenance': return <Badge className="bg-orange-500/10 text-orange-400 border-orange-500/20 uppercase text-[8px] font-bold tracking-widest px-3 py-1">In Workshop</Badge>;
+      case 'Offline': return <Badge className="bg-neutral-500/10 text-neutral-400 border-neutral-500/20 uppercase text-[8px] font-bold tracking-widest px-3 py-1">Offline</Badge>;
+      default: return <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border-[#C68B3C]/25 uppercase text-[8px] font-bold tracking-widest px-3 py-1">Reserved</Badge>;
     }
   };
 
@@ -1440,7 +1440,7 @@ export default function CMSCabs() {
     return (
       <div className="flex flex-col items-center justify-center py-32 space-y-4">
         <Loader2 className="h-16 w-16 animate-spin text-kashmir-gold" />
-        <p className="text-white/20 text-xs font-black uppercase tracking-[0.2em] animate-pulse">Initializing Fleet Command Center...</p>
+        <p className="text-white/20 text-xs font-bold uppercase tracking-[0.2em] animate-pulse">Initializing Fleet Command Center...</p>
       </div>
     );
   }
@@ -1451,7 +1451,7 @@ export default function CMSCabs() {
       {/* Top Header Command Bar */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-gradient-to-r from-amber-500/[0.04] via-transparent to-transparent p-6 rounded-3xl border border-white/5 backdrop-blur-xl">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 text-[10px] font-black uppercase tracking-[0.25em] mb-1">
+          <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
             <Car className="w-3.5 h-3.5" />
             <span>Transportation & Mountain Logistics Fleet</span>
           </div>
@@ -1476,7 +1476,7 @@ export default function CMSCabs() {
             className="h-10 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/80 text-xs font-bold gap-2"
             title="Synchronize Fleet Telemetry"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
+            <RefreshCw className="w-3.5 h-3.5 text-[#E4B169]" />
             <span className="hidden sm:inline">Sync Fleet</span>
           </Button>
 
@@ -1492,7 +1492,7 @@ export default function CMSCabs() {
 
           <Button 
             onClick={openCreateDialog}
-            className="h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
+            className="h-10 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase tracking-wider text-[11px] px-5 shadow-lg shadow-amber-500/15 gap-2"
           >
             <Plus className="w-3.5 h-3.5" /> 
             <span>Deploy Vehicle</span>
@@ -1532,9 +1532,9 @@ export default function CMSCabs() {
             key={tab.id}
             onClick={() => setCurrentTab(tab.id as any)}
             className={cn(
-              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-200 shrink-0",
+              "flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shrink-0",
               currentTab === tab.id 
-                ? "bg-amber-500 text-black shadow-lg shadow-amber-500/20 font-black" 
+                ? "bg-[#C68B3C] text-[#090F0D] shadow-lg  font-bold" 
                 : "text-white/50 hover:text-white"
             )}
           >
@@ -1557,8 +1557,8 @@ export default function CMSCabs() {
               { label: 'Fleet Utilization', count: `${fleetUtilizationRate}%`, desc: 'Active asset utilization' }
             ].map(counter => (
               <Card key={counter.label} className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-6 rounded-3xl relative overflow-hidden group">
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/30">{counter.label}</p>
-                <p className="text-3xl font-display font-black mt-2 text-white">{counter.count}</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">{counter.label}</p>
+                <p className="text-3xl font-display font-bold mt-2 text-white">{counter.count}</p>
                 <span className="block text-[8px] text-white/20 uppercase tracking-widest mt-1 font-semibold">{counter.desc}</span>
               </Card>
             ))}
@@ -1571,12 +1571,12 @@ export default function CMSCabs() {
               <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-6 rounded-3xl relative overflow-hidden">
                 <div className="flex items-center justify-between border-b border-white/5 pb-4 mb-4">
                   <div>
-                    <h4 className="text-xs font-black uppercase tracking-widest text-white">Live Operations Tracker</h4>
-                    <p className="text-[9px] text-white/30 uppercase tracking-widest font-black">GPS Satellite Coordinates</p>
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-white">Live Operations Tracker</h4>
+                    <p className="text-[9px] text-white/30 uppercase tracking-widest font-bold">GPS Satellite Coordinates</p>
                   </div>
                   <Button 
                     onClick={triggerSOSEmergency}
-                    className="bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-black rounded-lg h-8 px-3 text-[9px] uppercase tracking-widest font-black"
+                    className="bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500 hover:text-black rounded-lg h-8 px-3 text-[9px] uppercase tracking-widest font-bold"
                   >
                     Trigger Test SOS
                   </Button>
@@ -1603,7 +1603,7 @@ export default function CMSCabs() {
                   ))}
 
                   <div className="absolute bottom-4 left-4 right-4 bg-black/80 backdrop-blur-md border border-white/10 p-3.5 rounded-xl text-left space-y-1">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-kashmir-gold">GPS Stream Active</p>
+                    <p className="text-[9px] font-bold uppercase tracking-wider text-kashmir-gold">GPS Stream Active</p>
                     <p className="text-[8px] text-white/50 leading-none">Broadcasting telemetry packets from {mapVehicles.length} active transits.</p>
                   </div>
                 </div>
@@ -1614,7 +1614,7 @@ export default function CMSCabs() {
                     <div key={v.id} className="flex justify-between items-center text-xs p-3 rounded-xl border border-white/5 bg-white/[0.01]">
                       <div>
                         <span className="font-bold text-white block">{v.name}</span>
-                        <span className="text-[9px] text-white/30 uppercase font-black">{v.driver} • Speed: {v.speed}</span>
+                        <span className="text-[9px] text-white/30 uppercase font-bold">{v.driver} • Speed: {v.speed}</span>
                       </div>
                       <Badge className="bg-kashmir-gold/15 text-kashmir-gold border-none text-[8px] uppercase tracking-wider">
                         {v.status}
@@ -1627,18 +1627,18 @@ export default function CMSCabs() {
 
             {/* Trip Allocations Queue */}
             <div className="lg:col-span-8">
-              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-[2.5rem]">
+              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-2xl">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                   <div>
-                    <h3 className="text-xl font-display font-black text-white uppercase tracking-tight flex items-center gap-2">
+                    <h3 className="text-xl font-display font-bold text-white uppercase tracking-tight flex items-center gap-2">
                       <Clock className="w-5 h-5 text-kashmir-gold" />
                       Dispatch Allocations Room
                     </h3>
-                    <p className="text-[10px] text-white/30 font-black uppercase tracking-widest mt-1">Allocate local chauffeurs and manage trip costs for booking vouchers</p>
+                    <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest mt-1">Allocate local chauffeurs and manage trip costs for booking vouchers</p>
                   </div>
                   <Button 
                     onClick={() => setBlockDialogOpen(true)}
-                    className="bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-xl h-10 px-4 text-[9px] uppercase tracking-widest font-black flex items-center gap-2"
+                    className="bg-white/5 border border-white/10 hover:bg-white/10 text-white rounded-xl h-10 px-4 text-[9px] uppercase tracking-widest font-bold flex items-center gap-2"
                   >
                     <Wrench className="w-3.5 h-3.5 text-orange-400" />
                     Block Fleet Dates
@@ -1649,11 +1649,11 @@ export default function CMSCabs() {
                   <Table>
                     <TableHeader className="bg-white/[0.02] border-b border-white/10">
                       <TableRow className="hover:bg-transparent border-none">
-                        <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase py-5 pl-6">Trip Details</TableHead>
-                        <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Client</TableHead>
-                        <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Date / Route</TableHead>
-                        <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase">Pricing & Status</TableHead>
-                        <TableHead className="text-amber-200/90 font-black text-[10px] tracking-[0.25em] uppercase text-right pr-6">Operational Actions</TableHead>
+                        <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase py-5 pl-6">Trip Details</TableHead>
+                        <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Client</TableHead>
+                        <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Date / Route</TableHead>
+                        <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase">Pricing & Status</TableHead>
+                        <TableHead className="text-amber-200/90 font-bold text-[10px] tracking-[0.25em] uppercase text-right pr-6">Operational Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody className="divide-y divide-white/5">
@@ -1665,25 +1665,25 @@ export default function CMSCabs() {
                             <TableRow key={booking.id} className="hover:bg-white/[0.02] transition-colors border-none">
                               <TableCell className="py-6 pl-6 font-bold text-white">
                                 <div className="space-y-1">
-                                  <span className="text-xs uppercase block text-white font-black">{booking.itemName}</span>
+                                  <span className="text-xs uppercase block text-white font-bold">{booking.itemName}</span>
                                   <span className="text-[8px] text-white/30 uppercase tracking-widest font-semibold block">Ref: {booking.id.slice(0, 8).toUpperCase()}</span>
                                 </div>
                               </TableCell>
                               <TableCell className="text-xs text-white/60">
                                 <div className="space-y-0.5">
                                   <span className="font-bold text-white block">{booking.user.name}</span>
-                                  <span className="text-[9px] text-white/30 uppercase font-black">{booking.user.phone || 'No phone'}</span>
+                                  <span className="text-[9px] text-white/30 uppercase font-bold">{booking.user.phone || 'No phone'}</span>
                                 </div>
                               </TableCell>
                               <TableCell className="text-xs text-white/60">
                                 <div className="space-y-0.5">
                                   <span className="font-bold text-white block">{new Date(booking.bookingDate).toLocaleDateString()}</span>
-                                  <span className="text-[9px] text-white/30 uppercase font-black">{alloc?.pickupLocation || 'Pending pickup loc'}</span>
+                                  <span className="text-[9px] text-white/30 uppercase font-bold">{alloc?.pickupLocation || 'Pending pickup loc'}</span>
                                 </div>
                               </TableCell>
                               <TableCell className="text-xs">
                                 <div className="space-y-1">
-                                  <span className="font-display font-black text-kashmir-gold block">₹{booking.totalAmount.toLocaleString()}</span>
+                                  <span className="font-display font-bold text-kashmir-gold block">₹{booking.totalAmount.toLocaleString()}</span>
                                   {alloc ? (
                                     <Badge className="bg-emerald-500/10 text-emerald-400 border-none text-[8px] uppercase tracking-wider">Allocated</Badge>
                                   ) : (
@@ -1706,7 +1706,7 @@ export default function CMSCabs() {
                                       <Button 
                                         size="icon" 
                                         variant="ghost" 
-                                        className="h-8 w-8 hover:bg-amber-500/10 text-kashmir-gold hover:text-amber-300"
+                                        className="h-8 w-8 hover:bg-[var(--dds-accent-saffron-soft)] text-kashmir-gold hover:text-amber-300"
                                         onClick={() => {
                                           setSelectedBookingForVoucher(booking);
                                           setVoucherDialogOpen(true);
@@ -1728,7 +1728,7 @@ export default function CMSCabs() {
                                     </>
                                   ) : (
                                     <Button 
-                                      className="bg-kashmir-gold text-black hover:bg-amber-500 rounded-xl h-9 px-4 text-[9px] uppercase font-black tracking-widest"
+                                      className="bg-kashmir-gold text-black hover:bg-amber-500 rounded-xl h-9 px-4 text-[9px] uppercase font-bold tracking-widest"
                                       onClick={() => openAllocationDialog(booking)}
                                     >
                                       Assign Cab
@@ -1763,7 +1763,7 @@ export default function CMSCabs() {
                   placeholder="Search by vehicle name, model, reg no, driver..."
                   value={registrySearch}
                   onChange={(e) => setRegistrySearch(e.target.value)}
-                  className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-amber-400"
+                  className="pl-10 pr-9 bg-white/5 border-white/10 rounded-xl h-11 text-xs text-white placeholder:text-white/30 focus:border-[#E4B169]"
                 />
                 {registrySearch && (
                   <button onClick={() => setRegistrySearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white">
@@ -1777,7 +1777,7 @@ export default function CMSCabs() {
                 <select
                   value={registryTypeFilter}
                   onChange={(e) => setRegistryTypeFilter(e.target.value)}
-                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-amber-400 focus:outline-none"
+                  className="w-full bg-black/40 border border-white/10 rounded-xl h-11 px-3 text-xs text-white/80 focus:border-[#E4B169] focus:outline-none"
                 >
                   <option value="all" className="bg-[#090e13]">All Vehicle Types</option>
                   <option value="suv" className="bg-[#090e13]">4x4 Mountain SUV (Innova, Fortuner)</option>
@@ -1794,7 +1794,7 @@ export default function CMSCabs() {
                     onClick={() => setRegistryViewMode('grid')}
                     className={cn(
                       "p-2 rounded-lg text-xs transition-colors",
-                      registryViewMode === 'grid' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                      registryViewMode === 'grid' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
                     )}
                     title="Grid Cards"
                   >
@@ -1804,7 +1804,7 @@ export default function CMSCabs() {
                     onClick={() => setRegistryViewMode('table')}
                     className={cn(
                       "p-2 rounded-lg text-xs transition-colors",
-                      registryViewMode === 'table' ? "bg-amber-500/20 text-amber-400" : "text-white/40 hover:text-white"
+                      registryViewMode === 'table' ? "bg-[#C68B3C]/20 text-[#E4B169]" : "text-white/40 hover:text-white"
                     )}
                     title="Dense Table"
                   >
@@ -1830,7 +1830,7 @@ export default function CMSCabs() {
                 return (
                   <div
                     key={cab.id}
-                    className="rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-amber-500/30 transition-all duration-300 group flex flex-col justify-between overflow-hidden shadow-xl"
+                    className="rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-[#C68B3C]/30 transition-all duration-300 group flex flex-col justify-between overflow-hidden shadow-xl"
                   >
                     <div>
                       {/* Image Preview & Overlay */}
@@ -1839,7 +1839,7 @@ export default function CMSCabs() {
                           <img src={cab.image} alt={cab.name} className="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-500" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-500/10 to-transparent">
-                            <Car className="w-12 h-12 text-amber-400/40" />
+                            <Car className="w-12 h-12 text-[#E4B169]/40" />
                           </div>
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent pointer-events-none" />
@@ -1849,14 +1849,14 @@ export default function CMSCabs() {
                           <Badge className="bg-black/60 backdrop-blur-md border-white/20 text-white text-[9px] font-bold px-2 py-0.5">
                             {cab.capacity} Seats
                           </Badge>
-                          <Badge className="bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[8px] font-bold uppercase">
+                          <Badge className="bg-[#C68B3C]/15 text-amber-300 border border-[#C68B3C]/30 text-[8px] font-bold uppercase">
                             {meta.ownership === 'vendor' ? 'Vendor Contract' : 'Company Asset'}
                           </Badge>
                         </div>
 
                         {/* Registration Chip */}
                         <div className="absolute bottom-3 left-3">
-                          <span className="font-mono font-bold text-xs bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-md text-amber-300 border border-amber-500/30">
+                          <span className="font-mono font-bold text-xs bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-md text-amber-300 border border-[#C68B3C]/30">
                             {meta.registrationNo || 'JK-01-PENDING'}
                           </span>
                         </div>
@@ -1865,7 +1865,7 @@ export default function CMSCabs() {
                       {/* Content Details */}
                       <div className="p-5 space-y-3">
                         <div>
-                          <h3 className="font-bold text-white text-base group-hover:text-amber-400 transition-colors line-clamp-1">
+                          <h3 className="font-bold text-white text-base group-hover:text-[#E4B169] transition-colors line-clamp-1">
                             {cab.name}
                           </h3>
                           <p className="text-xs text-white/50 uppercase tracking-wider font-semibold mt-0.5">
@@ -1877,7 +1877,7 @@ export default function CMSCabs() {
                         <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-white/70 space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="flex items-center gap-1.5 truncate">
-                              <User className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                              <User className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                               <strong className="text-white truncate">{meta.driverName || 'No Driver Assigned'}</strong>
                             </span>
                             {meta.driverPhone && (
@@ -1906,12 +1906,12 @@ export default function CMSCabs() {
                         {/* Rates & Logistics */}
                         <div className="flex items-baseline justify-between pt-2 border-t border-white/5">
                           <div>
-                            <span className="text-[8px] font-black uppercase tracking-wider text-white/40 block">Transit Rate</span>
-                            <span className="text-lg font-mono font-bold text-amber-400">₹{cab.pricePerKm}</span>
+                            <span className="text-[8px] font-bold uppercase tracking-wider text-white/40 block">Transit Rate</span>
+                            <span className="text-lg font-mono font-bold text-[#E4B169]">₹{cab.pricePerKm}</span>
                             <span className="text-[10px] text-white/40 ml-1">/ km</span>
                           </div>
                           <div className="text-right">
-                            <span className="text-[8px] font-black uppercase tracking-wider text-white/40 block">Base Charge</span>
+                            <span className="text-[8px] font-bold uppercase tracking-wider text-white/40 block">Base Charge</span>
                             <span className="text-sm font-mono font-bold text-white/80">₹{cab.basePrice}</span>
                           </div>
                         </div>
@@ -1923,9 +1923,9 @@ export default function CMSCabs() {
                       <Button
                         onClick={() => setDossierCab(cab)}
                         variant="outline"
-                        className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/90 text-[10px] font-black uppercase tracking-wider gap-1.5"
+                        className="flex-1 h-9 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white/90 text-[10px] font-bold uppercase tracking-wider gap-1.5"
                       >
-                        <Eye className="w-3 h-3 text-amber-400" />
+                        <Eye className="w-3 h-3 text-[#E4B169]" />
                         <span>Vehicle Dossier</span>
                       </Button>
                       <Button
@@ -1957,7 +1957,7 @@ export default function CMSCabs() {
               <div className="overflow-x-auto custom-scrollbar">
                 <Table>
                   <TableHeader className="bg-white/[0.02] border-b border-white/5">
-                    <TableRow className="border-none text-[9px] font-black uppercase tracking-widest text-white/40">
+                    <TableRow className="border-none text-[9px] font-bold uppercase tracking-widest text-white/40">
                       <TableHead className="py-4 px-6 text-white/40">Vehicle Asset</TableHead>
                       <TableHead className="py-4 px-4 text-white/40">Ownership</TableHead>
                       <TableHead className="py-4 px-4 text-white/40">Capacity</TableHead>
@@ -1978,7 +1978,7 @@ export default function CMSCabs() {
                                 {cab.image ? (
                                   <img src={cab.image} alt={cab.name} className="w-full h-full object-contain" />
                                 ) : (
-                                  <Car className="w-5 h-5 text-amber-400" />
+                                  <Car className="w-5 h-5 text-[#E4B169]" />
                                 )}
                               </div>
                               <div>
@@ -1989,7 +1989,7 @@ export default function CMSCabs() {
                           </TableCell>
 
                           <TableCell className="py-4 px-4">
-                            <Badge className="bg-amber-500/10 text-amber-300 border border-amber-500/20 uppercase text-[8px] font-bold">
+                            <Badge className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border border-[#C68B3C]/25 uppercase text-[8px] font-bold">
                               {meta.ownership === 'vendor' ? 'Vendor Contract' : 'Company Asset'}
                             </Badge>
                           </TableCell>
@@ -1999,7 +1999,7 @@ export default function CMSCabs() {
                           </TableCell>
 
                           <TableCell className="py-4 px-4 text-right">
-                            <span className="font-mono font-bold text-amber-400 text-sm">₹{cab.pricePerKm}/km</span>
+                            <span className="font-mono font-bold text-[#E4B169] text-sm">₹{cab.pricePerKm}/km</span>
                             <span className="block text-[9px] text-white/40">Base ₹{cab.basePrice}</span>
                           </TableCell>
 
@@ -2018,7 +2018,7 @@ export default function CMSCabs() {
                           <TableCell className="py-4 px-6 text-right" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-end gap-1.5">
                               <button onClick={() => setDossierCab(cab)} className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white" title="View Dossier">
-                                <Eye className="w-3.5 h-3.5 text-amber-400" />
+                                <Eye className="w-3.5 h-3.5 text-[#E4B169]" />
                               </button>
                               <button onClick={() => openEditDialog(cab)} className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white" title="Edit">
                                 <Pencil className="w-3.5 h-3.5" />
@@ -2050,7 +2050,7 @@ export default function CMSCabs() {
             </div>
             <div className="flex items-center gap-2">
               <Button 
-                className="bg-amber-500 hover:bg-amber-400 text-black text-xs font-black uppercase tracking-wider h-10 px-5 rounded-xl shadow-lg"
+                className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold uppercase tracking-wider h-10 px-5 rounded-xl shadow-lg"
                 onClick={openCreateDriverDialog}
               >
                 <Plus className="w-3.5 h-3.5 mr-1.5" /> Register Chauffeur
@@ -2060,11 +2060,11 @@ export default function CMSCabs() {
 
           {/* Pending Driver Self-Onboarding KYC Approval Queue */}
           {driversList.some((d) => d.approvalStatus === 'PENDING_APPROVAL') && (
-            <div className="p-6 rounded-3xl bg-amber-500/10 border-2 border-amber-500/40 space-y-4">
+            <div className="p-6 rounded-3xl bg-[var(--dds-accent-saffron-soft)] border-2 border-[#C68B3C]/40 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-amber-400" />
-                  <h4 className="text-sm font-black uppercase tracking-wider text-white">
+                  <ShieldCheck className="w-5 h-5 text-[#E4B169]" />
+                  <h4 className="text-sm font-bold uppercase tracking-wider text-white">
                     Pending Driver KYC Applications (
                     {driversList.filter((d) => d.approvalStatus === 'PENDING_APPROVAL').length})
                   </h4>
@@ -2080,7 +2080,7 @@ export default function CMSCabs() {
                     <div
                       key={pendingDrv.id}
                       data-testid={`pending-driver-kyc-${pendingDrv.driverProfileId}`}
-                      className="p-4 rounded-2xl bg-[#090e13]/95 border border-amber-500/30 space-y-3"
+                      className="p-4 rounded-2xl bg-[#090e13]/95 border border-[#C68B3C]/30 space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -2097,7 +2097,7 @@ export default function CMSCabs() {
                             </p>
                           )}
                         </div>
-                        <Badge className="bg-amber-500/20 text-amber-300 border-none text-[9px] uppercase">
+                        <Badge className="bg-[#C68B3C]/20 text-amber-300 border-none text-[9px] uppercase">
                           PENDING KYC
                         </Badge>
                       </div>
@@ -2108,7 +2108,7 @@ export default function CMSCabs() {
                           onClick={() =>
                             void handleReviewDriverApplication(pendingDrv.driverProfileId, 'APPROVE', true)
                           }
-                          className="h-9 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[10px] uppercase tracking-wider px-3 rounded-xl"
+                          className="h-9 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[10px] uppercase tracking-wider px-3 rounded-xl"
                         >
                           Approve & Issue KC-DRV Key
                         </Button>
@@ -2139,10 +2139,10 @@ export default function CMSCabs() {
             {driversList.map(drv => {
               const isLicExpiring = new Date(drv.licenseExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
               return (
-                <div key={drv.id} className="p-5 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-amber-500/30 transition-all shadow-xl space-y-3.5 relative group">
+                <div key={drv.id} className="p-5 rounded-2xl bg-[#090e13]/90 border border-white/5 hover:border-[#C68B3C]/30 transition-all shadow-xl space-y-3.5 relative group">
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 font-bold">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[#E4B169] font-bold">
                         <User className="w-5 h-5" />
                       </div>
                       <div>
@@ -2159,7 +2159,7 @@ export default function CMSCabs() {
                       </Badge>
                       <Badge className={cn("border-none text-[8px] uppercase tracking-wider font-bold",
                         drv.approvalStatus === 'APPROVED' ? 'bg-emerald-500/10 text-emerald-300' :
-                        drv.approvalStatus === 'PENDING_APPROVAL' ? 'bg-amber-500/20 text-amber-300' : 'bg-rose-500/20 text-rose-300'
+                        drv.approvalStatus === 'PENDING_APPROVAL' ? 'bg-[#C68B3C]/20 text-amber-300' : 'bg-rose-500/20 text-rose-300'
                       )}>
                         {drv.approvalStatus || 'APPROVED'}
                       </Badge>
@@ -2191,7 +2191,7 @@ export default function CMSCabs() {
                     </div>
                     <div>
                       <span className="block text-[8px] text-white/30 uppercase">Chauffeur Rating</span>
-                      <span className="font-bold text-amber-400 text-sm">{drv.rating} ★</span>
+                      <span className="font-bold text-[#E4B169] text-sm">{drv.rating} ★</span>
                     </div>
                   </div>
 
@@ -2236,12 +2236,12 @@ export default function CMSCabs() {
             
             {/* AI Dispatch Engine */}
             <div className="lg:col-span-6 space-y-6">
-              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-[2.5rem]">
-                <h3 className="text-xl font-display font-black text-white uppercase tracking-tight flex items-center gap-2">
+              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-2xl">
+                <h3 className="text-xl font-display font-bold text-white uppercase tracking-tight flex items-center gap-2">
                   <Sparkles className="w-5 h-5 text-kashmir-gold animate-pulse" />
                   AI Dispatch Engine
                 </h3>
-                <p className="text-[10px] text-white/30 font-black uppercase tracking-widest mt-1 mb-6">Automate chauffeur matching based on customer geolocation coordinates and rating coefficients</p>
+                <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest mt-1 mb-6">Automate chauffeur matching based on customer geolocation coordinates and rating coefficients</p>
 
                 <div className="space-y-6">
                   <div className="p-5 bg-white/[0.02] border border-white/5 rounded-2xl space-y-2 text-xs">
@@ -2261,7 +2261,7 @@ export default function CMSCabs() {
                   <Button 
                     onClick={runAIDispatchEngine}
                     disabled={runningAI}
-                    className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-xl transition-all shadow-xl shadow-kashmir-gold/15 flex items-center justify-center gap-2 text-xs uppercase tracking-wider"
+                    className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-xl transition-all shadow-xl shadow-kashmir-gold/15 flex items-center justify-center gap-2 text-xs uppercase tracking-wider"
                   >
                     {runningAI ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Run AI Auto-Assignment Matcher'}
                   </Button>
@@ -2280,17 +2280,17 @@ export default function CMSCabs() {
 
             {/* Rates & Pricing Engine */}
             <div className="lg:col-span-6 space-y-6">
-              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-[2.5rem]">
-                <h3 className="text-xl font-display font-black text-white uppercase tracking-tight flex items-center gap-2">
+              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-2xl">
+                <h3 className="text-xl font-display font-bold text-white uppercase tracking-tight flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-kashmir-gold" />
                   Fleet Tariff Manager
                 </h3>
-                <p className="text-[10px] text-white/30 font-black uppercase tracking-widest mt-1 mb-6">Manage base rates, seasonal surge multipliers, and outstation allowances</p>
+                <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest mt-1 mb-6">Manage base rates, seasonal surge multipliers, and outstation allowances</p>
 
                 <div className="space-y-4 text-xs">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase tracking-widest text-white/30 pl-1">Per Kilometer Tariff (₹)</label>
+                      <label className="text-[9px] font-bold uppercase tracking-widest text-white/30 pl-1">Per Kilometer Tariff (₹)</label>
                       <Input 
                         type="number" 
                         value={pricingRules.perKmRate} 
@@ -2299,7 +2299,7 @@ export default function CMSCabs() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase tracking-widest text-white/30 pl-1">Base Charge (₹)</label>
+                      <label className="text-[9px] font-bold uppercase tracking-widest text-white/30 pl-1">Base Charge (₹)</label>
                       <Input 
                         type="number" 
                         value={pricingRules.baseCharge} 
@@ -2311,7 +2311,7 @@ export default function CMSCabs() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase tracking-widest text-white/30 pl-1">Driver Daily Allowance (₹)</label>
+                      <label className="text-[9px] font-bold uppercase tracking-widest text-white/30 pl-1">Driver Daily Allowance (₹)</label>
                       <Input 
                         type="number" 
                         value={pricingRules.driverAllowance} 
@@ -2320,7 +2320,7 @@ export default function CMSCabs() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="text-[9px] font-black uppercase tracking-widest text-white/30 pl-1">Peak Season Multiplier</label>
+                      <label className="text-[9px] font-bold uppercase tracking-widest text-white/30 pl-1">Peak Season Multiplier</label>
                       <Input 
                         type="number" 
                         step="0.05"
@@ -2334,7 +2334,7 @@ export default function CMSCabs() {
                   <div className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
                     <div>
                       <span className="text-xs font-bold text-white block">Auto Surge Multiplier</span>
-                      <span className="text-[9px] text-white/30 uppercase tracking-widest font-black">Enable peak traffic surge rates</span>
+                      <span className="text-[9px] text-white/30 uppercase tracking-widest font-bold">Enable peak traffic surge rates</span>
                     </div>
                     <Switch 
                       checked={pricingRules.surgeEnabled}
@@ -2347,7 +2347,7 @@ export default function CMSCabs() {
 
                   <Button 
                     onClick={() => toast.success('Tariff modifications saved successfully!')}
-                    className="w-full h-12 bg-white text-black hover:bg-kashmir-gold hover:text-black font-black rounded-xl text-[10px] uppercase tracking-widest mt-2"
+                    className="w-full h-12 bg-white text-black hover:bg-kashmir-gold hover:text-black font-bold rounded-xl text-[10px] uppercase tracking-widest mt-2"
                   >
                     Save Tariff Configuration
                   </Button>
@@ -2365,12 +2365,12 @@ export default function CMSCabs() {
           
           <div className="flex justify-between items-center bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-3xl p-6">
             <div>
-              <h3 className="text-xl font-display font-black text-white">WORKSHOP & MAINTENANCE CENTER</h3>
-              <p className="text-xs text-white/30 uppercase tracking-widest font-black mt-1">Schedule servicing, track repair invoices, and verify battery/tyre lifespans</p>
+              <h3 className="text-xl font-display font-bold text-white">WORKSHOP & MAINTENANCE CENTER</h3>
+              <p className="text-xs text-white/30 uppercase tracking-widest font-bold mt-1">Schedule servicing, track repair invoices, and verify battery/tyre lifespans</p>
             </div>
             {activeRole === 'Director' && (
               <Button 
-                className="bg-kashmir-gold text-black hover:bg-amber-500 rounded-xl font-black text-[9px] uppercase tracking-widest px-5 h-12 flex items-center gap-2"
+                className="bg-kashmir-gold text-black hover:bg-amber-500 rounded-xl font-bold text-[9px] uppercase tracking-widest px-5 h-12 flex items-center gap-2"
                 onClick={openBookRepairDialog}
               >
                 <Plus className="w-4 h-4" /> Book Repair Work
@@ -2380,7 +2380,7 @@ export default function CMSCabs() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {maintenanceRecords.length === 0 ? (
-              <div className="lg:col-span-3 text-center p-12 bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-[2rem]">
+              <div className="lg:col-span-3 text-center p-12 bg-[#0a0f14]/85 border border-white/10 shadow-xl rounded-xl">
                 <p className="text-xs text-white/30 uppercase tracking-wider font-bold">No active vehicle servicing entries in the database.</p>
               </div>
             ) : (
@@ -2404,7 +2404,7 @@ export default function CMSCabs() {
                         <Button 
                           size="icon" 
                           variant="ghost" 
-                          className="h-7 w-7 hover:bg-amber-500/20 text-amber-400" 
+                          className="h-7 w-7 hover:bg-[#C68B3C]/20 text-[#E4B169]" 
                           onClick={() => handleToggleMaintenanceStatus(rec.id, 'Scheduled')}
                           title="Mark as Scheduled"
                         >
@@ -2425,7 +2425,7 @@ export default function CMSCabs() {
 
                   <div className="absolute top-4 right-4">
                     <Badge className={cn("border-none text-[8px] uppercase tracking-wider font-bold",
-                      rec.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'
+                      rec.status === 'Completed' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-[var(--dds-accent-saffron-soft)] text-[#E4B169]'
                     )}>
                       {rec.status}
                     </Badge>
@@ -2433,7 +2433,7 @@ export default function CMSCabs() {
 
                   <div className="space-y-4 text-xs pt-4">
                     <div className="space-y-1">
-                      <span className="text-[8px] text-white/30 uppercase tracking-widest block font-black">VEHICLE NODE</span>
+                      <span className="text-[8px] text-white/30 uppercase tracking-widest block font-bold">VEHICLE NODE</span>
                       <h4 className="text-sm font-bold text-white uppercase">{rec.vehicle}</h4>
                       <span className="text-[9px] text-white/40 uppercase font-semibold">{rec.reg}</span>
                     </div>
@@ -2484,16 +2484,16 @@ export default function CMSCabs() {
               { label: 'Operations Margin (Monthly)', amount: `₹${financeMetrics.monthlyMargin.toLocaleString()}`, desc: 'Calculated after driver allowances' }
             ].map(m => (
               <Card key={m.label} className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-6 rounded-3xl relative overflow-hidden group">
-                <p className="text-[10px] font-black uppercase tracking-widest text-white/30">{m.label}</p>
-                <p className="text-3xl font-display font-black mt-2 text-kashmir-gold">{m.amount}</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">{m.label}</p>
+                <p className="text-3xl font-display font-bold mt-2 text-kashmir-gold">{m.amount}</p>
                 <span className="block text-[8px] text-white/20 uppercase tracking-widest mt-1 font-semibold">{m.desc}</span>
               </Card>
             ))}
           </div>
 
           {/* Simple analytical bar display */}
-          <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-[2.5rem]">
-            <h3 className="text-lg font-display font-black text-white uppercase tracking-tight mb-6">Driver Productivity Index</h3>
+          <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-2xl">
+            <h3 className="text-lg font-display font-bold text-white uppercase tracking-tight mb-6">Driver Productivity Index</h3>
             <div className="space-y-6">
               {driverProductivity.length === 0 ? (
                 <p className="text-xs text-white/30 uppercase tracking-wider font-bold">No active driver trip assignments registered yet.</p>
@@ -2505,7 +2505,7 @@ export default function CMSCabs() {
                     <div key={drv.name} className="space-y-2 text-xs">
                       <div className="flex justify-between items-center text-white/80">
                         <span className="font-bold uppercase tracking-wider">{drv.name} ({drv.trips} Trips)</span>
-                        <span className="font-black text-kashmir-gold">₹{drv.revenue.toLocaleString()}</span>
+                        <span className="font-bold text-kashmir-gold">₹{drv.revenue.toLocaleString()}</span>
                       </div>
                       <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden border border-white/5">
                         <div className="h-full bg-kashmir-gold rounded-full" style={{ width: `${percent}%` }} />
@@ -2527,13 +2527,13 @@ export default function CMSCabs() {
             
             {/* Active emergencies breakdown list */}
             <div className="lg:col-span-7 space-y-6">
-              <Card className="bg-white/[0.01] border border-red-500/10 p-8 rounded-[2.5rem] relative overflow-hidden">
+              <Card className="bg-white/[0.01] border border-red-500/10 p-8 rounded-2xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/5 rounded-full blur-3xl pointer-events-none" />
-                <h3 className="text-xl font-display font-black text-red-500 uppercase tracking-tight flex items-center gap-2">
+                <h3 className="text-xl font-display font-bold text-red-500 uppercase tracking-tight flex items-center gap-2">
                   <AlertOctagon className="w-5 h-5 text-red-500 animate-pulse" />
                   Emergency Operations Panel
                 </h3>
-                <p className="text-[10px] text-white/30 font-black uppercase tracking-widest mt-1 mb-6">Initiate backup vehicle deployments, contact emergency support police lines</p>
+                <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest mt-1 mb-6">Initiate backup vehicle deployments, contact emergency support police lines</p>
 
                 <div className="space-y-4">
                   {sosAlerts.length === 0 ? (
@@ -2545,7 +2545,7 @@ export default function CMSCabs() {
                       <div key={inc.id} className="p-5 bg-red-500/5 border border-red-500/15 rounded-2xl space-y-3 text-xs text-left">
                         <div className="flex justify-between items-start">
                           <div>
-                            <span className="block text-[8px] text-red-400 font-black uppercase tracking-widest">
+                            <span className="block text-[8px] text-red-400 font-bold uppercase tracking-widest">
                               {inc.severity || 'CRITICAL'} Severity
                             </span>
                             <h4 className="text-sm font-bold text-white uppercase mt-0.5">
@@ -2558,7 +2558,7 @@ export default function CMSCabs() {
                               inc.status === 'RESOLVED'
                                 ? 'bg-emerald-500/20 text-emerald-300'
                                 : inc.status === 'BACKUP_DISPATCHED'
-                                  ? 'bg-amber-500/20 text-amber-300'
+                                  ? 'bg-[#C68B3C]/20 text-amber-300'
                                   : 'bg-red-500 text-black'
                             )}
                           >
@@ -2581,14 +2581,14 @@ export default function CMSCabs() {
                           <div className="flex gap-3 pt-4 border-t border-white/5">
                             <Button
                               onClick={() => void handleResolveSosAlert(inc.id, 'BACKUP_DISPATCHED')}
-                              className="bg-white text-black hover:bg-kashmir-gold hover:text-black font-black text-[9px] uppercase tracking-widest h-10 px-4 rounded-xl"
+                              className="bg-white text-black hover:bg-kashmir-gold hover:text-black font-bold text-[9px] uppercase tracking-widest h-10 px-4 rounded-xl"
                             >
                               Dispatch Backup Cab
                             </Button>
                             <Button
                               variant="ghost"
                               onClick={() => void handleResolveSosAlert(inc.id, 'RESOLVED')}
-                              className="bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 hover:text-white font-black text-[9px] uppercase tracking-widest h-10 px-4 rounded-xl"
+                              className="bg-white/5 border border-white/10 hover:bg-white/10 text-white/60 hover:text-white font-bold text-[9px] uppercase tracking-widest h-10 px-4 rounded-xl"
                             >
                               Resolve SOS
                             </Button>
@@ -2603,9 +2603,9 @@ export default function CMSCabs() {
 
             {/* Direct Comms Chat Console */}
             <div className="lg:col-span-5 space-y-6">
-              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-[2.5rem] flex flex-col h-[500px] justify-between relative overflow-hidden">
+              <Card className="bg-[#0a0f14]/85 border border-white/10 shadow-xl p-8 rounded-2xl flex flex-col h-[500px] justify-between relative overflow-hidden">
                 <div>
-                  <h3 className="text-lg font-display font-black text-white uppercase tracking-tight flex items-center gap-2 border-b border-white/5 pb-3">
+                  <h3 className="text-lg font-display font-bold text-white uppercase tracking-tight flex items-center gap-2 border-b border-white/5 pb-3">
                     <MessageSquare className="w-5 h-5 text-kashmir-gold" />
                     Chauffeur Comms Room
                   </h3>
@@ -2623,7 +2623,7 @@ export default function CMSCabs() {
                           : "bg-white/5 border border-white/5 text-white/70"
                       )}
                     >
-                      <span className="block text-[8px] uppercase tracking-wider text-kashmir-gold font-black">{msg.sender}</span>
+                      <span className="block text-[8px] uppercase tracking-wider text-kashmir-gold font-bold">{msg.sender}</span>
                       <p className="leading-relaxed">{msg.msg}</p>
                       <span className="block text-[8px] text-white/20 text-right">{msg.time}</span>
                     </div>
@@ -2640,7 +2640,7 @@ export default function CMSCabs() {
                   />
                   <Button 
                     type="submit"
-                    className="bg-kashmir-gold hover:bg-amber-500 text-black h-11 w-11 rounded-xl flex items-center justify-center shrink-0"
+                    className="bg-kashmir-gold hover:bg-[#C68B3C] text-[#090F0D] h-11 w-11 rounded-xl flex items-center justify-center shrink-0"
                   >
                     <Send className="w-4 h-4" />
                   </Button>
@@ -2656,15 +2656,15 @@ export default function CMSCabs() {
       {currentTab === 'union-pipeline' && (
         <div className="space-y-8 animate-in fade-in duration-500 text-left">
           {/* Header Panel */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-8 rounded-[2.5rem] bg-[#090e13]/90 border border-amber-500/30 shadow-2xl relative overflow-hidden">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-8 rounded-2xl bg-[#090e13]/90 border border-[#C68B3C]/30 shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
             <div className="space-y-2 relative z-10">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                <div className="w-10 h-10 rounded-2xl bg-[#C68B3C]/20 border border-[#C68B3C]/40 flex items-center justify-center text-[#E4B169]">
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-display font-black text-white tracking-tight uppercase">
+                  <h2 className="text-xl font-display font-bold text-white tracking-tight uppercase">
                     Tourist Taxi Union Verification Pipeline
                   </h2>
                   <p className="text-xs text-white/50 font-medium">
@@ -2675,7 +2675,7 @@ export default function CMSCabs() {
             </div>
 
             <div className="flex items-center gap-3 relative z-10">
-              <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 font-mono text-xs px-3 py-1">
+              <Badge className="bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30 font-mono text-xs px-3 py-1">
                 {pendingUnionCabs.length} Pending Application{pendingUnionCabs.length !== 1 ? 's' : ''}
               </Badge>
               <Button
@@ -2693,7 +2693,7 @@ export default function CMSCabs() {
 
           {/* Pending Applications List */}
           {pendingUnionCabs.length === 0 ? (
-            <Card className="p-16 text-center rounded-[2.5rem] bg-[#090e13]/80 border border-white/5 space-y-4">
+            <Card className="p-16 text-center rounded-2xl bg-[#090e13]/80 border border-white/5 space-y-4">
               <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
@@ -2709,18 +2709,18 @@ export default function CMSCabs() {
               {pendingUnionCabs.map(cab => (
                 <Card 
                   key={cab.id}
-                  className="rounded-3xl bg-[#090e13]/95 border-2 border-amber-500/40 p-6 space-y-6 shadow-2xl relative overflow-hidden"
+                  className="rounded-3xl bg-[#090e13]/95 border-2 border-[#C68B3C]/40 p-6 space-y-6 shadow-2xl relative overflow-hidden"
                 >
                   {/* Top Bar */}
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                      <div className="w-12 h-12 rounded-2xl bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] shrink-0">
                         <Car className="w-6 h-6" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <h4 className="font-extrabold text-base text-white">{cab.name}</h4>
-                          <span className="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-mono font-black text-xs">
+                          <span className="px-2.5 py-0.5 rounded-lg bg-[#C68B3C] text-[#090F0D] font-mono font-bold text-xs">
                             {cab.plateNumber || 'JK-COMMERCIAL'}
                           </span>
                         </div>
@@ -2730,7 +2730,7 @@ export default function CMSCabs() {
                       </div>
                     </div>
 
-                    <Badge className="bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs px-3 py-1 self-start md:self-auto">
+                    <Badge className="bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30 font-bold text-xs px-3 py-1 self-start md:self-auto">
                       ⏳ Awaiting Admin Authentication
                     </Badge>
                   </div>
@@ -2738,7 +2738,7 @@ export default function CMSCabs() {
                   {/* Tourist Taxi Union Compliance Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                     <div className="p-3.5 rounded-2xl bg-black/50 border border-white/5 space-y-1">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 block">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-[#E4B169] block">
                         Tourist Taxi Stand Union
                       </span>
                       <p className="font-bold text-white text-xs truncate">
@@ -2748,17 +2748,17 @@ export default function CMSCabs() {
                     </div>
 
                     <div className="p-3.5 rounded-2xl bg-black/50 border border-white/5 space-y-1">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 block">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-[#E4B169] block">
                         Union Card / Badge ID
                       </span>
-                      <p className="font-mono font-black text-amber-300 text-xs truncate">
+                      <p className="font-mono font-bold text-amber-300 text-xs truncate">
                         {cab.unionBadgeNumber || 'KT-UNION-PENDING'}
                       </p>
                       <span className="text-[10px] text-emerald-400 font-semibold block">Member Verified</span>
                     </div>
 
                     <div className="p-3.5 rounded-2xl bg-black/50 border border-white/5 space-y-1">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 block">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-[#E4B169] block">
                         J&K All Valley Permit
                       </span>
                       <p className="font-mono font-bold text-white text-xs truncate">
@@ -2768,7 +2768,7 @@ export default function CMSCabs() {
                     </div>
 
                     <div className="p-3.5 rounded-2xl bg-black/50 border border-white/5 space-y-1">
-                      <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 block">
+                      <span className="text-[9px] font-bold uppercase tracking-wider text-[#E4B169] block">
                         Commercial RC & PSV Badge
                       </span>
                       <p className="font-mono font-bold text-white text-xs truncate">
@@ -2780,7 +2780,7 @@ export default function CMSCabs() {
 
                   {/* Attached Verification Documents */}
                   <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
-                    <span className="text-[10px] font-black uppercase text-white/40 tracking-wider block">
+                    <span className="text-[10px] font-bold uppercase text-white/40 tracking-wider block">
                       Uploaded KYC Credentials & Documents
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
@@ -2829,7 +2829,7 @@ export default function CMSCabs() {
                         type="button"
                         disabled={authenticatingCabId === cab.id}
                         onClick={() => handleAuthenticateVehicle(cab.id, 'APPROVE')}
-                        className="flex-1 sm:flex-none h-11 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-slate-950 font-black text-xs uppercase tracking-wider gap-2 shadow-lg shadow-emerald-500/25"
+                        className="flex-1 sm:flex-none h-11 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-slate-950 font-bold text-xs uppercase tracking-wider gap-2 shadow-lg shadow-emerald-500/25"
                       >
                         <ShieldCheck className="w-4 h-4 stroke-[2.5]" />
                         <span>{authenticatingCabId === cab.id ? 'Authenticating...' : 'Authenticate & Authorize Cab'}</span>
@@ -2845,7 +2845,7 @@ export default function CMSCabs() {
 
       {/* Tourist Union Pipeline Rejection Modal Dialog */}
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <DialogContent className="max-w-md bg-[#0F141C] border border-rose-500/30 text-white rounded-[2rem] p-6 shadow-2xl">
+        <DialogContent className="max-w-md bg-[#0F141C] border border-rose-500/30 text-white rounded-xl p-6 shadow-2xl">
           <DialogHeader className="space-y-1">
             <DialogTitle className="text-base font-extrabold text-white flex items-center gap-2">
               <AlertOctagon className="w-5 h-5 text-rose-400" />
@@ -2918,9 +2918,9 @@ export default function CMSCabs() {
 
       {/* Allocation / Dispatch Costings Config Dialog */}
       <Dialog open={allocationDialogOpen} onOpenChange={setAllocationDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#0a0f12] border-white/10 text-white rounded-[2rem] overflow-y-auto max-h-[90vh]">
+        <DialogContent className="max-w-2xl bg-[#0a0f12] border-white/10 text-white rounded-xl overflow-y-auto max-h-[90vh]">
           <DialogHeader className="p-8 pb-0">
-            <DialogTitle className="text-2xl font-display font-black tracking-tight text-white flex items-center gap-2">
+            <DialogTitle className="text-2xl font-display font-bold tracking-tight text-white flex items-center gap-2">
               <Car className="w-5 h-5 text-kashmir-gold animate-bounce-slow" />
               Chauffeur Dispatch Allocation Console
             </DialogTitle>
@@ -2929,7 +2929,7 @@ export default function CMSCabs() {
             
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Select Available Vehicle</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Select Available Vehicle</label>
                 <select
                   value={allocatedCabId}
                   onChange={e => handleCabChange(e.target.value)}
@@ -2943,7 +2943,7 @@ export default function CMSCabs() {
               </div>
 
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">License Plate No</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">License Plate No</label>
                 <Input 
                   value={dispatchRegNo}
                   onChange={e => setDispatchRegNo(e.target.value)}
@@ -2955,7 +2955,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Chauffeur Chaperone</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Chauffeur Chaperone</label>
                 <Input 
                   value={dispatchDriverName}
                   onChange={e => setDispatchDriverName(e.target.value)}
@@ -2964,7 +2964,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Chauffeur Contact (WhatsApp)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Chauffeur Contact (WhatsApp)</label>
                 <Input 
                   value={dispatchDriverPhone}
                   onChange={e => setDispatchDriverPhone(e.target.value)}
@@ -2976,7 +2976,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Pickup Schedule</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Pickup Schedule</label>
                 <Input 
                   type="datetime-local"
                   value={dispatchPickupDateTime}
@@ -2985,7 +2985,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Dropoff Schedule</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Dropoff Schedule</label>
                 <Input 
                   type="datetime-local"
                   value={dispatchDropDateTime}
@@ -2997,7 +2997,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-6 border-t border-white/5 pt-4">
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Pickup Address</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Pickup Address</label>
                 <Input 
                   value={dispatchPickupLoc}
                   onChange={e => setDispatchPickupLoc(e.target.value)}
@@ -3005,7 +3005,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2 text-left">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Dropoff Address</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Dropoff Address</label>
                 <Input 
                   value={dispatchDropLoc}
                   onChange={e => setDispatchDropLoc(e.target.value)}
@@ -3016,7 +3016,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-3 gap-4 border-t border-white/5 pt-4 text-left">
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase tracking-widest text-white/30">Est Distance (KM)</label>
+                <label className="text-[9px] font-bold uppercase tracking-widest text-white/30">Est Distance (KM)</label>
                 <Input 
                   type="number"
                   value={dispatchEstKm}
@@ -3025,7 +3025,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase tracking-widest text-white/30">Driver Allowance (₹)</label>
+                <label className="text-[9px] font-bold uppercase tracking-widest text-white/30">Driver Allowance (₹)</label>
                 <Input 
                   type="number"
                   value={dispatchDriverAllowance}
@@ -3034,7 +3034,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[9px] font-black uppercase tracking-widest text-white/30">Estimated Fuel (₹)</label>
+                <label className="text-[9px] font-bold uppercase tracking-widest text-white/30">Estimated Fuel (₹)</label>
                 <Input 
                   type="number"
                   value={dispatchFuel}
@@ -3047,7 +3047,7 @@ export default function CMSCabs() {
             <Button 
               onClick={handleSaveAllocation} 
               disabled={saving}
-              className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-xl transition-all shadow-xl shadow-kashmir-gold/15 mt-4"
+              className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-xl transition-all shadow-xl shadow-kashmir-gold/15 mt-4"
             >
               {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Confirm Operational Dispatch'}
             </Button>
@@ -3057,16 +3057,16 @@ export default function CMSCabs() {
 
       {/* Deploy / Edit Vehicle Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#0a0f12] border-white/10 text-white rounded-[2rem] overflow-y-auto max-h-[90vh]">
+        <DialogContent className="max-w-2xl bg-[#0a0f12] border-white/10 text-white rounded-xl overflow-y-auto max-h-[90vh]">
           <DialogHeader className="p-8 pb-0">
-            <DialogTitle className="text-2xl font-display font-black tracking-tight text-white">
+            <DialogTitle className="text-2xl font-display font-bold tracking-tight text-white">
               {editingCab ? 'Modify Vehicle Deployment' : 'Deploy Physical Fleet Node'}
             </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6 text-left">
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Vehicle Model Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Vehicle Model Name</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                   value={formData.name}
@@ -3075,7 +3075,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Vehicle Category</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Vehicle Category</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                   value={formData.type}
@@ -3087,7 +3087,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Seating Capacity</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Seating Capacity</label>
                 <Input
                   type="number"
                   className="bg-white/5 border-white/10 rounded-xl h-12 font-bold"
@@ -3096,7 +3096,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Price Per KM (₹)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Price Per KM (₹)</label>
                 <Input
                   type="number"
                   step="0.5"
@@ -3106,7 +3106,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Base Rental Price (₹)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Base Rental Price (₹)</label>
                 <Input
                   type="number"
                   className="bg-white/5 border-white/10 rounded-xl h-12 font-bold"
@@ -3117,11 +3117,11 @@ export default function CMSCabs() {
             </div>
 
             {/* Part 2: Operations Overrides */}
-            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-kashmir-gold border-b border-white/5 pb-2 pt-2">Part 2: Operational Dispatch Settings</h4>
+            <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-kashmir-gold border-b border-white/5 pb-2 pt-2">Part 2: Operational Dispatch Settings</h4>
 
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Ownership Model</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Ownership Model</label>
                 <select
                   value={metaFormData.ownership || 'company'}
                   onChange={(e) => setMetaFormData({ ...metaFormData, ownership: e.target.value as 'company' | 'vendor' })}
@@ -3132,7 +3132,7 @@ export default function CMSCabs() {
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Vehicle License Plate (Registration No)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Vehicle License Plate (Registration No)</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold uppercase"
                   value={metaFormData.registrationNo}
@@ -3145,7 +3145,7 @@ export default function CMSCabs() {
             {metaFormData.ownership === 'vendor' && (
               <div className="grid grid-cols-2 gap-6 p-4 bg-purple-500/5 border border-purple-500/10 rounded-2xl animate-in slide-in-from-top-2 duration-300">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Vendor Agency Name</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Vendor Agency Name</label>
                   <Input
                     className="bg-white/5 border-white/10 rounded-xl h-12 text-xs"
                     value={metaFormData.vendorName}
@@ -3154,7 +3154,7 @@ export default function CMSCabs() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Vendor Phone Contact</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Vendor Phone Contact</label>
                   <Input
                     className="bg-white/5 border-white/10 rounded-xl h-12 text-xs"
                     value={metaFormData.vendorPhone}
@@ -3167,7 +3167,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Default Driver Chauffeur</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Default Driver Chauffeur</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs"
                   value={metaFormData.driverName}
@@ -3176,7 +3176,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Driver WhatsApp Contact</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Driver WhatsApp Contact</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs"
                   value={metaFormData.driverPhone}
@@ -3188,9 +3188,9 @@ export default function CMSCabs() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Primary Asset Image</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Primary Asset Image</label>
                 {formData.image && (
-                  <span className="text-[9px] font-bold text-amber-400 flex items-center gap-1">
+                  <span className="text-[9px] font-bold text-[#E4B169] flex items-center gap-1">
                     <Sparkles className="w-3 h-3" /> Transparent Cutout Engine Active
                   </span>
                 )}
@@ -3200,9 +3200,9 @@ export default function CMSCabs() {
                 onChange={(url) => setFormData({ ...formData, image: url })}
               />
               {formData.image && !formData.image.includes('e_make_transparent') && (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-amber-500/5 border border-amber-500/20">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-amber-500/5 border border-[#C68B3C]/25">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                    <Sparkles className="w-4 h-4 text-[#E4B169] shrink-0" />
                     <div>
                       <p className="text-[11px] font-bold text-white">Dark Background Removal</p>
                       <p className="text-[9px] text-white/40">Convert opaque image to clean showroom transparent PNG</p>
@@ -3223,7 +3223,7 @@ export default function CMSCabs() {
                         toast.info('Hover over image preview above and click "Make Transparent PNG"');
                       }
                     }}
-                    className="h-8 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[10px] font-black uppercase tracking-wider"
+                    className="h-8 px-3 rounded-lg bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-[10px] font-bold uppercase tracking-wider"
                   >
                     Clean Background
                   </Button>
@@ -3232,7 +3232,7 @@ export default function CMSCabs() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Fleet Intelligence (Features)</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Fleet Intelligence (Features)</label>
               <Textarea
                 className="bg-white/5 border-white/10 rounded-xl min-h-[100px] resize-none text-xs font-semibold"
                 value={featuresInput}
@@ -3244,7 +3244,7 @@ export default function CMSCabs() {
             <div className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
               <div className="flex flex-col">
                 <span className="text-xs font-bold text-white">System Visibility</span>
-                <span className="text-[9px] text-white/30 uppercase tracking-widest font-black">Active in Public Fleet</span>
+                <span className="text-[9px] text-white/30 uppercase tracking-widest font-bold">Active in Public Fleet</span>
               </div>
               <Switch
                 checked={formData.isActive}
@@ -3252,7 +3252,7 @@ export default function CMSCabs() {
               />
             </div>
 
-            <Button onClick={handleSave} className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-2xl transition-all shadow-xl shadow-kashmir-gold/10" disabled={saving}>
+            <Button onClick={handleSave} className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-2xl transition-all shadow-xl shadow-kashmir-gold/10" disabled={saving}>
               {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : (editingCab ? 'Update Deployment' : 'Confirm Deployment')}
             </Button>
           </div>
@@ -3261,16 +3261,16 @@ export default function CMSCabs() {
 
       {/* Date blocker / Maintenance Registration dialog */}
       <Dialog open={blockDialogOpen} onOpenChange={setBlockDialogOpen}>
-        <DialogContent className="max-w-md bg-[#0a0f12] border-white/10 text-white rounded-[2rem]">
+        <DialogContent className="max-w-md bg-[#0a0f12] border-white/10 text-white rounded-xl">
           <DialogHeader className="p-8 pb-0">
-            <DialogTitle className="text-2xl font-display font-black tracking-tight text-white flex items-center gap-2">
+            <DialogTitle className="text-2xl font-display font-bold tracking-tight text-white flex items-center gap-2">
               <Wrench className="w-5 h-5 text-orange-400" />
               Register Vehicle Downtime
             </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6 text-left">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Target Vehicle Node</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Target Vehicle Node</label>
               <select
                 value={blockCabId}
                 onChange={e => setBlockCabId(e.target.value)}
@@ -3285,7 +3285,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Start Date</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Start Date</label>
                 <Input 
                   type="date"
                   value={blockStartDate}
@@ -3294,7 +3294,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">End Date</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">End Date</label>
                 <Input 
                   type="date"
                   value={blockEndDate}
@@ -3306,7 +3306,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Block Class</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Block Class</label>
                 <select
                   value={blockStatus}
                   onChange={e => setBlockStatus(e.target.value as any)}
@@ -3317,7 +3317,7 @@ export default function CMSCabs() {
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Operational Reason</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Operational Reason</label>
                 <Input 
                   value={blockReason}
                   onChange={e => setBlockReason(e.target.value)}
@@ -3330,7 +3330,7 @@ export default function CMSCabs() {
             <Button 
               onClick={handleBlockDates}
               disabled={blockingDates}
-              className="w-full h-12 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-xl transition-all shadow-xl shadow-kashmir-gold/15 mt-2"
+              className="w-full h-12 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-xl transition-all shadow-xl shadow-kashmir-gold/15 mt-2"
             >
               {blockingDates ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Confirm Block Dates'}
             </Button>
@@ -3340,17 +3340,17 @@ export default function CMSCabs() {
 
       {/* Chauffeur WhatsApp Preview Modal */}
       <Dialog open={whatsappPreviewOpen} onOpenChange={setWhatsappPreviewOpen}>
-        <DialogContent className="max-w-md bg-[#0a0f12] border-white/10 text-white rounded-[2rem] overflow-hidden">
+        <DialogContent className="max-w-md bg-[#0a0f12] border-white/10 text-white rounded-xl overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 via-transparent to-transparent pointer-events-none" />
           <DialogHeader className="p-8 pb-0">
-            <DialogTitle className="text-2xl font-display font-black tracking-tight text-white flex items-center gap-2">
+            <DialogTitle className="text-2xl font-display font-bold tracking-tight text-white flex items-center gap-2">
               <Send className="w-5 h-5 text-green-400" />
               Chauffeur Notification Dispatch
             </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6 text-left">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">WhatsApp message contents</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">WhatsApp message contents</label>
               <Textarea
                 className="bg-white/5 border border-white/10 rounded-xl min-h-[260px] text-xs font-mono leading-relaxed"
                 value={whatsappMsgText}
@@ -3362,14 +3362,14 @@ export default function CMSCabs() {
               <Button 
                 variant="ghost"
                 onClick={() => setWhatsappPreviewOpen(false)}
-                className="flex-1 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white h-12 rounded-xl text-[10px] uppercase font-black tracking-widest"
+                className="flex-1 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white h-12 rounded-xl text-[10px] uppercase font-bold tracking-widest"
               >
                 Cancel
               </Button>
               <Button 
                 onClick={handleSendWhatsapp}
                 disabled={sendingWhatsapp}
-                className="flex-1 bg-emerald-500 text-black hover:bg-emerald-600 font-black h-12 rounded-xl text-[10px] uppercase tracking-widest"
+                className="flex-1 bg-emerald-500 text-black hover:bg-emerald-600 font-bold h-12 rounded-xl text-[10px] uppercase tracking-widest"
               >
                 {sendingWhatsapp ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send Dispatch Message'}
               </Button>
@@ -3393,33 +3393,33 @@ export default function CMSCabs() {
                     {/* Header */}
                     <div className="flex justify-between items-start border-b-2 border-black/10 pb-6">
                       <div className="space-y-1">
-                        <h1 className="text-2xl font-black tracking-tighter uppercase font-display text-amber-600">KASHMIR CURATORS</h1>
-                        <p className="text-[9px] uppercase tracking-widest text-black/50 font-black">Bespoke Travel Atelier & Concierge</p>
+                        <h1 className="text-2xl font-bold tracking-tighter uppercase font-display text-amber-600">KASHMIR CURATORS</h1>
+                        <p className="text-[9px] uppercase tracking-widest text-black/50 font-bold">Bespoke Travel Atelier & Concierge</p>
                       </div>
                       <div className="text-right">
                         <Badge className="bg-amber-600 text-white border-none font-bold uppercase text-[9px] tracking-widest">
                           CONFIRMED DISPATCH VOUCHER
                         </Badge>
-                        <p className="text-[10px] font-black text-black/40 mt-2">Voucher No: {alloc.voucherNo}</p>
+                        <p className="text-[10px] font-bold text-black/40 mt-2">Voucher No: {alloc.voucherNo}</p>
                       </div>
                     </div>
 
                     {/* Booking Details Grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 bg-neutral-50 p-6 rounded-2xl border border-neutral-100">
                       <div className="space-y-1">
-                        <p className="text-[8px] font-black uppercase tracking-widest text-black/30">CLIENT GUEST</p>
+                        <p className="text-[8px] font-bold uppercase tracking-widest text-black/30">CLIENT GUEST</p>
                         <p className="text-sm font-bold">{b.user.name}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[8px] font-black uppercase tracking-widest text-black/30">CLIENT CONTACT</p>
+                        <p className="text-[8px] font-bold uppercase tracking-widest text-black/30">CLIENT CONTACT</p>
                         <p className="text-sm font-bold">{b.user.phone || 'N/A'}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[8px] font-black uppercase tracking-widest text-black/30">BOOKING REFERENCE</p>
+                        <p className="text-[8px] font-bold uppercase tracking-widest text-black/30">BOOKING REFERENCE</p>
                         <p className="text-sm font-mono font-bold">{b.id.slice(0, 8).toUpperCase()}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[8px] font-black uppercase tracking-widest text-black/30">DEPARTURE DATE</p>
+                        <p className="text-[8px] font-bold uppercase tracking-widest text-black/30">DEPARTURE DATE</p>
                         <p className="text-sm font-bold">{new Date(b.bookingDate).toLocaleDateString()}</p>
                       </div>
                     </div>
@@ -3428,22 +3428,22 @@ export default function CMSCabs() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       {/* Vehicle Spec */}
                       <div className="space-y-4">
-                        <h3 className="text-xs font-black uppercase tracking-widest text-black/40 border-b border-black/10 pb-2">Vehicle Specification</h3>
+                        <h3 className="text-xs font-bold uppercase tracking-widest text-black/40 border-b border-black/10 pb-2">Vehicle Specification</h3>
                         <div className="grid grid-cols-2 gap-4 text-xs">
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-black text-black/30 block">VEHICLE NODE</span>
+                            <span className="text-[9px] font-bold text-black/30 block">VEHICLE NODE</span>
                             <span className="text-sm font-bold">{alloc.cabName}</span>
                           </div>
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-black text-black/30 block">LICENSE PLATE NO</span>
+                            <span className="text-[9px] font-bold text-black/30 block">LICENSE PLATE NO</span>
                             <span className="text-sm font-bold uppercase">{alloc.registrationNo || 'No reg'}</span>
                           </div>
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-black text-black/30 block">VEHICLE CLASS</span>
+                            <span className="text-[9px] font-bold text-black/30 block">VEHICLE CLASS</span>
                             <span className="text-xs font-bold uppercase">{alloc.cabType}</span>
                           </div>
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-black text-black/30 block">OWNERSHIP MODEL</span>
+                            <span className="text-[9px] font-bold text-black/30 block">OWNERSHIP MODEL</span>
                             <span className="text-xs font-bold uppercase text-amber-700">
                               {alloc.ownership === 'vendor' ? `Vendor (${alloc.vendorName})` : 'Company Owned'}
                             </span>
@@ -3453,14 +3453,14 @@ export default function CMSCabs() {
 
                       {/* Chauffeur Profile */}
                       <div className="space-y-4">
-                        <h3 className="text-xs font-black uppercase tracking-widest text-black/40 border-b border-black/10 pb-2">Chauffeur Profile</h3>
+                        <h3 className="text-xs font-bold uppercase tracking-widest text-black/40 border-b border-black/10 pb-2">Chauffeur Profile</h3>
                         <div className="grid grid-cols-2 gap-4 text-xs">
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-black text-black/30 block">CHAUFFEUR NAME</span>
+                            <span className="text-[9px] font-bold text-black/30 block">CHAUFFEUR NAME</span>
                             <span className="text-sm font-bold">{alloc.driverName}</span>
                           </div>
                           <div className="space-y-0.5">
-                            <span className="text-[9px] font-black text-black/30 block">WHATSAPP CONTACT</span>
+                            <span className="text-[9px] font-bold text-black/30 block">WHATSAPP CONTACT</span>
                             <span className="text-sm font-bold">{alloc.driverPhone}</span>
                           </div>
                         </div>
@@ -3469,12 +3469,12 @@ export default function CMSCabs() {
 
                     {/* Schedule Grid */}
                     <div className="space-y-4">
-                      <h3 className="text-xs font-black uppercase tracking-widest text-black/40 border-b border-black/10 pb-2">Pickup & Travel Schedule</h3>
+                      <h3 className="text-xs font-bold uppercase tracking-widest text-black/40 border-b border-black/10 pb-2">Pickup & Travel Schedule</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
                         <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 flex gap-4">
                           <MapPin className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                           <div className="space-y-1">
-                            <span className="text-[8px] font-black text-black/30 block uppercase tracking-widest">Pickup Schedule</span>
+                            <span className="text-[8px] font-bold text-black/30 block uppercase tracking-widest">Pickup Schedule</span>
                             <p className="text-xs font-bold">{alloc.pickupLocation}</p>
                             <p className="text-[10px] text-black/50">{new Date(alloc.pickupDateTime || '').toLocaleString()}</p>
                           </div>
@@ -3482,7 +3482,7 @@ export default function CMSCabs() {
                         <div className="p-4 bg-neutral-50 rounded-2xl border border-neutral-100 flex gap-4">
                           <MapPin className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                           <div className="space-y-1">
-                            <span className="text-[8px] font-black text-black/30 block uppercase tracking-widest">Drop Schedule</span>
+                            <span className="text-[8px] font-bold text-black/30 block uppercase tracking-widest">Drop Schedule</span>
                             <p className="text-xs font-bold">{alloc.dropLocation}</p>
                             <p className="text-[10px] text-black/50">{new Date(alloc.dropDateTime || '').toLocaleString()}</p>
                           </div>
@@ -3515,7 +3515,7 @@ export default function CMSCabs() {
             </Button>
             <Button 
               onClick={() => window.print()}
-              className="bg-kashmir-gold hover:bg-amber-500 text-black font-black px-6 h-12 rounded-xl shadow-lg flex items-center gap-2"
+              className="bg-kashmir-gold hover:bg-[#C68B3C] text-[#090F0D] font-bold px-6 h-12 rounded-xl shadow-lg flex items-center gap-2"
             >
               <Printer className="w-4 h-4" />
               <span>Print Dispatch Voucher</span>
@@ -3525,9 +3525,9 @@ export default function CMSCabs() {
       </Dialog>
 
       <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-[2.5rem] text-left">
+        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-2xl text-left">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-2xl font-black">Decommission Transport Node?</AlertDialogTitle>
+            <AlertDialogTitle className="text-2xl font-bold">Decommission Transport Node?</AlertDialogTitle>
             <AlertDialogDescription className="text-white/60">
               Are you sure you want to decommission this vehicle from the fleet? This action will remove it from the booking engine.
             </AlertDialogDescription>
@@ -3545,9 +3545,9 @@ export default function CMSCabs() {
       </AlertDialog>
 
       <AlertDialog open={deallocateConfirmOpen} onOpenChange={setDeallocateConfirmOpen}>
-        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-[2.5rem] text-left">
+        <AlertDialogContent className="bg-[#0a0f14] border-white/10 text-white rounded-2xl text-left">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-2xl font-black text-red-500 flex items-center gap-2">
+            <AlertDialogTitle className="text-2xl font-bold text-red-500 flex items-center gap-2">
               <AlertTriangle className="w-6 h-6 text-red-500" /> Release Cab Allocation?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-white/60">
@@ -3568,16 +3568,16 @@ export default function CMSCabs() {
 
       {/* Deploy / Edit Driver Dialog */}
       <Dialog open={driverDialogOpen} onOpenChange={setDriverDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#0a0f12] border-white/10 text-white rounded-[2rem] overflow-y-auto max-h-[90vh]">
+        <DialogContent className="max-w-2xl bg-[#0a0f12] border-white/10 text-white rounded-xl overflow-y-auto max-h-[90vh]">
           <DialogHeader className="p-8 pb-0">
-            <DialogTitle className="text-2xl font-display font-black tracking-tight text-white">
+            <DialogTitle className="text-2xl font-display font-bold tracking-tight text-white">
               {editingDriver ? 'Modify Chauffeur Profile' : 'Register Chauffeur Profile'}
             </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6 text-left">
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Chauffeur Full Name</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Chauffeur Full Name</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                   value={driverFormData.name}
@@ -3586,7 +3586,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Official Email Address</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Official Email Address</label>
                 <Input
                   type="email"
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
@@ -3600,7 +3600,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">WhatsApp Phone Contact</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">WhatsApp Phone Contact</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                   value={driverFormData.phone}
@@ -3609,7 +3609,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Commercial License Number</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Commercial License Number</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold uppercase"
                   value={driverFormData.licenseNumber}
@@ -3618,7 +3618,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Vehicle License Plate</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Vehicle License Plate</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold uppercase"
                   value={driverFormData.vehicleRegNo}
@@ -3630,7 +3630,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Duty Status</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Duty Status</label>
                 <select
                   value={driverFormData.status}
                   onChange={e => setDriverFormData({ ...driverFormData, status: e.target.value })}
@@ -3642,7 +3642,7 @@ export default function CMSCabs() {
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Attendance</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Attendance</label>
                 <select
                   value={driverFormData.attendance}
                   onChange={e => setDriverFormData({ ...driverFormData, attendance: e.target.value })}
@@ -3654,7 +3654,7 @@ export default function CMSCabs() {
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Police Verification</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Police Verification</label>
                 <select
                   value={driverFormData.policeVerification}
                   onChange={e => setDriverFormData({ ...driverFormData, policeVerification: e.target.value })}
@@ -3669,7 +3669,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Total Trips</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Total Trips</label>
                 <Input
                   type="number"
                   className="bg-white/5 border-white/10 rounded-xl h-12 font-bold"
@@ -3678,7 +3678,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Earnings Today (₹)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Earnings Today (₹)</label>
                 <Input
                   type="number"
                   className="bg-white/5 border-white/10 rounded-xl h-12 font-bold text-emerald-400"
@@ -3687,7 +3687,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Aadhaar Card No</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Aadhaar Card No</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                   value={driverFormData.aadhaar}
@@ -3699,7 +3699,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">License Expiry Date</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">License Expiry Date</label>
                 <Input
                   type="date"
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs"
@@ -3708,7 +3708,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Emergency Phone Contact</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Emergency Phone Contact</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                   value={driverFormData.emergencyContact}
@@ -3720,7 +3720,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-3 gap-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Experience (Years)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Experience (Years)</label>
                 <Input
                   type="number"
                   className="bg-white/5 border-white/10 rounded-xl h-12 font-bold"
@@ -3729,7 +3729,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Languages Spoken</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Languages Spoken</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs"
                   value={driverFormData.languages}
@@ -3738,7 +3738,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Rating Score</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Rating Score</label>
                 <Input
                   type="number"
                   step="0.1"
@@ -3751,7 +3751,7 @@ export default function CMSCabs() {
               </div>
             </div>
 
-            <Button onClick={handleSaveDriver} className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-2xl transition-all shadow-xl shadow-kashmir-gold/10" disabled={savingDriver}>
+            <Button onClick={handleSaveDriver} className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-2xl transition-all shadow-xl shadow-kashmir-gold/10" disabled={savingDriver}>
               {savingDriver ? <Loader2 className="h-5 w-5 animate-spin" /> : (editingDriver ? 'Save Roster Profile' : 'Register Chauffeur Profile')}
             </Button>
           </div>
@@ -3760,15 +3760,15 @@ export default function CMSCabs() {
 
       {/* Book Repair Work Dialog */}
       <Dialog open={maintenanceDialogOpen} onOpenChange={setMaintenanceDialogOpen}>
-        <DialogContent className="max-w-md bg-[#0a0f12] border-white/10 text-white rounded-[2rem]">
+        <DialogContent className="max-w-md bg-[#0a0f12] border-white/10 text-white rounded-xl">
           <DialogHeader className="p-8 pb-0">
-            <DialogTitle className="text-xl font-display font-black tracking-tight text-white uppercase">
+            <DialogTitle className="text-xl font-display font-bold tracking-tight text-white uppercase">
               Schedule Vehicle Servicing
             </DialogTitle>
           </DialogHeader>
           <div className="p-8 space-y-6 text-left">
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Select Fleet Vehicle</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Select Fleet Vehicle</label>
               <select
                 value={JSON.stringify({ vehicle: maintenanceFormData.vehicle, reg: maintenanceFormData.reg })}
                 onChange={e => {
@@ -3799,7 +3799,7 @@ export default function CMSCabs() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Service Task Description</label>
+              <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Service Task Description</label>
               <Input
                 className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                 value={maintenanceFormData.task}
@@ -3810,7 +3810,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Odometer Reading (KM)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Odometer Reading (KM)</label>
                 <Input
                   type="number"
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
@@ -3820,7 +3820,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Service Expense (₹)</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Service Expense (₹)</label>
                 <Input
                   type="number"
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold text-emerald-400"
@@ -3833,7 +3833,7 @@ export default function CMSCabs() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Workshop Agency</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Workshop Agency</label>
                 <Input
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs font-bold"
                   value={maintenanceFormData.workshop}
@@ -3842,7 +3842,7 @@ export default function CMSCabs() {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/30 ml-1">Scheduled Date</label>
+                <label className="text-[10px] font-bold uppercase tracking-widest text-white/30 ml-1">Scheduled Date</label>
                 <Input
                   type="date"
                   className="bg-white/5 border-white/10 rounded-xl h-12 text-xs"
@@ -3852,7 +3852,7 @@ export default function CMSCabs() {
               </div>
             </div>
 
-            <Button onClick={handleSaveMaintenance} className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-black rounded-2xl transition-all shadow-xl shadow-kashmir-gold/10" disabled={savingMaintenance}>
+            <Button onClick={handleSaveMaintenance} className="w-full h-14 bg-kashmir-gold text-black hover:bg-amber-500 font-bold rounded-2xl transition-all shadow-xl shadow-kashmir-gold/10" disabled={savingMaintenance}>
               {savingMaintenance ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Register Service Request'}
             </Button>
           </div>
@@ -3877,7 +3877,7 @@ export default function CMSCabs() {
                     {dossierCab.image ? (
                       <img src={dossierCab.image} alt={dossierCab.name} className="w-full h-full object-contain" />
                     ) : (
-                      <Car className="w-6 h-6 text-amber-400" />
+                      <Car className="w-6 h-6 text-[#E4B169]" />
                     )}
                   </div>
                   <div>
@@ -3890,18 +3890,18 @@ export default function CMSCabs() {
                 {/* Logistics Metrics */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
-                    <span className="text-[9px] font-black uppercase text-white/40 block mb-1">Transit Rate</span>
-                    <span className="text-lg font-mono font-bold text-amber-400">₹{dossierCab.pricePerKm} / km</span>
+                    <span className="text-[9px] font-bold uppercase text-white/40 block mb-1">Transit Rate</span>
+                    <span className="text-lg font-mono font-bold text-[#E4B169]">₹{dossierCab.pricePerKm} / km</span>
                   </div>
                   <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
-                    <span className="text-[9px] font-black uppercase text-white/40 block mb-1">Base Charge</span>
+                    <span className="text-[9px] font-bold uppercase text-white/40 block mb-1">Base Charge</span>
                     <span className="text-lg font-mono font-bold text-white">₹{dossierCab.basePrice}</span>
                   </div>
                 </div>
 
                 {/* Assigned Chauffeur & Contact */}
                 <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-amber-400 block">Default Chauffeur</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-[#E4B169] block">Default Chauffeur</span>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-bold text-white">{meta.driverName || 'No Chauffeur Assigned'}</p>
@@ -3930,7 +3930,7 @@ export default function CMSCabs() {
 
                 {/* Compliance Documents */}
                 <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                  <span className="text-[9px] font-black uppercase tracking-wider text-white/40 block">Compliance Status</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-white/40 block">Compliance Status</span>
                   <div className="grid grid-cols-3 gap-2 text-[10px]">
                     <div>
                       <span className="text-white/30 block">Insurance</span>
@@ -3952,7 +3952,7 @@ export default function CMSCabs() {
                 <Button variant="outline" onClick={() => setDossierCab(null)} className="flex-1 bg-white/5 border-white/10 text-white text-xs h-11 rounded-xl">
                   Close Dossier
                 </Button>
-                <Button onClick={() => { const c = dossierCab; setDossierCab(null); openEditDialog(c); }} className="flex-1 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold h-11 rounded-xl">
+                <Button onClick={() => { const c = dossierCab; setDossierCab(null); openEditDialog(c); }} className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold h-11 rounded-xl">
                   Edit Vehicle
                 </Button>
               </DialogFooter>

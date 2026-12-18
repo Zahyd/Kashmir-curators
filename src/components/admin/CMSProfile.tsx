@@ -94,7 +94,7 @@ export default function CMSProfile() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 p-6 rounded-2xl bg-white/[0.02] border border-white/5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-[8px] font-black uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[8px] font-bold uppercase tracking-wider">
               SECURITY & IDENTITY
             </span>
           </div>
@@ -103,7 +103,7 @@ export default function CMSProfile() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="bg-amber-400/10 text-amber-300 border-amber-400/25 px-3 py-1 text-xs font-bold font-mono">
+          <Badge variant="outline" className="bg-[var(--dds-accent-saffron-soft)] text-amber-300 border-[#C68B3C]/30 px-3 py-1 text-xs font-bold font-mono">
             ID: {teamUser?.code || 'ADMIN001'}
           </Badge>
           <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 px-3 py-1 text-xs font-bold">
@@ -124,7 +124,7 @@ export default function CMSProfile() {
                 {image ? (
                   <img src={image} alt="Avatar Preview" className="w-full h-full object-cover" />
                 ) : (
-                  <UserIcon className="w-12 h-12 text-amber-400" />
+                  <UserIcon className="w-12 h-12 text-[#E4B169]" />
                 )}
               </div>
             </div>
@@ -144,7 +144,7 @@ export default function CMSProfile() {
               <div className="flex justify-between items-center text-xs">
                 <span className="text-white/40 uppercase font-bold text-[10px] tracking-wider">System Role</span>
                 <span className="font-bold text-amber-300 tracking-wider text-xs flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-amber-400" />
+                  <Award className="w-3.5 h-3.5 text-[#E4B169]" />
                   {ROLE_LABELS[teamUser?.role || 'admin']}
                 </span>
               </div>
@@ -165,7 +165,7 @@ export default function CMSProfile() {
           {/* Form 1: Identity & Contact Configuration */}
           <Card className="bg-[#0a0f14]/80 border border-white/10 p-6 sm:p-8 rounded-2xl backdrop-blur-xl shadow-xl">
             <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2 mb-6 border-b border-white/5 pb-3">
-              <UserIcon className="h-5 w-5 text-amber-400" />
+              <UserIcon className="h-5 w-5 text-[#E4B169]" />
               <span>Identity & Contact Details</span>
             </h3>
 
@@ -175,7 +175,7 @@ export default function CMSProfile() {
                 <div className="space-y-1.5">
                   <label className="text-[10px] font-bold uppercase tracking-widest text-white/50 ml-1">Full Legal Name</label>
                   <Input
-                    className="bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-amber-400/50 transition-all font-medium text-sm"
+                    className="bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-[#E4B169]/50 transition-all font-medium text-sm"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Enter full name"
@@ -188,7 +188,7 @@ export default function CMSProfile() {
                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                     <Input
                       type="email"
-                      className="pl-10 bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-amber-400/50 transition-all font-medium text-sm"
+                      className="pl-10 bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-[#E4B169]/50 transition-all font-medium text-sm"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="admin@thekashmircurators.com"
@@ -201,7 +201,7 @@ export default function CMSProfile() {
                   <div className="relative">
                     <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
                     <Input
-                      className="pl-10 bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-amber-400/50 transition-all font-medium text-sm"
+                      className="pl-10 bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-[#E4B169]/50 transition-all font-medium text-sm"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 91037 98448"
@@ -215,7 +215,7 @@ export default function CMSProfile() {
                 <Button 
                   type="submit"
                   disabled={savingProfile}
-                  className="bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:opacity-95 font-bold px-6 h-11 rounded-xl transition-all shadow-lg shadow-amber-500/20 active:scale-95 flex items-center gap-2 text-xs"
+                  className="bg-gradient-to-r from-amber-400 to-amber-500 text-black hover:opacity-95 font-bold px-6 h-11 rounded-xl transition-all shadow-lg  active:scale-95 flex items-center gap-2 text-xs"
                 >
                   {savingProfile ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -232,7 +232,7 @@ export default function CMSProfile() {
           <Card className="bg-[#0a0f14]/80 border border-white/10 p-6 sm:p-8 rounded-2xl backdrop-blur-xl shadow-xl">
             <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-6">
               <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-                <Lock className="h-5 w-5 text-amber-400" />
+                <Lock className="h-5 w-5 text-[#E4B169]" />
                 <span>Security Gate Credentials</span>
               </h3>
               <button 
@@ -252,7 +252,7 @@ export default function CMSProfile() {
                   <label className="text-[10px] font-bold uppercase tracking-widest text-white/50 ml-1">New Gate Password</label>
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    className="bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-amber-400/50 transition-all font-mono text-sm"
+                    className="bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-[#E4B169]/50 transition-all font-mono text-sm"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Enter new password"
@@ -263,7 +263,7 @@ export default function CMSProfile() {
                   <label className="text-[10px] font-bold uppercase tracking-widest text-white/50 ml-1">Confirm New Password</label>
                   <Input
                     type={showPassword ? 'text' : 'password'}
-                    className="bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-amber-400/50 transition-all font-mono text-sm"
+                    className="bg-white/5 border-white/10 rounded-xl h-11 text-white placeholder-white/20 focus:border-[#E4B169]/50 transition-all font-mono text-sm"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
@@ -281,7 +281,7 @@ export default function CMSProfile() {
                   {savingPassword ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Shield className="h-4 w-4 text-amber-400" />
+                    <Shield className="h-4 w-4 text-[#E4B169]" />
                   )}
                   <span>{savingPassword ? 'Updating Password...' : 'Update Gate Credentials'}</span>
                 </Button>

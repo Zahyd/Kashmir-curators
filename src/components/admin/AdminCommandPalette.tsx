@@ -114,7 +114,7 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl bg-[#070b0f] text-white border border-white/10 rounded-3xl p-0 overflow-hidden shadow-2xl">
         <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10 bg-slate-900/90">
-          <Search className="w-5 h-5 text-amber-400 shrink-0" />
+          <Search className="w-5 h-5 text-[#E4B169] shrink-0" />
           <input
             type="text"
             value={query}
@@ -144,7 +144,7 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
                   className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-white/[0.06] transition-all group text-left"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-amber-400 shrink-0 group-hover:scale-105 transition-transform">
+                    <div className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-[#E4B169] shrink-0 group-hover:scale-105 transition-transform">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -156,7 +156,7 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
                       </span>
                     </div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-white/20 group-hover:text-amber-400 group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
+                  <ArrowRight className="w-4 h-4 text-white/20 group-hover:text-[#E4B169] group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
                 </button>
               );
             })

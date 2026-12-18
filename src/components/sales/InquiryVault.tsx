@@ -156,7 +156,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-amber-400 text-[10px] font-mono font-bold uppercase tracking-wider">
+            <div className="flex items-center gap-1.5 text-[#E4B169] text-[10px] font-mono font-bold uppercase tracking-wider">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Inquiry Document Vault</span>
             </div>
@@ -175,7 +175,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
             aria-label="Filter documents by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="h-9 bg-[#07090E] border border-white/10 rounded-lg px-2.5 text-xs text-white focus:border-amber-400 focus:outline-none"
+            className="h-9 bg-[#07090E] border border-white/10 rounded-lg px-2.5 text-xs text-white focus:border-[#E4B169] focus:outline-none"
           >
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
@@ -192,7 +192,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
           <Button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
-            className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs h-9 px-3.5 rounded-lg"
+            className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs h-9 px-3.5 rounded-lg"
           >
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" /> : <Upload className="w-3.5 h-3.5 mr-1.5" />}
             Upload File
@@ -204,7 +204,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
             className="h-9 px-2.5 border-white/10 text-slate-300 hover:text-white"
             title="Refresh documents"
           >
-            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin text-amber-400')} />
+            <RefreshCw className={cn('w-3.5 h-3.5', loading && 'animate-spin text-[#E4B169]')} />
           </Button>
         </div>
       </div>
@@ -244,7 +244,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
                 onClick={() => setStatusFilter(s)}
                 className={cn(
                   'px-2.5 py-1 rounded text-[11px] font-semibold transition',
-                  statusFilter === s ? 'bg-amber-500 text-black font-bold' : 'text-slate-400 hover:text-white'
+                  statusFilter === s ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'text-slate-400 hover:text-white'
                 )}
               >
                 {s}
@@ -255,7 +255,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
 
         {loading ? (
           <div className="p-12 text-center text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto text-amber-400 mb-2" />
+            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#E4B169] mb-2" />
             <p className="text-xs">Loading stored inquiry documents...</p>
           </div>
         ) : filteredDocs.length === 0 ? (
@@ -309,7 +309,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
                               ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                               : doc.status === 'REJECTED'
                               ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                              : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                              : 'bg-[#C68B3C]/15 text-amber-300 border-[#C68B3C]/30'
                           )}
                         >
                           {doc.status}
@@ -357,7 +357,7 @@ export default function InquiryVault({ inquiry, onBack, onChanged }: InquiryVaul
                               variant="ghost"
                               disabled={isBusy}
                               onClick={() => handleStatusChange(doc, 'REJECTED')}
-                              className="w-7 h-7 text-amber-400 hover:bg-amber-500/15"
+                              className="w-7 h-7 text-[#E4B169] hover:bg-[#C68B3C]/15"
                               title="Mark Rejected"
                             >
                               <XCircle className="w-4 h-4" />

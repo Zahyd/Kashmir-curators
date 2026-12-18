@@ -224,14 +224,14 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* 1. Header & KPI Commercial Deck */}
-      <div className="p-5 sm:p-7 rounded-2xl md:rounded-3xl bg-gradient-to-br from-[#0F141C] via-[#0B1015] to-[#07090E] border border-amber-500/20 shadow-2xl backdrop-blur-2xl">
+      <div className="p-5 sm:p-7 rounded-2xl md:rounded-3xl bg-gradient-to-br from-[#0F141C] via-[#0B1015] to-[#07090E] border border-[#C68B3C]/25 shadow-2xl backdrop-blur-2xl">
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 pb-6 border-b border-white/10">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-300 text-[10px] font-black uppercase tracking-wider mb-2">
-              <Globe className="w-3.5 h-3.5 text-amber-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
+              <Globe className="w-3.5 h-3.5 text-[#E4B169]" />
               <span>Meta Ads Raw Inbound Pipeline (India & International)</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-display font-black text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">
               Meta Leads Vault & Data Hub
             </h1>
             <p className="text-slate-400 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
@@ -245,7 +245,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
             <Button
               onClick={handleExportCSV}
               disabled={isExporting}
-              className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-black text-xs h-10 px-4 rounded-xl shadow-lg shadow-amber-500/20 flex items-center gap-2 transition-all active:scale-95"
+              className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-black font-bold text-xs h-10 px-4 rounded-xl shadow-lg  flex items-center gap-2 transition-all active:scale-95"
             >
               <Download className={cn("w-4 h-4", isExporting && "animate-bounce")} />
               <span>Export Raw CSV (Excel)</span>
@@ -258,7 +258,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
               size="sm"
               className="h-10 px-3 rounded-xl border-white/10 bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white"
             >
-              <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin text-amber-400")} />
+              <RefreshCw className={cn("w-3.5 h-3.5", loading && "animate-spin text-[#E4B169]")} />
             </Button>
           </div>
         </div>
@@ -267,9 +267,9 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
           {/* Total Leads */}
           <div className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/5">
-            <div className="flex items-center justify-between text-slate-400 text-[10px] font-black uppercase tracking-wider mb-1">
+            <div className="flex items-center justify-between text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
               <span>Total Inbound Leads</span>
-              <Database className="w-3.5 h-3.5 text-amber-400" />
+              <Database className="w-3.5 h-3.5 text-[#E4B169]" />
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold text-white">
               {totalInboundCount}
@@ -279,7 +279,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
 
           {/* Domestic Leads */}
           <div className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/5">
-            <div className="flex items-center justify-between text-slate-400 text-[10px] font-black uppercase tracking-wider mb-1">
+            <div className="flex items-center justify-between text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
               <span>Domestic (India)</span>
               <span className="text-base">🇮🇳</span>
             </div>
@@ -291,7 +291,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
 
           {/* International Leads */}
           <div className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/5">
-            <div className="flex items-center justify-between text-slate-400 text-[10px] font-black uppercase tracking-wider mb-1">
+            <div className="flex items-center justify-between text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
               <span>Abroad / NRI VIP</span>
               <span className="text-base">✈️</span>
             </div>
@@ -303,11 +303,11 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
 
           {/* Total Pipeline Valuation */}
           <div className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/5">
-            <div className="flex items-center justify-between text-slate-400 text-[10px] font-black uppercase tracking-wider mb-1">
+            <div className="flex items-center justify-between text-slate-400 text-[10px] font-bold uppercase tracking-wider mb-1">
               <span>Meta Pipeline Value</span>
-              <IndianRupee className="w-3.5 h-3.5 text-amber-400" />
+              <IndianRupee className="w-3.5 h-3.5 text-[#E4B169]" />
             </div>
-            <div className="text-xl sm:text-2xl font-extrabold text-amber-400 truncate">
+            <div className="text-xl sm:text-2xl font-extrabold text-[#E4B169] truncate">
               ₹{totalValueINR.toLocaleString('en-IN')}
             </div>
             <p className="text-[10px] text-slate-500 mt-0.5">~${Math.round(totalValueINR / 86).toLocaleString()} USD est.</p>
@@ -324,7 +324,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
             value={searchQuery}
             onChange={e => { setSearchQuery(e.target.value); setPage(1); }}
             placeholder="Search traveler, country, phone, city..."
-            className="pl-9 bg-[#07090E] border-white/10 text-xs text-white placeholder:text-slate-500 h-9 rounded-xl focus:border-amber-400 w-full"
+            className="pl-9 bg-[#07090E] border-white/10 text-xs text-white placeholder:text-slate-500 h-9 rounded-xl focus:border-[#E4B169] w-full"
           />
         </div>
 
@@ -335,7 +335,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
               onClick={() => { setOriginFilter('ALL'); setPage(1); }}
               className={cn(
                 "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
-                originFilter === 'ALL' ? "bg-amber-400 text-black font-bold shadow" : "text-slate-400 hover:text-white"
+                originFilter === 'ALL' ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow" : "text-slate-400 hover:text-white"
               )}
             >
               All Regions ({totalInboundCount})
@@ -344,7 +344,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
               onClick={() => { setOriginFilter('DOMESTIC'); setPage(1); }}
               className={cn(
                 "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1",
-                originFilter === 'DOMESTIC' ? "bg-amber-400 text-black font-bold shadow" : "text-slate-400 hover:text-white"
+                originFilter === 'DOMESTIC' ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow" : "text-slate-400 hover:text-white"
               )}
             >
               <span>🇮🇳 Domestic</span>
@@ -379,7 +379,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
       {/* 3. Raw Leads Data Stream */}
       {loading && leads.length === 0 ? (
         <div className="p-16 text-center text-slate-400 bg-[#0F141C]/50 rounded-2xl border border-white/5">
-          <RefreshCw className="w-8 h-8 animate-spin mx-auto text-amber-400 mb-3" />
+          <RefreshCw className="w-8 h-8 animate-spin mx-auto text-[#E4B169] mb-3" />
           <p className="text-sm font-semibold text-white">Connecting to Meta Lead Stream...</p>
           <p className="text-xs text-slate-400 mt-1">Ingesting real-time webhook payloads from Instagram & Facebook Ads.</p>
         </div>
@@ -428,7 +428,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
                       "flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border shrink-0",
                       lead.geo.isCallSafe 
                         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" 
-                        : "bg-amber-500/10 text-amber-300 border-amber-500/20"
+                        : "bg-[var(--dds-accent-saffron-soft)] text-amber-300 border-[#C68B3C]/25"
                     )}>
                       {lead.geo.isCallSafe ? <Sun className="w-2.5 h-2.5" /> : <Moon className="w-2.5 h-2.5" />}
                       <span>{lead.geo.localTimeFormatted}</span>
@@ -462,7 +462,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
                   {/* Trip Parameters */}
                   <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-[#07090E]/80 border border-white/5 mb-4 text-xs">
                     <div className="flex items-center gap-1.5 text-slate-300 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                       <span className="truncate">{lead.destination || 'Kashmir Tour'}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-slate-300">
@@ -493,7 +493,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
                     <Button
                       size="sm"
                       onClick={() => onOpenItineraryBuilder(lead)}
-                      className="bg-amber-400/15 hover:bg-amber-400 text-amber-300 hover:text-black border border-amber-400/30 text-[11px] h-8 rounded-lg font-bold flex items-center justify-center gap-1 transition-all"
+                      className="bg-amber-400/15 hover:bg-amber-400 text-amber-300 hover:text-black border border-[#C68B3C]/35 text-[11px] h-8 rounded-lg font-bold flex items-center justify-center gap-1 transition-all"
                     >
                       <FileEdit className="w-3 h-3" />
                       <span>Studio</span>

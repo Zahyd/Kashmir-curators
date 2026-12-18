@@ -341,11 +341,11 @@ export default function CMSInquiries() {
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3.5 w-full xl:w-auto flex-1 max-w-3xl">
           <div className="relative flex-1 group">
             <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Search className="w-4 h-4 text-amber-400/60 group-focus-within:text-amber-400 transition-colors" />
+              <Search className="w-4 h-4 text-[#E4B169]/60 group-focus-within:text-[#E4B169] transition-colors" />
             </div>
             <Input 
               placeholder="Search Inquiries (ID, Guest, Phone, Destination)..." 
-              className="pl-12 bg-white/[0.04] border border-white/15 focus:border-amber-400/60 focus:ring-2 focus:ring-amber-400/10 text-white placeholder:text-white/40 h-13 rounded-2xl text-sm transition-all duration-300 shadow-inner"
+              className="pl-12 bg-white/[0.04] border border-white/15 focus:border-[#E4B169]/60 focus:ring-2 focus:ring-amber-400/10 text-white placeholder:text-white/40 h-13 rounded-2xl text-sm transition-all duration-300 shadow-inner"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -354,20 +354,20 @@ export default function CMSInquiries() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="h-13 bg-white/[0.04] border border-white/15 hover:border-amber-400/40 text-white/90 hover:text-white hover:bg-white/[0.08] gap-2.5 px-5 rounded-2xl transition-all shadow-sm">
-                <Filter className="w-4 h-4 text-amber-400" />
-                <span className="text-xs font-black uppercase tracking-wider">Filters</span>
+                <Filter className="w-4 h-4 text-[#E4B169]" />
+                <span className="text-xs font-bold uppercase tracking-wider">Filters</span>
                 {statusFilter.length > 0 && (
-                  <Badge className="bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full font-black text-[9px] shadow-sm">{statusFilter.length}</Badge>
+                  <Badge className="bg-[#C68B3C] text-[#090F0D] px-2 py-0.5 rounded-full font-bold text-[9px] shadow-sm">{statusFilter.length}</Badge>
                 )}
                 <ChevronDown className="w-3.5 h-3.5 opacity-40 ml-1" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-72 bg-[#0a0f14]/98 backdrop-blur-2xl border-amber-500/20 text-white p-2 rounded-2xl shadow-2xl" align="end">
-              <DropdownMenuItem onClick={() => fetchInquiries()} className="cursor-pointer p-3 rounded-xl gap-3 text-amber-300 font-bold hover:bg-amber-400/10">
-                <ArrowUpDown className="w-4 h-4 text-amber-400" /> Refresh Intelligence Queue
+            <DropdownMenuContent className="w-72 bg-[#0a0f14]/98 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl" align="end">
+              <DropdownMenuItem onClick={() => fetchInquiries()} className="cursor-pointer p-3 rounded-xl gap-3 text-amber-300 font-bold hover:bg-[var(--dds-accent-saffron-soft)]">
+                <ArrowUpDown className="w-4 h-4 text-[#E4B169]" /> Refresh Intelligence Queue
               </DropdownMenuItem>
               <DropdownMenuSeparator className="bg-white/10 mx-2" />
-              <DropdownMenuLabel className="px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Filter by Status</DropdownMenuLabel>
+              <DropdownMenuLabel className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Filter by Status</DropdownMenuLabel>
               <DropdownMenuSeparator className="bg-white/10 mx-2" />
               {[
                 { label: 'New Requests', id: 'New' },
@@ -378,7 +378,7 @@ export default function CMSInquiries() {
                   key={status.id}
                   checked={statusFilter.includes(status.id)}
                   onCheckedChange={() => toggleStatusFilter(status.id)}
-                  className="cursor-pointer p-3 rounded-xl focus:bg-amber-400/10 focus:text-amber-200"
+                  className="cursor-pointer p-3 rounded-xl focus:bg-[var(--dds-accent-saffron-soft)] focus:text-amber-200"
                 >
                   <span className="text-xs font-bold">{status.label}</span>
                 </DropdownMenuCheckboxItem>
@@ -386,7 +386,7 @@ export default function CMSInquiries() {
               <DropdownMenuSeparator className="bg-white/10 mx-2" />
               <DropdownMenuItem 
                 onClick={() => setStatusFilter([])}
-                className="text-center justify-center text-amber-300 text-[10px] font-black uppercase tracking-widest p-2.5 cursor-pointer hover:bg-amber-400/10 rounded-xl"
+                className="text-center justify-center text-amber-300 text-[10px] font-bold uppercase tracking-widest p-2.5 cursor-pointer hover:bg-[var(--dds-accent-saffron-soft)] rounded-xl"
               >
                 Reset All Filters
               </DropdownMenuItem>
@@ -396,15 +396,15 @@ export default function CMSInquiries() {
 
         <div className="flex flex-col sm:flex-row gap-3 w-full xl:w-auto">
           <Button variant="outline" onClick={handleExportCSV} className="flex-1 xl:flex-none h-13 bg-white/[0.04] border border-white/15 hover:border-amber-400/40 text-white/90 hover:text-white hover:bg-white/[0.08] px-6 rounded-2xl transition-all shadow-sm group cursor-pointer">
-            <Download className="w-4 h-4 mr-2.5 text-amber-400 group-hover:-translate-y-0.5 transition-transform" />
-            <span className="text-xs font-black uppercase tracking-wider">Export CSV</span>
+            <Download className="w-4 h-4 mr-2.5 text-[#E4B169] group-hover:-translate-y-0.5 transition-transform" />
+            <span className="text-xs font-bold uppercase tracking-wider">Export CSV</span>
           </Button>
           <Button 
             onClick={() => setIsManualModalOpen(true)}
-            className="flex-1 xl:flex-none h-13 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 font-black px-7 rounded-2xl shadow-xl shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-[1.02] transition-all duration-300 flex items-center justify-center gap-2"
+            className="flex-1 xl:flex-none h-13 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-500 text-slate-950 font-bold px-7 rounded-2xl shadow-xl shadow-amber-500/25 hover:shadow-amber-500/40 hover:scale-[1.02] transition-all duration-300 flex items-center justify-center gap-2"
           >
             <PlusCircle className="w-4 h-4 text-slate-950" />
-            <span className="text-xs font-black uppercase tracking-wider">Manual Entry</span>
+            <span className="text-xs font-bold uppercase tracking-wider">Manual Entry</span>
           </Button>
         </div>
       </div>
@@ -418,14 +418,14 @@ export default function CMSInquiries() {
           <table className="w-full text-left border-collapse min-w-[980px]">
             <thead>
               <tr className="border-b border-white/10 bg-white/[0.02]">
-                <th className="px-6 py-5 font-black text-amber-200/80 text-[10px] uppercase tracking-[0.25em] w-40">Lead Reference</th>
-                <th className="px-6 py-5 font-black text-amber-200/80 text-[10px] uppercase tracking-[0.25em] min-w-[240px]">Guest Profile</th>
-                <th className="px-6 py-5 font-black text-amber-200/80 text-[10px] uppercase tracking-[0.25em] min-w-[260px]">Itinerary & Route</th>
-                <th className="px-6 py-5 font-black text-amber-200/80 text-[10px] uppercase tracking-[0.25em] w-48">Pipeline Status</th>
+                <th className="px-6 py-5 font-bold text-amber-200/80 text-[10px] uppercase tracking-[0.25em] w-40">Lead Reference</th>
+                <th className="px-6 py-5 font-bold text-amber-200/80 text-[10px] uppercase tracking-[0.25em] min-w-[240px]">Guest Profile</th>
+                <th className="px-6 py-5 font-bold text-amber-200/80 text-[10px] uppercase tracking-[0.25em] min-w-[260px]">Itinerary & Route</th>
+                <th className="px-6 py-5 font-bold text-amber-200/80 text-[10px] uppercase tracking-[0.25em] w-48">Pipeline Status</th>
                 {canAssign && (
-                  <th className="px-6 py-5 font-black text-amber-200/80 text-[10px] uppercase tracking-[0.25em] min-w-[190px]">Lead Liaison</th>
+                  <th className="px-6 py-5 font-bold text-amber-200/80 text-[10px] uppercase tracking-[0.25em] min-w-[190px]">Lead Liaison</th>
                 )}
-                <th className="px-6 py-5 font-black text-amber-200/80 text-[10px] uppercase tracking-[0.25em] text-right w-44">Actions</th>
+                <th className="px-6 py-5 font-bold text-amber-200/80 text-[10px] uppercase tracking-[0.25em] text-right w-44">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -433,7 +433,7 @@ export default function CMSInquiries() {
                 <tr key={inq.id} className="hover:bg-white/[0.04] transition-all duration-200 group/row">
                   <td className="px-6 py-5 align-top">
                     <div className="space-y-1.5">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 font-mono font-bold text-xs shadow-sm group-hover/row:border-amber-400/60 transition-colors">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/35 text-amber-300 font-mono font-bold text-xs shadow-sm group-hover/row:border-amber-400/60 transition-colors">
                         {formatId(inq.id, inq.leadId)}
                       </span>
                       <div className="flex items-center gap-1.5 text-[10px] text-white/50 font-semibold uppercase tracking-wider">
@@ -442,16 +442,16 @@ export default function CMSInquiries() {
                       </div>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                         {typeof inq.leadScore === 'number' && inq.leadScore > 0 && (
-                          <span className={`text-[9px] font-black px-2 py-0.5 rounded-md shadow-sm ${
+                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md shadow-sm ${
                             inq.leadScore >= 75 ? 'bg-red-500/20 text-red-300 border border-red-500/30' :
-                            inq.leadScore >= 50 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
+                            inq.leadScore >= 50 ? 'bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30' :
                             'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                           }`}>
                             {inq.leadScore >= 75 ? '🔥' : inq.leadScore >= 50 ? '⚡' : '🌱'} {inq.leadScore} Score
                           </span>
                         )}
                         {inq.leadCategory && (
-                          <span className="text-[9px] text-amber-300/90 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-md font-mono truncate max-w-[130px]">
+                          <span className="text-[9px] text-amber-300/90 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-2 py-0.5 rounded-md font-mono truncate max-w-[130px]">
                             {inq.leadCategory.replace(/_/g, ' ')}
                           </span>
                         )}
@@ -460,7 +460,7 @@ export default function CMSInquiries() {
                   </td>
                   <td className="px-6 py-5 align-top">
                     <div className="flex items-start gap-3.5">
-                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500/20 via-amber-400/10 to-transparent border border-amber-400/30 flex items-center justify-center text-amber-300 font-black text-base relative shadow-md overflow-hidden shrink-0">
+                      <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500/20 via-amber-400/10 to-transparent border border-[#C68B3C]/35 flex items-center justify-center text-amber-300 font-bold text-base relative shadow-md overflow-hidden shrink-0">
                         <span>{inq.customerName.charAt(0).toUpperCase()}</span>
                       </div>
                       <div className="space-y-1 min-w-0">
@@ -474,7 +474,7 @@ export default function CMSInquiries() {
                               className="text-white/50 hover:text-amber-300 text-xs flex items-center gap-1.5 transition-colors truncate"
                               title={inq.email}
                             >
-                              <Mail className="w-3 h-3 text-amber-400/60 shrink-0" />
+                              <Mail className="w-3 h-3 text-[#E4B169]/60 shrink-0" />
                               <span className="truncate">{inq.email}</span>
                             </a>
                           )}
@@ -495,10 +495,10 @@ export default function CMSInquiries() {
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-white font-bold text-sm tracking-tight flex items-center gap-1.5">
-                          <Plane className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <Plane className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                           <span>{inq.destination}</span>
                         </span>
-                        <span className="text-[10px] text-amber-300/80 font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/5 border border-white/10 shrink-0">
+                        <span className="text-[10px] text-amber-300/80 font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/5 border border-white/10 shrink-0">
                           {inq.duration}
                         </span>
                       </div>
@@ -515,7 +515,7 @@ export default function CMSInquiries() {
                         {inq.budget && (
                           <Badge 
                             variant="outline" 
-                            className="bg-amber-400/10 border-amber-400/30 text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 text-amber-300 shrink-0"
+                            className="bg-[var(--dds-accent-saffron-soft)] border-[#C68B3C]/35 text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 text-amber-300 shrink-0"
                           >
                             {inq.budget}
                           </Badge>
@@ -525,9 +525,9 @@ export default function CMSInquiries() {
                   </td>
                   <td className="px-6 py-5 align-top">
                     <Badge className={cn(
-                      "px-3.5 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-[0.18em] border shadow-md inline-flex items-center gap-2",
+                      "px-3.5 py-1.5 rounded-xl text-[9px] font-bold uppercase tracking-[0.18em] border shadow-md inline-flex items-center gap-2",
                       inq.status === 'New' ? 'bg-blue-500/15 text-blue-300 border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.15)]' :
-                      inq.status === 'Pending Curation' ? 'bg-amber-500/15 text-amber-300 border-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.15)]' :
+                      inq.status === 'Pending Curation' ? 'bg-[#C68B3C]/15 text-amber-300 border-[#C68B3C]/30 shadow-[0_0_12px_rgba(245,158,11,0.15)]' :
                       'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.15)]'
                     )}>
                       <div className={cn(
@@ -554,13 +554,13 @@ export default function CMSInquiries() {
                       ) : (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-9 px-3.5 rounded-xl bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/25 gap-2 text-[10px] font-black uppercase tracking-wider">
+                            <Button variant="ghost" size="sm" className="h-9 px-3.5 rounded-xl bg-blue-500/10 text-blue-300 hover:bg-blue-500/20 border border-blue-500/25 gap-2 text-[10px] font-bold uppercase tracking-wider">
                               <UserPlus className="w-3.5 h-3.5" />
                               <span>Assign</span>
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="w-56 bg-[#0a0f14]/98 backdrop-blur-2xl border-amber-500/20 text-white p-2 rounded-2xl shadow-2xl">
-                            <DropdownMenuLabel className="px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Select Agent</DropdownMenuLabel>
+                          <DropdownMenuContent align="start" className="w-56 bg-[#0a0f14]/98 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl">
+                            <DropdownMenuLabel className="px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Select Agent</DropdownMenuLabel>
                             <DropdownMenuSeparator className="bg-white/10 mx-2" />
                             {SALES_AGENTS.map(agent => (
                               <DropdownMenuItem 
@@ -603,7 +603,7 @@ export default function CMSInquiries() {
                         size="icon" 
                         title="View Full Lead Intelligence"
                         onClick={() => setSelectedInquiry(inq)}
-                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 hover:border-amber-400/40 hover:bg-amber-400/10 text-white/70 hover:text-amber-300 transition-all duration-200"
+                        className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 hover:border-amber-400/40 hover:bg-[var(--dds-accent-saffron-soft)] text-white/70 hover:text-amber-300 transition-all duration-200"
                       >
                         <Eye className="w-4 h-4" />
                       </Button>
@@ -614,8 +614,8 @@ export default function CMSInquiries() {
                             <MoreVertical className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-64 bg-[#0a0f14]/98 backdrop-blur-2xl border-amber-500/20 text-white p-2 rounded-2xl shadow-2xl">
-                          <DropdownMenuLabel className="px-4 py-2.5 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Node Actions</DropdownMenuLabel>
+                        <DropdownMenuContent align="end" className="w-64 bg-[#0a0f14]/98 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl">
+                          <DropdownMenuLabel className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Node Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator className="bg-white/10 mx-2" />
                           <DropdownMenuItem onClick={() => handleStatusChange(inq.id, 'New')} className="cursor-pointer p-2.5 rounded-xl gap-3 hover:bg-white/5">
                             <div className="w-2 h-2 rounded-full bg-blue-400" />
@@ -628,15 +628,15 @@ export default function CMSInquiries() {
                           <DropdownMenuSeparator className="bg-white/10 mx-2" />
                           <DropdownMenuItem 
                             onClick={() => { setSelectedInquiry(inq); setIsUploadModalOpen(true); }}
-                            className="text-amber-300 font-bold p-2.5 rounded-xl gap-3 hover:bg-amber-400/10 focus:bg-amber-400/10 cursor-pointer"
+                            className="text-amber-300 font-bold p-2.5 rounded-xl gap-3 hover:bg-[var(--dds-accent-saffron-soft)] focus:bg-[var(--dds-accent-saffron-soft)] cursor-pointer"
                           >
-                            <FileUp className="w-4 h-4 text-amber-400" /> 
+                            <FileUp className="w-4 h-4 text-[#E4B169]" /> 
                             <span className="text-xs">Deploy Bespoke Proposal</span>
                           </DropdownMenuItem>
                           {canAssign && inq.assignedTo && (
                             <>
                               <DropdownMenuSeparator className="bg-white/10 mx-2" />
-                              <DropdownMenuLabel className="px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">Reassign Agent</DropdownMenuLabel>
+                              <DropdownMenuLabel className="px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Reassign Agent</DropdownMenuLabel>
                               {SALES_AGENTS.filter(a => a.code !== inq.assignedTo).map(agent => (
                                 <DropdownMenuItem 
                                   key={agent.code}
@@ -659,12 +659,12 @@ export default function CMSInquiries() {
           </table>
           {filteredInquiries.length === 0 && (
             <div className="p-24 text-center flex flex-col items-center justify-center animate-in fade-in zoom-in duration-500">
-              <div className="w-20 h-20 rounded-3xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center mb-6">
-                <Search className="w-8 h-8 text-amber-400" />
+              <div className="w-20 h-20 rounded-3xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center mb-6">
+                <Search className="w-8 h-8 text-[#E4B169]" />
               </div>
               <h3 className="text-xl font-display font-bold text-white mb-2">No Matching Inquiries Found</h3>
               <p className="text-white/40 text-sm max-w-sm mb-6 font-medium">No intelligence nodes match your current filtering parameters. Adjust your search keywords or clear status filters.</p>
-              <Button variant="outline" onClick={() => { setSearchTerm(''); setStatusFilter([]); }} className="h-11 bg-amber-400/15 border border-amber-400/30 text-amber-300 hover:bg-amber-400 hover:text-black rounded-xl font-black text-xs uppercase tracking-wider px-6 transition-all">
+              <Button variant="outline" onClick={() => { setSearchTerm(''); setStatusFilter([]); }} className="h-11 bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 hover:bg-amber-400 hover:text-black rounded-xl font-bold text-xs uppercase tracking-wider px-6 transition-all">
                 Reset All Filters
               </Button>
             </div>
@@ -680,15 +680,15 @@ export default function CMSInquiries() {
             
             <div className="flex justify-between items-start mb-5 relative z-10">
               <div className="space-y-1">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-400/10 border border-amber-400/30 text-amber-300 font-mono font-bold text-xs">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/35 text-amber-300 font-mono font-bold text-xs">
                   {formatId(inq.id, inq.leadId)}
                 </span>
                 <p className="text-[10px] text-white/50 uppercase tracking-wider font-bold mt-1">{inq.date}</p>
               </div>
               <Badge className={cn(
-                "px-3 py-1 rounded-xl text-[9px] font-black uppercase tracking-wider border shadow-sm",
+                "px-3 py-1 rounded-xl text-[9px] font-bold uppercase tracking-wider border shadow-sm",
                 inq.status === 'New' ? 'bg-blue-500/15 text-blue-300 border-blue-500/30' :
-                inq.status === 'Pending Curation' ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' :
+                inq.status === 'Pending Curation' ? 'bg-[#C68B3C]/15 text-amber-300 border-[#C68B3C]/30' :
                 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
               )}>
                 {inq.status}
@@ -696,7 +696,7 @@ export default function CMSInquiries() {
             </div>
             
             <div className="flex items-center gap-4 mb-5 border-b border-white/10 pb-5 relative z-10">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-400/30 flex items-center justify-center text-amber-300 font-black text-lg shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-[#C68B3C]/35 flex items-center justify-center text-amber-300 font-bold text-lg shadow-inner">
                 {inq.customerName.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
@@ -704,7 +704,7 @@ export default function CMSInquiries() {
                 <div className="flex flex-col gap-0.5 mt-0.5">
                   {inq.email && (
                     <span className="text-[11px] text-white/50 flex items-center gap-1.5 truncate">
-                      <Mail className="w-3 h-3 text-amber-400/60 shrink-0" />
+                      <Mail className="w-3 h-3 text-[#E4B169]/60 shrink-0" />
                       <span className="truncate">{inq.email}</span>
                     </span>
                   )}
@@ -729,7 +729,7 @@ export default function CMSInquiries() {
               </div>
               <div className="flex justify-between items-center text-xs">
                 <span className="text-white/40 uppercase tracking-wider font-bold text-[10px]">Budget</span>
-                <span className="text-amber-300 font-bold bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-lg text-[10px]">{inq.budget}</span>
+                <span className="text-amber-300 font-bold bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-2 py-0.5 rounded-lg text-[10px]">{inq.budget}</span>
               </div>
             </div>
 
@@ -762,21 +762,21 @@ export default function CMSInquiries() {
       {/* Details Intelligence Modal */}
       {selectedInquiry && !isUploadModalOpen && (
         <Dialog open={!!selectedInquiry} onOpenChange={() => setSelectedInquiry(null)}>
-          <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-0 overflow-hidden rounded-3xl sm:rounded-[2.5rem] shadow-2xl flex flex-col my-auto">
+          <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-0 overflow-hidden rounded-3xl sm:rounded-2xl shadow-2xl flex flex-col my-auto">
             <div className="absolute top-0 right-0 w-96 h-96 bg-kashmir-gold/5 blur-[120px] -mr-48 -mt-48 pointer-events-none" />
             
             <div className="p-6 sm:p-8 lg:p-10 relative z-10 overflow-y-auto max-h-[calc(90vh-1rem)] custom-scrollbar">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 border-b border-white/5 pb-6">
                 <div className="space-y-2">
-                  <p className="text-[10px] font-black uppercase tracking-[0.4em] text-kashmir-gold/60">Strategic Inquiry Detail</p>
-                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-display font-black text-white leading-tight break-all">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-kashmir-gold/60">Strategic Inquiry Detail</p>
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-display font-bold text-white leading-tight break-all">
                     Node <span className="text-kashmir-gold">{formatId(selectedInquiry.id, selectedInquiry.leadId)}</span>
                   </h2>
                   <div className="flex items-center gap-2 flex-wrap pt-1">
                     {typeof selectedInquiry.leadScore === 'number' && (
-                      <span className={`text-[10px] font-black px-3 py-1 rounded-full ${
+                      <span className={`text-[10px] font-bold px-3 py-1 rounded-full ${
                         selectedInquiry.leadScore >= 75 ? 'bg-red-500/20 text-red-400 border border-red-500/30' :
-                        selectedInquiry.leadScore >= 50 ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' :
+                        selectedInquiry.leadScore >= 50 ? 'bg-[#C68B3C]/20 text-[#E4B169] border border-[#C68B3C]/30' :
                         'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                       }`}>
                         {selectedInquiry.leadScore >= 75 ? '🔥 High Intent' : selectedInquiry.leadScore >= 50 ? '⚡ Warm Lead' : '🌱 Discovery Lead'} • Score {selectedInquiry.leadScore}/100
@@ -795,9 +795,9 @@ export default function CMSInquiries() {
                   </div>
                 </div>
                 <Badge className={cn(
-                  "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] border-none shadow-xl self-start sm:self-auto shrink-0",
+                  "px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] border-none shadow-xl self-start sm:self-auto shrink-0",
                   selectedInquiry.status === 'New' ? 'bg-blue-500/20 text-blue-400' :
-                  selectedInquiry.status === 'Pending Curation' ? 'bg-amber-500/20 text-amber-500' :
+                  selectedInquiry.status === 'Pending Curation' ? 'bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)]' :
                   'bg-emerald-500/20 text-emerald-400'
                 )}>
                   {selectedInquiry.status}
@@ -806,8 +806,8 @@ export default function CMSInquiries() {
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
                 <div className="space-y-6">
-                  <div className="space-y-6 p-6 sm:p-8 rounded-2xl sm:rounded-[2rem] bg-white/[0.02] border border-white/5">
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/30 flex items-center gap-3">
+                  <div className="space-y-6 p-6 sm:p-8 rounded-2xl sm:rounded-xl bg-white/[0.02] border border-white/5">
+                    <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/30 flex items-center gap-3">
                       <div className="w-1.5 h-1.5 rounded-full bg-kashmir-gold" />
                       Client Intelligence Profile
                     </h4>
@@ -817,7 +817,7 @@ export default function CMSInquiries() {
                           <Users className="w-5 h-5 text-white/40" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[9px] font-black uppercase tracking-widest text-white/20 mb-0.5">Entity Name</p>
+                          <p className="text-[9px] font-bold uppercase tracking-widest text-white/20 mb-0.5">Entity Name</p>
                           <p className="font-bold text-base sm:text-lg text-white truncate">{selectedInquiry.customerName}</p>
                         </div>
                       </div>
@@ -826,7 +826,7 @@ export default function CMSInquiries() {
                           <Mail className="w-5 h-5 text-white/40" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[9px] font-black uppercase tracking-widest text-white/20 mb-0.5">Verified Email</p>
+                          <p className="text-[9px] font-bold uppercase tracking-widest text-white/20 mb-0.5">Verified Email</p>
                           <p className="font-bold text-sm sm:text-base text-white break-all">{selectedInquiry.email}</p>
                         </div>
                       </div>
@@ -835,7 +835,7 @@ export default function CMSInquiries() {
                           <Phone className="w-5 h-5 text-white/40" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[9px] font-black uppercase tracking-widest text-white/20 mb-0.5">Contact Synchronized</p>
+                          <p className="text-[9px] font-bold uppercase tracking-widest text-white/20 mb-0.5">Contact Synchronized</p>
                           <p className="font-bold text-sm sm:text-base text-white">{selectedInquiry.phone}</p>
                         </div>
                       </div>
@@ -843,13 +843,13 @@ export default function CMSInquiries() {
                   </div>
 
                   {/* CRM Pipeline Operations */}
-                  <div className="space-y-4 p-6 sm:p-8 rounded-2xl sm:rounded-[2rem] bg-white/[0.02] border border-white/5">
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-white/30 flex items-center gap-3">
+                  <div className="space-y-4 p-6 sm:p-8 rounded-2xl sm:rounded-xl bg-white/[0.02] border border-white/5">
+                    <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] text-white/30 flex items-center gap-3">
                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       CRM Pipeline Operations
                     </h4>
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-white/50">Lead Stage State</span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/50">Lead Stage State</span>
                       <select
                         value={selectedInquiry.leadStage || 'NEW_LEAD'}
                         onChange={async (e) => {
@@ -899,47 +899,47 @@ export default function CMSInquiries() {
                 </div>
 
                 <div className="space-y-6">
-                  <div className="space-y-5 p-6 sm:p-8 rounded-2xl sm:rounded-[2rem] bg-kashmir-gold/[0.02] border border-kashmir-gold/10">
-                    <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-kashmir-gold/60 flex items-center gap-3">
+                  <div className="space-y-5 p-6 sm:p-8 rounded-2xl sm:rounded-xl bg-kashmir-gold/[0.02] border border-kashmir-gold/10">
+                    <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] text-kashmir-gold/60 flex items-center gap-3">
                       <div className="w-1.5 h-1.5 rounded-full bg-white/40" />
                       Trip Configuration Parameters
                     </h4>
                     <div className="space-y-4">
                       <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Operational Target</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Operational Target</span>
                         <span className="font-bold text-sm text-white text-right break-words">{selectedInquiry.destination}</span>
                       </div>
                       <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Temporal Frame</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Temporal Frame</span>
                         <span className="font-bold text-sm text-white text-right">{selectedInquiry.duration}</span>
                       </div>
                       {selectedInquiry.arrivalCity && (
                         <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Arrival City</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Arrival City</span>
                           <span className="font-bold text-sm text-white text-right">{selectedInquiry.arrivalCity}</span>
                         </div>
                       )}
                       {(selectedInquiry.adultsCount || selectedInquiry.childrenCount) && (
                         <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Party Dynamics</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Party Dynamics</span>
                           <span className="font-bold text-sm text-white text-right">
                             {selectedInquiry.adultsCount || 0} Adults {selectedInquiry.childrenCount ? `, ${selectedInquiry.childrenCount} Children` : ''}
                           </span>
                         </div>
                       )}
                       <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Asset Preference</span>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Asset Preference</span>
                         <span className="font-bold text-sm text-white text-right break-words max-w-[65%]">{selectedInquiry.accommodation || selectedInquiry.preferredAccommodation}</span>
                       </div>
                       {selectedInquiry.transportPreference && (
                         <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Transport Preference</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Transport Preference</span>
                           <span className="font-bold text-sm text-white text-right">{selectedInquiry.transportPreference}</span>
                         </div>
                       )}
                       {selectedInquiry.wantOffbeat && (
                         <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Offbeat Interest</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Offbeat Interest</span>
                           <Badge className="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[9px] font-mono">
                             {selectedInquiry.wantOffbeat}
                           </Badge>
@@ -947,17 +947,17 @@ export default function CMSInquiries() {
                       )}
                       {selectedInquiry.travelStyle && (
                         <div className="flex justify-between items-start gap-4 border-b border-white/5 pb-3">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Travel Style</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0 mt-0.5">Travel Style</span>
                           <span className="font-bold text-sm text-white text-right">{selectedInquiry.travelStyle}</span>
                         </div>
                       )}
                       <div className="flex justify-between items-center gap-4 border-b border-white/5 pb-3">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-white/30 shrink-0">Fiscal Constraint</span>
-                        <Badge className="bg-kashmir-gold text-black px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest">{selectedInquiry.budget || selectedInquiry.budgetRange}</Badge>
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 shrink-0">Fiscal Constraint</span>
+                        <Badge className="bg-kashmir-gold text-black px-3 py-1 rounded-lg text-[9px] font-bold uppercase tracking-widest">{selectedInquiry.budget || selectedInquiry.budgetRange}</Badge>
                       </div>
                       {selectedInquiry.notes && (
                         <div className="pt-2">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-white/30 block mb-1">Guest Notes & Special Requests</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-white/30 block mb-1">Guest Notes & Special Requests</span>
                           <p className="text-xs text-white/70 italic bg-white/5 p-3 rounded-xl border border-white/5">{selectedInquiry.notes}</p>
                         </div>
                       )}
@@ -969,22 +969,22 @@ export default function CMSInquiries() {
                       const flight = JSON.parse(selectedInquiry.flightDetails);
                       if (!flight || !flight.includeFlights) return null;
                       return (
-                        <div className="space-y-4 p-6 sm:p-8 rounded-2xl sm:rounded-[2rem] bg-blue-500/[0.02] border border-blue-500/10 animate-in fade-in duration-500 text-left">
-                          <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-blue-400 flex items-center gap-3">
+                        <div className="space-y-4 p-6 sm:p-8 rounded-2xl sm:rounded-xl bg-blue-500/[0.02] border border-blue-500/10 animate-in fade-in duration-500 text-left">
+                          <h4 className="text-[10px] font-bold uppercase tracking-[0.4em] text-blue-400 flex items-center gap-3">
                             <Plane className="w-4 h-4 text-blue-400 animate-pulse" />
                             Requested Flight Enquiry
                           </h4>
                           <div className="space-y-3 text-sm">
                             <div className="flex justify-between items-center border-b border-white/5 pb-2.5">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-white/25">Route</span>
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-white/25">Route</span>
                               <span className="font-bold text-white uppercase text-xs sm:text-sm">{flight.originCity || flight.origin} &rarr; {flight.destinationCity || flight.destination}</span>
                             </div>
                             <div className="flex justify-between items-center border-b border-white/5 pb-2.5">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-white/25">Trip Class</span>
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-white/25">Trip Class</span>
                               <span className="font-bold text-white capitalize text-xs sm:text-sm">{flight.tripType === 'roundtrip' ? 'Round Trip' : 'One Way'} • {flight.cabinClass ? flight.cabinClass.replace('_', ' ') : 'Economy'}</span>
                             </div>
                             <div className="flex justify-between items-center pb-1">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-white/25">Timing / Direct</span>
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-white/25">Timing / Direct</span>
                               <span className="font-bold text-white capitalize text-xs sm:text-sm">Departure: {flight.departureTimePref} • {flight.directOnly ? 'Direct Only' : 'Layovers OK'}</span>
                             </div>
                           </div>
@@ -998,7 +998,7 @@ export default function CMSInquiries() {
               </div>
 
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pt-6 border-t border-white/5">
-                <Button variant="ghost" onClick={() => setSelectedInquiry(null)} className="w-full sm:w-auto h-12 px-6 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-white/40 hover:text-white hover:bg-white/5">
+                <Button variant="ghost" onClick={() => setSelectedInquiry(null)} className="w-full sm:w-auto h-12 px-6 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 hover:text-white hover:bg-white/5">
                   Terminate View
                 </Button>
                 <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
@@ -1006,11 +1006,11 @@ export default function CMSInquiries() {
                     onClick={() => {
                       navigate(`/sales/portal?inquiryId=${selectedInquiry.id}`);
                     }}
-                    className="flex-1 sm:flex-initial h-12 px-5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[10px] font-black uppercase tracking-[0.2em] text-blue-400 hover:bg-blue-500 hover:text-white"
+                    className="flex-1 sm:flex-initial h-12 px-5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400 hover:bg-blue-500 hover:text-white"
                   >
                     <Sparkles className="w-4 h-4 mr-2" /> Itinerary Builder
                   </Button>
-                  <Button onClick={() => setIsUploadModalOpen(true)} className="flex-1 sm:flex-initial h-12 px-6 rounded-xl bg-kashmir-gold text-black hover:bg-amber-500 font-black text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-kashmir-gold/20">
+                  <Button onClick={() => setIsUploadModalOpen(true)} className="flex-1 sm:flex-initial h-12 px-6 rounded-xl bg-kashmir-gold text-black hover:bg-amber-500 font-bold text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-kashmir-gold/20">
                     <FileUp className="w-4 h-4 mr-2" /> Deploy Proposal
                   </Button>
                 </div>
@@ -1023,19 +1023,19 @@ export default function CMSInquiries() {
       {/* Deployment Modal (Proposal Upload) */}
       {isUploadModalOpen && (
         <Dialog open={isUploadModalOpen} onOpenChange={(o) => !o && setIsUploadModalOpen(false)}>
-          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-[2.5rem] shadow-2xl custom-scrollbar my-auto">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-2xl shadow-2xl custom-scrollbar my-auto">
             <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 blur-[100px] -mr-32 -mt-32 pointer-events-none" />
             
             <div className="text-center mb-8">
-              <Badge className="bg-emerald-500/10 text-emerald-400 border-none px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.3em] mb-4">
+              <Badge className="bg-emerald-500/10 text-emerald-400 border-none px-4 py-1.5 rounded-full text-[9px] font-bold uppercase tracking-[0.3em] mb-4">
                 Node Deployment Ready
               </Badge>
-              <h2 className="text-2xl sm:text-4xl font-display font-black text-white leading-tight">Publish <span className="text-kashmir-gold">Enterprise</span> Proposal</h2>
+              <h2 className="text-2xl sm:text-4xl font-display font-bold text-white leading-tight">Publish <span className="text-kashmir-gold">Enterprise</span> Proposal</h2>
             </div>
 
             <div className="space-y-6 sm:space-y-8 relative z-10">
               <div 
-                className="group relative p-8 sm:p-12 border-2 border-dashed border-white/10 rounded-2xl sm:rounded-[2rem] bg-white/[0.01] hover:bg-white/[0.03] hover:border-kashmir-gold/30 transition-all duration-700 cursor-pointer overflow-hidden"
+                className="group relative p-8 sm:p-12 border-2 border-dashed border-white/10 rounded-2xl sm:rounded-xl bg-white/[0.01] hover:bg-white/[0.03] hover:border-kashmir-gold/30 transition-all duration-700 cursor-pointer overflow-hidden"
                 onClick={() => document.getElementById('proposal-upload')?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { 
@@ -1060,28 +1060,28 @@ export default function CMSInquiries() {
                     <FileUp className="w-8 h-8 text-kashmir-gold" />
                   </div>
                   <h3 className="text-lg sm:text-2xl font-display font-bold text-white mb-2">Sync Bespoke Itinerary</h3>
-                  <p className="text-white/30 text-xs font-black uppercase tracking-[0.15em] max-w-[240px]">Drag & Drop Encrypted PDF or Click to Select</p>
+                  <p className="text-white/30 text-xs font-bold uppercase tracking-[0.15em] max-w-[240px]">Drag & Drop Encrypted PDF or Click to Select</p>
                 </div>
               </div>
 
               <div className="p-5 sm:p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3 text-xs">
-                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">
                   <span>Notification Protocol</span>
                   <span className="text-emerald-500">Automated SMS/Email</span>
                 </div>
-                <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">
                   <span>Dashboard Access</span>
                   <span className="text-emerald-500">Instant Sync</span>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                <Button variant="ghost" onClick={() => setIsUploadModalOpen(false)} className="w-full sm:flex-1 h-12 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-white/40 hover:text-white">
+                <Button variant="ghost" onClick={() => setIsUploadModalOpen(false)} className="w-full sm:flex-1 h-12 rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 hover:text-white">
                   Abort Deployment
                 </Button>
                 <Button 
                   onClick={() => document.getElementById('proposal-upload')?.click()} 
-                  className="w-full sm:flex-[2] h-12 rounded-xl bg-kashmir-gold text-black hover:bg-amber-500 font-black text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-kashmir-gold/20"
+                  className="w-full sm:flex-[2] h-12 rounded-xl bg-kashmir-gold text-black hover:bg-amber-500 font-bold text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-kashmir-gold/20"
                 >
                   {isUploading ? (
                     <div className="flex items-center gap-2">
@@ -1104,20 +1104,20 @@ export default function CMSInquiries() {
       {/* Manual Entry Modal */}
       {isManualModalOpen && (
         <Dialog open={isManualModalOpen} onOpenChange={setIsManualModalOpen}>
-          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-[2.5rem] shadow-2xl custom-scrollbar my-auto">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-2xl shadow-2xl custom-scrollbar my-auto">
             <div className="absolute top-0 right-0 w-64 h-64 bg-kashmir-gold/5 blur-[100px] -mr-32 -mt-32 pointer-events-none" />
             
             <div className="text-center mb-8">
-              <Badge className="bg-kashmir-gold/10 text-kashmir-gold border-none px-4 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.3em] mb-4">
+              <Badge className="bg-kashmir-gold/10 text-kashmir-gold border-none px-4 py-1.5 rounded-full text-[9px] font-bold uppercase tracking-[0.3em] mb-4">
                 Manual Lead Creation
               </Badge>
-              <h2 className="text-3xl font-display font-black text-white leading-tight">Create <span className="text-kashmir-gold">Customized</span> Package</h2>
+              <h2 className="text-3xl font-display font-bold text-white leading-tight">Create <span className="text-kashmir-gold">Customized</span> Package</h2>
             </div>
 
             <form onSubmit={handleManualSubmit} className="space-y-6 relative z-10">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Customer Name</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Customer Name</label>
                   <Input 
                     required 
                     value={manualForm.customerName}
@@ -1127,7 +1127,7 @@ export default function CMSInquiries() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Email Address</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Email Address</label>
                   <Input 
                     type="email"
                     required
@@ -1141,7 +1141,7 @@ export default function CMSInquiries() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Phone Number</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Phone Number</label>
                   <Input 
                     required 
                     value={manualForm.phone}
@@ -1151,7 +1151,7 @@ export default function CMSInquiries() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Destination</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Destination</label>
                   <select 
                     value={manualForm.destination}
                     onChange={(e) => setManualForm({...manualForm, destination: e.target.value})}
@@ -1168,7 +1168,7 @@ export default function CMSInquiries() {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Duration</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Duration</label>
                   <select 
                     value={manualForm.duration}
                     onChange={(e) => setManualForm({...manualForm, duration: e.target.value})}
@@ -1183,7 +1183,7 @@ export default function CMSInquiries() {
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Travelers</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Travelers</label>
                   <Input 
                     type="number"
                     min="1"
@@ -1194,7 +1194,7 @@ export default function CMSInquiries() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Budget Tier</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Budget Tier</label>
                   <select 
                     value={manualForm.budget}
                     onChange={(e) => setManualForm({...manualForm, budget: e.target.value})}
@@ -1209,7 +1209,7 @@ export default function CMSInquiries() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Accommodation</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Accommodation</label>
                   <select 
                     value={manualForm.accommodation}
                     onChange={(e) => setManualForm({...manualForm, accommodation: e.target.value})}
@@ -1222,7 +1222,7 @@ export default function CMSInquiries() {
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Assign Agent (Optional)</label>
+                  <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Assign Agent (Optional)</label>
                   <select 
                     value={manualForm.assignedTo}
                     onChange={(e) => setManualForm({...manualForm, assignedTo: e.target.value})}
@@ -1241,14 +1241,14 @@ export default function CMSInquiries() {
                   type="button" 
                   variant="ghost" 
                   onClick={() => setIsManualModalOpen(false)} 
-                  className="flex-1 h-14 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] text-white/20 hover:text-white"
+                  className="flex-1 h-14 rounded-2xl text-[10px] font-bold uppercase tracking-[0.3em] text-white/20 hover:text-white"
                 >
                   Cancel
                 </Button>
                 <Button 
                   type="submit"
                   disabled={isCreatingManual}
-                  className="flex-[2] h-14 rounded-2xl bg-kashmir-gold text-black hover:bg-amber-500 font-black text-[10px] uppercase tracking-[0.3em] shadow-2xl shadow-kashmir-gold/20"
+                  className="flex-[2] h-14 rounded-2xl bg-kashmir-gold text-black hover:bg-amber-500 font-bold text-[10px] uppercase tracking-[0.3em] shadow-2xl shadow-kashmir-gold/20"
                 >
                   {isCreatingManual ? (
                     <div className="flex items-center gap-3">
