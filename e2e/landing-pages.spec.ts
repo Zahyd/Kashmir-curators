@@ -45,7 +45,7 @@ test.describe('Main Travel OS Consumer Marketplace & B2B Landing Pages E2E', () 
 
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /Kashmir\. A World of Experiences\./i })
+      page.getByRole('heading', { name: /Kashmir\.\s*Operated\./i })
     ).toBeVisible({ timeout: 15_000 });
 
     await expect(
@@ -57,7 +57,7 @@ test.describe('Main Travel OS Consumer Marketplace & B2B Landing Pages E2E', () 
     await expect(page.getByText(/Explore Kashmir by Season/i)).toBeVisible();
     await expect(page.getByText(/Explore Top Destinations/i)).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /List Your Travel Business on Kashmir Curators/i })
+      page.getByRole('heading', { name: /Four Operating Modules\. One Kashmir Stack\./i })
     ).toBeVisible();
 
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
@@ -82,7 +82,7 @@ test.describe('Main Travel OS Consumer Marketplace & B2B Landing Pages E2E', () 
 
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /Kashmir\. A World of Experiences\./i })
+      page.getByRole('heading', { name: /Kashmir\.\s*Operated\./i })
     ).toBeVisible({ timeout: 15_000 });
 
     const overflow = await page.evaluate(

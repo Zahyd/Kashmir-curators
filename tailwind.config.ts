@@ -14,9 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["'Plus Jakarta Sans'", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
-        editorial: ["'Cormorant Garamond'", "'Cormorant Fallback'", "Georgia", "serif"],
-        sans: ["'Plus Jakarta Sans'", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
+        display: ["'Bricolage Grotesque'", "'Bricolage Fallback'", "Arial", "sans-serif"],
+        editorial: ["'Bricolage Grotesque'", "'Bricolage Fallback'", "Arial", "sans-serif"],
+        sans: ["'DM Sans'", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
         mono: ["'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       fontSize: {

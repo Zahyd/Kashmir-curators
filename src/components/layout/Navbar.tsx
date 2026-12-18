@@ -24,6 +24,8 @@ import {
   Search,
   MapPin,
   Navigation,
+  Radio,
+  Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/Logo';
@@ -41,7 +43,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   CommandDialog,
   CommandEmpty,
@@ -60,7 +61,13 @@ import { getDriverPortalToken } from '@/lib/authSession';
 
 const AiTripCuratorModal = lazy(() => import('@/components/planner/AiTripCuratorModal'));
 
-const PRIMARY_NAV_LINKS = [
+const OS_RAIL_LINKS = [
+  { href: '/explore', label: 'Discover' },
+  { href: '/travel-status', label: 'Radar' },
+  { href: '/planner', label: 'Trips' },
+];
+
+const MARKETPLACE_LINKS = [
   { href: '/explore', label: 'Explore' },
   { href: '/packages', label: 'Packages' },
   { href: '/hotels', label: 'Stays' },
@@ -123,7 +130,6 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
-  const [megaOpen, setMegaOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, isLoading: isAuthLoading, portalAccess, logout } = useAuth();
@@ -182,7 +188,6 @@ export default function Navbar() {
 
   useEffect(() => {
     setIsOpen(false);
-    setMegaOpen(false);
   }, [location.pathname, location.search]);
 
   const isActive = (path: string) => location.pathname === path;
@@ -190,220 +195,66 @@ export default function Navbar() {
   return (
     <header
       className={cn(
-        'fixed top-0 inset-x-0 z-50 transition-all duration-300 ease-out',
+        'fixed top-0 inset-x-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-150',
         isHomeHero
-          ? 'dds-glass-hero-nav border-b border-transparent'
-          : 'dds-glass-bar border-b border-[var(--dds-border-subtle)] shadow-[0_8px_28px_-16px_rgba(16,23,20,0.22)]'
+          ? 'dds-glass-hero-nav border-white/10 text-[#FAF9F6]'
+          : 'dds-glass-bar border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] shadow-[0_6px_24px_-16px_rgba(16,23,20,0.2)]'
       )}
     >
-      {/* Dynamic scroll-progress saffron thread */}
+      {/* Precision scroll-progress telemetry rail */}
       <div
         aria-hidden="true"
         className={cn(
-          'absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-gradient-to-r from-[#163D32] via-[#C68B3C] to-[#E4B169] transition-opacity duration-200 pointer-events-none',
+          'absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-[#C68B3C] transition-opacity duration-200 pointer-events-none',
           scrolled ? 'opacity-100' : 'opacity-0'
         )}
         style={{ transform: `scaleX(${scrollProgress})` }}
       />
 
-      <div
-        className={cn(
-          'max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 transition-[height] duration-300',
-          isHomeHero ? 'h-20' : 'h-16'
-        )}
-      >
-        {/* Left: Brand Crest Wordmark */}
-        <Link
-          to="/"
-          className="flex items-center shrink-0 dds-focus-ring rounded-md"
-        >
-          <span className="sr-only">{BRAND_CONFIG.name} Home</span>
-          <Logo className="h-9 sm:h-10 w-auto" isDarkBg={isDark || isHomeHero} />
-        </Link>
-
-        {/* Center: Clean 5-Item Marketplace Navigation + Visual Destinations Mega Menu */}
-        <nav aria-label="Primary marketplace navigation" className="hidden lg:flex items-center gap-0.5">
-          {PRIMARY_NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              to={link.href}
-              className={cn(
-                'h-9 px-3 rounded-full text-[13px] font-medium inline-flex items-center whitespace-nowrap transition-colors duration-200 dds-focus-ring',
-                isHomeHero
-                  ? isActive(link.href)
-                    ? 'text-[#FAF9F6] bg-white/20 font-semibold backdrop-blur-sm'
-                    : 'text-[#FAF9F6]/90 hover:text-[#FAF9F6] hover:bg-white/15'
-                  : isActive(link.href)
-                    ? 'text-[#163D32] dark:text-[#FAF9F6] bg-[#163D32]/10 dark:bg-white/10 font-semibold'
-                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
-
-          {/* Visual Destinations Mega Menu */}
-          <Popover open={megaOpen} onOpenChange={setMegaOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-expanded={megaOpen}
-                className={cn(
-                  'h-9 px-3 rounded-full text-[13px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-200 dds-focus-ring',
-                  isHomeHero
-                    ? 'text-[#FAF9F6]/90 hover:text-[#FAF9F6] hover:bg-white/15'
-                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
-                )}
-              >
-                <span>Destinations</span>
-                <ChevronDown
-                  className={cn('w-3.5 h-3.5 transition-transform duration-200', megaOpen && 'rotate-180')}
-                  aria-hidden="true"
-                />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-[540px] p-4 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] shadow-[0_24px_60px_-16px_rgba(16,23,20,0.28)]"
-            >
-              <div className="flex items-center justify-between pb-3 mb-3 border-b dds-hairline">
-                <div>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-                    Kashmir Valley Directory
-                  </p>
-                  <p className="text-xs font-semibold text-[var(--dds-ink-primary)]">
-                    Select a corridor to explore verified stays &amp; routes
-                  </p>
-                </div>
-                <Link
-                  to="/travel-status"
-                  onClick={() => setMegaOpen(false)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#163D32] dark:text-[#E4B169] hover:underline"
-                >
-                  <Navigation className="w-3 h-3" aria-hidden="true" />
-                  Road Radar
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {DESTINATION_CORRIDORS.map((corridor) => (
-                  <Link
-                    key={corridor.name}
-                    to={corridor.href}
-                    onClick={() => setMegaOpen(false)}
-                    className="p-2 rounded-xl border border-transparent hover:border-[var(--dds-border-subtle)] hover:bg-[var(--dds-bg-subtle)] transition-colors flex items-center gap-3 group"
-                  >
-                    <img
-                      src={corridor.thumb}
-                      alt=""
-                      width={48}
-                      height={48}
-                      loading="lazy"
-                      className="w-12 h-12 rounded-lg object-cover shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-xs font-semibold text-[var(--dds-ink-primary)] group-hover:text-[#163D32] dark:group-hover:text-[#E4B169]">
-                          {corridor.name}
-                        </p>
-                        <span className="text-[9px] font-mono text-[var(--dds-accent-saffron-ink)]">
-                          {corridor.altitude}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[var(--dds-ink-muted)] truncate">{corridor.region}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </PopoverContent>
-          </Popover>
-        </nav>
-
-        {/* Right Utility Rail */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          {/* Global Command Search Trigger */}
-          <button
-            type="button"
-            onClick={() => setCmdOpen(true)}
-            className={cn(
-              'hidden md:inline-flex h-9 px-2.5 rounded-full border text-xs items-center gap-1.5 transition-colors duration-200 dds-focus-ring',
-              isHomeHero
-                ? 'border-white/25 bg-white/10 hover:bg-white/20 text-[#FAF9F6]/90 backdrop-blur-md'
-                : 'border-[var(--dds-border-subtle)] bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-[var(--dds-ink-muted)]'
-            )}
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-14 flex items-center justify-between gap-2.5 sm:gap-4">
+        {/* ZONE 1: OS Identity + Workspace Mode Switcher */}
+        <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+          <Link
+            to="/"
+            className="flex items-center shrink-0 dds-focus-ring rounded-md"
           >
-            <Search className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="sr-only">Search marketplace</span>
-            <kbd
-              className={cn(
-                'font-mono text-[10px] px-1 rounded',
-                isHomeHero
-                  ? 'bg-white/15 text-[#FAF9F6]'
-                  : 'bg-[var(--dds-bg-surface)] border dds-hairline'
-              )}
+            <span className="sr-only">{BRAND_CONFIG.name} Home</span>
+            <Logo className="h-8 sm:h-9 w-auto" isDarkBg={isDark || isHomeHero} />
+          </Link>
+
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'hidden xl:inline-flex h-7 px-2.5 rounded-md border text-[10.5px] font-mono uppercase tracking-[0.12em] font-semibold items-center gap-1.5 whitespace-nowrap dds-focus-ring',
+                  isHomeHero
+                    ? 'border-white/20 bg-white/5 hover:bg-white/10 text-[#E4B169]'
+                    : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]'
+                )}
+              >
+                <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span>Traveler OS</span>
+                <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              className="w-64 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-xl p-1.5 shadow-[var(--dds-shadow-floating)]"
             >
-              ⌘K
-            </kbd>
-          </button>
-
-          {/* Currency Switcher */}
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className={cn(
-                  'hidden md:inline-flex h-9 px-2 rounded-full text-xs font-mono font-medium items-center gap-1 transition-colors duration-200 dds-focus-ring',
-                  isHomeHero
-                    ? 'text-[#FAF9F6]/90 hover:text-[#FAF9F6] hover:bg-white/15'
-                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
-                )}
-              >
-                <span className="sr-only">Display currency </span>
-                <span>{config.code}</span>
-                <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44 bg-[var(--dds-bg-surface)] border dds-hairline rounded-xl p-1">
-              {(Object.keys(SUPPORTED_CURRENCIES) as CurrencyCode[]).map((code) => {
-                const item = SUPPORTED_CURRENCIES[code];
-                return (
-                  <DropdownMenuItem
-                    key={code}
-                    onClick={() => setCurrency(code)}
-                    className={cn(
-                      'rounded-lg text-xs flex items-center justify-between cursor-pointer',
-                      currency === code && 'bg-[var(--dds-brand-primary-soft)] font-semibold'
-                    )}
-                  >
-                    <span>
-                      {item.flag} {item.code}
-                    </span>
-                    <span className="font-mono text-[var(--dds-ink-muted)]">{item.symbol}</span>
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {/* Partner Ecosystem Link (Clean architectural text trigger, zero competing amber pill) */}
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className={cn(
-                  'hidden xl:inline-flex h-9 px-2.5 rounded-full text-xs font-medium items-center gap-1 transition-colors duration-200 dds-focus-ring',
-                  isHomeHero
-                    ? 'text-[#FAF9F6]/90 hover:text-[#FAF9F6] hover:bg-white/15'
-                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
-                )}
-              >
-                <span>Partners</span>
-                <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 bg-[var(--dds-bg-surface)] border dds-hairline rounded-xl p-1.5 shadow-[var(--dds-shadow-floating)]">
-              <p className="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)]">
-                Partner Operating System
+              <p className="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--dds-ink-muted)]">
+                Switch Operating Workspace
               </p>
+              <DropdownMenuItem asChild className="rounded-lg cursor-pointer py-2">
+                <Link to="/" className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold">
+                    <Compass className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
+                    <span>Traveler OS</span>
+                  </span>
+                  <span className="text-[10px] font-mono uppercase text-[var(--dds-status-success)]">Active</span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="my-1" />
               {portalRouting.navbarEcosystemLinks.map((portal) => {
                 const meta = PORTAL_META[portal.portal];
                 const Icon = meta.icon;
@@ -423,44 +274,166 @@ export default function Navbar() {
               })}
             </DropdownMenuContent>
           </DropdownMenu>
+        </div>
 
-          {/* Wishlist Link */}
-          <Link
-            to="/wishlist"
-            aria-label={`Saved wishlist (${wishlist.length})`}
+        {/* ZONE 2: Unified OS Command Omnibar + Recessed 3-Mode Rail */}
+        <div className="hidden lg:flex items-center gap-2.5 flex-1 justify-center max-w-2xl min-w-0">
+          <nav
+            aria-label="Primary operating system navigation"
             className={cn(
-              'relative h-9 px-2.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium transition-colors duration-200 dds-focus-ring',
+              'flex items-center p-0.5 rounded-lg border shrink-0',
               isHomeHero
-                ? 'text-[#FAF9F6]/90 hover:text-[#FAF9F6] hover:bg-white/15'
-                : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
+                ? 'border-white/15 bg-black/30'
+                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)]'
             )}
           >
-            <Heart
-              className={cn('w-4 h-4', isHomeHero ? 'text-[#E4B169]' : 'text-[var(--dds-accent-saffron-ink)]')}
-              aria-hidden="true"
-            />
-            <span className="hidden sm:inline">Saved</span>
-            {wishlist.length > 0 && (
-              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#C68B3C] text-[#101714] font-mono text-[10px] font-bold flex items-center justify-center">
-                {wishlist.length}
-              </span>
-            )}
-          </Link>
+            {OS_RAIL_LINKS.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  to={link.href}
+                  className={cn(
+                    'h-7 px-3 rounded-md text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap dds-focus-ring',
+                    isHomeHero
+                      ? active
+                        ? 'bg-[#FAF9F6] text-[#090F0D]'
+                        : 'text-white/75 hover:text-[#FAF9F6]'
+                      : active
+                        ? 'bg-[#090F0D] text-[#FAF9F6] dark:bg-[#FAF9F6] dark:text-[#090F0D]'
+                        : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)]'
+                  )}
+                >
+                  {link.href === '/travel-status' && (
+                    <Radio className={cn('w-3 h-3', active ? 'text-emerald-600' : 'text-emerald-400')} aria-hidden="true" />
+                  )}
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
 
-          {/* Theme Toggle */}
           <button
             type="button"
-            onClick={toggleTheme}
-            title={isDark ? 'Switch to Porcelain Light Mode' : 'Switch to Obsidian Dark Mode'}
-            aria-label="Toggle theme"
+            onClick={() => setCmdOpen(true)}
             className={cn(
-              'hidden sm:inline-flex w-9 h-9 rounded-full items-center justify-center transition-colors duration-200 dds-focus-ring',
+              'flex-1 min-w-[200px] max-w-[340px] h-8 px-3 rounded-lg border text-xs flex items-center justify-between gap-2 dds-focus-ring',
               isHomeHero
-                ? 'text-[#FAF9F6]/90 hover:text-[#FAF9F6] hover:bg-white/15'
-                : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
+                ? 'border-white/15 bg-white/5 hover:bg-white/10 text-white/65'
+                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-[var(--dds-ink-muted)]'
             )}
           >
-            {isDark || isHomeHero ? <Sun className="w-4 h-4 text-[#E4B169]" /> : <Moon className="w-4 h-4" />}
+            <span className="inline-flex items-center gap-2 truncate">
+              <Search className="w-3.5 h-3.5 shrink-0 text-[#E4B169]" aria-hidden="true" />
+              <span className="sr-only">Search marketplace</span>
+              <span className="truncate font-normal">Search valleys, stays, routes…</span>
+            </span>
+            <kbd
+              className={cn(
+                'font-mono text-[10px] px-1.5 py-0.5 rounded shrink-0',
+                isHomeHero
+                  ? 'bg-white/10 text-[#FAF9F6]'
+                  : 'bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] text-[var(--dds-ink-primary)]'
+              )}
+            >
+              ⌘K
+            </kbd>
+          </button>
+        </div>
+
+        {/* ZONE 3: Compact System Tray + Primary Identity Action */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Unified System Tray */}
+          <div
+            className={cn(
+              'hidden sm:flex items-center h-8 rounded-lg border divide-x shrink-0',
+              isHomeHero
+                ? 'border-white/15 bg-white/5 divide-white/10'
+                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] divide-[var(--dds-border-subtle)]'
+            )}
+          >
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    'hidden md:inline-flex h-full px-2.5 text-[11px] font-mono font-semibold items-center gap-1 dds-focus-ring rounded-l-lg',
+                    isHomeHero
+                      ? 'text-white/85 hover:bg-white/10'
+                      : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)]'
+                  )}
+                >
+                  <span className="sr-only">Display currency </span>
+                  <span>{config.code}</span>
+                  <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-xl p-1">
+                {(Object.keys(SUPPORTED_CURRENCIES) as CurrencyCode[]).map((code) => {
+                  const item = SUPPORTED_CURRENCIES[code];
+                  return (
+                    <DropdownMenuItem
+                      key={code}
+                      onClick={() => setCurrency(code)}
+                      className={cn(
+                        'rounded-lg text-xs flex items-center justify-between cursor-pointer',
+                        currency === code && 'bg-[var(--dds-brand-primary-soft)] font-semibold'
+                      )}
+                    >
+                      <span>{item.flag} {item.code}</span>
+                      <span className="font-mono text-[var(--dds-ink-muted)]">{item.symbol}</span>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Link
+              to="/wishlist"
+              aria-label={`Saved wishlist (${wishlist.length})`}
+              className={cn(
+                'h-full px-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold dds-focus-ring',
+                isHomeHero
+                  ? 'text-white/85 hover:bg-white/10'
+                  : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)]'
+              )}
+            >
+              <Heart className="w-3.5 h-3.5 text-[#E4B169]" aria-hidden="true" />
+              <span className="sr-only">Saved</span>
+              {wishlist.length > 0 && (
+                <span className="font-mono text-[10px] font-bold">{wishlist.length}</span>
+              )}
+            </Link>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Switch to Porcelain Light Mode' : 'Switch to Obsidian Dark Mode'}
+              aria-label="Toggle theme"
+              className={cn(
+                'h-full w-8 inline-flex items-center justify-center dds-focus-ring rounded-r-lg',
+                isHomeHero
+                  ? 'text-[#E4B169] hover:bg-white/10'
+                  : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)]'
+              )}
+            >
+              {isDark || isHomeHero ? <Sun className="w-3.5 h-3.5 text-[#E4B169]" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+
+          {/* Mobile Quick Search */}
+          <button
+            type="button"
+            onClick={() => setCmdOpen(true)}
+            aria-label="Open command search"
+            className={cn(
+              'lg:hidden w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors',
+              isHomeHero
+                ? 'border-white/20 bg-white/5 text-[#FAF9F6]'
+                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)]'
+            )}
+          >
+            <Search className="w-4 h-4" aria-hidden="true" />
           </button>
 
           {/* Auth / RBAC Profile Menu (All E2E & unit test-ids preserved) */}
@@ -471,15 +444,15 @@ export default function Navbar() {
                   variant="ghost"
                   data-testid="navbar-profile-trigger"
                   className={cn(
-                    'h-9 px-2.5 rounded-full border gap-2 shrink-0 transition-colors',
+                    'h-8 px-2.5 rounded-lg border gap-2 shrink-0 transition-colors',
                     isHomeHero
-                      ? 'border-white/30 bg-white/15 hover:bg-white/25 text-[#FAF9F6] backdrop-blur-md'
-                      : 'border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)]'
+                      ? 'border-white/25 bg-white/10 hover:bg-white/20 text-[#FAF9F6]'
+                      : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)]'
                   )}
                 >
                   <span
                     className={cn(
-                      'w-6 h-6 rounded-full flex items-center justify-center shrink-0',
+                      'w-5 h-5 rounded flex items-center justify-center shrink-0',
                       isHomeHero
                         ? 'bg-white/15 text-[#E4B169]'
                         : 'bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)]'
@@ -655,9 +628,9 @@ export default function Navbar() {
             <Link
               to="/auth"
               className={cn(
-                'hidden sm:inline-flex h-9 px-3.5 rounded-full border text-xs font-semibold items-center transition-colors duration-200 dds-focus-ring',
+                'hidden sm:inline-flex h-8 px-3 rounded-lg border text-xs font-semibold items-center dds-focus-ring',
                 isHomeHero
-                  ? 'border-white/30 bg-white/10 hover:bg-white/20 text-[#FAF9F6] backdrop-blur-md'
+                  ? 'border-white/25 bg-white/5 hover:bg-white/15 text-[#FAF9F6]'
                   : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)]'
               )}
             >
@@ -665,19 +638,19 @@ export default function Navbar() {
             </Link>
           )}
 
-          {/* Single Primary CTA */}
+          {/* Single Sharp Primary Action */}
           <Button
             type="button"
             onClick={() => openLeadModal({ sourceCta: 'PLAN_MY_TRIP_NAVBAR' })}
             className={cn(
-              'hidden sm:inline-flex h-9 px-4 rounded-full text-xs font-semibold items-center gap-1.5 shrink-0 transition-all duration-200',
+              'hidden sm:inline-flex h-8 px-3.5 rounded-lg text-xs font-bold items-center gap-1.5 shrink-0',
               isHomeHero
-                ? 'bg-[#FAF9F6] hover:bg-white text-[#101714] shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)]'
-                : 'bg-[#163D32] hover:bg-[#1E4F41] text-[#FAF9F6]'
+                ? 'bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]'
+                : 'bg-[#090F0D] hover:bg-[#163D32] text-[#FAF9F6] dark:bg-[#C68B3C] dark:text-[#090F0D]'
             )}
           >
-            <span>Plan Trip</span>
-            <ArrowRight className={cn('w-3.5 h-3.5', isHomeHero ? 'text-[#8F5D1B]' : 'text-[#E4B169]')} aria-hidden="true" />
+            <span>Curate</span>
+            <ArrowRight className={cn('w-3.5 h-3.5', isHomeHero ? 'text-[#090F0D]' : 'text-[#E4B169] dark:text-[#090F0D]')} aria-hidden="true" />
           </Button>
 
           {/* Mobile Drawer Trigger (>= 44px touch target) */}
@@ -687,10 +660,10 @@ export default function Navbar() {
             aria-label="Toggle menu"
             aria-expanded={isOpen}
             className={cn(
-              'lg:hidden w-11 h-11 rounded-full border flex items-center justify-center shrink-0 transition-colors',
+              'lg:hidden w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 transition-colors',
               isHomeHero
-                ? 'border-white/30 bg-white/10 text-[#FAF9F6] backdrop-blur-md'
-                : 'border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]'
+                ? 'border-white/20 bg-white/5 text-[#FAF9F6]'
+                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]'
             )}
           >
             {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -714,7 +687,7 @@ export default function Navbar() {
           </Button>
 
           <div className="space-y-1">
-            {[...PRIMARY_NAV_LINKS, { href: '/planner', label: 'Curate Trip' }, { href: '/travel-status', label: 'Valley Road Radar' }].map(
+            {[...MARKETPLACE_LINKS, { href: '/planner', label: 'Curate Trip' }, { href: '/travel-status', label: 'Valley Road Radar' }].map(
               (link) => (
                 <Link
                   key={link.href}
@@ -841,7 +814,7 @@ export default function Navbar() {
             ))}
           </CommandGroup>
           <CommandGroup heading="Marketplace Sections">
-            {PRIMARY_NAV_LINKS.map((item) => (
+            {MARKETPLACE_LINKS.map((item) => (
               <CommandItem
                 key={item.href}
                 onSelect={() => {

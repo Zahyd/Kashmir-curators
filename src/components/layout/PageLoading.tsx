@@ -51,56 +51,46 @@ export const PageLoading: React.FC<PageLoadingProps> = ({
       />
 
       <div className="relative z-10 flex flex-col items-center max-w-sm text-center">
-        {/* Bespoke Zabarwan Ridge & Shikara Horizon Crest */}
+        {/* Precision Topographic Elevation Crest */}
         <div className="relative flex flex-col items-center mb-6">
-          <div className="w-16 h-16 rounded-2xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] shadow-[0_12px_32px_-12px_rgba(16,23,20,0.18)] flex items-center justify-center mb-5">
+          <div className="w-14 h-14 rounded-lg border border-[var(--dds-border-strong)] bg-[#0E1613] text-[#FAF9F6] flex items-center justify-center mb-5 shadow-[0_12px_28px_-10px_rgba(16,23,20,0.3)]">
             <Compass
-              className="w-7 h-7 text-[#C68B3C] motion-safe:animate-[spin_14s_linear_infinite]"
-              strokeWidth={1.5}
+              className="w-6 h-6 text-[#E4B169] motion-safe:animate-[spin_10s_linear_infinite]"
+              strokeWidth={1.75}
               aria-hidden="true"
             />
           </div>
 
           <svg
-            width="180"
-            height="42"
-            viewBox="0 0 180 42"
+            width="200"
+            height="48"
+            viewBox="0 0 200 48"
             fill="none"
             aria-hidden="true"
             className="text-[#163D32] dark:text-[#FAF9F6]"
           >
-            <path
-              d="M6 34 L38 14 L56 26 L78 7 L102 25 L122 13 L148 31 L174 34"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.85"
-            />
-            <path
-              d="M28 38 C64 34, 114 41, 152 36"
-              stroke="#C68B3C"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            <circle cx="136" cy="9" r="3" fill="#C68B3C" />
+            <path d="M4 38 C46 34, 72 8, 108 14 C144 20, 160 36, 196 34" stroke="currentColor" strokeWidth="1.25" opacity="0.35" />
+            <path d="M12 42 C52 38, 76 16, 110 21 C142 26, 158 40, 188 38" stroke="currentColor" strokeWidth="1.25" opacity="0.65" />
+            <path d="M22 44 L54 22 L76 32 L106 8 L134 30 L156 18 L178 44" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" />
+            <line x1="20" y1="44" x2="180" y2="44" stroke="#C68B3C" strokeWidth="2" />
+            <rect x="103" y="5" width="6" height="6" rx="1" fill="#C68B3C" />
           </svg>
         </div>
 
-        <p className="dds-editorial-title text-2xl sm:text-[28px] text-[var(--dds-ink-primary)] tracking-tight leading-none">
+        <p className="dds-os-display text-2xl sm:text-3xl text-[var(--dds-ink-primary)] uppercase leading-none">
           {BRAND_CONFIG.name}
         </p>
 
-        <p className="mt-2.5 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-          34.0837° N · 74.7973° E · Valley of Kashmir
+        <p className="mt-2.5 text-[10px] font-mono uppercase tracking-[0.22em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+          SYS · ELEV 1,585M · 34.08°N 74.79°E
         </p>
 
-        {/* Quiet progress track */}
+        {/* Precision Telemetry Track */}
         <div
           aria-hidden="true"
-          className="mt-5 w-44 h-[2px] rounded-full bg-[var(--dds-border-subtle)] overflow-hidden relative"
+          className="mt-5 w-48 h-[2px] bg-[var(--dds-border-strong)] overflow-hidden relative"
         >
-          <div className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-gradient-to-r from-[#163D32] via-[#C68B3C] to-[#163D32] motion-safe:animate-pulse" />
+          <div className="absolute inset-y-0 left-0 w-1/2 bg-[#C68B3C] motion-safe:animate-pulse" />
         </div>
 
         <p className="mt-3.5 text-xs sm:text-[13px] font-medium text-[var(--dds-ink-muted)] min-h-[20px]">

@@ -72,11 +72,11 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
   return (
     <section
       aria-label="Curated category discovery rail"
-      className="bg-[var(--dds-bg-surface)] border-b dds-hairline py-3.5"
+      className="bg-[var(--dds-bg-surface)] border-b border-[var(--dds-border-strong)]"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <div className="flex items-center justify-start lg:justify-between gap-1 overflow-x-auto no-scrollbar py-0.5 pr-4 lg:pr-0">
-          {items.map((tile) => {
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 relative">
+        <div className="flex items-stretch justify-start lg:justify-between divide-x divide-[var(--dds-border-subtle)] overflow-x-auto no-scrollbar">
+          {items.map((tile, idx) => {
             const Icon = CATEGORY_ICON_MAP[tile.slug] || Compass;
             const isSelected = activeSlug === tile.slug;
             return (
@@ -85,27 +85,31 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
                 type="button"
                 onClick={() => handleClick(tile)}
                 className={cn(
-                  'group relative min-h-[42px] px-2 lg:px-1.5 xl:px-2 py-1.5 rounded-xl flex items-center gap-1.5 text-left whitespace-nowrap shrink-0 transition-colors duration-150 dds-focus-ring',
+                  'group relative min-h-[48px] px-3 py-2 flex items-center gap-2 text-left whitespace-nowrap shrink-0 transition-colors duration-150 dds-focus-ring',
                   isSelected
-                    ? 'bg-[var(--dds-bg-subtle)] text-[#163D32] dark:text-[#FAF9F6] font-semibold'
+                    ? 'bg-[#0D1613] text-[#FAF9F6] font-bold'
                     : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
                 )}
               >
-                <span
+                <span className="font-mono text-[9px] opacity-45 hidden 2xl:inline">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <Icon
                   className={cn(
-                    'w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-150',
+                    'w-3.5 h-3.5 shrink-0 transition-colors duration-150',
                     isSelected
-                      ? 'bg-[#163D32] text-[#FAF9F6]'
+                      ? 'text-[#E4B169]'
                       : 'text-[var(--dds-accent-saffron-ink)] group-hover:text-[#163D32] dark:group-hover:text-[#E4B169]'
                   )}
-                >
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  aria-hidden="true"
+                />
+                <span className="text-[11.5px] xl:text-[12px] font-semibold tracking-[-0.01em]">
+                  {tile.label}
                 </span>
-                <span className="text-[11.5px] xl:text-[12px] font-medium">{tile.label}</span>
                 {isSelected && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-[#C68B3C]"
+                    className="absolute bottom-0 inset-x-0 h-[2px] bg-[#C68B3C]"
                   />
                 )}
               </button>

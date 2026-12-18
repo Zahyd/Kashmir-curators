@@ -37,23 +37,23 @@ export const DestinationGrid: React.FC<{ destinations?: MarketplaceDestinationSu
   return (
     <section
       id="destinations"
-      className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 border-t dds-hairline"
+      className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-5 border-b border-[var(--dds-border-strong)]">
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-            Curated Geography
+            03 / Geographic Corridors
           </p>
-          <h2 className="dds-editorial-title text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
+          <h2 className="dds-os-display text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
             Explore Top Destinations
           </h2>
         </div>
         <Link
           to="/explore"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--dds-brand-primary)] hover:opacity-80 dds-transition shrink-0"
+          className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.14em] font-semibold text-[var(--dds-brand-primary)] hover:opacity-80 dds-transition shrink-0"
         >
-          <span>Open topographic explorer</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          <span>Topographic explorer</span>
+          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
       </div>
 

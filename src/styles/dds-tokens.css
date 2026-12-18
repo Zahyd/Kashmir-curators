@@ -135,48 +135,70 @@
 }
 
 @font-face {
-  font-family: "Cormorant Fallback";
-  src: local("Georgia"), local("Times New Roman");
-  size-adjust: 92%;
-  ascent-override: 98%;
+  font-family: "Bricolage Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans");
+  size-adjust: 97%;
+  ascent-override: 96%;
   descent-override: 24%;
   line-gap-override: 0%;
 }
 
 .dds-editorial-title {
-  font-family: "Cormorant Garamond", "Cormorant Fallback", Georgia, serif;
-  letter-spacing: -0.025em;
-  font-weight: 500;
+  font-family: "Bricolage Grotesque", "Bricolage Fallback", Arial, sans-serif;
+  letter-spacing: -0.04em;
+  font-weight: 700;
+}
+
+.dds-os-display {
+  font-family: "Bricolage Grotesque", "Bricolage Fallback", Arial, sans-serif;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+  font-optical-sizing: auto;
+}
+
+.dds-os-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(250, 249, 246, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(250, 249, 246, 0.04) 1px, transparent 1px);
+  background-size: 64px 64px;
 }
 
 .dds-glass-bar {
-  background-color: rgba(250, 249, 246, 0.95);
+  background-color: rgba(250, 249, 246, 0.96);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 .dark .dds-glass-bar {
-  background-color: rgba(16, 23, 20, 0.94);
+  background-color: rgba(9, 15, 13, 0.95);
 }
 
 .dds-glass-hero-nav {
-  background: linear-gradient(180deg, rgba(10, 18, 15, 0.62) 0%, rgba(10, 18, 15, 0.18) 70%, rgba(10, 18, 15, 0) 100%);
+  background-color: rgba(9, 15, 13, 0.88);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 .dds-hero-scrim {
   background:
-    linear-gradient(180deg, rgba(9, 15, 13, 0.56) 0%, rgba(9, 15, 13, 0.24) 38%, rgba(9, 15, 13, 0.66) 76%, rgba(9, 15, 13, 0.9) 100%),
-    linear-gradient(90deg, rgba(9, 15, 13, 0.72) 0%, rgba(9, 15, 13, 0.34) 48%, rgba(9, 15, 13, 0.16) 100%);
+    linear-gradient(180deg, rgba(8, 13, 11, 0.42) 0%, rgba(8, 13, 11, 0.25) 38%, rgba(8, 13, 11, 0.72) 72%, rgba(8, 13, 11, 0.94) 100%),
+    linear-gradient(90deg, rgba(8, 13, 11, 0.72) 0%, rgba(8, 13, 11, 0.30) 52%, rgba(8, 13, 11, 0.14) 100%);
 }
 
 .dds-search-glass {
-  background-color: rgba(255, 255, 255, 0.94);
+  background-color: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(24px) saturate(150%);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
-  box-shadow: 0 24px 60px -16px rgba(10, 18, 15, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.55);
+  box-shadow: 0 20px 48px -16px rgba(10, 18, 15, 0.28), 0 0 0 1px rgba(16, 23, 20, 0.08);
 }
 
 .dark .dds-search-glass {
-  background-color: rgba(19, 28, 24, 0.92);
-  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(250, 249, 246, 0.14);
+  background-color: rgba(15, 23, 20, 0.94);
+  box-shadow: 0 20px 48px -16px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(250, 249, 246, 0.12);
+}
+
+.dds-search-os {
+  background-color: rgba(9, 15, 13, 0.90);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
 }
