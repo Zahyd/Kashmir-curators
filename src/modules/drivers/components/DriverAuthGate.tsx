@@ -299,20 +299,20 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
                 className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${
                   isRejected
                     ? 'bg-rose-500/15 border-rose-500/40 text-rose-400'
-                    : 'bg-amber-500/15 border-amber-500/40 text-amber-400'
+                    : 'bg-[#C68B3C]/15 border-[#C68B3C]/40 text-[#E4B169]'
                 }`}
               >
                 {isRejected ? <AlertTriangle className="w-6 h-6" /> : <Clock className="w-6 h-6 animate-pulse" />}
               </div>
               <div>
                 <Badge
-                  className={`mb-1 border-none text-[10px] font-black uppercase tracking-wider ${
-                    isRejected ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'
+                  className={`mb-1 border-none text-[10px] font-bold uppercase tracking-wider ${
+                    isRejected ? 'bg-rose-500/20 text-rose-300' : 'bg-[#C68B3C]/20 text-amber-300'
                   }`}
                 >
                   {isRejected ? 'KYC Verification Declined' : 'KYC Verification Pending'}
                 </Badge>
-                <h2 className="text-xl font-black text-white">
+                <h2 className="text-xl font-bold text-white">
                   {isRejected ? 'Action Required on Your Profile' : 'Awaiting Command Desk Approval'}
                 </h2>
               </div>
@@ -336,7 +336,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
             </div>
             <div className="flex justify-between">
               <span className="text-white/50">Commercial License</span>
-              <span className="font-mono font-bold text-amber-400">{driverProfile?.licenseNumber || '—'}</span>
+              <span className="font-mono font-bold text-[#E4B169]">{driverProfile?.licenseNumber || '—'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-white/50">Registered Plate</span>
@@ -364,7 +364,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
               <Button
                 type="button"
                 onClick={() => onRefreshStatus?.()}
-                className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider gap-2"
+                className="w-full h-11 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-wider gap-2"
               >
                 <RefreshCw className="w-4 h-4" /> Check Approval Status Now
               </Button>
@@ -399,7 +399,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider gap-2"
+                className="w-full h-11 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-wider gap-2"
               >
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 Resubmit KYC for Admin Review
@@ -416,14 +416,14 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
       <div className="w-full max-w-lg rounded-3xl bg-[#0F141C] border border-white/10 p-6 sm:p-8 shadow-2xl space-y-5 my-auto">
         <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20">
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg ">
               <Mountain className="w-6 h-6 stroke-[2.2]" />
             </div>
             <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] block">
                 Kashmir Curators Fleet
               </span>
-              <h1 className="text-lg font-black text-white">Chauffeur Command Cockpit</h1>
+              <h1 className="text-lg font-bold text-white">Chauffeur Command Cockpit</h1>
             </div>
           </div>
           {onLogout && mode === 'APPLY_CURRENT_USER' && (
@@ -447,7 +447,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
             }}
             className={`py-2 px-2 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'portalKey'
-                ? 'bg-amber-500 text-slate-950 shadow'
+                ? 'bg-[#C68B3C] text-[#090F0D] shadow'
                 : 'text-white/60 hover:text-white'
             }`}
           >
@@ -461,7 +461,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
             }}
             className={`py-2 px-2 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'login'
-                ? 'bg-amber-500 text-slate-950 shadow'
+                ? 'bg-[#C68B3C] text-[#090F0D] shadow'
                 : 'text-white/60 hover:text-white'
             }`}
           >
@@ -493,7 +493,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
         {/* TAB 1: KC-DRV Portal Access Key */}
         {activeTab === 'portalKey' && (
           <form onSubmit={handlePortalKeySubmit} className="space-y-4">
-            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-100/90 leading-relaxed">
+            <div className="p-3.5 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 text-xs text-amber-100/90 leading-relaxed">
               Enter the official <strong className="font-mono text-amber-300">KC-DRV-*</strong> key issued by Kashmir
               Curators Operations Desk to enter the live cockpit immediately.
             </div>
@@ -513,7 +513,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
               type="submit"
               disabled={isSubmitting}
               data-testid="driver-portal-key-submit"
-              className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-black text-xs uppercase tracking-wider gap-2"
+              className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-bold text-xs uppercase tracking-wider gap-2"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               Unlock Chauffeur Cockpit
@@ -554,7 +554,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
               type="submit"
               disabled={isSubmitting}
               data-testid="driver-login-submit"
-              className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider gap-2"
+              className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs uppercase tracking-wider gap-2"
             >
               {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
               Sign In to Cockpit
@@ -635,7 +635,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
                 <Button
                   type="button"
                   onClick={() => setOnboardStep(2)}
-                  className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider gap-1.5"
+                  className="w-full h-11 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-wider gap-1.5"
                 >
                   Next: Vehicle & Taxi Union Details <ArrowRight className="w-4 h-4" />
                 </Button>
@@ -687,7 +687,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
                       UPI ID for Instant Payouts
                     </label>
                     <div className="relative">
-                      <CreditCard className="w-4 h-4 text-amber-400 absolute left-3 top-3" />
+                      <CreditCard className="w-4 h-4 text-[#E4B169] absolute left-3 top-3" />
                       <Input
                         value={upiId}
                         onChange={(e) => setUpiId(e.target.value)}
@@ -726,7 +726,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
                     onClick={() => setSkiRack((v) => !v)}
                     className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 ${
                       skiRack
-                        ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                        ? 'bg-[#C68B3C]/20 border-amber-400/50 text-amber-200'
                         : 'bg-black/40 border-white/10 text-white/50'
                     }`}
                   >
@@ -746,7 +746,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
                   <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="flex-1 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider gap-1.5"
+                    className="flex-1 h-11 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs uppercase tracking-wider gap-1.5"
                   >
                     {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                     Submit KYC Application

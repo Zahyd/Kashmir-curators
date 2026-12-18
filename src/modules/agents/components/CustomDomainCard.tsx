@@ -151,7 +151,7 @@ export const CustomDomainCard: React.FC<CustomDomainCardProps> = ({
                 className={
                   currentStatus === 'VERIFIED'
                     ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-xs font-bold flex items-center gap-1'
-                    : 'bg-amber-500/15 text-amber-500 border-amber-500/30 text-xs font-bold flex items-center gap-1'
+                    : 'bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/30 text-xs font-bold flex items-center gap-1'
                 }
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
@@ -227,7 +227,7 @@ export const CustomDomainCard: React.FC<CustomDomainCardProps> = ({
           </div>
 
           {statusData?.lastError && (
-            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-2">
+            <div className="p-2.5 rounded-xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 text-[11px] text-[var(--dds-accent-saffron-ink)] flex items-center gap-2">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>{statusData.lastError}</span>
             </div>

@@ -36,7 +36,7 @@ export const VehicleComplianceVault: React.FC<VehicleComplianceVaultProps> = ({
           <h3 className="font-bold text-base text-foreground">Vehicle & Driver Compliance</h3>
           <p className="text-xs text-muted-foreground">Government documents & verified credentials.</p>
         </div>
-        <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-xs font-bold gap-1">
+        <Badge className="bg-emerald-500/15 text-[var(--dds-status-success)] border-emerald-500/30 text-xs font-bold gap-1">
           <ShieldCheck className="w-3.5 h-3.5" />
           100% Compliant
         </Badge>

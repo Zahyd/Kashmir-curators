@@ -54,7 +54,7 @@ export const STAGE_CONFIG: Record<string, { label: string; color: string }> = {
   FOLLOW_UP: { label: 'Follow Up', color: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20' },
   QUOTE_SENT: { label: 'Quote Dispatched', color: 'bg-purple-500/10 text-purple-500 border-purple-500/20' },
   NEGOTIATION: { label: 'Negotiation', color: 'bg-pink-500/10 text-pink-500 border-pink-500/20' },
-  PAYMENT_PENDING: { label: 'Payment Pending', color: 'bg-amber-500/10 text-amber-500 border-amber-500/20' },
+  PAYMENT_PENDING: { label: 'Payment Pending', color: 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/25' },
   CONFIRMED: { label: 'Booked & Confirmed', color: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
   COMPLETED: { label: 'Trip Executed', color: 'bg-teal-500/10 text-teal-500 border-teal-500/20' },
   CANCELLED: { label: 'Cancelled / Lost', color: 'bg-red-500/10 text-red-500 border-red-500/20' }
@@ -413,7 +413,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
       <Sheet open={open} onOpenChange={onClose}>
         <SheetContent className="w-full sm:max-w-2xl bg-card border-border/70 p-6 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-muted-foreground">
-            <Sparkles className="w-8 h-8 animate-spin text-amber-500" />
+            <Sparkles className="w-8 h-8 animate-spin text-[var(--dds-accent-saffron-ink)]" />
             <p className="text-sm font-medium">Loading Traveler Profile & CRM Data...</p>
           </div>
         </SheetContent>
@@ -433,7 +433,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
         <div className="sticky top-0 z-20 bg-card/95 backdrop-blur-xl border-b border-border/60 px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono text-xs font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+              <span className="font-mono text-xs font-bold text-[var(--dds-accent-saffron-ink)] bg-[var(--dds-accent-saffron-soft)] px-2 py-0.5 rounded-md border border-[#C68B3C]/25">
                 {lead.leadId || `KC-${lead.id.slice(0, 8).toUpperCase()}`}
               </span>
               <Badge className={`text-xs font-semibold ${currentStage.color}`}>
@@ -442,7 +442,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               {lead.priority && (
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   lead.priority === 'High' ? 'bg-red-500/10 text-red-500 border border-red-500/20' :
-                  lead.priority === 'Medium' ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' :
+                  lead.priority === 'Medium' ? 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25' :
                   'bg-slate-500/10 text-slate-400'
                 }`}>
                   {lead.priority} Priority
@@ -457,7 +457,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               size="sm"
               variant="outline"
               onClick={() => onOpenQuoteBuilder(lead)}
-              className="border-amber-500/30 text-amber-500 hover:bg-amber-500/10 font-bold text-xs gap-1.5 h-9"
+              className="border-[#C68B3C]/30 text-[var(--dds-accent-saffron-ink)] hover:bg-[var(--dds-accent-saffron-soft)] font-bold text-xs gap-1.5 h-9"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Build Quote</span>
@@ -470,10 +470,10 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
         {/* Potential Duplicate Alert Banner */}
         {duplicates.length > 0 && (
-          <div className="mx-6 mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+          <div className="mx-6 mt-4 p-3 rounded-xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
             <div className="flex-1 text-xs">
-              <p className="font-bold text-amber-600 dark:text-amber-400">
+              <p className="font-bold text-[var(--dds-accent-saffron-ink)]">
                 Potential Duplicate Inquiry Detected ({duplicates.length})
               </p>
               <p className="text-muted-foreground mt-0.5">
@@ -482,7 +482,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               <div className="mt-2 flex gap-2">
                 <button
                   onClick={() => handleMergeDuplicate(duplicates[0].id)}
-                  className="px-2.5 py-1 rounded-md bg-amber-500 text-slate-950 font-bold text-[11px] hover:bg-amber-400 transition-colors"
+                  className="px-2.5 py-1 rounded-md bg-[#C68B3C] text-[#090F0D] font-bold text-[11px] hover:bg-amber-400 transition-colors"
                 >
                   Merge Interactions into Master
                 </button>
@@ -513,7 +513,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
           <TabsList className="flex w-full overflow-x-auto no-scrollbar sm:grid sm:grid-cols-5 bg-muted/40 p-1 rounded-xl mb-5 gap-1">
             <TabsTrigger value="profile" className="text-xs font-semibold py-1.5 px-3 shrink-0 rounded-lg">Profile</TabsTrigger>
             <TabsTrigger value="copilot" className="text-xs font-semibold py-1.5 px-3 shrink-0 rounded-lg flex items-center gap-1">
-              <Sparkles className="w-3 h-3 text-amber-500" />
+              <Sparkles className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" />
               <span>AI Copilot</span>
             </TabsTrigger>
             <TabsTrigger value="whatsapp" className="text-xs font-semibold py-1.5 px-3 shrink-0 rounded-lg flex items-center gap-1">
@@ -527,13 +527,13 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
           {/* TAB 1: TRAVELER PROFILE */}
           <TabsContent value="profile" className="space-y-5 m-0 focus-visible:outline-none">
             {/* Lead Score Card */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-[#C68B3C]/25 flex items-center justify-between">
               <div>
-                <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-[var(--dds-accent-saffron-ink)] uppercase tracking-wider">
                   Explainable Lead Scoring
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl font-black text-foreground">{leadScore}/100</span>
+                  <span className="text-2xl font-bold text-foreground">{leadScore}/100</span>
                   <span className="text-xs font-bold text-emerald-500">
                     {leadScore >= 75 ? '🔥 High Urgency (Hot)' : leadScore >= 50 ? '⚡ Good Fit (Warm)' : '🌱 Early Research (Cold)'}
                   </span>
@@ -543,7 +543,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 size="sm"
                 variant="outline"
                 onClick={() => { setActiveTab('copilot'); handleRunAiAnalysis(); }}
-                className="text-xs border-amber-500/30 text-amber-500 hover:bg-amber-500/10 gap-1 rounded-xl"
+                className="text-xs border-[#C68B3C]/30 text-[var(--dds-accent-saffron-ink)] hover:bg-[var(--dds-accent-saffron-soft)] gap-1 rounded-xl"
               >
                 <Bot className="w-3.5 h-3.5" />
                 <span>Explain Score</span>
@@ -554,7 +554,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-amber-500" /> Destination
+                  <MapPin className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Destination
                 </span>
                 <p className="text-xs font-bold text-foreground mt-1 truncate">{lead.destination || 'Kashmir'}</p>
               </div>
@@ -589,7 +589,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
               <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
-                  <Compass className="w-3 h-3 text-amber-500" /> Travel Style
+                  <Compass className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Travel Style
                 </span>
                 <p className="text-xs font-bold text-foreground mt-1 truncate">{lead.travelStyle || 'Bespoke Leisure'}</p>
               </div>
@@ -664,7 +664,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 size="sm"
                 onClick={handleRunAiAnalysis}
                 disabled={aiAnalysisLoading}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs gap-1.5 rounded-xl"
+                className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs gap-1.5 rounded-xl"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{aiAnalysisLoading ? 'Analyzing...' : 'Run Copilot Analysis'}</span>
@@ -718,7 +718,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 {/* Positive Signals */}
                 {aiAnalysis.explainableSignals?.positive?.length > 0 && (
                   <div className="space-y-1 pt-1">
-                    <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase">Conversion Drivers</p>
+                    <p className="text-[10px] font-bold text-[var(--dds-status-success)] uppercase">Conversion Drivers</p>
                     <ul className="text-xs text-muted-foreground space-y-0.5">
                       {aiAnalysis.explainableSignals.positive.map((sig: string, idx: number) => (
                         <li key={idx} className="flex items-center gap-1.5">
@@ -734,7 +734,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
             {/* Contextual Reply Draft */}
             {suggestedReply && (
-              <div className="p-4 rounded-2xl bg-card border border-amber-500/30 space-y-3 animate-fade-in">
+              <div className="p-4 rounded-2xl bg-card border border-[#C68B3C]/30 space-y-3 animate-fade-in">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-xs font-bold">
@@ -779,7 +779,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
             {inventorySuggestions && (
               <div className="p-4 rounded-2xl bg-card border border-border/60 space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Bed className="w-3.5 h-3.5 text-amber-500" />
+                  <Bed className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
                   <span>Authorized Kashmir Inventory Recommendations</span>
                 </h4>
 
@@ -791,7 +791,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                         <p className="text-[11px] text-muted-foreground">{hotel.location} • {hotel.starRating} Stars</p>
                       </div>
                       <div className="text-right">
-                        <p className="font-mono font-bold text-amber-500">₹{hotel.contractRateEstimated}/night</p>
+                        <p className="font-mono font-bold text-[var(--dds-accent-saffron-ink)]">₹{hotel.contractRateEstimated}/night</p>
                         <span className="text-[9px] text-muted-foreground">B2B Contract Rate</span>
                       </div>
                     </div>
@@ -800,10 +800,10 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-between text-xs">
                   <div>
-                    <p className="font-bold text-emerald-600 dark:text-emerald-400">Total Estimated B2B Wholesale</p>
+                    <p className="font-bold text-[var(--dds-status-success)]">Total Estimated B2B Wholesale</p>
                     <p className="text-[11px] text-muted-foreground">5-Night Stay + 4x4 Heated Cab</p>
                   </div>
-                  <span className="text-base font-black text-emerald-600 dark:text-emerald-400 font-mono">
+                  <span className="text-base font-bold text-[var(--dds-status-success)] font-mono">
                     ₹{inventorySuggestions.estimatedPackageCost?.totalWholesaleB2B?.toLocaleString()}
                   </span>
                 </div>
@@ -824,13 +824,13 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               </button>
               <button
                 onClick={() => handleDispatchTemplate('PAYMENT_REQUEST')}
-                className="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-xs font-semibold hover:bg-amber-500/20 transition-colors shrink-0"
+                className="px-2.5 py-1 rounded-lg bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25 text-xs font-semibold hover:bg-[#C68B3C]/20 transition-colors shrink-0"
               >
                 Send Payment Link
               </button>
               <button
                 onClick={() => handleDispatchTemplate('BOOKING_CONFIRMATION')}
-                className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold hover:bg-emerald-500/20 transition-colors shrink-0"
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-[var(--dds-status-success)] border border-emerald-500/20 text-xs font-semibold hover:bg-emerald-500/20 transition-colors shrink-0"
               >
                 Send Confirmation
               </button>
@@ -853,7 +853,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                     >
                       <div className={`max-w-[85%] p-3 rounded-2xl text-xs ${
                         isOutbound 
-                          ? 'bg-amber-500 text-slate-950 font-medium rounded-br-sm' 
+                          ? 'bg-[#C68B3C] text-[#090F0D] font-medium rounded-br-sm' 
                           : 'bg-card border border-border/60 text-foreground rounded-bl-sm'
                       }`}>
                         <p className="whitespace-pre-wrap">{msg.content}</p>
@@ -904,7 +904,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                       </div>
                       <p className="text-muted-foreground">{act.description}</p>
                       {act.performedBy && (
-                        <p className="text-[10px] text-amber-500 font-semibold">By: {act.performedBy}</p>
+                        <p className="text-[10px] text-[var(--dds-accent-saffron-ink)] font-semibold">By: {act.performedBy}</p>
                       )}
                     </div>
                   </div>
@@ -973,7 +973,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 <Button
                   type="submit"
                   disabled={isAddingReminder || !reminderTitle.trim() || !reminderDate}
-                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl h-10"
+                  className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs rounded-xl h-10"
                 >
                   Schedule Reminder
                 </Button>

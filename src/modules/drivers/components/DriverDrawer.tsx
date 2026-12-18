@@ -275,7 +275,7 @@ const LuxuryToggleSwitch: React.FC<LuxuryToggleSwitchProps> = ({
       <span
         className={`pointer-events-none inline-flex h-6 w-6 transform rounded-full shadow-md transition duration-200 ease-in-out items-center justify-center ${
           checked 
-            ? 'translate-x-5 bg-slate-950 text-amber-400' 
+            ? 'translate-x-5 bg-slate-950 text-[#E4B169]' 
             : 'translate-x-0 bg-white/85 text-black/30'
         }`}
       >
@@ -579,7 +579,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
         <div className="p-5 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-[#0F141C] to-[#07090E]">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-bold text-lg shadow-lg">
                 {driverName.charAt(0).toUpperCase()}
               </div>
               <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-400 border-2 border-[#07090E] rounded-full" />
@@ -590,7 +590,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" />
               </div>
               <div className="flex items-center gap-2 text-[11px] text-white/50 flex-wrap">
-                <span className="flex items-center text-amber-400 font-bold">
+                <span className="flex items-center text-[#E4B169] font-bold">
                   <Star className="w-3 h-3 fill-amber-400 mr-0.5" /> {(driverProfile?.rating ?? 4.9).toFixed(2)}
                 </span>
                 <span>• {driverProfile?.tripsCompleted ?? earnings.lifetimeTrips ?? earnings.tripsCount} Trips</span>
@@ -629,7 +629,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
             onClick={() => setActiveTab('fleet')}
             className={`flex-1 py-2.5 px-1.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1 ${
               activeTab === 'fleet'
-                ? 'bg-amber-500 text-slate-950 shadow-md'
+                ? 'bg-[#C68B3C] text-[#090F0D] shadow-md'
                 : 'text-white/50 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -641,7 +641,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
             onClick={() => setActiveTab('rateCard')}
             className={`flex-1 py-2.5 px-1.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1 ${
               activeTab === 'rateCard'
-                ? 'bg-amber-500 text-slate-950 shadow-md'
+                ? 'bg-[#C68B3C] text-[#090F0D] shadow-md'
                 : 'text-white/50 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -653,7 +653,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
             onClick={() => setActiveTab('earnings')}
             className={`flex-1 py-2.5 px-1.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1 ${
               activeTab === 'earnings'
-                ? 'bg-amber-500 text-slate-950 shadow-md'
+                ? 'bg-[#C68B3C] text-[#090F0D] shadow-md'
                 : 'text-white/50 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -665,7 +665,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
             onClick={() => setActiveTab('profile')}
             className={`flex-1 py-2.5 px-1.5 rounded-xl text-[11px] font-extrabold transition-all flex items-center justify-center gap-1 ${
               activeTab === 'profile'
-                ? 'bg-amber-500 text-slate-950 shadow-md'
+                ? 'bg-[#C68B3C] text-[#090F0D] shadow-md'
                 : 'text-white/50 hover:text-white hover:bg-white/5'
             }`}
           >
@@ -690,7 +690,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                   size="sm"
                   variant="outline"
                   onClick={() => setShowRegisterModal(true)}
-                  className="h-8 rounded-xl bg-white/5 hover:bg-amber-500/15 border-white/10 hover:border-amber-500/30 text-amber-300 text-[10px] font-bold gap-1.5"
+                  className="h-8 rounded-xl bg-white/5 hover:bg-[#C68B3C]/15 border-white/10 hover:border-[#C68B3C]/30 text-amber-300 text-[10px] font-bold gap-1.5"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
                   Register Vehicle
@@ -717,7 +717,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            isApproved ? 'bg-emerald-500/15 text-emerald-400' : isPending ? 'bg-amber-500/15 text-amber-400' : 'bg-rose-500/15 text-rose-400'
+                            isApproved ? 'bg-emerald-500/15 text-emerald-400' : isPending ? 'bg-[#C68B3C]/15 text-[#E4B169]' : 'bg-rose-500/15 text-rose-400'
                           }`}>
                             <Car className="w-5 h-5" />
                           </div>
@@ -725,7 +725,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-extrabold text-xs text-white truncate">{v.model}</span>
                               {isSelected && (
-                                <Badge className="bg-amber-500 text-slate-950 font-black text-[8px] px-1 py-0">
+                                <Badge className="bg-[#C68B3C] text-[#090F0D] font-bold text-[8px] px-1 py-0">
                                   SELECTED
                                 </Badge>
                               )}
@@ -748,7 +748,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                             <span>Union Verified • {v.unionName ? v.unionName.split(' ')[0] : 'Airport'}</span>
                           </span>
                         ) : isPending ? (
-                          <span className="flex items-center gap-1 text-amber-400 font-bold animate-pulse">
+                          <span className="flex items-center gap-1 text-[#E4B169] font-bold animate-pulse">
                             <Clock className="w-3.5 h-3.5" />
                             <span>Pipeline Active: Admin Review Pending</span>
                           </span>
@@ -761,12 +761,12 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
                         <div className="flex items-center gap-1">
                           {v.fourWheelDrive && (
-                            <span className="text-[8px] font-black uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/20 px-1 py-0 rounded">
+                            <span className="text-[8px] font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/20 px-1 py-0 rounded">
                               4x4
                             </span>
                           )}
                           {v.snowChains && (
-                            <span className="text-[8px] font-black uppercase bg-sky-500/15 text-sky-300 border border-sky-500/20 px-1 py-0 rounded">
+                            <span className="text-[8px] font-bold uppercase bg-sky-500/15 text-sky-300 border border-sky-500/20 px-1 py-0 rounded">
                               Chains
                             </span>
                           )}
@@ -778,7 +778,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                                 e.stopPropagation();
                                 setEditingVehicle(v);
                               }}
-                              className="p-1 rounded-lg bg-white/5 hover:bg-amber-500/20 text-white/60 hover:text-amber-300 ml-1"
+                              className="p-1 rounded-lg bg-white/5 hover:bg-[#C68B3C]/20 text-white/60 hover:text-amber-300 ml-1"
                             >
                               <Pencil className="w-3 h-3" />
                             </button>
@@ -805,7 +805,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
               {/* Verified Kashmir Transport Guidelines */}
               <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2.5 text-xs text-white/70">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169] block">
                   Tourist Pickup Stands
                 </span>
                 <div className="space-y-2 text-[11px] leading-relaxed">
@@ -831,7 +831,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
           {/* ================================================================ */}
           {activeTab === 'rateCard' && (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1">
+              <div className="p-3.5 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 text-xs space-y-1">
                 <h4 className="font-extrabold text-amber-300 flex items-center gap-1.5">
                   <Tag className="w-4 h-4" /> Driver Fare Matrix & Surcharges
                 </h4>
@@ -859,7 +859,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     >
                       -
                     </button>
-                    <span className="font-mono font-black text-amber-400 text-sm min-w-[60px] text-center">
+                    <span className="font-mono font-bold text-[#E4B169] text-sm min-w-[60px] text-center">
                       ₹{rateCard.airportTransfer}
                     </span>
                     <button
@@ -889,7 +889,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     >
                       -
                     </button>
-                    <span className="font-mono font-black text-emerald-400 text-sm min-w-[60px] text-center">
+                    <span className="font-mono font-bold text-emerald-400 text-sm min-w-[60px] text-center">
                       ₹{rateCard.railwayTransfer}
                     </span>
                     <button
@@ -906,7 +906,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Mountain className="w-4 h-4 text-amber-400 shrink-0" />
+                      <Mountain className="w-4 h-4 text-[#E4B169] shrink-0" />
                       <span className="font-bold text-xs text-white">Gulmarg Gondola & Highlands</span>
                     </div>
                     <span className="text-[10px] text-white/40 block">52 km Alpine Ascent Route</span>
@@ -919,7 +919,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     >
                       -
                     </button>
-                    <span className="font-mono font-black text-amber-400 text-sm min-w-[60px] text-center">
+                    <span className="font-mono font-bold text-[#E4B169] text-sm min-w-[60px] text-center">
                       ₹{rateCard.gulmargTransfer}
                     </span>
                     <button
@@ -949,7 +949,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     >
                       -
                     </button>
-                    <span className="font-mono font-black text-amber-400 text-sm min-w-[60px] text-center">
+                    <span className="font-mono font-bold text-[#E4B169] text-sm min-w-[60px] text-center">
                       ₹{rateCard.pahalgamTransfer}
                     </span>
                     <button
@@ -979,7 +979,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     >
                       -
                     </button>
-                    <span className="font-mono font-black text-amber-400 text-sm min-w-[60px] text-center">
+                    <span className="font-mono font-bold text-[#E4B169] text-sm min-w-[60px] text-center">
                       ₹{rateCard.sonamargTransfer}
                     </span>
                     <button
@@ -995,14 +995,14 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
               {/* Special Winter & Night Surcharges */}
               <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-3">
-                <span className="text-[10px] font-black uppercase text-amber-400 block tracking-wider">
+                <span className="text-[10px] font-bold uppercase text-[#E4B169] block tracking-wider">
                   Weather & Night Surcharges
                 </span>
 
                 <div 
                   onClick={() => setRateCard(prev => ({ ...prev, snowChainActive: !prev.snowChainActive }))}
                   className={`flex items-center justify-between text-xs p-3 rounded-2xl border transition-all cursor-pointer select-none ${
-                    rateCard.snowChainActive ? 'bg-amber-500/[0.08] border-amber-500/40' : 'bg-white/[0.02] border-white/5 hover:border-white/15'
+                    rateCard.snowChainActive ? 'bg-amber-500/[0.08] border-[#C68B3C]/40' : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                   }`}
                 >
                   <div>
@@ -1022,12 +1022,12 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 <div 
                   onClick={() => setRateCard(prev => ({ ...prev, heaterActive: !prev.heaterActive }))}
                   className={`flex items-center justify-between text-xs p-3 rounded-2xl border transition-all cursor-pointer select-none ${
-                    rateCard.heaterActive ? 'bg-amber-500/[0.08] border-amber-500/40' : 'bg-white/[0.02] border-white/5 hover:border-white/15'
+                    rateCard.heaterActive ? 'bg-amber-500/[0.08] border-[#C68B3C]/40' : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                   }`}
                 >
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <Flame className="w-3.5 h-3.5 text-amber-400" />
+                      <Flame className="w-3.5 h-3.5 text-[#E4B169]" />
                       <span className="text-white font-bold block">Cabin Climate Heater</span>
                     </div>
                     <span className="text-[10px] text-white/50 block">+₹{rateCard.heaterSurcharge} for warm cabin comfort</span>
@@ -1042,7 +1042,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 <div 
                   onClick={() => setRateCard(prev => ({ ...prev, nightSurcharge: prev.nightSurcharge > 0 ? 0 : 500 }))}
                   className={`flex items-center justify-between text-xs p-3 rounded-2xl border transition-all cursor-pointer select-none ${
-                    rateCard.nightSurcharge > 0 ? 'bg-amber-500/[0.08] border-amber-500/40' : 'bg-white/[0.02] border-white/5 hover:border-white/15'
+                    rateCard.nightSurcharge > 0 ? 'bg-amber-500/[0.08] border-[#C68B3C]/40' : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                   }`}
                 >
                   <div>
@@ -1065,7 +1065,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 type="button"
                 disabled={isSavingRates}
                 onClick={handleSaveRates}
-                className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 gap-2"
+                className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg  gap-2"
               >
                 <Save className="w-4 h-4 stroke-[2.5]" />
                 {isSavingRates ? 'Saving Rates...' : 'Save Rate Card'}
@@ -1078,11 +1078,11 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
           {/* ================================================================ */}
           {activeTab === 'earnings' && (
             <div className="space-y-4">
-              <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-[#0F141C] to-black/90 border border-amber-500/30 text-center space-y-1.5">
-                <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/15 via-[#0F141C] to-black/90 border border-[#C68B3C]/30 text-center space-y-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] block">
                   Withdrawable Wallet Balance
                 </span>
-                <div className="text-3xl font-black font-mono text-white">
+                <div className="text-3xl font-bold font-mono text-white">
                   ₹{(earnings.availableBalance ?? earnings.todayTotal).toLocaleString('en-IN')}.00
                 </div>
                 <span className="text-[11px] text-white/60 block">
@@ -1110,7 +1110,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
               <Button
                 disabled={isPayoutProcessing || (earnings.availableBalance ?? earnings.todayTotal) <= 0}
                 onClick={onRequestPayout}
-                className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider gap-2 shadow-lg shadow-emerald-500/20"
+                className="w-full h-12 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs uppercase tracking-wider gap-2 shadow-lg shadow-emerald-500/20"
               >
                 <ArrowUpRight className="w-4 h-4 stroke-[3]" />
                 {isPayoutProcessing ? 'Processing Transfer...' : 'Withdraw Balance to Bank / UPI'}
@@ -1118,7 +1118,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
               {/* Recent Payout Ledger */}
               <div className="space-y-2 pt-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169] flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5" /> Recent UPI Settlements ({payoutHistory.length})
                 </span>
                 {payoutHistory.length === 0 ? (
@@ -1138,7 +1138,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                             {p.upiId} • {new Date(p.processedAt).toLocaleDateString()}
                           </span>
                         </div>
-                        <span className="font-mono font-black text-emerald-400">
+                        <span className="font-mono font-bold text-emerald-400">
                           ₹{Number(p.amount).toLocaleString('en-IN')}
                         </span>
                       </div>
@@ -1149,8 +1149,8 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
               {/* Recent Completed Trips */}
               <div className="space-y-2 pt-1">
-                <span className="text-[10px] font-black uppercase tracking-wider text-white/70 flex items-center gap-1.5">
-                  <History className="w-3.5 h-3.5 text-amber-400" /> Recent Trips ({tripHistory.length})
+                <span className="text-[10px] font-bold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-[#E4B169]" /> Recent Trips ({tripHistory.length})
                 </span>
                 {tripHistory.length === 0 ? (
                   <p className="text-[11px] text-white/40 p-3 rounded-xl bg-white/[0.02] border border-white/5">
@@ -1211,7 +1211,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
             >
               <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] uppercase font-black text-emerald-400 block">KYC Approval</span>
+                  <span className="text-[10px] uppercase font-bold text-emerald-400 block">KYC Approval</span>
                   <span className="font-bold text-white">
                     {driverProfile?.approvalStatus || 'APPROVED'} • {driverProfile?.licenseNumber || 'JK Verified'}
                   </span>
@@ -1313,7 +1313,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
               <Button
                 type="submit"
                 disabled={isSavingProfile}
-                className="w-full h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider gap-1.5"
+                className="w-full h-11 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-wider gap-1.5"
               >
                 <Save className="w-4 h-4" />
                 {isSavingProfile ? 'Saving Profile...' : 'Save KYC & Payout Profile'}
@@ -1333,7 +1333,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
               }}
               className="h-11 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white/80 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-95"
             >
-              <Home className="w-4 h-4 text-amber-400" />
+              <Home className="w-4 h-4 text-[#E4B169]" />
               <span>Tourist Portal</span>
             </button>
 
@@ -1362,11 +1362,11 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
       {/* ---------------------------------------------------------------------- */}
       {showRegisterModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-lg rounded-3xl bg-[#0F141C] border border-amber-500/40 p-4 sm:p-6 shadow-2xl text-white space-y-4 max-h-[90dvh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-3xl bg-[#0F141C] border border-[#C68B3C]/40 p-4 sm:p-6 shadow-2xl text-white space-y-4 max-h-[90dvh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] shrink-0">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
@@ -1408,13 +1408,13 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     }}
                     className={`p-2 rounded-xl border text-center transition-all ${
                       isCurrent
-                        ? 'bg-amber-500/15 border-amber-500 text-amber-300'
+                        ? 'bg-[#C68B3C]/15 border-amber-500 text-amber-300'
                         : isDone
                         ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 cursor-pointer'
                         : 'bg-white/[0.02] border-white/5 text-white/30'
                     }`}
                   >
-                    <span className="text-[10px] font-black uppercase tracking-wider block">{s.label}</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider block">{s.label}</span>
                     <span className="text-[9px] text-white/50 block">{s.desc}</span>
                   </div>
                 );
@@ -1455,19 +1455,19 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0 pr-1">
-                        <div className="w-6 h-6 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                        <div className="w-6 h-6 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[#E4B169] shrink-0">
                           <Car className="w-3.5 h-3.5" />
                         </div>
                         <span className="font-bold text-white truncate text-xs">
                           {selectedModelOpt?.shortName || newVehicle.model}
                         </span>
                       </div>
-                      <ChevronDown className={`w-4 h-4 text-amber-400 shrink-0 transition-transform duration-200 ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDown className={`w-4 h-4 text-[#E4B169] shrink-0 transition-transform duration-200 ${isModelDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isModelDropdownOpen && (
-                      <div className="absolute top-full left-0 mt-1.5 w-[calc(100vw-4rem)] sm:w-[460px] max-w-[460px] rounded-2xl bg-[#0B0F17]/98 backdrop-blur-2xl border border-amber-500/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-72 overflow-y-auto">
-                        <div className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-amber-400/80 border-b border-white/5 pb-1.5 flex items-center justify-between">
+                      <div className="absolute top-full left-0 mt-1.5 w-[calc(100vw-4rem)] sm:w-[460px] max-w-[460px] rounded-2xl bg-[#0B0F17]/98 backdrop-blur-2xl border border-[#C68B3C]/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-72 overflow-y-auto">
+                        <div className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#E4B169]/80 border-b border-white/5 pb-1.5 flex items-center justify-between">
                           <span>Select Commercial Vehicle Model</span>
                           <span className="text-white/40">7 Fleet Options</span>
                         </div>
@@ -1490,13 +1490,13 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                               }}
                               className={`w-full p-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-all duration-150 cursor-pointer ${
                                 isSelected
-                                  ? 'bg-amber-500/15 border border-amber-500/40 text-white shadow-sm'
-                                  : 'bg-white/[0.02] hover:bg-amber-500/10 hover:border-amber-500/25 border border-transparent text-white/80 hover:text-white'
+                                  ? 'bg-[#C68B3C]/15 border border-[#C68B3C]/40 text-white shadow-sm'
+                                  : 'bg-white/[0.02] hover:bg-[var(--dds-accent-saffron-soft)] hover:border-amber-500/25 border border-transparent text-white/80 hover:text-white'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                                  isSelected ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-white/5 border border-white/10 text-amber-400'
+                                  isSelected ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'bg-white/5 border border-white/10 text-[#E4B169]'
                                 }`}>
                                   <Car className="w-4 h-4" />
                                 </div>
@@ -1505,14 +1505,14 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                                     <span className="font-extrabold text-xs text-white truncate block">
                                       {opt.label}
                                     </span>
-                                    <span className={`text-[8px] font-black uppercase px-1.5 py-0.2 rounded border ${
+                                    <span className={`text-[8px] font-bold uppercase px-1.5 py-0.2 rounded border ${
                                       opt.badgeColor === 'emerald'
                                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                                         : opt.badgeColor === 'purple'
                                         ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
                                         : opt.badgeColor === 'sky'
                                         ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                        : 'bg-[#C68B3C]/15 text-amber-300 border-[#C68B3C]/30'
                                     }`}>
                                       {opt.badge}
                                     </span>
@@ -1525,7 +1525,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
                               <div className="shrink-0 flex items-center gap-1.5 pl-2">
                                 {isSelected && (
-                                  <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-300 shadow-sm">
+                                  <div className="w-5 h-5 rounded-full bg-[#C68B3C]/20 border border-amber-400 flex items-center justify-center text-amber-300 shadow-sm">
                                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                                   </div>
                                 )}
@@ -1552,7 +1552,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-white/60 uppercase flex items-center justify-between">
                       <span>Passenger Capacity (Seats)</span>
-                      <span className="text-[10px] text-amber-400 font-mono font-bold">{newVehicle.capacity || 6} Seats</span>
+                      <span className="text-[10px] text-[#E4B169] font-mono font-bold">{newVehicle.capacity || 6} Seats</span>
                     </label>
                     <div className="flex items-center gap-1.5 h-11 rounded-xl bg-black/60 border border-white/10 px-1.5 focus-within:border-amber-500/60 transition-colors">
                       <button
@@ -1594,7 +1594,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                   <div className="space-y-1">
                     <label className="text-[10px] font-bold text-white/60 uppercase flex items-center justify-between">
                       <span>Luggage Capacity (Bags)</span>
-                      <span className="text-[10px] text-amber-400 font-mono font-bold">{newVehicle.luggageCapacity || 4} Bags</span>
+                      <span className="text-[10px] text-[#E4B169] font-mono font-bold">{newVehicle.luggageCapacity || 4} Bags</span>
                     </label>
                     <div className="flex items-center gap-1.5 h-11 rounded-xl bg-black/60 border border-white/10 px-1.5 focus-within:border-amber-500/60 transition-colors">
                       <button
@@ -1636,7 +1636,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 {/* Kashmir Mountain Equipment (Interactive Luxury Toggle Switches) */}
                 <div className="p-3.5 rounded-2xl bg-black/40 border border-white/10 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between pb-0.5">
-                    <span className="text-[10px] font-black uppercase text-amber-400 block tracking-wider">
+                    <span className="text-[10px] font-bold uppercase text-[#E4B169] block tracking-wider">
                       Kashmir Mountain Winter Equipment
                     </span>
                     <span className="text-[10px] text-white/40 font-mono">Uber Driver Spec</span>
@@ -1647,7 +1647,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     onClick={() => setNewVehicle(prev => ({ ...prev, snowChains: !prev.snowChains }))}
                     className={`flex items-center justify-between cursor-pointer p-3 rounded-2xl border transition-all duration-200 select-none ${
                       newVehicle.snowChains 
-                        ? 'bg-amber-500/[0.08] border-amber-500/40 shadow-sm' 
+                        ? 'bg-amber-500/[0.08] border-[#C68B3C]/40 shadow-sm' 
                         : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                     }`}
                   >
@@ -1661,7 +1661,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="text-white font-bold text-xs">Snow Chains Available</span>
                           {newVehicle.snowChains && (
-                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30">
                               Active
                             </span>
                           )}
@@ -1681,7 +1681,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     onClick={() => setNewVehicle(prev => ({ ...prev, fourWheelDrive: !prev.fourWheelDrive }))}
                     className={`flex items-center justify-between cursor-pointer p-3 rounded-2xl border transition-all duration-200 select-none ${
                       newVehicle.fourWheelDrive 
-                        ? 'bg-amber-500/[0.08] border-amber-500/40 shadow-sm' 
+                        ? 'bg-amber-500/[0.08] border-[#C68B3C]/40 shadow-sm' 
                         : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                     }`}
                   >
@@ -1715,13 +1715,13 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     onClick={() => setNewVehicle(prev => ({ ...prev, skiRack: !prev.skiRack }))}
                     className={`flex items-center justify-between cursor-pointer p-3 rounded-2xl border transition-all duration-200 select-none ${
                       newVehicle.skiRack 
-                        ? 'bg-amber-500/[0.08] border-amber-500/40 shadow-sm' 
+                        ? 'bg-amber-500/[0.08] border-[#C68B3C]/40 shadow-sm' 
                         : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                        newVehicle.skiRack ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-white/5 text-white/40'
+                        newVehicle.skiRack ? 'bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30' : 'bg-white/5 text-white/40'
                       }`}>
                         <Car className="w-5 h-5" />
                       </div>
@@ -1729,7 +1729,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="text-white font-bold text-xs">Roof Ski / Luggage Rack</span>
                           {newVehicle.skiRack && (
-                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30">
                               Active
                             </span>
                           )}
@@ -1758,7 +1758,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     setFormError(null);
                     setPipelineStep(2);
                   }}
-                  className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider gap-2 shadow-lg shadow-amber-500/20"
+                  className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold text-xs uppercase tracking-wider gap-2 shadow-lg "
                 >
                   <span>Next: Union & RTO Compliance</span>
                   <ChevronRight className="w-4 h-4" />
@@ -1769,7 +1769,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
             {/* STEP 2: TOURIST TAXI UNION & RTO DETAILS */}
             {pipelineStep === 2 && (
               <div className="space-y-4">
-                <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 space-y-1">
+                <div className="p-3 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-amber-500/25 text-xs text-amber-200 space-y-1">
                   <div className="flex items-center gap-1.5 font-bold text-amber-300">
                     <Building2 className="w-4 h-4" /> Kashmir Tourist Taxi Union Authentication
                   </div>
@@ -1793,19 +1793,19 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0 pr-1">
-                        <div className="w-6 h-6 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                        <div className="w-6 h-6 rounded-lg bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[#E4B169] shrink-0">
                           <Building2 className="w-3.5 h-3.5" />
                         </div>
                         <span className="font-bold text-white truncate text-xs">
                           {selectedUnionOpt?.label || newVehicle.unionName}
                         </span>
                       </div>
-                      <ChevronDown className={`w-4 h-4 text-amber-400 shrink-0 transition-transform duration-200 ${isUnionDropdownOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDown className={`w-4 h-4 text-[#E4B169] shrink-0 transition-transform duration-200 ${isUnionDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     {isUnionDropdownOpen && (
-                      <div className="absolute top-full left-0 right-0 mt-1.5 rounded-2xl bg-[#0B0F17]/98 backdrop-blur-2xl border border-amber-500/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-64 overflow-y-auto">
-                        <div className="px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-amber-400/80 border-b border-white/5 pb-1.5 flex items-center justify-between">
+                      <div className="absolute top-full left-0 right-0 mt-1.5 rounded-2xl bg-[#0B0F17]/98 backdrop-blur-2xl border border-[#C68B3C]/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-64 overflow-y-auto">
+                        <div className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#E4B169]/80 border-b border-white/5 pb-1.5 flex items-center justify-between">
                           <span>Authorized Kashmir Taxi Unions</span>
                           <span className="text-white/40">7 Recognized Stands</span>
                         </div>
@@ -1822,13 +1822,13 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                               }}
                               className={`w-full p-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-all duration-150 cursor-pointer ${
                                 isSelected
-                                  ? 'bg-amber-500/15 border border-amber-500/40 text-white shadow-sm'
-                                  : 'bg-white/[0.02] hover:bg-amber-500/10 hover:border-amber-500/25 border border-transparent text-white/80 hover:text-white'
+                                  ? 'bg-[#C68B3C]/15 border border-[#C68B3C]/40 text-white shadow-sm'
+                                  : 'bg-white/[0.02] hover:bg-[var(--dds-accent-saffron-soft)] hover:border-amber-500/25 border border-transparent text-white/80 hover:text-white'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                                  isSelected ? 'bg-amber-500 text-slate-950 font-bold' : 'bg-white/5 border border-white/10 text-amber-400'
+                                  isSelected ? 'bg-[#C68B3C] text-[#090F0D] font-bold' : 'bg-white/5 border border-white/10 text-[#E4B169]'
                                 }`}>
                                   <Building2 className="w-4 h-4" />
                                 </div>
@@ -1837,7 +1837,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                                     <span className="font-extrabold text-xs text-white truncate block">
                                       {u.label}
                                     </span>
-                                    <span className="text-[8px] font-black uppercase px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                    <span className="text-[8px] font-bold uppercase px-1.5 py-0.2 rounded bg-[#C68B3C]/15 text-amber-300 border border-[#C68B3C]/30">
                                       {u.badge}
                                     </span>
                                   </div>
@@ -1849,7 +1849,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
                               <div className="shrink-0 flex items-center gap-1.5 pl-2">
                                 {isSelected && (
-                                  <div className="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-300 shadow-sm">
+                                  <div className="w-5 h-5 rounded-full bg-[#C68B3C]/20 border border-amber-400 flex items-center justify-center text-amber-300 shadow-sm">
                                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                                   </div>
                                 )}
@@ -1941,7 +1941,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                       setFormError(null);
                       setPipelineStep(3);
                     }}
-                    className="flex-[2] h-12 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider gap-2 shadow-lg shadow-amber-500/20"
+                    className="flex-[2] h-12 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold text-xs uppercase tracking-wider gap-2 shadow-lg "
                   >
                     <span>Next: KYC Documents & Review</span>
                     <ChevronRight className="w-4 h-4" />
@@ -1954,7 +1954,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
             {pipelineStep === 3 && (
               <form onSubmit={handleRegisterSubmit} className="space-y-4">
                 <div className="p-3.5 rounded-2xl bg-black/40 border border-white/10 space-y-2.5 text-xs">
-                  <span className="text-[10px] font-black uppercase text-amber-400 block tracking-wider">
+                  <span className="text-[10px] font-bold uppercase text-[#E4B169] block tracking-wider">
                     Attached Verification Documents
                   </span>
 
@@ -1974,13 +1974,13 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
                     <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <FileCheck2 className="w-4 h-4 text-amber-400" />
+                        <FileCheck2 className="w-4 h-4 text-[#E4B169]" />
                         <div>
                           <p className="text-[11px] font-bold text-white">Tourist Taxi Union Card</p>
                           <span className="text-[9px] text-white/40 font-mono">{newVehicle.unionCardName} • Badge: {newVehicle.unionBadgeNumber}</span>
                         </div>
                       </div>
-                      <Badge className="bg-amber-500/15 text-amber-300 border border-amber-500/25 text-[9px]">
+                      <Badge className="bg-[#C68B3C]/15 text-amber-300 border border-amber-500/25 text-[9px]">
                         Attached
                       </Badge>
                     </div>
@@ -2001,7 +2001,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 </div>
 
                 {/* Admin Pipeline Notice */}
-                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1.5">
+                <div className="p-3.5 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 text-xs space-y-1.5">
                   <div className="flex items-center gap-1.5 font-bold text-amber-300">
                     <ShieldCheck className="w-4 h-4" /> Admin & Union Authentication Pipeline
                   </div>
@@ -2015,13 +2015,13 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                   onClick={() => setNewVehicle(prev => ({ ...prev, declarationAccepted: !prev.declarationAccepted }))}
                   className={`flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all duration-200 cursor-pointer select-none ${
                     newVehicle.declarationAccepted
-                      ? 'bg-amber-500/[0.08] border-amber-500/40 shadow-sm'
+                      ? 'bg-amber-500/[0.08] border-[#C68B3C]/40 shadow-sm'
                       : 'bg-white/[0.02] border-white/5 hover:border-white/15'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-                      newVehicle.declarationAccepted ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-white/5 text-white/40'
+                      newVehicle.declarationAccepted ? 'bg-[#C68B3C]/20 text-amber-300 border border-[#C68B3C]/30' : 'bg-white/5 text-white/40'
                     }`}>
                       <ShieldCheck className="w-5 h-5" />
                     </div>
@@ -2055,7 +2055,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                   <Button
                     type="submit"
                     disabled={isSubmittingVehicle || !newVehicle.declarationAccepted}
-                    className="flex-[2] h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-black text-xs uppercase tracking-wider shadow-xl shadow-amber-500/30"
+                    className="flex-[2] h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-xl shadow-amber-500/30"
                   >
                     {isSubmittingVehicle ? 'Submitting Application...' : 'Submit for Union Verification ➔'}
                   </Button>
@@ -2094,7 +2094,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 setIsSavingVehicleEdit(false);
               }
             }}
-            className="w-full max-w-md rounded-3xl bg-[#0F141C] border border-amber-500/40 p-5 space-y-4 text-white shadow-2xl"
+            className="w-full max-w-md rounded-3xl bg-[#0F141C] border border-[#C68B3C]/40 p-5 space-y-4 text-white shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-extrabold text-sm">Edit Vehicle Specifications</h3>
@@ -2192,7 +2192,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                 onClick={() => setEditingVehicle({ ...editingVehicle, skiRack: !editingVehicle.skiRack })}
                 className={`px-3 py-1.5 rounded-xl border font-bold ${
                   editingVehicle.skiRack
-                    ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                    ? 'bg-[#C68B3C]/20 border-amber-400 text-amber-200'
                     : 'bg-black/40 border-white/10 text-white/50'
                 }`}
               >
@@ -2211,7 +2211,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
               <Button
                 type="submit"
                 disabled={isSavingVehicleEdit}
-                className="flex-1 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase"
+                className="flex-1 h-10 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase"
               >
                 {isSavingVehicleEdit ? 'Saving...' : 'Save Changes'}
               </Button>

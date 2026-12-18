@@ -399,7 +399,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
     if (s === 'confirmed' || s === 'checked-in') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
     if (s === 'checked-out') return 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30';
     if (s === 'cancelled' || s === 'rejected') return 'bg-destructive/15 text-destructive border-destructive/30';
-    return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
+    return 'bg-[#C68B3C]/15 text-amber-700 dark:text-amber-300 border-[#C68B3C]/30';
   };
 
   const targetHotelRooms = (hotelId?: string) =>
@@ -460,7 +460,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>Pending Hotel</span>
-            <Clock className="h-4 w-4 text-amber-500" />
+            <Clock className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
           </div>
           <p className="text-2xl font-bold">{kpis?.pendingHotelResponses ?? 0}</p>
           <p className="text-[11px] text-muted-foreground">
@@ -645,7 +645,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                         {res.confirmationStage || 'PENDING_RESPONSE'}
                       </p>
                       {res.hotelConfirmationNumber && (
-                        <p className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">
+                        <p className="text-[11px] font-mono text-[var(--dds-status-success)]">
                           CRS: {res.hotelConfirmationNumber}
                         </p>
                       )}
@@ -711,7 +711,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleCheckOut(res)}
-                                className="h-7 px-2 text-xs gap-1 text-amber-600 dark:text-amber-400"
+                                className="h-7 px-2 text-xs gap-1 text-[var(--dds-accent-saffron-ink)]"
                               >
                                 <LogOutIcon className="h-3 w-3" /> Check-Out
                               </Button>

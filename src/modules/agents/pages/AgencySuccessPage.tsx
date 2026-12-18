@@ -40,7 +40,7 @@ export const AgencySuccessPage: React.FC = () => {
       <main className="flex-1 pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full flex flex-col justify-center">
         {/* Success Header Animation */}
         <div className="text-center max-w-2xl mx-auto mb-8 animate-fade-in">
-          <div className="w-20 h-20 rounded-3xl bg-emerald-500/15 border-2 border-emerald-500/30 flex items-center justify-center mx-auto mb-6 text-emerald-600 dark:text-emerald-400 shadow-xl shadow-emerald-500/20">
+          <div className="w-20 h-20 rounded-3xl bg-emerald-500/15 border-2 border-emerald-500/30 flex items-center justify-center mx-auto mb-6 text-[var(--dds-status-success)] shadow-xl shadow-emerald-500/20">
             <CheckCircle2 className="w-10 h-10" />
           </div>
 
@@ -49,7 +49,7 @@ export const AgencySuccessPage: React.FC = () => {
             <span>Application Successfully Submitted</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-display font-black tracking-tight text-foreground">
+          <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-tight text-foreground">
             Welcome to the Kashmir Curators B2B Partner Network
           </h1>
 
@@ -64,7 +64,7 @@ export const AgencySuccessPage: React.FC = () => {
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Your Official Application Reference</p>
               <div className="flex items-center gap-3 mt-1.5">
-                <span className="text-2xl sm:text-3xl font-mono font-black text-foreground tracking-wider">
+                <span className="text-2xl sm:text-3xl font-mono font-bold text-foreground tracking-wider">
                   {applicationRef}
                 </span>
                 <button
@@ -85,13 +85,13 @@ export const AgencySuccessPage: React.FC = () => {
 
           <CardContent className="p-6 sm:p-8 space-y-6">
             <h3 className="font-bold text-base text-foreground flex items-center gap-2">
-              <Clock className="w-5 h-5 text-amber-500" />
+              <Clock className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
               <span>What Happens Next? (Verification SLA: 24–48 Hours)</span>
             </h3>
 
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="p-4 rounded-2xl bg-muted/40 border border-border/70 space-y-2">
-                <span className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400 font-black text-xs flex items-center justify-center">
+                <span className="w-7 h-7 rounded-lg bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] font-bold text-xs flex items-center justify-center">
                   1
                 </span>
                 <h4 className="font-bold text-sm text-foreground">Document Clearance</h4>
@@ -101,7 +101,7 @@ export const AgencySuccessPage: React.FC = () => {
               </div>
 
               <div className="p-4 rounded-2xl bg-muted/40 border border-border/70 space-y-2">
-                <span className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400 font-black text-xs flex items-center justify-center">
+                <span className="w-7 h-7 rounded-lg bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] font-bold text-xs flex items-center justify-center">
                   2
                 </span>
                 <h4 className="font-bold text-sm text-foreground">Tariffs Authorization</h4>
@@ -111,7 +111,7 @@ export const AgencySuccessPage: React.FC = () => {
               </div>
 
               <div className="p-4 rounded-2xl bg-muted/40 border border-border/70 space-y-2">
-                <span className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-400 font-black text-xs flex items-center justify-center">
+                <span className="w-7 h-7 rounded-lg bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] font-bold text-xs flex items-center justify-center">
                   3
                 </span>
                 <h4 className="font-bold text-sm text-foreground">WhatsApp Dispatch</h4>
@@ -123,7 +123,7 @@ export const AgencySuccessPage: React.FC = () => {
 
             {/* Zero Charge Reassurance */}
             <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center gap-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-[var(--dds-status-success)] shrink-0" />
               <p className="text-xs text-emerald-950 dark:text-emerald-200">
                 <strong>Zero Upfront Payment Required:</strong> Your application review is 100% free. Any selected software plan billing begins only after your credentials have been verified and you choose to activate your account.
               </p>
@@ -134,7 +134,7 @@ export const AgencySuccessPage: React.FC = () => {
               <Button
                 asChild
                 size="lg"
-                className="w-full sm:w-auto h-13 px-8 text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-2xl shadow-lg shadow-amber-500/20"
+                className="w-full sm:w-auto h-13 px-8 text-sm font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] rounded-2xl shadow-lg "
               >
                 <Link to={`/agent/status?ref=${encodeURIComponent(applicationRef)}`}>
                   <span>Track Application Status</span>
@@ -176,7 +176,7 @@ export const AgencySuccessPage: React.FC = () => {
 
         {/* Pro Tip while you wait */}
         <div className="p-6 rounded-3xl border border-border/80 bg-card/60 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] flex items-center justify-center shrink-0">
             <FileText className="w-6 h-6" />
           </div>
           <div className="space-y-1">

@@ -143,7 +143,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
                     <Badge variant="outline" className="text-[10px] font-semibold tracking-wider uppercase">
                       {item.category}
                     </Badge>
-                    <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-none font-bold text-[10px]">
+                    <Badge className="bg-emerald-500/15 text-[var(--dds-status-success)] border-none font-bold text-[10px]">
                       +{marginPct}% Agency Margin
                     </Badge>
                   </div>
@@ -162,7 +162,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
                         <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                           Contract Net Rate
                         </span>
-                        <p className="text-lg font-black text-primary">₹{item.netRate.toLocaleString('en-IN')}</p>
+                        <p className="text-lg font-bold text-primary">₹{item.netRate.toLocaleString('en-IN')}</p>
                       </div>
                       <div className="text-right">
                         <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
@@ -193,7 +193,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
                     variant={held ? 'secondary' : 'default'}
                     className={`w-full rounded-xl text-xs font-bold gap-2 transition-all ${
                       held
-                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        ? 'bg-emerald-500/15 text-[var(--dds-status-success)]'
                         : 'bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground'
                     }`}
                   >

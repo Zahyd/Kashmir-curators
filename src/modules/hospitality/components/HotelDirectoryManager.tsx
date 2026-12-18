@@ -295,7 +295,7 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
                     </div>
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
                       <MapPin className="h-3.5 w-3.5 text-emerald-500" /> {hotel.location} •{' '}
-                      <Star className="h-3 w-3 text-amber-500 fill-amber-500 ml-1" /> {hotel.starRating}-Star
+                      <Star className="h-3 w-3 text-[var(--dds-accent-saffron-ink)] fill-amber-500 ml-1" /> {hotel.starRating}-Star
                     </p>
                   </div>
                   <div className="text-right shrink-0">

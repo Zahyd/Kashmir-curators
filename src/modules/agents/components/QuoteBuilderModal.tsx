@@ -213,7 +213,7 @@ export const QuoteBuilderModal: React.FC<QuoteBuilderModalProps> = ({
 
               <div className="text-right">
                 <span className="text-xs text-muted-foreground">Your Markup ({markupPct}%):</span>
-                <p className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                <p className="font-bold text-[var(--dds-status-success)] text-sm">
                   + ₹{markupAmount.toLocaleString('en-IN')}
                 </p>
               </div>
@@ -224,7 +224,7 @@ export const QuoteBuilderModal: React.FC<QuoteBuilderModalProps> = ({
                 <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
                   Final Client Quotation
                 </span>
-                <p className="text-2xl font-black text-primary">₹{finalClientPrice.toLocaleString('en-IN')}</p>
+                <p className="text-2xl font-bold text-primary">₹{finalClientPrice.toLocaleString('en-IN')}</p>
               </div>
 
               <div className="flex items-center gap-2">

@@ -136,7 +136,7 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Available Credit
           </span>
-          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 font-mono">
+          <div className="text-2xl font-bold text-[var(--dds-status-success)] mt-1 font-mono">
             ₹{availableCredit.toLocaleString('en-IN')}
           </div>
           <div className="mt-2 space-y-1">
@@ -149,7 +149,7 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             Settled Ledger Volume
           </span>
-          <div className="text-2xl font-bold text-amber-500 mt-1 font-mono">
+          <div className="text-2xl font-bold text-[var(--dds-accent-saffron-ink)] mt-1 font-mono">
             ₹{(ledger?.settledAmount || 0).toLocaleString('en-IN')}
           </div>
           <p className="text-[11px] text-muted-foreground mt-1">
@@ -204,7 +204,7 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
                     </td>
                     <td className="py-3 px-3">
                       {item.status === 'ACTIVE_CREDIT' ? (
-                        <Badge className="bg-amber-500/15 text-amber-500 border-amber-500/30 text-[10px] font-bold">
+                        <Badge className="bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/30 text-[10px] font-bold">
                           Credit Exposure
                         </Badge>
                       ) : (

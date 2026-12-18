@@ -327,7 +327,7 @@ export const DriverMapCockpit: React.FC<DriverMapCockpitProps> = ({
           {/* Milestone 1: Srinagar International Airport (SXR) */}
           <g transform="translate(680, 580)">
             <circle cx="0" cy="0" r="14" fill="#0F141C" stroke="#F59E0B" strokeWidth="2" />
-            <Plane className="w-4 h-4 text-amber-400 -translate-x-2 -translate-y-2" />
+            <Plane className="w-4 h-4 text-[#E4B169] -translate-x-2 -translate-y-2" />
             <text x="18" y="4" fill="#F8FAFC" fontSize="11" fontWeight="bold">Srinagar Airport (SXR)</text>
             <text x="18" y="16" fill="#94A3B8" fontSize="9">Terminal Gate 2 • Flight Arrivals</text>
           </g>
@@ -360,7 +360,7 @@ export const DriverMapCockpit: React.FC<DriverMapCockpitProps> = ({
           {/* Milestone 5: Gulmarg Highlands / Gondola Base */}
           <g transform="translate(190, 320)">
             <circle cx="0" cy="0" r="14" fill="#0F141C" stroke="#F59E0B" strokeWidth="2" />
-            <MapPin className="w-4 h-4 text-amber-400 -translate-x-2 -translate-y-2" />
+            <MapPin className="w-4 h-4 text-[#E4B169] -translate-x-2 -translate-y-2" />
             <g transform="translate(-170, -28)">
               <rect width="160" height="28" rx="6" fill="#0F141C" stroke="#F59E0B" strokeWidth="1" />
               <text x="8" y="12" fill="#F59E0B" fontSize="9" fontWeight="extrabold">GULMARG HIGHLANDS</text>
@@ -401,7 +401,7 @@ export const DriverMapCockpit: React.FC<DriverMapCockpitProps> = ({
       {onSelectSector && (
         <div className="absolute left-3 sm:left-4 top-20 z-20 pointer-events-auto">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0F141C]/90 border border-white/10 backdrop-blur-xl shadow-lg text-xs">
-            <Compass className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <Compass className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
             <select
               aria-label="Staging Sector"
               value={sector}
@@ -453,7 +453,7 @@ export const DriverMapCockpit: React.FC<DriverMapCockpitProps> = ({
           title="Toggle Surge Demand Heatmap"
           className={`w-10 h-10 rounded-xl border flex items-center justify-center shadow-xl backdrop-blur-md transition-all active:scale-95 ${
             showSurge 
-              ? 'bg-amber-500/20 border-amber-500/40 text-amber-300' 
+              ? 'bg-[#C68B3C]/20 border-[#C68B3C]/40 text-amber-300' 
               : 'bg-[#0F141C]/90 border-white/10 text-white/50'
           }`}
         >
@@ -468,7 +468,7 @@ export const DriverMapCockpit: React.FC<DriverMapCockpitProps> = ({
             <Gauge className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-sm font-black text-white font-mono tracking-tight leading-none">
+            <div className="text-sm font-bold text-white font-mono tracking-tight leading-none">
               {Math.round(speed)} <span className="text-[10px] text-white/50 font-normal">KM/H</span>
             </div>
             <span className="text-[9px] text-emerald-400 font-bold tracking-wider uppercase">Tangmarg NH1A</span>

@@ -388,7 +388,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
         ) : (
           <div className="space-y-5">
             {publicRecord.isExpired && (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs sm:text-sm text-amber-800 dark:text-amber-200">
+              <div className="rounded-xl border border-[#C68B3C]/40 bg-[var(--dds-accent-saffron-soft)] p-4 text-xs sm:text-sm text-amber-800 dark:text-amber-200">
                 This confirmation link has expired. Contact Kashmir Curators operations for an extended token.
               </div>
             )}
@@ -756,7 +756,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
 
               {/* Alternative Offer Banner */}
               {active.confirmationStage === 'ALTERNATIVE_OFFERED' && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
+                <div className="rounded-xl border border-[#C68B3C]/30 bg-[var(--dds-accent-saffron-soft)] p-4 space-y-2">
                   <p className="text-xs font-bold uppercase text-amber-700 dark:text-amber-300">
                     Hotel Proposed Alternative
                   </p>

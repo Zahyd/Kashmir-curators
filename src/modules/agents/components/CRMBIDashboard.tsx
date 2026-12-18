@@ -111,7 +111,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
       {/* 4 Primary KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Pipeline Inquiries */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
+        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Total Inquiries
@@ -121,9 +121,9 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black text-foreground">{metrics.totalInquiries || 0}</div>
+            <div className="text-2xl font-bold text-foreground">{metrics.totalInquiries || 0}</div>
             <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
-              <span className={`font-semibold flex items-center gap-1 ${liveConnected ? 'text-emerald-500' : 'text-amber-500'}`}>
+              <span className={`font-semibold flex items-center gap-1 ${liveConnected ? 'text-emerald-500' : 'text-[var(--dds-accent-saffron-ink)]'}`}>
                 <Radio className={`w-3 h-3 ${liveConnected ? 'animate-pulse' : ''}`} />
                 {liveConnected ? 'Live' : 'Synced'}
               </span>
@@ -133,7 +133,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         </Card>
 
         {/* Active Pipeline Value */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
+        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Active Pipeline Value
@@ -143,7 +143,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black text-foreground font-mono">
+            <div className="text-2xl font-bold text-foreground font-mono">
               ₹{((metrics.totalPipelineValue || 0) / 100000).toFixed(2)}L
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
@@ -153,7 +153,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         </Card>
 
         {/* Confirmed Revenue */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
+        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Confirmed Revenue
@@ -163,7 +163,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
+            <div className="text-2xl font-bold text-[var(--dds-status-success)] font-mono">
               ₹{((metrics.confirmedRevenue || 0) / 100000).toFixed(2)}L
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
@@ -173,17 +173,17 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         </Card>
 
         {/* Conversion Rate */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-amber-500/30 transition-all">
+        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Conversion Rate
             </h2>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+            <div className="w-8 h-8 rounded-xl bg-[var(--dds-accent-saffron-soft)] flex items-center justify-center text-[var(--dds-accent-saffron-ink)]">
               <Award className="w-4 h-4" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-black text-amber-500 font-mono">
+            <div className="text-2xl font-bold text-[var(--dds-accent-saffron-ink)] font-mono">
               {metrics.overallConversionRate}%
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
@@ -201,7 +201,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         <Card className="rounded-2xl border-border/60 bg-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-amber-500" />
+              <BarChart3 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
               <span>Pipeline Stage Distribution</span>
             </h3>
             <span className="text-[10px] text-muted-foreground font-mono font-bold">
@@ -235,7 +235,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         <Card className="rounded-2xl border-border/60 bg-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-              <Compass className="w-4 h-4 text-amber-500" />
+              <Compass className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
               <span>Top Kashmir Destinations Requested</span>
             </h3>
             <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">

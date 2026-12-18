@@ -202,7 +202,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
     const lower = name.toLowerCase();
     if (lower.includes('tulip') || lower.includes('spring') || lower.includes('blossom')) return <Flower2 className="w-5 h-5 text-pink-500" />;
     if (lower.includes('summer') || lower.includes('peak') || lower.includes('autumn') || lower.includes('chinar') || lower.includes('saffron')) {
-      return <Sun className="w-5 h-5 text-amber-500" />;
+      return <Sun className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />;
     }
     if (lower.includes('winter') || lower.includes('snow') || lower.includes('ski')) return <Snowflake className="w-5 h-5 text-cyan-500" />;
     return <Flame className="w-5 h-5 text-orange-500" />;
@@ -225,7 +225,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 bg-card p-5 rounded-3xl border border-border/80 shadow-sm">
         <div>
           <h2 className="font-bold text-lg sm:text-xl text-foreground flex items-center gap-2">
-            <SlidersHorizontal className="w-5 h-5 text-amber-500" />
+            <SlidersHorizontal className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
             <span>Seasonal Tariffs &amp; Contract Multipliers</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -245,7 +245,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
               size="sm"
               onClick={() => setCreateOpen(true)}
               disabled={categories.length === 0}
-              className="rounded-xl gap-1.5 text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950"
+              className="rounded-xl gap-1.5 text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]"
             >
               <Plus className="w-4 h-4" /> Add Seasonal Tariff
             </Button>
@@ -337,7 +337,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
               const projectedNightly = rate.flatRate || Math.round(baseRate * (rate.multiplier || 1));
 
               return (
-                <Card key={rate.id} className="rounded-3xl border border-border/80 bg-card p-5 space-y-4 shadow-sm hover:border-amber-500/40 transition-colors">
+                <Card key={rate.id} className="rounded-3xl border border-border/80 bg-card p-5 space-y-4 shadow-sm hover:border-[#C68B3C]/60 transition-colors">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-11 h-11 rounded-2xl bg-muted/60 flex items-center justify-center shrink-0">
@@ -353,7 +353,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
                       </div>
                     </div>
 
-                    <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 font-mono font-bold text-xs shrink-0">
+                    <Badge className="bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/30 font-mono font-bold text-xs shrink-0">
                       {rate.multiplier}x
                     </Badge>
                   </div>
@@ -378,7 +378,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                         Effective Nightly Rate
                       </span>
-                      <span className="font-mono text-lg font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                      <span className="font-mono text-lg font-bold text-[var(--dds-status-success)] mt-1">
                         ₹{Number(projectedNightly || 0).toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -399,7 +399,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
                         size="sm"
                         onClick={() => handleSaveSingleTariff(rate)}
                         disabled={savingId === rate.id}
-                        className="h-8 px-3 rounded-xl text-xs font-bold gap-1 bg-amber-500 hover:bg-amber-400 text-slate-950"
+                        className="h-8 px-3 rounded-xl text-xs font-bold gap-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]"
                       >
                         <Save className="w-3.5 h-3.5" /> Save Tariff
                       </Button>
@@ -496,7 +496,7 @@ export const SeasonalTariffManager: React.FC<SeasonalTariffManagerProps> = ({
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={savingId === 'create'} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
+                <Button type="submit" disabled={savingId === 'create'} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold">
                   Save Tariff
                 </Button>
               </DialogFooter>

@@ -608,7 +608,7 @@ export const AgentDashboard: React.FC = () => {
                     )}
                   </Badge>
                 </div>
-                <h1 className="dds-editorial-title text-2xl sm:text-3xl font-medium text-[var(--dds-text-primary)] tracking-tight mt-1">
+                <h1 className="dds-os-display text-2xl sm:text-3xl font-medium text-[var(--dds-text-primary)] tracking-tight mt-1">
                   {activeTab === 'overview' && 'Agent Command Desk'}
                   {activeTab === 'crm' && 'Travel CRM & Lead Pipeline'}
                   {activeTab === 'branding' && 'White-Label Agency Identity & Itinerary Styling'}
@@ -847,7 +847,7 @@ export const AgentDashboard: React.FC = () => {
                           {leads.map((l) => (
                             <Card
                               key={l.id}
-                              className="p-4 rounded-2xl hover:border-amber-500/50 cursor-pointer transition-all bg-card"
+                              className="p-4 rounded-2xl hover:border-[#C68B3C] cursor-pointer transition-all bg-card"
                               onClick={() => handleOpenQuoteModal(l)}
                             >
                               <div className="flex items-center justify-between mb-2">
@@ -883,8 +883,8 @@ export const AgentDashboard: React.FC = () => {
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Confirmed Booking Volume
                     </span>
-                    <div className="text-2xl font-black text-foreground mt-1 font-mono flex items-center gap-1">
-                      <IndianRupee className="w-5 h-5 text-amber-500" />
+                    <div className="text-2xl font-bold text-foreground mt-1 font-mono flex items-center gap-1">
+                      <IndianRupee className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
                       {(creditLedger?.confirmedRevenue ?? agentStats?.confirmedRevenue ?? 0).toLocaleString('en-IN')}
                     </div>
                   </Card>
@@ -893,7 +893,7 @@ export const AgentDashboard: React.FC = () => {
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Contract Commission ({creditLedger?.commissionPct ?? agentStats?.commissionPct ?? 10}%)
                     </span>
-                    <div className="text-2xl font-black text-emerald-500 mt-1 font-mono flex items-center gap-1">
+                    <div className="text-2xl font-bold text-emerald-500 mt-1 font-mono flex items-center gap-1">
                       <Award className="w-5 h-5" />
                       ₹{(creditLedger?.commissionEarned ?? agentStats?.commissionEarned ?? 0).toLocaleString('en-IN')}
                     </div>
@@ -903,7 +903,7 @@ export const AgentDashboard: React.FC = () => {
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Settled Ledger Credits
                     </span>
-                    <div className="text-2xl font-black text-primary mt-1 font-mono flex items-center gap-1">
+                    <div className="text-2xl font-bold text-primary mt-1 font-mono flex items-center gap-1">
                       <Radio className="w-4 h-4 text-emerald-500" />
                       ₹{(creditLedger?.settledAmount ?? 0).toLocaleString('en-IN')}
                     </div>

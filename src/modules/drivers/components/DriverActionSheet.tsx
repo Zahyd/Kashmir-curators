@@ -189,7 +189,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
         {dutyState === 'OFFLINE' && (
           <div className="p-6 rounded-3xl bg-[#0F141C]/95 backdrop-blur-2xl border border-white/10 shadow-[0_24px_80px_rgba(0,0,0,0.85)] text-center space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-200">
             <div className="space-y-1">
-              <span className="text-[10px] font-black uppercase tracking-widest text-white/40 block">Chauffeur Status</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-white/40 block">Chauffeur Status</span>
               <h3 className="text-base font-extrabold text-white">You Are Currently Offline</h3>
               <p className="text-xs text-white/50 max-w-xs mx-auto">
                 Tap GO to broadcast cab readiness for Srinagar Airport flights, Nowgam train arrivals, & Gulmarg ski transfers.
@@ -201,7 +201,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
               <button
                 type="button"
                 onClick={onGoOnline}
-                className="group relative w-24 h-24 rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-emerald-600 text-slate-950 font-black text-2xl uppercase tracking-wider shadow-[0_0_50px_rgba(16,185,129,0.5)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center border-4 border-[#07090E]"
+                className="group relative w-24 h-24 rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-emerald-600 text-slate-950 font-bold text-2xl uppercase tracking-wider shadow-[0_0_50px_rgba(16,185,129,0.5)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center border-4 border-[#07090E]"
               >
                 <span className="relative z-10 font-mono tracking-widest">GO</span>
                 <span className="absolute inset-0 rounded-full border-2 border-emerald-300 animate-ping opacity-60" />
@@ -245,9 +245,9 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
         {dutyState === 'ONLINE_SEARCHING' && (
           <div className="space-y-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200">
             {openRequests.length > 0 && (
-              <div className="rounded-2xl bg-[#0F141C]/96 backdrop-blur-2xl border border-amber-500/40 p-3 space-y-2 max-h-52 overflow-y-auto shadow-2xl">
+              <div className="rounded-2xl bg-[#0F141C]/96 backdrop-blur-2xl border border-[#C68B3C]/40 p-3 space-y-2 max-h-52 overflow-y-auto shadow-2xl">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169] flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> {openRequests.length} Live Tourist Ride Request
                     {openRequests.length > 1 ? 's' : ''}
                   </span>
@@ -258,7 +258,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                     key={req.reservationId}
                     type="button"
                     onClick={() => onSelectRequest?.(req)}
-                    className="w-full text-left p-2.5 rounded-xl bg-white/[0.04] hover:bg-amber-500/15 border border-white/10 hover:border-amber-500/40 flex items-center justify-between gap-3 transition-all"
+                    className="w-full text-left p-2.5 rounded-xl bg-white/[0.04] hover:bg-[#C68B3C]/15 border border-white/10 hover:border-[#C68B3C]/60 flex items-center justify-between gap-3 transition-all"
                   >
                     <div className="min-w-0">
                       <div className="text-xs font-extrabold text-white truncate">
@@ -276,7 +276,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                       </div>
                     </div>
                     <div className="shrink-0 text-right">
-                      <span className="font-mono font-black text-emerald-400 text-sm block">
+                      <span className="font-mono font-bold text-emerald-400 text-sm block">
                         ₹{req.fareAmount.toLocaleString('en-IN')}
                       </span>
                       <span className="text-[9px] font-bold uppercase text-amber-300">Open →</span>
@@ -295,7 +295,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                 </div>
                 <div className="text-left min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 sm:gap-2">
-                    <h4 className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-white truncate">
+                    <h4 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white truncate">
                       Finding Trips in Kashmir...
                     </h4>
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
@@ -335,14 +335,14 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
               {/* Fare & Countdown Header */}
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-black uppercase tracking-widest text-amber-400 block">Offered Fare (Net Earning)</span>
-                  <div className="text-3xl font-black font-mono text-white tracking-tight">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-[#E4B169] block">Offered Fare (Net Earning)</span>
+                  <div className="text-3xl font-bold font-mono text-white tracking-tight">
                     ₹{activeTrip.fareAmount.toLocaleString('en-IN')}.00
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="w-10 h-10 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center font-mono font-black text-amber-300 text-base shadow-inner">
+                  <div className="w-10 h-10 rounded-full bg-[#C68B3C]/20 border border-[#C68B3C]/40 flex items-center justify-center font-mono font-bold text-amber-300 text-base shadow-inner">
                     {offerCountdownSeconds}s
                   </div>
                   <span className="text-[9px] text-white/40 block mt-1">Countdown</span>
@@ -353,7 +353,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
               <div className="p-2.5 rounded-xl bg-black/50 border border-white/10 flex items-center gap-2.5 text-xs">
                 {activeTrip.arrivalTelemetry.type === 'FLIGHT' ? (
                   <>
-                    <Plane className="w-4 h-4 text-amber-400 shrink-0" />
+                    <Plane className="w-4 h-4 text-[#E4B169] shrink-0" />
                     <span className="truncate">
                       <strong>Flight {activeTrip.arrivalTelemetry.flightNumber}</strong> ({activeTrip.arrivalTelemetry.airline}) • {activeTrip.arrivalTelemetry.status}
                     </span>
@@ -397,7 +397,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
               {/* Specs Badge Strip */}
               <div className="flex items-center justify-between text-xs text-white/70 pt-2 border-t border-white/10">
                 <span className="flex items-center gap-1 font-mono font-bold">
-                  <Clock className="w-3.5 h-3.5 text-amber-400" /> {activeTrip.estimatedDuration} ({activeTrip.distanceKm} km)
+                  <Clock className="w-3.5 h-3.5 text-[#E4B169]" /> {activeTrip.estimatedDuration} ({activeTrip.distanceKm} km)
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="flex items-center gap-1 font-mono">
@@ -432,7 +432,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                   <Button
                     type="button"
                     onClick={() => setShowCounterModal(true)}
-                    className="h-12 rounded-2xl bg-[#1A2230] hover:bg-[#232E40] border border-amber-500/40 text-amber-300 font-bold text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1 px-2"
+                    className="h-12 rounded-2xl bg-[#1A2230] hover:bg-[#232E40] border border-[#C68B3C]/40 text-amber-300 font-bold text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1 px-2"
                   >
                     <Tag className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">Counter</span>
@@ -440,7 +440,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                   <Button
                     type="button"
                     onClick={onAcceptOffer}
-                    className="h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-slate-950 font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-xl shadow-emerald-500/20 px-2"
+                    className="h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-slate-950 font-bold text-[11px] sm:text-xs uppercase tracking-wider shadow-xl shadow-emerald-500/20 px-2"
                   >
                     Accept Trip
                   </Button>
@@ -462,7 +462,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                   <Navigation className="w-5 h-5 stroke-[2.5]" />
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[9px] font-black uppercase text-emerald-400 block tracking-wider">
+                  <span className="text-[9px] font-bold uppercase text-emerald-400 block tracking-wider">
                     {activeTrip.stage === 'ACCEPTED' && 'Head to Pickup Point'}
                     {activeTrip.stage === 'ARRIVED_AT_PICKUP' && 'Waiting for Tourist Boarding'}
                     {activeTrip.stage === 'STARTED_IN_TRANSIT' && 'In Transit • Gulmarg Highway NH1A'}
@@ -476,8 +476,8 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
 
               {/* Security PIN Badge Handshake */}
               <div className="shrink-0 text-right">
-                <span className="text-[8px] font-black uppercase tracking-wider text-white/40 block">Voucher PIN</span>
-                <span className="px-2 py-0.5 rounded-lg bg-black/60 border border-amber-500/40 font-mono font-black text-amber-300 text-xs">
+                <span className="text-[8px] font-bold uppercase tracking-wider text-white/40 block">Voucher PIN</span>
+                <span className="px-2 py-0.5 rounded-lg bg-black/60 border border-[#C68B3C]/40 font-mono font-bold text-amber-300 text-xs">
                   {activeTrip.securityPin}
                 </span>
               </div>
@@ -538,7 +538,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
               />
 
               {/* Animated Text Label */}
-              <div className="absolute inset-0 flex items-center justify-center text-center text-xs font-black uppercase tracking-wider text-white/80 pointer-events-none">
+              <div className="absolute inset-0 flex items-center justify-center text-center text-xs font-bold uppercase tracking-wider text-white/80 pointer-events-none">
                 {activeTrip.stage === 'ACCEPTED' && '>>> Slide to Arrive at Pickup >>>'}
                 {activeTrip.stage === 'ARRIVED_AT_PICKUP' && '>>> Slide to Start Trip (PIN) >>>'}
                 {activeTrip.stage === 'STARTED_IN_TRANSIT' && '>>> Slide to Complete Trip >>>'}
@@ -569,10 +569,10 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#0F141C] border border-amber-500/40 p-5 sm:p-6 shadow-2xl text-white space-y-4"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#0F141C] border border-[#C68B3C]/40 p-5 sm:p-6 shadow-2xl text-white space-y-4"
           >
             <div className="text-center space-y-1">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto mb-2">
+              <div className="w-12 h-12 rounded-2xl bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] mx-auto mb-2">
                 <KeyRound className="w-6 h-6" />
               </div>
               <h3 className="font-extrabold text-base text-white">Enter Tourist Security PIN</h3>
@@ -592,7 +592,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                     setPinInput(e.target.value.toUpperCase());
                     setPinError('');
                   }}
-                  className="h-14 rounded-2xl bg-black/60 border-amber-500/40 text-center font-mono font-black text-2xl tracking-widest text-amber-300 placeholder:text-white/20 uppercase"
+                  className="h-14 rounded-2xl bg-black/60 border-[#C68B3C]/40 text-center font-mono font-bold text-2xl tracking-widest text-amber-300 placeholder:text-white/20 uppercase"
                 />
                 {pinError && (
                   <p className="text-rose-400 text-xs text-center mt-2 flex items-center justify-center gap-1 font-semibold">
@@ -613,7 +613,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                 <Button
                   type="submit"
                   disabled={isVerifyingPin || !pinInput.trim()}
-                  className="flex-1 h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider"
+                  className="flex-1 h-11 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-wider"
                 >
                   {isVerifyingPin ? 'Verifying...' : 'Verify & Start'}
                 </Button>
@@ -633,12 +633,12 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#0F141C] border border-amber-500/40 p-5 sm:p-6 shadow-2xl text-white space-y-5"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#0F141C] border border-[#C68B3C]/40 p-5 sm:p-6 shadow-2xl text-white space-y-5"
           >
             {/* Header */}
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block">Driver Fare / Counter-Offer</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] block">Driver Fare / Counter-Offer</span>
                 <h3 className="font-extrabold text-lg text-white">Propose Fair Rate (Counter-Offer)</h3>
                 <p className="text-xs text-white/50 mt-0.5">
                   Guest offer: <strong className="text-white font-mono">₹{activeTrip.fareAmount.toLocaleString('en-IN')}</strong>. Adjust fair rate according to mountain terrain, snow, or waiting conditions.
@@ -655,19 +655,19 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
 
             <form onSubmit={handleCounterSubmit} className="space-y-4">
               {/* Stepper Display */}
-              <div className="p-4 rounded-2xl bg-black/60 border border-amber-500/30 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-black/60 border border-[#C68B3C]/30 flex items-center justify-between">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setCounterAmount(prev => Math.max(activeTrip.fareAmount, prev - 100))}
-                  className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white font-black text-xl"
+                  className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white font-bold text-xl"
                 >
                   <Minus className="w-5 h-5" />
                 </Button>
 
                 <div className="text-center">
                   <span className="text-[10px] font-bold text-white/40 uppercase block">Your Proposed Fare</span>
-                  <div className="text-3xl font-black font-mono text-amber-400">
+                  <div className="text-3xl font-bold font-mono text-[#E4B169]">
                     ₹{counterAmount.toLocaleString('en-IN')}
                   </div>
                   {counterAmount > activeTrip.fareAmount && (
@@ -681,7 +681,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                   type="button"
                   variant="outline"
                   onClick={() => setCounterAmount(prev => prev + 100)}
-                  className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white font-black text-xl"
+                  className="w-12 h-12 rounded-xl bg-white/5 hover:bg-white/10 border-white/10 text-white font-bold text-xl"
                 >
                   <Plus className="w-5 h-5" />
                 </Button>

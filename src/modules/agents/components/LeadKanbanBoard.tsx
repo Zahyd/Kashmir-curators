@@ -90,7 +90,7 @@ export const CRM_STAGES = [
   { id: 'FOLLOW_UP', label: 'Follow Up', color: 'border-l-indigo-500 bg-indigo-500/5', badge: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20' },
   { id: 'QUOTE_SENT', label: 'Quote Dispatched', color: 'border-l-purple-500 bg-purple-500/5', badge: 'bg-purple-500/10 text-purple-500 border-purple-500/20' },
   { id: 'NEGOTIATION', label: 'Negotiation', color: 'border-l-pink-500 bg-pink-500/5', badge: 'bg-pink-500/10 text-pink-500 border-pink-500/20' },
-  { id: 'PAYMENT_PENDING', label: 'Payment Pending', color: 'border-l-amber-500 bg-amber-500/5', badge: 'bg-amber-500/10 text-amber-500 border-amber-500/20' },
+  { id: 'PAYMENT_PENDING', label: 'Payment Pending', color: 'border-l-amber-500 bg-amber-500/5', badge: 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/25' },
   { id: 'CONFIRMED', label: 'Booked & Paid', color: 'border-l-emerald-500 bg-emerald-500/5', badge: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
   { id: 'COMPLETED', label: 'Trip Executed', color: 'border-l-teal-500 bg-teal-500/5', badge: 'bg-teal-500/10 text-teal-500 border-teal-500/20' },
   { id: 'CANCELLED', label: 'Lost / Closed', color: 'border-l-red-500 bg-red-500/5', badge: 'bg-red-500/10 text-red-500 border-red-500/20' }
@@ -151,13 +151,13 @@ function DraggableLeadCard({
           <div className="flex items-start justify-between gap-1">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h4 className="font-bold text-xs text-foreground truncate group-hover:text-amber-500 transition-colors">
+                <h4 className="font-bold text-xs text-foreground truncate group-hover:text-[var(--dds-accent-saffron-ink)] transition-colors">
                   {lead.customerName}
                 </h4>
                 {score > 0 && (
-                  <span className={`text-[8px] font-black px-1.5 py-0.5 rounded ${
+                  <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${
                     score >= 75 ? 'bg-red-500/10 text-red-500 border border-red-500/20' :
-                    score >= 50 ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' :
+                    score >= 50 ? 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25' :
                     'bg-blue-500/10 text-blue-500 border border-blue-500/20'
                   }`}>
                     {score >= 75 ? '🔥' : score >= 50 ? '⚡' : '🌱'} {score}
@@ -169,7 +169,7 @@ function DraggableLeadCard({
                   {lead.leadId || `KC-${lead.id.slice(0, 6).toUpperCase()}`}
                 </span>
                 {lead.leadCategory && (
-                  <span className="text-[8px] text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1 py-0.2 rounded truncate max-w-[120px]">
+                  <span className="text-[8px] text-[var(--dds-accent-saffron-ink)] bg-[var(--dds-accent-saffron-soft)] px-1 py-0.2 rounded truncate max-w-[120px]">
                     {lead.leadCategory.replace(/_/g, ' ')}
                   </span>
                 )}
@@ -192,7 +192,7 @@ function DraggableLeadCard({
           <div className="bg-muted/30 p-2 rounded-lg text-xs space-y-1">
             <div className="flex items-center justify-between text-muted-foreground">
               <span className="flex items-center gap-1 truncate text-foreground font-medium">
-                <MapPin className="w-3 h-3 text-amber-500 shrink-0" />
+                <MapPin className="w-3 h-3 text-[var(--dds-accent-saffron-ink)] shrink-0" />
                 {lead.destination}
               </span>
               <span className="text-[11px] font-semibold text-foreground shrink-0">{lead.budget || 'Standard'}</span>
@@ -205,7 +205,7 @@ function DraggableLeadCard({
               {lead.priority && (
                 <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
                   lead.priority === 'High' ? 'bg-red-500/10 text-red-500' :
-                  lead.priority === 'Medium' ? 'bg-amber-500/10 text-amber-500' :
+                  lead.priority === 'Medium' ? 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)]' :
                   'bg-slate-500/10 text-slate-400'
                 }`}>
                   {lead.priority}
@@ -219,7 +219,7 @@ function DraggableLeadCard({
             <div className="flex items-center gap-2 text-[10px] text-muted-foreground pt-0.5">
               {lead._count?.internalNotes ? (
                 <span className="flex items-center gap-0.5" title="Internal Notes">
-                  <FileText className="w-2.5 h-2.5 text-amber-500" /> {lead._count.internalNotes}
+                  <FileText className="w-2.5 h-2.5 text-[var(--dds-accent-saffron-ink)]" /> {lead._count.internalNotes}
                 </span>
               ) : null}
               {lead._count?.reminders ? (
@@ -240,7 +240,7 @@ function DraggableLeadCard({
             <button
               type="button"
               onClick={(e) => onQuickWhatsApp(e, lead)}
-              className="flex-1 inline-flex items-center justify-center gap-1 py-1 px-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 text-xs font-semibold transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1 py-1 px-2 rounded-lg bg-emerald-500/10 text-[var(--dds-status-success)] hover:bg-emerald-500/20 text-xs font-semibold transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               <span>WhatsApp</span>
@@ -517,7 +517,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
                       className="hover:bg-muted/30 transition-colors cursor-pointer group"
                     >
                       <td className="p-3">
-                        <p className="font-bold text-foreground group-hover:text-amber-500 transition-colors">{lead.customerName}</p>
+                        <p className="font-bold text-foreground group-hover:text-[var(--dds-accent-saffron-ink)] transition-colors">{lead.customerName}</p>
                         <span className="font-mono text-[10px] text-muted-foreground">{lead.leadId || lead.id.slice(0, 8)}</span>
                       </td>
                       <td className="p-3">
@@ -535,7 +535,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
                       <td className="p-3">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           lead.priority === 'High' ? 'bg-red-500/10 text-red-500' :
-                          lead.priority === 'Medium' ? 'bg-amber-500/10 text-amber-500' :
+                          lead.priority === 'Medium' ? 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)]' :
                           'bg-slate-500/10 text-slate-400'
                         }`}>
                           {lead.priority || 'Normal'}
@@ -548,7 +548,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
                         <div className="flex items-center justify-end gap-1.5" onClick={e => e.stopPropagation()}>
                           <button
                             onClick={e => handleQuickWhatsApp(e, lead)}
-                            className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
+                            className="p-1.5 rounded-lg bg-emerald-500/10 text-[var(--dds-status-success)] hover:bg-emerald-500/20"
                             title="WhatsApp Client"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />

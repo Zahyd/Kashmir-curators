@@ -119,11 +119,11 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--dds-status-success)]">
                   Kashmir Connect SaaS Tiers
                 </span>
               </div>
-              <DialogTitle className="text-xl sm:text-2xl font-black text-foreground mt-1">
+              <DialogTitle className="text-xl sm:text-2xl font-bold text-foreground mt-1">
                 Upgrade Your B2B Travel Agency OS
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
@@ -154,7 +154,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
                 }`}
               >
                 <span>Annual</span>
-                <span className="text-[10px] bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.2 rounded-md font-black">
+                <span className="text-[10px] bg-emerald-500/20 text-[var(--dds-status-success)] px-1.5 py-0.2 rounded-md font-bold">
                   SAVE 20%
                 </span>
               </button>
@@ -180,7 +180,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
                 }`}
               >
                 {plan.popular && (
-                  <div className="absolute top-0 right-0 bg-gradient-to-l from-amber-500 to-amber-600 text-white text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-bl-xl shadow-sm">
+                  <div className="absolute top-0 right-0 bg-gradient-to-l from-amber-500 to-amber-600 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-bl-xl shadow-sm">
                     {plan.badge}
                   </div>
                 )}
@@ -193,7 +193,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
 
                   <div className="pt-2">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-3xl font-black text-foreground">
+                      <span className="text-3xl font-bold text-foreground">
                         {price === 0 ? 'Free' : `₹${price.toLocaleString('en-IN')}`}
                       </span>
                       {price > 0 && (
@@ -203,7 +203,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
                       )}
                     </div>
                     {billingCycle === 'ANNUAL' && price > 0 && (
-                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      <span className="text-[11px] text-[var(--dds-status-success)] font-medium">
                         Billed annually (₹{price.toLocaleString('en-IN')}/yr)
                       </span>
                     )}

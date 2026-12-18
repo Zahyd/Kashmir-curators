@@ -152,7 +152,7 @@ const HospitalityLandingContent: React.FC = () => {
                   Kashmir Hoteliers &amp; Houseboat CRS
                 </Badge>
 
-                <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+                <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
                   Direct Hospitality CRS Desk for <span className="italic text-[var(--dds-brand-primary)]">Valley Stays</span>
                 </h1>
 
@@ -226,7 +226,7 @@ const HospitalityLandingContent: React.FC = () => {
                     <div>
                       <div className="flex justify-between text-xs font-semibold mb-2">
                         <span className="text-slate-600 dark:text-slate-300">Active Keys / Rooms Listed</span>
-                        <span className="font-mono text-slate-900 dark:text-white">{roomsCount} Rooms</span>
+                        <span className="font-mono text-[var(--dds-ink-primary)]">{roomsCount} Rooms</span>
                       </div>
                       <Slider
                         aria-label="Active Keys / Rooms Listed"
@@ -241,7 +241,7 @@ const HospitalityLandingContent: React.FC = () => {
                     <div>
                       <div className="flex justify-between text-xs font-semibold mb-2">
                         <span className="text-slate-600 dark:text-slate-300">Average Nightly ADR (INR)</span>
-                        <span className="font-mono text-slate-900 dark:text-white">{formatPrice(nightlyTariff)}</span>
+                        <span className="font-mono text-[var(--dds-ink-primary)]">{formatPrice(nightlyTariff)}</span>
                       </div>
                       <Slider
                         aria-label="Average Nightly ADR (INR)"
@@ -256,7 +256,7 @@ const HospitalityLandingContent: React.FC = () => {
                     <div>
                       <div className="flex justify-between text-xs font-semibold mb-2">
                         <span className="text-slate-600 dark:text-slate-300">Target Occupancy Rate</span>
-                        <span className="font-mono text-slate-900 dark:text-white">{occupancyPct}%</span>
+                        <span className="font-mono text-[var(--dds-ink-primary)]">{occupancyPct}%</span>
                       </div>
                       <Slider
                         aria-label="Target Occupancy Rate"
@@ -269,18 +269,18 @@ const HospitalityLandingContent: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 p-4 space-y-2">
+                  <div className="rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] p-4 space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-500 dark:text-slate-400">Est. Monthly Gross Booking Value</span>
                       <span className="font-mono font-bold text-slate-700 dark:text-slate-200">
                         {formatPrice(projectedMonthlyGross)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-white/10">
+                    <div className="flex items-center justify-between pt-2 border-t border-[var(--dds-border-strong)]">
                       <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                         Net Property Settlement (85%)
                       </span>
-                      <span className="text-xl font-display font-bold text-emerald-600 dark:text-emerald-400">
+                      <span className="text-xl font-display font-bold text-[var(--dds-status-success)]">
                         {formatPrice(projectedNetPayout)}
                       </span>
                     </div>
@@ -300,7 +300,7 @@ const HospitalityLandingContent: React.FC = () => {
         {/* Interactive CRS Capability Workbench */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <p className="text-xs font-mono font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+            <p className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--dds-accent-saffron-ink)]">
               CRS Desk Architecture
             </p>
             <h2 className="text-3xl font-display font-bold">
@@ -320,7 +320,7 @@ const HospitalityLandingContent: React.FC = () => {
                   className={`px-4 py-2.5 rounded-full text-xs font-bold flex items-center gap-2 transition-all border ${
                     selected
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-md'
-                      : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-emerald-500/40'
+                      : 'bg-[var(--dds-bg-surface)] text-slate-700 dark:text-slate-300 border-[var(--dds-border-strong)] hover:border-emerald-500/40'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -330,9 +330,9 @@ const HospitalityLandingContent: React.FC = () => {
             })}
           </div>
 
-          <div className="rounded-3xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/10 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-lg">
+          <div className="rounded-3xl bg-white dark:bg-[#111622] border border-[var(--dds-border-strong)] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-lg">
             <div className="lg:col-span-7 space-y-4">
-              <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
+              <Badge variant="outline" className="border-emerald-500/40 text-[var(--dds-status-success)]">
                 <Sparkles className="w-3 h-3 mr-1" /> Role-Segmented Module
               </Badge>
               <h3 className="text-2xl font-display font-bold">{activeModule.headline}</h3>
@@ -349,7 +349,7 @@ const HospitalityLandingContent: React.FC = () => {
               </ul>
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 p-5 space-y-3">
+            <div className="lg:col-span-5 rounded-2xl bg-slate-50 dark:bg-black/30 border border-[var(--dds-border-strong)] p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Verification Workflow</span>
                 <ShieldCheck className="w-4 h-4 text-emerald-500" />
@@ -364,9 +364,9 @@ const HospitalityLandingContent: React.FC = () => {
                   return (
                     <div
                       key={item.step}
-                      className="p-3 rounded-xl bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 flex items-center gap-3"
+                      className="p-3 rounded-xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] flex items-center gap-3"
                     >
-                      <span className="w-6 h-6 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-bold flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] font-bold flex items-center justify-center shrink-0">
                         {item.step}
                       </span>
                       <span className="font-semibold flex-1">{item.title}</span>
@@ -387,7 +387,7 @@ const HospitalityLandingContent: React.FC = () => {
             return (
               <div
                 key={faq.q}
-                className="rounded-2xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/10 overflow-hidden"
+                className="rounded-2xl bg-white dark:bg-[#111622] border border-[var(--dds-border-strong)] overflow-hidden"
               >
                 <button
                   type="button"
@@ -395,7 +395,7 @@ const HospitalityLandingContent: React.FC = () => {
                   className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm"
                 >
                   <span>{faq.q}</span>
-                  <ChevronRight className={`w-4 h-4 transition-transform shrink-0 ${isOpen ? 'rotate-90 text-amber-500' : ''}`} />
+                  <ChevronRight className={`w-4 h-4 transition-transform shrink-0 ${isOpen ? 'rotate-90 text-[var(--dds-accent-saffron-ink)]' : ''}`} />
                 </button>
                 {isOpen && (
                   <div className="px-5 pb-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">

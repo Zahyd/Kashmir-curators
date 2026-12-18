@@ -227,7 +227,7 @@ const AgentLandingContent: React.FC = () => {
           meta: '12 Guests • Cedar Houseboats',
           value: p3,
           badge: 'Rate Hold 24h',
-          badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+          badgeClass: 'bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)]',
         },
         {
           stage: 'Confirmed',
@@ -277,7 +277,7 @@ const AgentLandingContent: React.FC = () => {
             <span>Jammu &amp; Kashmir B2B Travel Commerce Exchange</span>
           </div>
 
-          <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] tracking-tight max-w-5xl mx-auto leading-[1.08] min-h-[160px] sm:min-h-[112px] lg:min-h-[136px] flex flex-col justify-center">
+          <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] tracking-tight max-w-5xl mx-auto leading-[1.08] min-h-[160px] sm:min-h-[112px] lg:min-h-[136px] flex flex-col justify-center">
             <span>
               Empower Your Travel Agency with{' '}
               <span className="italic text-[var(--dds-brand-primary)]">
@@ -349,10 +349,10 @@ const AgentLandingContent: React.FC = () => {
       <section className="py-16 md:py-24 bg-white dark:bg-[#070b0f] border-b border-border/50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <Badge variant="outline" className="text-amber-600 dark:text-amber-400 border-amber-500/40 uppercase tracking-widest text-[11px] font-bold px-3 py-1">
+            <Badge variant="outline" className="text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/40 uppercase tracking-widest text-[11px] font-bold px-3 py-1">
               Live Operating System Workbench
             </Badge>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-[#111439] dark:text-white mt-3 tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-display font-bold text-[var(--dds-ink-primary)] mt-3 tracking-tight">
               Run Every Kashmir Departure From One Workspace
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground mt-2">
@@ -389,7 +389,7 @@ const AgentLandingContent: React.FC = () => {
                   <div>
                     <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                       <span>8-Stage Sales Pipeline Preview</span>
-                      <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] uppercase font-black">
+                      <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] uppercase font-bold">
                         Catalog Valuations
                       </Badge>
                     </h3>
@@ -420,13 +420,13 @@ const AgentLandingContent: React.FC = () => {
                       <div className="p-3.5 rounded-xl bg-card border border-border shadow-sm space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-xs text-foreground line-clamp-1">{col.title}</span>
-                          <Badge className={`${col.badgeClass} text-[9px] font-black uppercase shrink-0`}>
+                          <Badge className={`${col.badgeClass} text-[9px] font-bold uppercase shrink-0`}>
                             {col.badge}
                           </Badge>
                         </div>
                         <p className="text-[11px] text-muted-foreground">{col.meta}</p>
                         <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px]">
-                          <span className="font-bold font-mono text-amber-600 dark:text-amber-400 tabular-nums">
+                          <span className="font-bold font-mono text-[var(--dds-accent-saffron-ink)] tabular-nums">
                             {formatPrice(col.value)}
                           </span>
                           <span className="text-[10px] text-muted-foreground">B2B Linked</span>
@@ -444,7 +444,7 @@ const AgentLandingContent: React.FC = () => {
                   <div>
                     <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                       <span>Live AI Itinerary &amp; Copilot Test Drive</span>
-                      <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 text-[10px] uppercase font-black">
+                      <Badge className="bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] text-[10px] uppercase font-bold">
                         Connected to /api/ai/curate
                       </Badge>
                     </h3>
@@ -493,11 +493,11 @@ const AgentLandingContent: React.FC = () => {
                     </Button>
                   </form>
 
-                  <div className="p-5 rounded-2xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/30 space-y-3">
+                  <div className="p-5 rounded-2xl bg-amber-500/5 dark:bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 space-y-3">
                     {aiResult ? (
                       <>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">
+                          <span className="text-xs font-bold text-[var(--dds-accent-saffron-ink)] uppercase tracking-wider">
                             {aiResult.packageName || 'Curated Kashmir Proposal'}
                           </span>
                           <Badge variant="outline" className="text-[10px] font-mono">
@@ -519,7 +519,7 @@ const AgentLandingContent: React.FC = () => {
                       </>
                     ) : (
                       <div className="py-10 text-center space-y-2">
-                        <Sparkles className="w-7 h-7 text-amber-500 mx-auto" />
+                        <Sparkles className="w-7 h-7 text-[var(--dds-accent-saffron-ink)] mx-auto" />
                         <p className="text-sm font-bold text-foreground">Ready to Draft Live</p>
                         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                           Click &ldquo;Generate Real AI Draft&rdquo; to invoke the backend curation engine and inspect structured day plans with pricing.
@@ -537,7 +537,7 @@ const AgentLandingContent: React.FC = () => {
                   <div>
                     <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                       <span>Interactive White-Label Quote Simulator</span>
-                      <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-400 text-[10px] uppercase font-black">
+                      <Badge className="bg-blue-500/15 text-blue-700 dark:text-blue-400 text-[10px] uppercase font-bold">
                         Zero Watermark
                       </Badge>
                     </h3>
@@ -582,7 +582,7 @@ const AgentLandingContent: React.FC = () => {
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs font-bold">
                         <span className="flex items-center gap-1.5">
-                          <SlidersHorizontal className="w-3.5 h-3.5 text-amber-500" />
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
                           Agency Markup
                         </span>
                         <Badge variant="outline" className="font-mono">+{markupPct}% (Earn {formatPrice(marginGainInr)})</Badge>
@@ -598,10 +598,10 @@ const AgentLandingContent: React.FC = () => {
                   </div>
 
                   {/* Branded Document Live Preview */}
-                  <div className="p-6 rounded-2xl bg-card border-2 border-amber-500/40 shadow-xl space-y-4">
+                  <div className="p-6 rounded-2xl bg-card border-2 border-[#C68B3C]/40 shadow-xl space-y-4">
                     <div className="flex items-center justify-between border-b border-border/60 pb-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-black text-xs uppercase">
+                        <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-bold text-xs uppercase">
                           {(agencyBrandName || 'KC').slice(0, 2)}
                         </div>
                         <div>
@@ -628,7 +628,7 @@ const AgentLandingContent: React.FC = () => {
                       </div>
                       <div className="text-right">
                         <span className="text-muted-foreground block text-[10px]">Quoted Client Total</span>
-                        <span className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-base">
+                        <span className="font-mono font-bold text-[var(--dds-status-success)] text-base">
                           {formatPrice(finalQuoteInr)}
                         </span>
                       </div>
@@ -644,7 +644,7 @@ const AgentLandingContent: React.FC = () => {
                   <div>
                     <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                       <span>Live Kashmir Corridor &amp; Weather Radar</span>
-                      <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] uppercase font-black">
+                      <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[10px] uppercase font-bold">
                         Real-Time Feed
                       </Badge>
                     </h3>
@@ -655,7 +655,7 @@ const AgentLandingContent: React.FC = () => {
                   <div className="flex flex-wrap gap-2">
                     {weatherAlerts.slice(0, 3).map((w) => (
                       <Badge key={w.destination} variant="outline" className="text-[11px] gap-1">
-                        {w.isSnowing ? <Snowflake className="w-3 h-3 text-sky-500" /> : <Sun className="w-3 h-3 text-amber-500" />}
+                        {w.isSnowing ? <Snowflake className="w-3 h-3 text-sky-500" /> : <Sun className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" />}
                         {w.destination}: {w.temperature}°C
                       </Badge>
                     ))}
@@ -671,11 +671,11 @@ const AgentLandingContent: React.FC = () => {
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold text-foreground truncate">{adv.location}</span>
                           <Badge
-                            className={`text-[9px] font-black uppercase ${
+                            className={`text-[9px] font-bold uppercase ${
                               isEmergency
                                 ? 'bg-rose-500 text-white'
                                 : isWarn
-                                ? 'bg-amber-500 text-slate-950'
+                                ? 'bg-[#C68B3C] text-[#090F0D]'
                                 : 'bg-emerald-500 text-white'
                             }`}
                           >
@@ -701,16 +701,16 @@ const AgentLandingContent: React.FC = () => {
       {/* 3. Single Unified Supply Showcase (Replaces Both Duplicate 4-Pillar Grid AND 3-Card Supply Section) */}
       <section className="py-16 md:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <Badge variant="outline" className="text-amber-600 dark:text-amber-400 border-amber-500/40 uppercase tracking-widest text-[11px] font-bold px-3 py-1">
+          <Badge variant="outline" className="text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/40 uppercase tracking-widest text-[11px] font-bold px-3 py-1">
             Direct Kashmir Ground Supply
           </Badge>
-          <h2 className="text-2xl sm:text-4xl font-display font-bold text-[#111439] dark:text-white mt-3 tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-display font-bold text-[var(--dds-ink-primary)] mt-3 tracking-tight">
             Contracted Allocations &amp; 4-Step Agency Activation
           </h2>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6 mb-12">
-          <div className="rounded-3xl bg-card border border-border/80 overflow-hidden shadow-lg group hover:border-amber-500/40 transition-all">
+          <div className="rounded-3xl bg-card border border-border/80 overflow-hidden shadow-lg group hover:border-[#C68B3C]/60 transition-all">
             <div className="h-44 bg-slate-800 relative overflow-hidden">
               <img
                 src="/images/hotels/hotel_1.png"
@@ -730,7 +730,7 @@ const AgentLandingContent: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-3xl bg-card border border-border/80 overflow-hidden shadow-lg group hover:border-amber-500/40 transition-all">
+          <div className="rounded-3xl bg-card border border-border/80 overflow-hidden shadow-lg group hover:border-[#C68B3C]/60 transition-all">
             <div className="h-44 bg-slate-800 relative overflow-hidden">
               <img
                 src="/images/hotels/hotel_2.png"
@@ -750,7 +750,7 @@ const AgentLandingContent: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-3xl bg-card border border-border/80 overflow-hidden shadow-lg group hover:border-amber-500/40 transition-all">
+          <div className="rounded-3xl bg-card border border-border/80 overflow-hidden shadow-lg group hover:border-[#C68B3C]/60 transition-all">
             <div className="h-44 bg-slate-800 relative overflow-hidden">
               <img
                 src="/images/cabs/cab_innova.png"
@@ -780,7 +780,7 @@ const AgentLandingContent: React.FC = () => {
             { n: '4', title: 'Quote & Dispatch', desc: 'Export branded itineraries, send payment links & track ground SOS.' },
           ].map((step) => (
             <div key={step.n} className="p-5 rounded-2xl bg-card border border-border/80 flex items-start gap-3.5 shadow-sm">
-              <span className="w-8 h-8 rounded-xl bg-[#111439] dark:bg-amber-500 text-white dark:text-slate-950 font-black flex items-center justify-center text-sm shrink-0">
+              <span className="w-8 h-8 rounded-xl bg-[#111439] dark:bg-amber-500 text-white dark:text-slate-950 font-bold flex items-center justify-center text-sm shrink-0">
                 {step.n}
               </span>
               <div>
@@ -796,10 +796,10 @@ const AgentLandingContent: React.FC = () => {
       <section className="py-16 md:py-24 bg-white dark:bg-[#070b0f] border-y border-border/50 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-12">
-            <Badge variant="outline" className="text-amber-600 dark:text-amber-400 border-amber-500/40 uppercase tracking-widest text-[11px] font-bold px-3 py-1">
+            <Badge variant="outline" className="text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/40 uppercase tracking-widest text-[11px] font-bold px-3 py-1">
               Membership Plans
             </Badge>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-[#111439] dark:text-white mt-3 tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-display font-bold text-[var(--dds-ink-primary)] mt-3 tracking-tight">
               Transparent Travel Technology Plans
             </h2>
 
@@ -817,11 +817,11 @@ const AgentLandingContent: React.FC = () => {
                 type="button"
                 onClick={() => setBillingCycle('ANNUAL')}
                 className={`px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
-                  billingCycle === 'ANNUAL' ? 'bg-amber-500 text-slate-950 font-black shadow-md' : 'text-muted-foreground hover:text-foreground'
+                  billingCycle === 'ANNUAL' ? 'bg-[#C68B3C] text-[#090F0D] font-bold shadow-md' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 <span>Annual Billing</span>
-                <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-md bg-slate-950 text-white dark:bg-white dark:text-slate-950">
+                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-slate-950 text-white dark:bg-white dark:text-slate-950">
                   Save 20%
                 </span>
               </button>
@@ -841,7 +841,7 @@ const AgentLandingContent: React.FC = () => {
                   }`}
                 >
                   {p.badge && (
-                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-md">
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#C68B3C] text-[#090F0D] text-[10px] font-bold uppercase tracking-wider shadow-md">
                       {p.badge}
                     </div>
                   )}
@@ -849,12 +849,12 @@ const AgentLandingContent: React.FC = () => {
                     <h3 className="text-2xl font-display font-extrabold text-foreground">{p.name}</h3>
                     <p className="text-xs text-muted-foreground mt-1">{p.tagline}</p>
                     <div className="mt-6 pb-6 border-b border-border/60">
-                      <span className="text-4xl font-mono font-black text-foreground">
+                      <span className="text-4xl font-mono font-bold text-foreground">
                         {displayInr === 0 ? formatPrice(0) : formatPrice(displayInr)}
                       </span>
                       <span className="text-xs font-semibold text-muted-foreground ml-1">{p.periodLabel}</span>
                       {billingCycle === 'ANNUAL' && p.annualTotalInr > 0 && (
-                        <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+                        <p className="text-[11px] font-semibold text-[var(--dds-status-success)] mt-1">
                           {formatPrice(p.annualTotalInr)} / year (save 20%)
                         </p>
                       )}
@@ -872,7 +872,7 @@ const AgentLandingContent: React.FC = () => {
                     asChild
                     variant={p.highlight ? 'default' : 'outline'}
                     className={`w-full h-12 rounded-xl font-bold text-xs ${
-                      p.highlight ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20' : 'border-border'
+                      p.highlight ? 'bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-md ' : 'border-border'
                     }`}
                   >
                     <Link to={`/agent/apply?plan=${p.id}`}>Apply with {p.name.split(' ')[0]}</Link>
@@ -883,7 +883,7 @@ const AgentLandingContent: React.FC = () => {
           </div>
 
           <div className="text-center">
-            <Link to="/agent/pricing" className="inline-flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline">
+            <Link to="/agent/pricing" className="inline-flex items-center gap-2 text-xs font-bold text-[var(--dds-accent-saffron-ink)] hover:underline">
               <span>View full plan feature comparison</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -897,14 +897,14 @@ const AgentLandingContent: React.FC = () => {
         <div className="p-7 sm:p-9 rounded-3xl bg-card border border-border shadow-lg space-y-5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-accent-saffron-ink)]">
                 Real-Time Onboarding Tracker
               </span>
               <h3 className="text-xl font-bold text-foreground mt-1">
                 Already Applied? Check Agency Application Status
               </h3>
             </div>
-            <Link to="/agent/status" className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline">
+            <Link to="/agent/status" className="text-xs font-bold text-[var(--dds-accent-saffron-ink)] hover:underline">
               Open Full Tracker Page →
             </Link>
           </div>
@@ -938,7 +938,7 @@ const AgentLandingContent: React.FC = () => {
                   Plan: {statusResult.selectedPlan} • {statusResult.location}
                 </p>
               </div>
-              <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40 font-mono text-xs">
+              <Badge className="bg-[#C68B3C]/20 text-amber-700 dark:text-amber-300 border-[#C68B3C]/40 font-mono text-xs">
                 {statusResult.status}
               </Badge>
             </div>
@@ -946,8 +946,8 @@ const AgentLandingContent: React.FC = () => {
         </div>
 
         {/* J&K Tourism Regulatory Callout */}
-        <div className="p-8 sm:p-10 rounded-3xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/5 flex flex-col md:flex-row items-center gap-6">
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-600 dark:text-amber-400">
+        <div className="p-8 sm:p-10 rounded-3xl border border-[#C68B3C]/30 bg-[var(--dds-accent-saffron-soft)] dark:bg-amber-500/5 flex flex-col md:flex-row items-center gap-6">
+          <div className="w-14 h-14 rounded-2xl bg-[#C68B3C]/20 border border-[#C68B3C]/40 flex items-center justify-center shrink-0 text-[var(--dds-accent-saffron-ink)]">
             <ShieldCheck className="w-7 h-7" />
           </div>
           <div className="space-y-1.5 text-center md:text-left flex-1">
@@ -956,7 +956,7 @@ const AgentLandingContent: React.FC = () => {
               All B2B partners on Kashmir Curators operate under the Jammu &amp; Kashmir Registration of Tourist Trade Act. Unlicensed entities submit credentials within 30 days.
             </p>
           </div>
-          <Button asChild className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 h-11 rounded-xl shrink-0">
+          <Button asChild className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold px-6 h-11 rounded-xl shrink-0">
             <Link to="/agent/apply">Apply Now</Link>
           </Button>
         </div>

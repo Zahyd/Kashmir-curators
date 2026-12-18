@@ -47,7 +47,7 @@ export const DriverHeader: React.FC<DriverHeaderProps> = ({
           <div>
             <div className="flex items-center gap-1.5">
               <h2 className="font-bold text-base text-foreground line-clamp-1">{driverName}</h2>
-              <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-[10px] px-1.5 py-0 flex items-center gap-0.5">
+              <Badge className="bg-emerald-500/15 text-[var(--dds-status-success)] border-emerald-500/30 text-[10px] px-1.5 py-0 flex items-center gap-0.5">
                 <ShieldCheck className="w-3 h-3" />
                 Verified
               </Badge>

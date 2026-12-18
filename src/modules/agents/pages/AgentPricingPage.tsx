@@ -53,12 +53,12 @@ export const AgentPricingPage: React.FC = () => {
       <main className="flex-1 pt-32 pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
         {/* Header Section */}
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-bold uppercase tracking-wider mb-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 text-[var(--dds-accent-saffron-ink)] text-xs font-bold uppercase tracking-wider mb-4">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Transparent Travel Tech & Wholesale Access</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-display font-black tracking-tight text-foreground">
+          <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-tight text-foreground">
             Simple, High-ROI Plans for Modern Travel Agencies
           </h1>
 
@@ -82,12 +82,12 @@ export const AgentPricingPage: React.FC = () => {
               onClick={() => setBillingCycle('ANNUAL')}
               className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
                 billingCycle === 'ANNUAL'
-                  ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/20'
+                  ? 'bg-[#C68B3C] text-[#090F0D] font-bold shadow-md '
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span>Annual Billing</span>
-              <span className="text-[10px] uppercase font-black px-2 py-0.5 rounded-md bg-slate-950 text-white dark:bg-white dark:text-slate-950">
+              <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-slate-950 text-white dark:bg-white dark:text-slate-950">
                 Save 20%
               </span>
             </button>
@@ -105,11 +105,11 @@ export const AgentPricingPage: React.FC = () => {
                 className={`rounded-3xl p-8 flex flex-col justify-between transition-all relative ${
                   p.highlight
                     ? 'border-2 border-amber-500 bg-card shadow-2xl shadow-amber-500/10 scale-100 md:scale-105 z-10'
-                    : 'border border-border/80 bg-card/60 shadow-lg hover:border-amber-500/40'
+                    : 'border border-border/80 bg-card/60 shadow-lg hover:border-[#C68B3C]/60'
                 }`}
               >
                 {p.badge && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider shadow-md">
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#C68B3C] text-[#090F0D] text-[10px] font-bold uppercase tracking-wider shadow-md">
                     {p.badge}
                   </div>
                 )}
@@ -122,11 +122,11 @@ export const AgentPricingPage: React.FC = () => {
 
                   <div className="mb-8 pb-6 border-b border-border/60">
                     <div className="flex items-baseline gap-1">
-                      <span className="text-4xl sm:text-5xl font-mono font-black text-foreground">{displayPrice}</span>
+                      <span className="text-4xl sm:text-5xl font-mono font-bold text-foreground">{displayPrice}</span>
                       <span className="text-xs font-semibold text-muted-foreground">{p.periodText}</span>
                     </div>
                     {billingCycle === 'ANNUAL' && p.annualBillingTotal && (
-                      <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+                      <p className="text-[11px] font-semibold text-[var(--dds-status-success)] mt-1">
                         {p.annualBillingTotal}
                       </p>
                     )}
@@ -156,7 +156,7 @@ export const AgentPricingPage: React.FC = () => {
                     size="lg"
                     className={`w-full h-13 rounded-2xl font-bold text-sm shadow-md transition-all ${
                       p.highlight
-                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/25'
+                        ? 'bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-amber-500/25'
                         : 'bg-muted hover:bg-muted/80 text-foreground border border-border'
                     }`}
                   >
@@ -175,8 +175,8 @@ export const AgentPricingPage: React.FC = () => {
         </div>
 
         {/* Regulatory & Commercial Separation Notice */}
-        <div className="p-6 sm:p-8 rounded-3xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 mb-16 max-w-5xl mx-auto flex flex-col md:flex-row items-center gap-6">
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+        <div className="p-6 sm:p-8 rounded-3xl border border-[#C68B3C]/30 bg-amber-500/5 dark:bg-[var(--dds-accent-saffron-soft)] mb-16 max-w-5xl mx-auto flex flex-col md:flex-row items-center gap-6">
+          <div className="w-14 h-14 rounded-2xl bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-7 h-7" />
           </div>
           <div className="space-y-1.5 text-center md:text-left">
@@ -204,12 +204,12 @@ export const AgentPricingPage: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-border bg-muted/40">
-                  <th className="p-4 sm:p-5 font-black uppercase tracking-wider text-muted-foreground w-2/5">Platform Feature</th>
-                  <th className="p-4 sm:p-5 font-black uppercase tracking-wider text-foreground text-center">Starter</th>
-                  <th className="p-4 sm:p-5 font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 text-center bg-amber-500/5">
+                  <th className="p-4 sm:p-5 font-bold uppercase tracking-wider text-muted-foreground w-2/5">Platform Feature</th>
+                  <th className="p-4 sm:p-5 font-bold uppercase tracking-wider text-foreground text-center">Starter</th>
+                  <th className="p-4 sm:p-5 font-bold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)] text-center bg-amber-500/5">
                     Professional
                   </th>
-                  <th className="p-4 sm:p-5 font-black uppercase tracking-wider text-foreground text-center">Enterprise</th>
+                  <th className="p-4 sm:p-5 font-bold uppercase tracking-wider text-foreground text-center">Enterprise</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -367,7 +367,7 @@ export const AgentPricingPage: React.FC = () => {
               <Button
                 asChild
                 size="lg"
-                className="h-13 px-8 text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-2xl shadow-xl shadow-amber-500/20"
+                className="h-13 px-8 text-sm font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] rounded-2xl shadow-xl "
               >
                 <Link to="/agent/apply">
                   <span>Apply for B2B Agency Access</span>

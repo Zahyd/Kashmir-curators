@@ -114,7 +114,7 @@ export const AgencyStatusPage: React.FC = () => {
       <main className="flex-1 pt-32 pb-24 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full">
         {/* Header Breadcrumb & Title */}
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs font-bold uppercase tracking-wider mb-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 text-[var(--dds-accent-saffron-ink)] text-xs font-bold uppercase tracking-wider mb-4">
             <Building2 className="w-3.5 h-3.5" />
             <span>Kashmir B2B Partner Network</span>
           </div>
@@ -143,7 +143,7 @@ export const AgencyStatusPage: React.FC = () => {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="h-13 px-8 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shrink-0 shadow-md shadow-amber-500/20"
+                className="h-13 px-8 rounded-2xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold shrink-0 shadow-md "
               >
                 {isLoading ? (
                   <span className="flex items-center gap-2">
@@ -172,7 +172,7 @@ export const AgencyStatusPage: React.FC = () => {
                     <h2 className="text-2xl font-display font-extrabold text-foreground">
                       {applicationData.agencyName}
                     </h2>
-                    <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-400 font-bold text-xs uppercase px-2.5 py-0.5">
+                    <Badge variant="outline" className="border-[#C68B3C]/40 text-[var(--dds-accent-saffron-ink)] font-bold text-xs uppercase px-2.5 py-0.5">
                       {applicationData.businessCategory?.replace(/_/g, ' ') || 'TOUR OPERATOR'}
                     </Badge>
                   </div>
@@ -187,7 +187,7 @@ export const AgencyStatusPage: React.FC = () => {
                 <div className="flex items-center gap-2 bg-muted/60 px-4 py-2.5 rounded-2xl border border-border shrink-0">
                   <div className="text-right">
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Application Ref</p>
-                    <p className="text-sm font-mono font-black text-foreground">{applicationData.applicationRef}</p>
+                    <p className="text-sm font-mono font-bold text-foreground">{applicationData.applicationRef}</p>
                   </div>
                   <button
                     onClick={() => handleCopyRef(applicationData.applicationRef)}
@@ -203,13 +203,13 @@ export const AgencyStatusPage: React.FC = () => {
               <div className="p-6 sm:p-8">
                 {applicationData.status === 'APPROVED' && (
                   <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-[var(--dds-status-success)] flex items-center justify-center shrink-0 mt-0.5">
                       <CheckCircle2 className="w-6 h-6" />
                     </div>
                     <div className="space-y-1.5 flex-1">
                       <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                         <span>Application Approved — B2B Wholesale Access Active</span>
-                        <Badge className="bg-emerald-600 text-white text-[10px] uppercase font-black">Verified Partner</Badge>
+                        <Badge className="bg-emerald-600 text-white text-[10px] uppercase font-bold">Verified Partner</Badge>
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                         Congratulations! Your agency credentials have been verified by the Srinagar Operations Desk. Your wholesale tariffs and CRM dashboard access are now unlocked.
@@ -235,14 +235,14 @@ export const AgencyStatusPage: React.FC = () => {
                 )}
 
                 {applicationData.status === 'SUBMITTED' && (
-                  <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="p-5 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 flex items-start gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] flex items-center justify-center shrink-0 mt-0.5">
                       <Clock className="w-6 h-6 animate-pulse" />
                     </div>
                     <div className="space-y-1.5 flex-1">
                       <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                         <span>Application Submitted — Under Review</span>
-                        <Badge className="bg-amber-500 text-slate-950 text-[10px] uppercase font-black">In Queue</Badge>
+                        <Badge className="bg-[#C68B3C] text-[#090F0D] text-[10px] uppercase font-bold">In Queue</Badge>
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                         Your application has been received and queued for review with the Srinagar Operations Desk. Verification typically takes <strong>24 to 48 hours</strong>. No payment is required until verification is finalized.
@@ -259,7 +259,7 @@ export const AgencyStatusPage: React.FC = () => {
                     <div className="space-y-1.5 flex-1">
                       <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                         <span>Document Verification in Progress</span>
-                        <Badge className="bg-blue-600 text-white text-[10px] uppercase font-black">Compliance Audit</Badge>
+                        <Badge className="bg-blue-600 text-white text-[10px] uppercase font-bold">Compliance Audit</Badge>
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                         Our compliance team is verifying your J&K Tourism registration and GST details. You will receive an official WhatsApp confirmation once authorized.
@@ -276,7 +276,7 @@ export const AgencyStatusPage: React.FC = () => {
                     <div className="space-y-1.5 flex-1">
                       <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                         <span>Documents Verified — Finalizing Tariffs Setup</span>
-                        <Badge className="bg-indigo-600 text-white text-[10px] uppercase font-black">Step 3 of 4</Badge>
+                        <Badge className="bg-indigo-600 text-white text-[10px] uppercase font-bold">Step 3 of 4</Badge>
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                         Your documents are approved. Our hotel contract desk is provisioning your wholesale rates.
@@ -293,7 +293,7 @@ export const AgencyStatusPage: React.FC = () => {
                     <div className="space-y-1.5 flex-1">
                       <h3 className="font-bold text-base text-foreground flex items-center gap-2">
                         <span>Additional Information Required</span>
-                        <Badge className="bg-rose-600 text-white text-[10px] uppercase font-black">Action Needed</Badge>
+                        <Badge className="bg-rose-600 text-white text-[10px] uppercase font-bold">Action Needed</Badge>
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                         The reviewer requested additional documents before your B2B account can be authorized.
@@ -366,16 +366,16 @@ export const AgencyStatusPage: React.FC = () => {
                             isComplete
                               ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-300'
                               : isCurrent
-                              ? 'bg-amber-500/10 border-amber-500/40 text-amber-900 dark:text-amber-300'
+                              ? 'bg-[var(--dds-accent-saffron-soft)] border-[#C68B3C]/40 text-amber-900 dark:text-amber-300'
                               : 'bg-muted/30 border-border text-muted-foreground opacity-60'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-2">
-                            <span className="text-xs font-black">Step 0{s.step}</span>
+                            <span className="text-xs font-bold">Step 0{s.step}</span>
                             {isComplete ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                              <CheckCircle2 className="w-4 h-4 text-[var(--dds-status-success)]" />
                             ) : isCurrent ? (
-                              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 animate-pulse" />
+                              <Clock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-pulse" />
                             ) : (
                               <div className="w-3.5 h-3.5 rounded-full border border-border" />
                             )}
@@ -415,7 +415,7 @@ export const AgencyStatusPage: React.FC = () => {
             {/* Need Help / Support Callout */}
             <div className="p-6 rounded-3xl border border-border bg-card/60 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] flex items-center justify-center shrink-0">
                   <PhoneCall className="w-5 h-5" />
                 </div>
                 <div>
@@ -426,7 +426,7 @@ export const AgencyStatusPage: React.FC = () => {
               <Button
                 asChild
                 variant="outline"
-                className="rounded-xl border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 font-bold text-xs"
+                className="rounded-xl border-[#C68B3C]/30 text-[var(--dds-accent-saffron-ink)] hover:bg-[var(--dds-accent-saffron-soft)] font-bold text-xs"
               >
                 <a
                   href={`https://wa.me/919419000000?text=${encodeURIComponent(`Hi Kashmir Curators Operations Desk, checking status of agency application ${applicationData.applicationRef}.`)}`}
@@ -459,7 +459,7 @@ export const AgencyStatusPage: React.FC = () => {
               </Button>
               <Button
                 asChild
-                className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950"
+                className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]"
               >
                 <Link to="/agent/apply">Apply for B2B Access</Link>
               </Button>

@@ -202,7 +202,7 @@ export const MaintenanceDesk: React.FC<MaintenanceDeskProps> = ({
             <div key={req.id} className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Wrench className="h-4 w-4 text-amber-500" />
+                  <Wrench className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
                   <span className="font-semibold text-sm">Room {req.roomNumber}: {req.task}</span>
                   <Badge variant={req.status === 'RESOLVED' ? 'default' : 'destructive'} className="text-[10px]">
                     {req.status}

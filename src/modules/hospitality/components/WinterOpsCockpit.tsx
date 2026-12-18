@@ -131,7 +131,7 @@ export const WinterOpsCockpit: React.FC<WinterOpsCockpitProps> = ({
             <p className="text-[11px] text-muted-foreground">{latest.firewoodStockDays} days stock</p>
           </div>
           <div className="rounded-xl border border-border bg-card p-3.5">
-            <p className="text-xs text-muted-foreground flex items-center gap-1"><Fuel className="h-3.5 w-3.5 text-amber-500" /> DG Fuel Reserve</p>
+            <p className="text-xs text-muted-foreground flex items-center gap-1"><Fuel className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> DG Fuel Reserve</p>
             <p className="font-bold text-base mt-1">{latest.generatorFuelPct}%</p>
             <p className="text-[11px] text-muted-foreground">{latest.generatorStatus}</p>
           </div>

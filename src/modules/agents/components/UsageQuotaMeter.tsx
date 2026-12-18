@@ -34,7 +34,7 @@ export const UsageQuotaMeter: React.FC<UsageQuotaMeterProps> = ({
       <div className="space-y-1.5 flex-1">
         <div className="flex items-center gap-2">
           {isPro ? (
-            <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white font-black text-xs gap-1 shadow-sm">
+            <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs gap-1 shadow-sm">
               <Crown className="w-3.5 h-3.5" />
               {plan === 'ENTERPRISE' ? 'Enterprise Fleet Partner' : 'Pro DMC Active'}
             </Badge>
@@ -58,7 +58,7 @@ export const UsageQuotaMeter: React.FC<UsageQuotaMeterProps> = ({
             </p>
           </div>
         ) : (
-          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+          <p className="text-xs text-[var(--dds-status-success)] font-medium flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5" />
             White-Label & Unlimited Quotations Unlocked
           </p>
@@ -71,7 +71,7 @@ export const UsageQuotaMeter: React.FC<UsageQuotaMeterProps> = ({
           <Button
             size="sm"
             onClick={onOpenUpgradeModal}
-            className="rounded-xl text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-md shadow-amber-500/20"
+            className="rounded-xl text-xs font-bold gap-1.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-md "
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Upgrade for Unlimited Leads</span>
@@ -83,7 +83,7 @@ export const UsageQuotaMeter: React.FC<UsageQuotaMeterProps> = ({
             onClick={onOpenUpgradeModal}
             className="rounded-xl text-xs font-semibold gap-1.5"
           >
-            <Crown className="w-3.5 h-3.5 text-amber-500" />
+            <Crown className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
             <span>Manage Subscription</span>
           </Button>
         )}

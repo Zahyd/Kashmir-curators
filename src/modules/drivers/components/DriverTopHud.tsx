@@ -173,7 +173,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
             {/* Total Balance Card */}
             <div className="p-4 rounded-xl bg-[#16201C] border border-[#C68B3C]/35 text-center space-y-1">
               <span className="text-[10px] uppercase font-bold tracking-widest text-[#E4B169]">Available For Instant Settlement</span>
-              <div className="text-3xl font-black font-mono text-white">
+              <div className="text-3xl font-bold font-mono text-white">
                 ₹{(earnings.availableBalance ?? earnings.todayTotal).toLocaleString('en-IN')}.00
               </div>
               <span className="text-[10px] text-white/50 block">Registered UPI: {earnings.upiId}</span>
@@ -202,7 +202,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
                 onRequestPayout();
                 setShowEarningsModal(false);
               }}
-              className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 gap-2"
+              className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg  gap-2"
             >
               <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
               {isPayoutProcessing ? 'Transmitting UPI Payout...' : 'Request Instant UPI Settlement'}
@@ -259,7 +259,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
                       setIsSendingSos(false);
                     }
                   }}
-                  className="w-full h-11 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30"
+                  className="w-full h-11 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30"
                 >
                   <AlertTriangle className="w-4 h-4" />
                   {isSendingSos ? 'Broadcasting Live SOS...' : 'Broadcast Live SOS to Command Desk'}
@@ -268,7 +268,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
 
               <a
                 href="tel:112"
-                className="w-full h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+                className="w-full h-11 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
               >
                 <PhoneCall className="w-4 h-4 text-rose-400" /> Call J&K Police Emergency (112)
               </a>
@@ -292,7 +292,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
                 }}
                 className="w-full h-10 rounded-xl bg-white/5 border-white/10 text-white text-xs gap-1.5"
               >
-                <Share2 className="w-3.5 h-3.5 text-amber-400" /> Copy Live GPS Tracking Link
+                <Share2 className="w-3.5 h-3.5 text-[#E4B169]" /> Copy Live GPS Tracking Link
               </Button>
             </div>
           </div>
@@ -331,7 +331,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
 
             <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/25 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-wider text-sky-300">Sector: {advisory.location}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300">Sector: {advisory.location}</span>
                 <Badge className="bg-sky-500/20 text-sky-300 border-none text-[8px] uppercase">
                   {advisory.status}
                 </Badge>

@@ -317,7 +317,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           {hotels.length > 0 && (
             <div className="flex items-center gap-1.5 bg-muted/40 border border-border/80 rounded-2xl px-2.5 py-1">
-              <Building2 className="w-4 h-4 text-amber-500 shrink-0" />
+              <Building2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" />
               <Select value={currentHotelId || 'ALL'} onValueChange={handleHotelSelect}>
                 <SelectTrigger className="h-8 border-0 bg-transparent text-xs font-bold w-48 sm:w-56 focus:ring-0">
                   <SelectValue placeholder="All Properties" />
@@ -351,7 +351,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
             <Button
               size="sm"
               onClick={() => onSendBooking(currentHotelId)}
-              className="rounded-xl text-xs font-bold gap-1.5 h-10 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20"
+              className="rounded-xl text-xs font-bold gap-1.5 h-10 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-md "
             >
               <CalendarCheck2 className="w-4 h-4" />
               <span>Send Booking Here</span>
@@ -420,7 +420,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
-                  <BedDouble className="w-4 h-4 text-amber-500" />
+                  <BedDouble className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                   <span>Room Categories &amp; Wholesale Tariffs</span>
                 </h4>
                 <p className="text-xs text-muted-foreground">
@@ -457,7 +457,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                   <Button
                     size="sm"
                     onClick={handleOpenAddCategory}
-                    className="rounded-xl text-xs font-bold gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950"
+                    className="rounded-xl text-xs font-bold gap-1.5 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Create First Category</span>
@@ -476,10 +476,10 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                   }
 
                   return (
-                    <Card key={cat.id} className="rounded-3xl border border-border/80 bg-card p-5 space-y-3 shadow-sm hover:border-amber-500/40 transition-colors">
+                    <Card key={cat.id} className="rounded-3xl border border-border/80 bg-card p-5 space-y-3 shadow-sm hover:border-[#C68B3C]/60 transition-colors">
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <h5 className="font-black text-sm text-foreground truncate">{cat.name}</h5>
+                          <h5 className="font-bold text-sm text-foreground truncate">{cat.name}</h5>
                           <p className="text-[11px] text-muted-foreground truncate">
                             {hotelNameMap.get(cat.hotelId) || cat.hotel?.name || ''}
                           </p>
@@ -513,7 +513,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
                       <div className="p-3 bg-muted/40 rounded-2xl flex items-center justify-between">
                         <span className="text-xs text-muted-foreground font-semibold">Contract Rate</span>
-                        <span className="font-mono text-base font-black text-foreground">
+                        <span className="font-mono text-base font-bold text-foreground">
                           ₹{cat.basePrice.toLocaleString('en-IN')}
                           <span className="text-[10px] text-muted-foreground font-normal"> / night (EP)</span>
                         </span>
@@ -557,7 +557,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                 <Button
                   size="sm"
                   onClick={openCreateRoomModal}
-                  className="rounded-xl text-xs font-bold gap-1.5 h-9 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm"
+                  className="rounded-xl text-xs font-bold gap-1.5 h-9 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-sm"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>+ Add Suite Number</span>
@@ -594,7 +594,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-baseline gap-1.5 min-w-0">
-                          <span className="font-mono text-lg font-black text-foreground">
+                          <span className="font-mono text-lg font-bold text-foreground">
                             #{room.roomNumber}
                           </span>
                           <span className="text-[10px] text-muted-foreground truncate">
@@ -647,7 +647,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                             onClick={() => toggleBukhari(room)}
                             className={`flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg transition-colors ${
                               room.bukhariActive
-                                ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                ? 'bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/30'
                                 : 'bg-muted text-muted-foreground'
                             }`}
                           >
@@ -655,7 +655,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                             <span>{room.bukhariActive ? 'Bukhari Hot' : 'Heating Off'}</span>
                           </button>
                         ) : (
-                          <span className={`text-[11px] font-bold ${room.bukhariActive ? 'text-amber-500' : 'text-muted-foreground'}`}>
+                          <span className={`text-[11px] font-bold ${room.bukhariActive ? 'text-[var(--dds-accent-saffron-ink)]' : 'text-muted-foreground'}`}>
                             <Flame className="w-3 h-3 inline mr-1" />
                             {room.bukhariActive ? 'Bukhari Hot' : 'Heating Off'}
                           </span>
@@ -679,7 +679,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
         <DialogContent className="rounded-3xl max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <BedDouble className="w-5 h-5 text-amber-500" />
+              <BedDouble className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
               <span>{isEditingCategory ? 'Edit Room Category' : 'Add Room Category / Tier'}</span>
             </DialogTitle>
           </DialogHeader>
@@ -770,7 +770,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
               </Button>
               <Button
                 type="submit"
-                className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md"
+                className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-md"
               >
                 Save Category
               </Button>
@@ -784,7 +784,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
         <DialogContent className="rounded-3xl max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="w-5 h-5 text-amber-500" />
+              <Plus className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
               <span>Register Physical Suite Number</span>
             </DialogTitle>
           </DialogHeader>
@@ -866,7 +866,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
               </Button>
               <Button
                 type="submit"
-                className="rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md"
+                className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-md"
               >
                 Register Suite
               </Button>

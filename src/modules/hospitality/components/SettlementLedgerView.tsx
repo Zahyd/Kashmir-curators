@@ -300,7 +300,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
               onClick={() => setPayoutModalOpen(true)}
               className="rounded-xl gap-1.5 text-xs h-9"
             >
-              <Building2 className="w-3.5 h-3.5 text-amber-500" />
+              <Building2 className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
               <span>Configure Bank Account</span>
             </Button>
           )}
@@ -319,7 +319,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
           <Button
             size="sm"
             onClick={handleDownloadCSV}
-            className="rounded-xl gap-1.5 text-xs h-9 font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm"
+            className="rounded-xl gap-1.5 text-xs h-9 font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-sm"
           >
             <ArrowDownToLine className="w-3.5 h-3.5" />
             <span>Export Ledger CSV</span>
@@ -334,7 +334,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
             <span>Gross Booking Value</span>
             <TrendingUp className="w-4 h-4 text-emerald-500" />
           </span>
-          <p className="text-2xl font-black text-foreground">
+          <p className="text-2xl font-bold text-foreground">
             ₹{(data?.summary?.totalGrossRevenue || 0).toLocaleString('en-IN')}
           </p>
           <p className="text-[11px] text-muted-foreground">Total guest volume billed</p>
@@ -343,9 +343,9 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
         <Card className="rounded-3xl border border-border/80 bg-card p-5 space-y-1 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
             <span>Commission / Margins</span>
-            <Award className="w-4 h-4 text-amber-500" />
+            <Award className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
           </span>
-          <p className="text-2xl font-black text-amber-600 dark:text-amber-400">
+          <p className="text-2xl font-bold text-[var(--dds-accent-saffron-ink)]">
             ₹{(data?.summary?.totalCommissions || 0).toLocaleString('en-IN')}
           </p>
           <p className="text-[11px] text-muted-foreground">Agency retained revenue</p>
@@ -356,18 +356,18 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
             <span>Settled Bank Transfers</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </span>
-          <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+          <p className="text-2xl font-bold text-[var(--dds-status-success)]">
             ₹{(data?.summary?.totalSettled || 0).toLocaleString('en-IN')}
           </p>
           <p className="text-[11px] text-muted-foreground">Cleared NEFT / RTGS tranches</p>
         </Card>
 
-        <Card className="rounded-3xl border border-amber-500/40 bg-amber-500/10 p-5 space-y-1 shadow-sm">
+        <Card className="rounded-3xl border border-[#C68B3C]/40 bg-[var(--dds-accent-saffron-soft)] p-5 space-y-1 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center justify-between">
             <span>Outstanding Hotel Dues</span>
-            <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <Clock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
           </span>
-          <p className="text-2xl font-black text-amber-700 dark:text-amber-200">
+          <p className="text-2xl font-bold text-amber-700 dark:text-amber-200">
             ₹{(data?.summary?.outstandingDues || 0).toLocaleString('en-IN')}
           </p>
           <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80 font-medium">
@@ -464,13 +464,13 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
                     <td className="p-3.5 font-mono text-muted-foreground">
                       ₹{Number(s.amount || 0).toLocaleString('en-IN')} (-₹{Number(s.commissionDues || 0).toLocaleString('en-IN')})
                     </td>
-                    <td className="p-3.5 font-mono font-black text-emerald-600 dark:text-emerald-400">
+                    <td className="p-3.5 font-mono font-bold text-[var(--dds-status-success)]">
                       ₹{Number(s.netPaid || 0).toLocaleString('en-IN')}
                     </td>
                     <td className="p-3.5">
                       <Badge
                         className={`text-[10px] font-bold ${
-                          s.status === 'COMPLETED' ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'
+                          s.status === 'COMPLETED' ? 'bg-emerald-600 text-white' : 'bg-[#C68B3C] text-[#090F0D]'
                         }`}
                       >
                         {s.status}
@@ -567,7 +567,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
                     <td className="p-3.5 font-mono font-bold text-foreground">
                       ₹{Number(r.grossAmount || 0).toLocaleString('en-IN')}
                     </td>
-                    <td className="p-3.5 font-mono font-black text-emerald-600 dark:text-emerald-400">
+                    <td className="p-3.5 font-mono font-bold text-[var(--dds-status-success)]">
                       ₹{Number(r.netPayable || 0).toLocaleString('en-IN')}
                     </td>
                     <td className="p-3.5">
@@ -578,7 +578,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
                     <td className="p-3.5">
                       <Badge
                         className={`text-[10px] font-bold ${
-                          r.paymentStatus === 'Paid' ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-slate-950'
+                          r.paymentStatus === 'Paid' ? 'bg-emerald-600 text-white' : 'bg-[#C68B3C] text-[#090F0D]'
                         }`}
                       >
                         {r.paymentStatus}

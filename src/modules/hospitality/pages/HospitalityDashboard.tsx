@@ -367,7 +367,7 @@ export const HospitalityDashboard: React.FC = () => {
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-nowrap overflow-hidden">
-                <h1 className="dds-editorial-title text-lg sm:text-xl font-medium tracking-tight truncate">
+                <h1 className="dds-os-display text-lg sm:text-xl font-medium tracking-tight truncate">
                   Unified Hotel Operations &amp; Reservation Dashboard
                 </h1>
                 <Badge
@@ -560,8 +560,8 @@ export const HospitalityDashboard: React.FC = () => {
                 refreshSignal={refreshTick}
               />
             ) : (
-              <div className="rounded-2xl border border-amber-500/30 bg-card p-8 text-center max-w-lg mx-auto my-8 space-y-4">
-                <ShieldAlert className="h-10 w-10 text-amber-500 mx-auto" />
+              <div className="rounded-2xl border border-[#C68B3C]/30 bg-card p-8 text-center max-w-lg mx-auto my-8 space-y-4">
+                <ShieldAlert className="h-10 w-10 text-[var(--dds-accent-saffron-ink)] mx-auto" />
                 <h2 className="text-lg font-bold">Access Restricted — Finance &amp; Admin Only</h2>
                 <p className="text-sm text-muted-foreground">
                   Settlement ledgers, vendor payouts, and hotel bank coordinates require Finance or SuperAdmin authorization.

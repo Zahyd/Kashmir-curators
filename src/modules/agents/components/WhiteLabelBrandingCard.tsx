@@ -99,9 +99,9 @@ export const WhiteLabelBrandingCard: React.FC<WhiteLabelBrandingCardProps> = ({
     <div className="space-y-6">
       {/* Top Pro Banner or Status */}
       {!isPro ? (
-        <div className="bg-gradient-to-r from-amber-500/15 via-primary/10 to-transparent p-5 rounded-3xl border border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="bg-gradient-to-r from-amber-500/15 via-primary/10 to-transparent p-5 rounded-3xl border border-[#C68B3C]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 shrink-0">
+            <div className="p-2.5 rounded-2xl bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] shrink-0">
               <Lock className="w-6 h-6" />
             </div>
             <div>
@@ -117,7 +117,7 @@ export const WhiteLabelBrandingCard: React.FC<WhiteLabelBrandingCardProps> = ({
 
           <Button
             onClick={onOpenUpgradeModal}
-            className="rounded-xl text-xs font-bold gap-2 shrink-0 bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md shadow-amber-500/20"
+            className="rounded-xl text-xs font-bold gap-2 shrink-0 bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md "
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Upgrade to Pro DMC</span>
@@ -251,7 +251,7 @@ export const WhiteLabelBrandingCard: React.FC<WhiteLabelBrandingCardProps> = ({
                     <img src={logoUrl} alt={previewName} className="w-10 h-10 rounded-xl object-cover shrink-0 border" />
                   ) : (
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-white text-base shadow-sm shrink-0"
+                      className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-white text-base shadow-sm shrink-0"
                       style={{ backgroundColor: primaryColor }}
                     >
                       {previewName.charAt(0)}

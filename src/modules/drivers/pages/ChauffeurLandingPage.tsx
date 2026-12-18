@@ -263,7 +263,7 @@ const ChauffeurLandingContent: React.FC = () => {
                   Kashmir Fleet &amp; Snow-Chain Pilot Network
                 </Badge>
 
-                <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+                <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
                   Precision Dispatch for <span className="italic text-[var(--dds-brand-primary)]">Verified Chauffeurs</span>
                 </h1>
 
@@ -315,7 +315,7 @@ const ChauffeurLandingContent: React.FC = () => {
                   )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200 dark:border-white/10 max-w-xl">
+                <div className="grid grid-cols-3 gap-4 pt-4 border-t border-[var(--dds-border-strong)] max-w-xl">
                   <div>
                     <p className="text-2xl font-display font-bold">AKTF / JK</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Union Verified Network</p>
@@ -325,7 +325,7 @@ const ChauffeurLandingContent: React.FC = () => {
                     <p className="text-xs text-slate-500 dark:text-slate-400">Snow Pass Surcharges</p>
                   </div>
                   <div>
-                    <p className="text-2xl font-display font-bold text-emerald-600 dark:text-emerald-400">Instant</p>
+                    <p className="text-2xl font-display font-bold text-[var(--dds-status-success)]">Instant</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">UPI / Ledger Settlement</p>
                   </div>
                 </div>
@@ -333,7 +333,7 @@ const ChauffeurLandingContent: React.FC = () => {
 
               {/* Right Column: Interactive Corridor Earnings Estimator */}
               <div className="lg:col-span-5">
-                <div className="rounded-3xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/10 p-6 sm:p-7 shadow-2xl space-y-5">
+                <div className="rounded-3xl bg-white dark:bg-[#111622] border border-[var(--dds-border-strong)] p-6 sm:p-7 shadow-2xl space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-[11px] font-mono uppercase tracking-widest text-sky-600 dark:text-sky-400 font-bold">
@@ -359,7 +359,7 @@ const ChauffeurLandingContent: React.FC = () => {
                             className={`text-left px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-between ${
                               selected
                                 ? 'bg-sky-500/10 border-sky-500 text-sky-700 dark:text-sky-300'
-                                : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10'
+                                : 'bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)]'
                             }`}
                           >
                             <span>{c.route}</span>
@@ -385,7 +385,7 @@ const ChauffeurLandingContent: React.FC = () => {
                     />
                   </div>
 
-                  <div className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-3.5 py-2.5">
+                  <div className="flex items-center justify-between rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] px-3.5 py-2.5">
                     <span className="text-xs font-semibold flex items-center gap-2">
                       <Snowflake className="w-4 h-4 text-sky-500" /> Winter Anti-Skid Chains Equipped
                     </span>
@@ -443,7 +443,7 @@ const ChauffeurLandingContent: React.FC = () => {
             return (
               <div
                 key={card.title}
-                className="rounded-2xl bg-white dark:bg-[#111622] border border-slate-200 dark:border-white/10 p-6 space-y-3 shadow-sm"
+                className="rounded-2xl bg-white dark:bg-[#111622] border border-[var(--dds-border-strong)] p-6 space-y-3 shadow-sm"
               >
                 <div className="w-10 h-10 rounded-xl bg-sky-500/10 flex items-center justify-center border border-sky-500/20">
                   <Icon className="w-5 h-5 text-sky-600 dark:text-sky-400" />

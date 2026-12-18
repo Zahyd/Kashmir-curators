@@ -126,12 +126,12 @@ export const AgencyTeamManager: React.FC<AgencyTeamManagerProps> = ({
             </div>
             <h2 className="text-xl font-bold text-foreground">Agency Team & Staff Seats</h2>
             {isEnterprise ? (
-              <Badge className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black text-xs gap-1">
+              <Badge className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold text-xs gap-1">
                 <Crown className="w-3.5 h-3.5" />
                 Unlimited Seats (Enterprise)
               </Badge>
             ) : isPro ? (
-              <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white font-black text-xs gap-1">
+              <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs gap-1">
                 <Sparkles className="w-3.5 h-3.5" />
                 3 Seats Included (Pro DMC)
               </Badge>
@@ -167,7 +167,7 @@ export const AgencyTeamManager: React.FC<AgencyTeamManagerProps> = ({
           {!isPro ? (
             <Button
               onClick={onOpenUpgradeModal}
-              className="rounded-2xl text-xs font-bold gap-2 bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md shadow-amber-500/20"
+              className="rounded-2xl text-xs font-bold gap-2 bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-md "
             >
               <Sparkles className="w-4 h-4" />
               <span>Upgrade for 3 Seats</span>

@@ -76,7 +76,7 @@ export const ActivePassengerCard: React.FC<ActivePassengerCardProps> = ({
         </div>
         <div className="flex items-center gap-1.5">
           <span className="text-[11px] text-muted-foreground">Security PIN:</span>
-          <span className="font-mono font-black text-sm bg-background px-2 py-0.5 rounded-md border text-foreground">
+          <span className="font-mono font-bold text-sm bg-background px-2 py-0.5 rounded-md border text-foreground">
             {trip.securityCode}
           </span>
         </div>
@@ -86,7 +86,7 @@ export const ActivePassengerCard: React.FC<ActivePassengerCardProps> = ({
         {/* Passenger Profile */}
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="text-lg font-black text-foreground">{trip.passengerName}</h3>
+            <h3 className="text-lg font-bold text-foreground">{trip.passengerName}</h3>
             <p className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
               <span>{trip.travelerCount} Travelers</span>
               <span>•</span>
@@ -111,7 +111,7 @@ export const ActivePassengerCard: React.FC<ActivePassengerCardProps> = ({
                 <p className="text-[10px] text-muted-foreground">Srinagar Airport (SXR)</p>
               </div>
             </div>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+            <span className="font-semibold text-[var(--dds-status-success)] bg-emerald-500/10 px-2 py-0.5 rounded-md">
               {trip.flightStatus || 'Landed / On Time'}
             </span>
           </div>

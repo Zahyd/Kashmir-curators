@@ -117,12 +117,12 @@ export const AgencyOnboardingPage: React.FC = () => {
           </Link>
 
           <div className="flex items-center gap-2">
-            <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs font-bold">
+            <Badge className="bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/30 text-xs font-bold">
               Agency Partner Onboarding
             </Badge>
             <span className="text-xs text-muted-foreground font-mono">Official J&K DMC Portal</span>
           </div>
-          <h1 className="text-2xl sm:text-4xl font-display font-black text-foreground tracking-tight mt-2">
+          <h1 className="text-2xl sm:text-4xl font-display font-bold text-foreground tracking-tight mt-2">
             Apply for B2B Agency Access
           </h1>
           <p className="text-sm text-muted-foreground mt-2 max-w-2xl leading-relaxed">
@@ -144,7 +144,7 @@ export const AgencyOnboardingPage: React.FC = () => {
                 key={s.step} 
                 className={`p-3 sm:p-4 rounded-2xl border transition-all ${
                   isActive 
-                    ? 'border-amber-500 bg-amber-500/10 shadow-sm' 
+                    ? 'border-amber-500 bg-[var(--dds-accent-saffron-soft)] shadow-sm' 
                     : isCompleted 
                     ? 'border-emerald-500/40 bg-emerald-500/5' 
                     : 'border-border/60 bg-card/40 opacity-70'
@@ -155,7 +155,7 @@ export const AgencyOnboardingPage: React.FC = () => {
                     isCompleted 
                       ? 'bg-emerald-500 text-white' 
                       : isActive 
-                      ? 'bg-amber-500 text-slate-950 font-black' 
+                      ? 'bg-[#C68B3C] text-[#090F0D] font-bold' 
                       : 'bg-muted text-muted-foreground'
                   }`}>
                     {isCompleted ? <Check className="w-3.5 h-3.5" /> : s.step}
@@ -177,7 +177,7 @@ export const AgencyOnboardingPage: React.FC = () => {
               <form onSubmit={handleNextStep} className="space-y-6">
                 <div>
                   <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-amber-500" />
+                    <Building2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                     <span>Step 1: Agency & Representative Details</span>
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -279,7 +279,7 @@ export const AgencyOnboardingPage: React.FC = () => {
                   </span>
                   <Button
                     type="submit"
-                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 h-11 rounded-xl text-xs gap-1.5 shadow-md shadow-amber-500/20"
+                    className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold px-6 h-11 rounded-xl text-xs gap-1.5 shadow-md "
                   >
                     <span>Continue to Credentials</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export const AgencyOnboardingPage: React.FC = () => {
                   </Button>
                   <Button
                     type="submit"
-                    className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 h-11 rounded-xl text-xs gap-1.5 shadow-md shadow-amber-500/20"
+                    className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold px-6 h-11 rounded-xl text-xs gap-1.5 shadow-md "
                   >
                     <span>Proceed to Plan Selection</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -376,7 +376,7 @@ export const AgencyOnboardingPage: React.FC = () => {
             <CardContent className="p-6 sm:p-8 space-y-6">
               <div>
                 <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
+                  <Sparkles className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                   <span>Step 3: Select Your Operating Plan & Review Application</span>
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -420,21 +420,21 @@ export const AgencyOnboardingPage: React.FC = () => {
                       onClick={() => handleInputChange('selectedPlan', plan.id)}
                       className={`p-4 rounded-2xl border cursor-pointer transition-all ${
                         isSelected 
-                          ? 'border-amber-500 bg-amber-500/10 shadow-md ring-2 ring-amber-500/20' 
+                          ? 'border-amber-500 bg-[var(--dds-accent-saffron-soft)] shadow-md ring-2 ring-amber-500/20' 
                           : 'border-border/60 bg-muted/20 hover:border-border'
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-foreground">{plan.name}</span>
                         {plan.highlight && (
-                          <Badge className="bg-amber-500 text-slate-950 font-black text-[9px] px-1.5 py-0">
+                          <Badge className="bg-[#C68B3C] text-[#090F0D] font-bold text-[9px] px-1.5 py-0">
                             Popular
                           </Badge>
                         )}
                       </div>
-                      <p className="text-lg font-black text-foreground mt-2 font-mono">{plan.price}</p>
+                      <p className="text-lg font-bold text-foreground mt-2 font-mono">{plan.price}</p>
                       <p className="text-[10px] text-muted-foreground">{plan.sub}</p>
-                      <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 mt-2">{plan.margin}</p>
+                      <p className="text-[11px] font-bold text-[var(--dds-accent-saffron-ink)] mt-2">{plan.margin}</p>
                       <ul className="text-[10px] text-muted-foreground mt-3 space-y-1">
                         {plan.features.map((f, i) => (
                           <li key={i} className="flex items-center gap-1">
@@ -457,7 +457,7 @@ export const AgencyOnboardingPage: React.FC = () => {
                   <div>Email: <strong className="text-foreground">{formData.email}</strong></div>
                   <div>Phone: <strong className="text-foreground">{formData.phone}</strong></div>
                   <div>Location: <strong className="text-foreground">{formData.location}</strong></div>
-                  <div>Selected Plan: <strong className="text-amber-500">{formData.selectedPlan}</strong></div>
+                  <div>Selected Plan: <strong className="text-[var(--dds-accent-saffron-ink)]">{formData.selectedPlan}</strong></div>
                 </div>
               </div>
 
@@ -482,7 +482,7 @@ export const AgencyOnboardingPage: React.FC = () => {
                   type="button"
                   onClick={handleSubmitApplication}
                   disabled={isSubmitting}
-                  className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-8 h-12 rounded-xl text-sm gap-2 shadow-xl shadow-amber-500/25"
+                  className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold px-8 h-12 rounded-xl text-sm gap-2 shadow-xl shadow-amber-500/25"
                 >
                   <Sparkles className="w-4 h-4" />
                   <span>{isSubmitting ? 'Submitting Application...' : 'Submit B2B Application'}</span>
