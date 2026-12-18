@@ -10,13 +10,14 @@ import {
 } from '../controllers/packageController';
 import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
+import { tenantMiddleware } from '../middleware/tenantMiddleware';
 import { cacheResponse, invalidateRouteCache } from '../lib/cache';
 
 const router = Router();
 const pkgAdminRoles = authorizeRoles('admin', 'operations', 'marketing');
 
-router.get('/', optionalAuthenticate, cacheResponse(300), getPackages);
-router.get('/:id', optionalAuthenticate, cacheResponse(300), getPackageById);
+router.get('/', optionalAuthenticate, tenantMiddleware, cacheResponse(300), getPackages);
+router.get('/:id', optionalAuthenticate, tenantMiddleware, cacheResponse(300), getPackageById);
 router.post('/', authenticateToken, pkgAdminRoles, (req, res, next) => {
   invalidateRouteCache('/packages');
   next();

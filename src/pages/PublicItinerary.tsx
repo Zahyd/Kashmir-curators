@@ -59,14 +59,7 @@ export default function PublicItinerary() {
   const [loading, setLoading] = useState(true);
   const [expandedDay, setExpandedDay] = useState<number | null>(1); // Default expand day 1
   const [isPaying, setIsPaying] = useState(false);
-  const [agencyBranding] = useState<AgencyBrandingConfig | null>(() => {
-    try {
-      const saved = localStorage.getItem('agent_branding');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [agencyBranding, setAgencyBranding] = useState<AgencyBrandingConfig | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -140,6 +133,9 @@ export default function PublicItinerary() {
         }
         const data = await response.json();
         setItinerary(data);
+        if (data.organizationBranding) {
+          setAgencyBranding(data.organizationBranding);
+        }
         
         if (data.quoteData) {
           const parsedDays = JSON.parse(data.quoteData);

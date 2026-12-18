@@ -98,6 +98,11 @@ registerModuleOverride('services/emailQueueService.ts', {
     async sendTrackedEmail(payload: any) {
       return { queued: true, payload };
     },
+    async enqueueMetaLeadJob(webhookEventId: string, payload: Record<string, any>) {
+      const { MetaLeadAutomationService } = require('../../src/services/metaLeadService');
+      const result = await MetaLeadAutomationService.processWebhookEvent(webhookEventId, payload);
+      return { enqueued: false, result };
+    },
   },
 });
 

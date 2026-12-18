@@ -1,7 +1,14 @@
 import { Response } from 'express';
 import prisma from '../lib/prisma';
 import { TenantRequest } from '../middleware/tenantMiddleware';
-import { DEFAULT_TENANT, DEFAULT_TENANT_ID, ensureDefaultOrganization, isPlatformPrivilegedUser } from '../lib/tenant';
+import {
+  DEFAULT_TENANT,
+  DEFAULT_TENANT_ID,
+  ensureDefaultOrganization,
+  invalidateStorefrontHostCache,
+  isPlatformPrivilegedUser,
+} from '../lib/tenant';
+import { normalizeHostname } from '../lib/storefrontUrl';
 import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
 
 const ALLOWED_PARTNER_ORG_TYPES = new Set(['AGENCY', 'HOTEL_OPERATOR', 'FLEET_PROVIDER']);
@@ -152,7 +159,9 @@ export const getOrganizations = async (req: TenantRequest, res: Response): Promi
  */
 export const getCurrentOrganization = async (req: TenantRequest, res: Response): Promise<any> => {
   try {
-    const resolvedTenantId = req.user ? (req.tenantId || req.user?.organizationId || DEFAULT_TENANT_ID) : DEFAULT_TENANT_ID;
+    const resolvedTenantId = req.user
+      ? (req.tenantId || req.user?.organizationId || DEFAULT_TENANT_ID)
+      : (req.storefrontTenantId || req.tenantId || DEFAULT_TENANT_ID);
 
     const org = await prisma.organization.findUnique({
       where: { id: resolvedTenantId },
@@ -389,7 +398,16 @@ export const updateOrganization = async (req: TenantRequest, res: Response): Pro
     if (city !== undefined) updateData.city = city?.trim() || null;
     if (state !== undefined) updateData.state = state?.trim() || null;
     if (logo !== undefined) updateData.logo = logo;
-    if (isPlatformAdmin && domain !== undefined) updateData.domain = domain?.trim() || null;
+    if (isPlatformAdmin && domain !== undefined) {
+      const normalized = domain ? normalizeHostname(String(domain)) : null;
+      updateData.domain = normalized;
+      if (normalized !== normalizeHostname(existing.domain)) {
+        updateData.domainVerifiedAt = req.body.domainVerifiedAt ? new Date(req.body.domainVerifiedAt) : null;
+      }
+    }
+    if (isPlatformAdmin && req.body.domainVerified !== undefined) {
+      updateData.domainVerifiedAt = req.body.domainVerified ? new Date() : null;
+    }
     if (settings !== undefined) {
       updateData.settings = isPlatformAdmin
         ? (typeof settings === 'string' ? settings : JSON.stringify(settings))
@@ -400,6 +418,9 @@ export const updateOrganization = async (req: TenantRequest, res: Response): Pro
       where: { id },
       data: updateData
     });
+
+    if (existing.domain) invalidateStorefrontHostCache(existing.domain);
+    if (updated.domain) invalidateStorefrontHostCache(updated.domain);
 
     res.json({
       success: true,
@@ -442,5 +463,118 @@ export const getOrganizationStats = async (req: TenantRequest, res: Response): P
   } catch (error: any) {
     console.error('getOrganizationStats error:', error.message);
     res.status(500).json({ error: 'Failed to fetch organization statistics' });
+  }
+};
+
+/**
+ * GET /api/organizations/storefronts/resolve or /api/organizations/storefronts/:slugOrDomain
+ * Public multi-tenant digital storefront bootstrap (verified domain or active operator slug).
+ */
+export const resolveStorefront = async (req: TenantRequest, res: Response): Promise<any> => {
+  try {
+    const paramTarget = req.params?.slugOrDomain ? String(req.params.slugOrDomain).trim() : '';
+    const querySlug = req.query?.slug ? String(req.query.slug).trim().toLowerCase() : '';
+    const queryHost = req.query?.host ? normalizeHostname(String(req.query.host)) : '';
+    const headerHost = normalizeHostname(
+      (req.headers['x-storefront-host'] as string) || (req.headers['x-forwarded-host'] as string) || ''
+    );
+
+    const candidateHost = queryHost || (!paramTarget && !querySlug ? headerHost : '');
+    let org: any = null;
+
+    if (paramTarget) {
+      const normalizedParam = paramTarget.toLowerCase();
+      org = await prisma.organization.findFirst({
+        where: {
+          status: 'ACTIVE',
+          OR: [
+            { slug: normalizedParam },
+            { domain: { equals: normalizeHostname(paramTarget), mode: 'insensitive' }, domainVerifiedAt: { not: null } },
+          ],
+        },
+      });
+    } else if (querySlug) {
+      org = await prisma.organization.findFirst({
+        where: { status: 'ACTIVE', slug: querySlug },
+      });
+    } else if (candidateHost) {
+      org = await prisma.organization.findFirst({
+        where: {
+          status: 'ACTIVE',
+          domain: { equals: candidateHost, mode: 'insensitive' },
+          domainVerifiedAt: { not: null },
+        },
+      });
+    } else if (req.storefrontTenantId) {
+      org = await prisma.organization.findFirst({
+        where: { status: 'ACTIVE', id: req.storefrontTenantId },
+      });
+    } else {
+      org = await prisma.organization.findUnique({ where: { id: DEFAULT_TENANT_ID } });
+    }
+
+    if (!org) {
+      return res.status(404).json({ error: 'Operator storefront not found or domain not verified' });
+    }
+
+    const [packages, hotels, listings, siteRows] = await Promise.all([
+      prisma.package.findMany({
+        where: {
+          organizationId: org.id,
+          isActive: true,
+          moderationStatus: 'VERIFIED',
+          visibilityScope: { not: 'PRIVATE_TENANT' },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 24,
+      }),
+      prisma.hotel.findMany({
+        where: {
+          organizationId: org.id,
+          isActive: true,
+          moderationStatus: 'VERIFIED',
+          visibilityScope: { not: 'PRIVATE_TENANT' },
+        },
+        orderBy: { rating: 'desc' },
+        take: 24,
+      }),
+      prisma.vendorListing.findMany({
+        where: {
+          organizationId: org.id,
+          isActive: true,
+          verificationStatus: 'VERIFIED',
+          visibilityScope: { not: 'PRIVATE_TENANT' },
+        },
+        orderBy: { rating: 'desc' },
+        take: 24,
+      }),
+      prisma.siteContent.findMany({
+        where: { organizationId: org.id },
+      }),
+    ]);
+
+    const contentMap: Record<string, any> = {};
+    for (const row of siteRows || []) {
+      if (!row?.sectionKey || String(row.sectionKey).startsWith('__')) continue;
+      contentMap[row.sectionKey] = {
+        id: row.id,
+        section_key: row.sectionKey,
+        title: row.title,
+        subtitle: row.subtitle,
+        content: row.content,
+        image_url: row.imageUrl,
+      };
+    }
+
+    return res.json({
+      storefront: sanitizePublicOrganization(org),
+      packages,
+      hotels,
+      listings,
+      siteContent: contentMap,
+    });
+  } catch (error: any) {
+    console.error('resolveStorefront error:', error?.message || error);
+    return res.status(500).json({ error: 'Failed to resolve storefront configuration' });
   }
 };

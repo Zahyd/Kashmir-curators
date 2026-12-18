@@ -104,6 +104,7 @@ const corsOptions: cors.CorsOptions = {
     'Origin',
     'x-tenant-id',
     'x-organization-id',
+    'x-storefront-host',
     'x-portal-key',
     'sentry-trace',
     'baggage'

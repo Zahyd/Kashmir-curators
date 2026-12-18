@@ -934,9 +934,9 @@ ${signoff}`;
     }
   };
 
-  const siteOrigin = typeof window !== 'undefined' && window.location.origin.includes('localhost')
+  const siteOrigin = typeof window !== 'undefined' && window.location?.origin
     ? window.location.origin
-    : 'https://kashmir-curators.vercel.app';
+    : (import.meta.env.VITE_PUBLIC_APP_URL || 'https://kashmir-curators.vercel.app');
   const paymentUrl = `${siteOrigin}/payment-request/${inquiry.id}`;
   const qrCodeUrl = `${API_BASE_URL}/proxy-image?url=${encodeURIComponent(`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(paymentUrl)}&margin=6`)}`;
 

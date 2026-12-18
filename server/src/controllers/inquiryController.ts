@@ -710,7 +710,21 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
         status: true,
         leadStage: true,
         netPrice: true,
-        createdAt: true
+        organizationId: true,
+        createdAt: true,
+        organization: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            logo: true,
+            phone: true,
+            email: true,
+            domain: true,
+            domainVerifiedAt: true,
+            settings: true,
+          },
+        },
       }
     });
 
@@ -718,7 +732,37 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
       return res.status(404).json({ error: 'Itinerary not found' });
     }
 
-    res.json(inquiry);
+    let parsedBranding: Record<string, any> | null = null;
+    if (inquiry.organization?.settings) {
+      try {
+        const parsed =
+          typeof inquiry.organization.settings === 'string'
+            ? JSON.parse(inquiry.organization.settings)
+            : inquiry.organization.settings;
+        if (parsed?.branding && typeof parsed.branding === 'object') {
+          parsedBranding = parsed.branding;
+        }
+      } catch {
+        parsedBranding = null;
+      }
+    }
+
+    const organizationBranding = inquiry.organization
+      ? {
+          companyName: parsedBranding?.agencyName || inquiry.organization.name,
+          logoUrl: parsedBranding?.logoUrl || inquiry.organization.logo || undefined,
+          primaryColor: parsedBranding?.primaryColor || undefined,
+          phone: parsedBranding?.phone || inquiry.organization.phone || undefined,
+          email: inquiry.organization.email || undefined,
+          slug: inquiry.organization.slug || undefined,
+        }
+      : null;
+
+    const { organization: _orgSecretFree, ...safeInquiry } = inquiry;
+    res.json({
+      ...safeInquiry,
+      ...(organizationBranding ? { organizationBranding } : {}),
+    });
   } catch (error: any) {
     console.error('Fetch public itinerary error:', error.message);
     res.status(500).json({ error: 'Failed to fetch itinerary' });

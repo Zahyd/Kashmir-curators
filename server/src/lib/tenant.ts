@@ -1,7 +1,53 @@
 import { Request } from 'express';
 import prisma from './prisma';
+import { isPlatformCanonicalHost, normalizeHostname } from './storefrontUrl';
 
 export type TenantType = 'AGENCY' | 'HOTEL_OPERATOR' | 'FLEET_PROVIDER' | 'DMC_PLATFORM';
+
+const storefrontHostCache = new Map<string, { orgId: string | null; slug: string | null; expiresAt: number }>();
+
+export function invalidateStorefrontHostCache(hostOrDomain?: string | null) {
+  if (!hostOrDomain) {
+    storefrontHostCache.clear();
+    return;
+  }
+  storefrontHostCache.delete(normalizeHostname(hostOrDomain));
+}
+
+export async function resolveVerifiedStorefrontHost(
+  rawHost?: string | null
+): Promise<{ orgId: string; slug: string | null } | null> {
+  const host = normalizeHostname(rawHost);
+  if (!host || isPlatformCanonicalHost(host)) {
+    return null;
+  }
+
+  const cached = storefrontHostCache.get(host);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.orgId ? { orgId: cached.orgId, slug: cached.slug } : null;
+  }
+
+  try {
+    const org = await prisma.organization.findFirst({
+      where: {
+        domain: { equals: host, mode: 'insensitive' },
+        domainVerifiedAt: { not: null },
+        status: 'ACTIVE',
+      },
+      select: { id: true, slug: true },
+    });
+
+    const entry = {
+      orgId: org?.id || null,
+      slug: org?.slug || null,
+      expiresAt: Date.now() + 60_000,
+    };
+    storefrontHostCache.set(host, entry);
+    return org?.id ? { orgId: org.id, slug: org.slug || null } : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface TenantContext {
   id: string;

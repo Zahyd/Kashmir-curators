@@ -15,7 +15,7 @@ import { Slider } from '@/components/ui/slider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
-import { usePackages, useDestinations } from '@/hooks/useCMSData';
+import { usePackages, useDestinations, type CMSPackage } from '@/hooks/useCMSData';
 import { cn } from '@/lib/utils';
 import { io } from 'socket.io-client';
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
@@ -39,7 +39,7 @@ export default function Packages() {
     sortBy: 'popularity',
   });
 
-  const [quickPeekPackage, setQuickPeekPackage] = useState<any>(null);
+  const [quickPeekPackage, setQuickPeekPackage] = useState<CMSPackage | null>(null);
 
   // Dynamic Packages Hero states
   const [heroTitle, setHeroTitle] = useState('PRIVATE EXPEDITION REGISTRY');
@@ -52,10 +52,11 @@ export default function Packages() {
         const res = await fetch(`${API_BASE_URL}/site-content`);
         if (res.ok) {
           const data = await res.json();
-          if (data.packages_hero) {
-            if (data.packages_hero.title) setHeroTitle(data.packages_hero.title);
-            if (data.packages_hero.subtitle) setHeroSubtitle(data.packages_hero.subtitle);
-            if (data.packages_hero.image_url) setHeroImage(data.packages_hero.image_url);
+          const heroSection = data.packagesHero || data.packages_hero;
+          if (heroSection) {
+            if (heroSection.title) setHeroTitle(heroSection.title);
+            if (heroSection.subtitle) setHeroSubtitle(heroSection.subtitle);
+            if (heroSection.image_url) setHeroImage(heroSection.image_url);
           }
         }
       } catch (err) {
@@ -66,10 +67,12 @@ export default function Packages() {
 
     const socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
     socket.on('site-content-updated', (data) => {
-      if (data.key === 'packages_hero') {
-        if (data.content.title) setHeroTitle(data.content.title);
-        if (data.content.subtitle) setHeroSubtitle(data.content.subtitle);
-        if (data.content.image_url) setHeroImage(data.content.image_url);
+      const key = data?.sectionKey || data?.key;
+      const content = data?.data || data?.content;
+      if ((key === 'packagesHero' || key === 'packages_hero') && content) {
+        if (content.title) setHeroTitle(content.title);
+        if (content.subtitle) setHeroSubtitle(content.subtitle);
+        if (content.image_url) setHeroImage(content.image_url);
       }
     });
 

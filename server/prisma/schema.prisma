@@ -65,6 +65,12 @@ model Organization {
   inventoryAllotments   InventoryAllotment[]
   buyerRateHolds        RateHold[]             @relation("BuyerRateHolds")
   supplierRateHolds     RateHold[]             @relation("SupplierRateHolds")
+  siteContents          SiteContent[]
+  blogPosts             BlogPost[]
+  curators              Curator[]
+  seasonalCampaigns     SeasonalCampaign[]
+  metaPageBindings      MetaPageBinding[]
+  webhookEvents         WebhookEventLog[]
 
   @@index([slug])
   @@index([type])
@@ -374,6 +380,11 @@ model Inquiry {
   searchIntents          CustomerSearchIntent[]
   documents              InquiryDocument[]
   duplicateOfId          String?            // Inquiries flagged as potential duplicates
+  externalLeadId         String?
+  metaPageId             String?
+  metaFormId             String?
+  metaAdId               String?
+  campaignAttribution    String?
   lastContactedAt        DateTime?
   nextFollowUpDate       DateTime?
 
@@ -382,6 +393,7 @@ model Inquiry {
 
   @@index([organizationId])
   @@index([organizationId, createdAt])
+  @@index([organizationId, externalLeadId])
   @@index([phone])
   @@index([email])
   @@index([leadStage])
@@ -619,32 +631,40 @@ model TransactionLedger {
 }
 
 model BlogPost {
-  id          String   @id @default(uuid())
-  title       String
-  slug        String   @unique
-  excerpt     String
-  content     String
-  author      String
-  imageUrl    String?
-  seoKeywords String?
-  published   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  title          String
+  slug           String        @unique
+  excerpt        String
+  content        String
+  author         String
+  imageUrl       String?
+  seoKeywords    String?
+  published      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId, createdAt])
 }
 
 model SeasonalCampaign {
-  id          String   @id @default(uuid())
-  name        String
-  slug        String   @unique
-  season      String   // Winter, Spring, Summer, Autumn
-  description String
-  bannerImage String?
-  isActive    Boolean  @default(false)
-  startDate   DateTime?
-  endDate     DateTime?
-  packages    String   // JSON array of associated package IDs
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  name           String
+  slug           String        @unique
+  season         String        // Winter, Spring, Summer, Autumn
+  description    String
+  bannerImage    String?
+  isActive       Boolean       @default(false)
+  startDate      DateTime?
+  endDate        DateTime?
+  packages       String        // JSON array of associated package IDs
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId, createdAt])
 }
 
 model Session {
@@ -686,28 +706,37 @@ model Verification {
 }
 
 model SiteContent {
-  id         String   @id @default(uuid())
-  sectionKey String   @unique
-  title      String?
-  subtitle   String?
-  content    Json
-  imageUrl   String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  sectionKey     String
+  title          String?
+  subtitle       String?
+  content        Json
+  imageUrl       String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([organizationId, sectionKey])
+  @@index([organizationId, sectionKey])
 }
 
 model Curator {
-  id           String    @id @default(uuid())
-  name         String
-  role         String
-  licenseNo    String
-  avatar       String
-  bio          String
-  languages    String
-  phone        String
-  rating       Float     @default(5.0)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id             String        @id @default(uuid())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  name           String
+  role           String
+  licenseNo      String
+  avatar         String
+  bio            String
+  languages      String
+  phone          String
+  rating         Float         @default(5.0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([organizationId, createdAt])
 }
 
 model TravelAdvisory {
@@ -1572,4 +1601,44 @@ model CustomerSearchIntent {
   @@index([status])
   @@index([organizationId, createdAt])
   @@index([createdAt])
+}
+
+model MetaPageBinding {
+  id                    String        @id @default(uuid())
+  organizationId        String
+  organization          Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pageId                String        @unique
+  pageName              String?
+  adAccountId           String?
+  encryptedPageToken    String?
+  verifyToken           String?
+  defaultPipelineStage  String        @default("QUOTE_SENT")
+  routingStrategy       String        @default("ROUND_ROBIN") // ROUND_ROBIN, DIRECT_OWNER, UNASSIGNED
+  defaultPriceMarginPct Float         @default(18.0)
+  isActive              Boolean       @default(true)
+  lastWebhookAt         DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@index([organizationId, isActive])
+}
+
+model WebhookEventLog {
+  id              String        @id @default(uuid())
+  provider        String        // META_LEADGEN, WHATSAPP, RAZORPAY, STRIPE, INBOUND_EMAIL
+  externalEventId String
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  payloadHash     String
+  rawPayload      String?
+  status          String        @default("RECEIVED") // RECEIVED, PROCESSING, PROCESSED, FAILED, DUPLICATE
+  attempts        Int           @default(1)
+  errorMessage    String?
+  processedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([provider, externalEventId])
+  @@index([status, createdAt])
+  @@index([organizationId, createdAt])
 }

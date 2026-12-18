@@ -193,6 +193,10 @@ export async function backfillTenantSpine(db: any = prisma): Promise<TenantBackf
   await backfillFromParent('employeeAttendance', async () => DEFAULT_TENANT_ID);
   await backfillFromParent('employeeSession', async () => DEFAULT_TENANT_ID);
   await backfillFromParent('package', async () => DEFAULT_TENANT_ID);
+  await backfillFromParent('siteContent', async () => DEFAULT_TENANT_ID);
+  await backfillFromParent('blogPost', async () => DEFAULT_TENANT_ID);
+  await backfillFromParent('curator', async () => DEFAULT_TENANT_ID);
+  await backfillFromParent('seasonalCampaign', async () => DEFAULT_TENANT_ID);
 
   // 5. Phase 2: Backfill missing secureToken on legacy HotelReservation rows
   if (db.hotelReservation?.findMany) {

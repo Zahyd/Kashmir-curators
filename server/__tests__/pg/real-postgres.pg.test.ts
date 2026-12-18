@@ -404,4 +404,69 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
       assert.equal(slot.heldUnits, 0);
     }
   });
+
+  it('verifies Phase 3 PostgreSQL tables and enforces tenant SiteContent, MetaPageBinding & WebhookEventLog constraints', async () => {
+    const tables = (await prisma.$queryRaw`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+    `) as Array<{ table_name: string }>;
+    const tableNames = new Set(tables.map((t) => t.table_name));
+    assert.equal(tableNames.has('MetaPageBinding'), true, 'Missing MetaPageBinding table');
+    assert.equal(tableNames.has('WebhookEventLog'), true, 'Missing WebhookEventLog table');
+
+    const orgA = await prisma.organization.create({
+      data: { name: `PG Storefront A ${runSuffix}`, slug: `pg-sf-a-${runSuffix}` },
+    });
+    const orgB = await prisma.organization.create({
+      data: { name: `PG Storefront B ${runSuffix}`, slug: `pg-sf-b-${runSuffix}` },
+    });
+    createdOrgIds.push(orgA.id, orgB.id);
+
+    // SiteContent allows identical sectionKey ('hero') across two organizations cleanly
+    await prisma.siteContent.create({
+      data: { organizationId: orgA.id, sectionKey: 'hero', title: 'Hero A', content: {} },
+    });
+    await prisma.siteContent.create({
+      data: { organizationId: orgB.id, sectionKey: 'hero', title: 'Hero B', content: {} },
+    });
+    await assert.rejects(
+      async () => {
+        await prisma.siteContent.create({
+          data: { organizationId: orgA.id, sectionKey: 'hero', title: 'Dup A', content: {} },
+        });
+      },
+      (err: any) => err?.code === 'P2002'
+    );
+
+    // WebhookEventLog (provider, externalEventId) rejects duplicate event replays at DB level
+    const extId = `leadgen_pg_${runSuffix}`;
+    await prisma.webhookEventLog.create({
+      data: {
+        provider: 'META_LEADGEN',
+        externalEventId: extId,
+        organizationId: orgA.id,
+        payloadHash: 'abc123',
+        status: 'PROCESSED',
+      },
+    });
+    await assert.rejects(
+      async () => {
+        await prisma.webhookEventLog.create({
+          data: {
+            provider: 'META_LEADGEN',
+            externalEventId: extId,
+            organizationId: orgA.id,
+            payloadHash: 'abc123',
+            status: 'RECEIVED',
+          },
+        });
+      },
+      (err: any) => err?.code === 'P2002'
+    );
+
+    // Cleanup Phase 3 fixtures cleanly
+    await prisma.webhookEventLog.deleteMany({ where: { externalEventId: extId } }).catch(() => null);
+    await prisma.siteContent.deleteMany({ where: { organizationId: { in: [orgA.id, orgB.id] } } }).catch(() => null);
+  });
 });

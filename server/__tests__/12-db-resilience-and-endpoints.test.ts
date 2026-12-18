@@ -405,7 +405,7 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
       await getRevisions({} as any, revRes);
       const revisions = revRes.getOut();
       assert.ok(Array.isArray(revisions) && revisions.length >= 1);
-      const revRow = await inMemoryPrisma.siteContent.findUnique({ where: { sectionKey: '__cms_revisions' } });
+      const revRow = await inMemoryPrisma.siteContent.findFirst({ where: { sectionKey: '__cms_revisions' } });
       assert.ok(revRow);
       const revertOut = makeMockRes();
       await revertRevision({ body: { revisionId: revisions[0].id } } as any, revertOut);

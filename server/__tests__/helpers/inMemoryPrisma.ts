@@ -51,6 +51,8 @@ const DEFAULT_TIMESTAMPS = new Set([
   'organizationMembership',
   'inventoryAllotment',
   'rateHold',
+  'metaPageBinding',
+  'webhookEventLog',
 ]);
 
 const CREATED_AT_ONLY = new Set([
@@ -128,6 +130,8 @@ const MODEL_NAMES = [
   'inquiryDocument',
   'inventoryAllotment',
   'rateHold',
+  'metaPageBinding',
+  'webhookEventLog',
 ] as const;
 
 type ModelName = (typeof MODEL_NAMES)[number];
@@ -269,6 +273,8 @@ export function createInMemoryPrisma() {
         return row.driverProfileId ? db.driverProfile.find((d) => d.id === row.driverProfileId) || null : null;
       case 'inquiry.user':
         return row.userId ? db.user.find((u) => u.id === row.userId) || null : null;
+      case 'inquiry.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
       case 'inquiry.activities':
         return db.leadActivity.filter((a) => a.inquiryId === row.id);
       case 'leadActivity.inquiry':
@@ -331,6 +337,12 @@ export function createInMemoryPrisma() {
         return row.cabId ? db.cab.find((c) => c.id === row.cabId) || null : null;
       case 'rateHold.package':
         return row.packageId ? db.package.find((p) => p.id === row.packageId) || null : null;
+      case 'metaPageBinding.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'webhookEventLog.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'siteContent.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
       default:
         return null;
     }
@@ -382,6 +394,24 @@ export function createInMemoryPrisma() {
         if (
           row.resourceKey !== cond.resourceKey ||
           toComparable(row.allotmentDate) !== toComparable(cond.allotmentDate)
+        ) {
+          return false;
+        }
+        continue;
+      }
+      if (key === 'organizationId_sectionKey' && cond && typeof cond === 'object') {
+        if (
+          row.organizationId !== cond.organizationId ||
+          row.sectionKey !== cond.sectionKey
+        ) {
+          return false;
+        }
+        continue;
+      }
+      if (key === 'provider_externalEventId' && cond && typeof cond === 'object') {
+        if (
+          row.provider !== cond.provider ||
+          row.externalEventId !== cond.externalEventId
         ) {
           return false;
         }
@@ -699,6 +729,8 @@ export function createInMemoryPrisma() {
       record.status = record.status ?? 'ACTIVE';
       record.isDefault = record.isDefault ?? false;
     } else if (model === 'package') {
+      record.isActive = record.isActive ?? true;
+      record.isFeatured = record.isFeatured ?? false;
       record.visibilityScope = record.visibilityScope ?? 'MARKETPLACE_SHARED';
       record.moderationStatus = record.moderationStatus ?? 'VERIFIED';
       record.taxRatePct = record.taxRatePct ?? 5.0;
@@ -844,6 +876,16 @@ export function createInMemoryPrisma() {
     } else if (model === 'rateHold') {
       record.quantityHeld = record.quantityHeld ?? 1;
       record.status = record.status ?? 'ACTIVE';
+    } else if (model === 'metaPageBinding') {
+      record.defaultPipelineStage = record.defaultPipelineStage ?? 'QUOTE_SENT';
+      record.routingStrategy = record.routingStrategy ?? 'ROUND_ROBIN';
+      record.defaultPriceMarginPct = record.defaultPriceMarginPct ?? 18.0;
+      record.isActive = record.isActive ?? true;
+    } else if (model === 'webhookEventLog') {
+      record.status = record.status ?? 'RECEIVED';
+      record.attempts = record.attempts ?? 1;
+    } else if (model === 'siteContent') {
+      record.organizationId = record.organizationId ?? 'kc-primary-dmc';
     } else if (model === 'cabReservation') {
       record.status = record.status ?? 'ALLOCATED';
       record.travelersCount = record.travelersCount ?? 2;

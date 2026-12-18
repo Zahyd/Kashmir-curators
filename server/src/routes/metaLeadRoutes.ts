@@ -1,20 +1,23 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import { MetaLeadAutomationService } from '../services/metaLeadService';
+import { emailQueueService } from '../services/emailQueueService';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 import prisma from '../lib/prisma';
-import { withStrictTenantScope } from '../lib/tenant';
+import { canAccessTenantRecord, DEFAULT_TENANT_ID, resolveWriteTenantId, withStrictTenantScope } from '../lib/tenant';
 import { verifyMetaHmacSignature } from '../lib/webhookSecurity';
 import { buildCsvRow } from '../lib/csvUtils';
+import { encryptSecretToken, maskSecretToken } from '../lib/cryptoTokens';
 
 const router = Router();
 const META_PORTAL_ROLES = ['admin', 'operations', 'sales', 'marketing'];
+const META_BINDING_ADMIN_ROLES = ['admin', 'director', 'operations', 'agent'];
 
 const META_VERIFY_TOKEN =
   process.env.META_VERIFY_TOKEN ||
   process.env.WHATSAPP_VERIFY_TOKEN ||
   (process.env.NODE_ENV === 'production' ? '' : 'kashmir_curators_meta_dev_token');
-const META_PAGE_ACCESS_TOKEN = process.env.META_PAGE_ACCESS_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN;
 
 function verifyMetaWebhookSignature(req: Request) {
   return verifyMetaHmacSignature(req, process.env.META_APP_SECRET, {
@@ -152,17 +155,34 @@ export function detectLeadOrigin(phone: string): {
 // ---------------------------------------------------------------------------
 // 1. Meta Webhook Handshake Verification (GET /api/webhooks/meta-leads)
 // ---------------------------------------------------------------------------
-router.get('/', (req: Request, res: Response) => {
-  if (!META_VERIFY_TOKEN) {
-    return res.status(503).json({ error: 'Meta webhook verify token is not configured on server' });
-  }
+router.get('/', async (req: Request, res: Response) => {
   const mode = req.query['hub.mode'];
-  const token = req.query['hub.verify_token'];
+  const token = String(req.query['hub.verify_token'] || '').trim();
   const challenge = req.query['hub.challenge'];
 
-  console.log(`[MetaLeadWebhook] Handshake request received. Mode: ${mode}`);
+  if (mode !== 'subscribe' || !token) {
+    return res.status(403).json({ error: 'Verification token mismatch' });
+  }
 
-  if (mode === 'subscribe' && token === META_VERIFY_TOKEN) {
+  let matchedPerPageToken = false;
+  try {
+    const p = prisma as any;
+    if (p.metaPageBinding) {
+      const binding = await p.metaPageBinding.findFirst({
+        where: { isActive: true, verifyToken: token },
+        select: { id: true },
+      });
+      matchedPerPageToken = Boolean(binding);
+    }
+  } catch {
+    matchedPerPageToken = false;
+  }
+
+  if (!META_VERIFY_TOKEN && !matchedPerPageToken) {
+    return res.status(503).json({ error: 'Meta webhook verify token is not configured on server' });
+  }
+
+  if ((META_VERIFY_TOKEN && token === META_VERIFY_TOKEN) || matchedPerPageToken) {
     console.log('[MetaLeadWebhook] Handshake verified successfully.');
     return res.status(200).send(challenge);
   }
@@ -173,6 +193,7 @@ router.get('/', (req: Request, res: Response) => {
 
 // ---------------------------------------------------------------------------
 // 2. Inbound Meta Lead Receiver (POST /api/webhooks/meta-leads)
+//    Durable HMAC + WebhookEventLog idempotency + pg-boss enqueue
 // ---------------------------------------------------------------------------
 router.post('/', async (req: Request, res: Response) => {
   const sigCheck = verifyMetaWebhookSignature(req);
@@ -181,64 +202,235 @@ router.post('/', async (req: Request, res: Response) => {
     return res.status(sigCheck.statusCode || 401).json({ error: sigCheck.error || 'Webhook verification failed' });
   }
 
-  // Acknowledge Meta immediately after cryptographic verification to prevent retry storms
-  res.status(200).json({ status: 'EVENT_RECEIVED' });
+  const p = prisma as any;
+  const body = req.body || {};
+  const rawBodyText = (req as any).rawBody
+    ? Buffer.isBuffer((req as any).rawBody)
+      ? (req as any).rawBody.toString('utf8')
+      : String((req as any).rawBody)
+    : JSON.stringify(body);
+  const payloadHash = crypto.createHash('sha256').update(rawBodyText).digest('hex');
+
+  let queued = 0;
+  let duplicates = 0;
 
   try {
-    const body = req.body;
-    console.log('[MetaLeadWebhook] Inbound webhook event received:', body?.object || 'unknown');
-
     if (body.object === 'page') {
       for (const entry of body.entry || []) {
         for (const change of entry.changes || []) {
-          if (change.field === 'leadgen') {
-            const leadgenId = change.value?.leadgen_id;
-            console.log(`[MetaLeadWebhook] Received leadgen_id: ${leadgenId}`);
+          if (change.field !== 'leadgen') continue;
 
-            const extractedData: any = {
-              leadgen_id: leadgenId,
-              form_id: change.value?.form_id,
-              page_id: change.value?.page_id,
-              created_time: change.value?.created_time
-            };
+          const val = change.value || {};
+          const rawLeadgenId = val.leadgen_id ? String(val.leadgen_id).trim() : '';
+          const externalEventId = rawLeadgenId || `sha256:${payloadHash}`;
+          const pageId = val.page_id ? String(val.page_id).trim() : (entry.id ? String(entry.id).trim() : '');
 
-            // If Meta Graph token is configured, validate leadgenId and query via Bearer header
-            const safeLeadgenId = typeof leadgenId === 'string' || typeof leadgenId === 'number'
-              ? String(leadgenId).trim()
-              : '';
-            if (META_PAGE_ACCESS_TOKEN && /^[a-zA-Z0-9_-]{1,64}$/.test(safeLeadgenId)) {
-              try {
-                const graphUrl = `https://graph.facebook.com/v19.0/${encodeURIComponent(safeLeadgenId)}`;
-                const graphRes = await fetch(graphUrl, {
-                  headers: { Authorization: `Bearer ${META_PAGE_ACCESS_TOKEN}` },
-                });
-                if (graphRes.ok) {
-                  const graphData = await graphRes.json();
-                  for (const field of graphData.field_data || []) {
-                    const name = (field.name || '').toLowerCase();
-                    const val = field.values?.[0] || '';
-                    if (name.includes('name')) extractedData.fullName = val;
-                    if (name.includes('phone')) extractedData.phone = val;
-                    if (name.includes('email')) extractedData.email = val;
-                    if (name.includes('duration') || name.includes('day') || name.includes('night')) extractedData.duration = val;
-                    if (name.includes('destination') || name.includes('city') || name.includes('place')) extractedData.destination = val;
-                    if (name.includes('hotel') || name.includes('stay') || name.includes('tier')) extractedData.hotelPreference = val;
-                    if (name.includes('traveler') || name.includes('pax')) extractedData.travelers = val;
-                  }
-                }
-              } catch (graphErr: any) {
-                console.error('[MetaLeadWebhook] Meta Graph fetch error:', graphErr.message);
-              }
+          const binding = pageId && p.metaPageBinding
+            ? await p.metaPageBinding.findUnique({ where: { pageId }, select: { id: true, organizationId: true } }).catch(() => null)
+            : null;
+          const targetOrgId = binding?.organizationId || DEFAULT_TENANT_ID;
+
+          const extractedPayload = {
+            leadgen_id: rawLeadgenId || undefined,
+            form_id: val.form_id ? String(val.form_id) : undefined,
+            ad_id: val.ad_id ? String(val.ad_id) : undefined,
+            page_id: pageId || undefined,
+            created_time: val.created_time,
+            organizationId: targetOrgId,
+            fullName: val.full_name || val.fullName,
+            phone: val.phone_number || val.phone,
+            email: val.email,
+            destination: val.destination,
+            duration: val.duration,
+            travelers: val.travelers,
+            hotelPreference: val.hotel_preference || val.hotelPreference,
+          };
+
+          let eventLog: any = null;
+          if (p.webhookEventLog) {
+            const alreadyLogged = await p.webhookEventLog
+              .findFirst({ where: { provider: 'META_LEADGEN', externalEventId } })
+              .catch(() => null);
+            if (alreadyLogged) {
+              duplicates += 1;
+              continue;
             }
-
-            // Run automated pipeline: create lead, quote on WhatsApp, route to sales team
-            await MetaLeadAutomationService.processInboundMetaLead(extractedData);
+            try {
+              eventLog = await p.webhookEventLog.create({
+                data: {
+                  provider: 'META_LEADGEN',
+                  externalEventId,
+                  organizationId: targetOrgId,
+                  payloadHash,
+                  rawPayload: JSON.stringify(extractedPayload),
+                  status: 'RECEIVED',
+                },
+              });
+            } catch (err: any) {
+              if (err?.code === 'P2002') {
+                duplicates += 1;
+                continue;
+              }
+              throw err;
+            }
           }
+
+          await emailQueueService.enqueueMetaLeadJob(eventLog?.id || externalEventId, extractedPayload);
+          queued += 1;
         }
       }
     }
+
+    return res.status(200).json({ status: 'EVENT_RECEIVED', queued, duplicates });
   } catch (error: any) {
-    console.error('[MetaLeadWebhook] Error processing leadgen event:', error.message);
+    console.error('[MetaLeadWebhook] Durable enqueue error:', error?.message || error);
+    return res.status(500).json({ error: 'Failed to persist inbound webhook event' });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 2b. Operator Multi-Tenant Meta Page Bindings & Webhook Telemetry Logs
+// ---------------------------------------------------------------------------
+router.get('/bindings', authenticateToken, authorizeRoles(...META_BINDING_ADMIN_ROLES), async (req: any, res: Response) => {
+  try {
+    const p = prisma as any;
+    const bindings = await p.metaPageBinding.findMany({
+      where: withStrictTenantScope({}, req.tenantId),
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return res.json(
+      bindings.map((b: any) => ({
+        id: b.id,
+        organizationId: b.organizationId,
+        pageId: b.pageId,
+        pageName: b.pageName,
+        adAccountId: b.adAccountId,
+        tokenConfigured: Boolean(b.encryptedPageToken),
+        tokenMasked: maskSecretToken(b.encryptedPageToken),
+        defaultPipelineStage: b.defaultPipelineStage,
+        routingStrategy: b.routingStrategy,
+        defaultPriceMarginPct: b.defaultPriceMarginPct,
+        isActive: b.isActive,
+        lastWebhookAt: b.lastWebhookAt,
+        createdAt: b.createdAt,
+        updatedAt: b.updatedAt,
+      }))
+    );
+  } catch (error: any) {
+    console.error('[MetaLeadWebhook] List bindings error:', error.message);
+    return res.status(500).json({ error: 'Failed to load Meta page bindings' });
+  }
+});
+
+router.post('/bindings', authenticateToken, authorizeRoles(...META_BINDING_ADMIN_ROLES), async (req: any, res: Response) => {
+  try {
+    const {
+      pageId,
+      pageName,
+      adAccountId,
+      pageAccessToken,
+      verifyToken,
+      defaultPipelineStage,
+      routingStrategy,
+      defaultPriceMarginPct,
+      isActive,
+    } = req.body || {};
+
+    const cleanPageId = String(pageId || '').trim();
+    if (!cleanPageId || !/^[a-zA-Z0-9_-]{3,80}$/.test(cleanPageId)) {
+      return res.status(400).json({ error: 'Valid numeric/alphanumeric Meta pageId is required' });
+    }
+
+    const p = prisma as any;
+    const targetOrgId = resolveWriteTenantId(req) || DEFAULT_TENANT_ID;
+    const existing = await p.metaPageBinding.findUnique({ where: { pageId: cleanPageId } });
+    if (existing && !canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Meta Page ID is already bound to another organization' });
+    }
+
+    const encrypted = pageAccessToken !== undefined ? encryptSecretToken(pageAccessToken) : existing?.encryptedPageToken || null;
+    const allowedStrategies = new Set(['ROUND_ROBIN', 'DIRECT_OWNER', 'UNASSIGNED']);
+    const normalizedStrategy = routingStrategy ? String(routingStrategy).trim().toUpperCase() : existing?.routingStrategy || 'ROUND_ROBIN';
+    if (!allowedStrategies.has(normalizedStrategy)) {
+      return res.status(400).json({ error: 'Invalid routingStrategy' });
+    }
+
+    const saved = existing
+      ? await p.metaPageBinding.update({
+          where: { id: existing.id },
+          data: {
+            ...(pageName !== undefined ? { pageName: pageName ? String(pageName) : null } : {}),
+            ...(adAccountId !== undefined ? { adAccountId: adAccountId ? String(adAccountId) : null } : {}),
+            encryptedPageToken: encrypted,
+            ...(verifyToken !== undefined ? { verifyToken: verifyToken ? String(verifyToken) : null } : {}),
+            ...(defaultPipelineStage !== undefined ? { defaultPipelineStage: String(defaultPipelineStage).toUpperCase() } : {}),
+            routingStrategy: normalizedStrategy,
+            ...(defaultPriceMarginPct !== undefined ? { defaultPriceMarginPct: Number(defaultPriceMarginPct) } : {}),
+            ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
+          },
+        })
+      : await p.metaPageBinding.create({
+          data: {
+            organizationId: targetOrgId,
+            pageId: cleanPageId,
+            pageName: pageName ? String(pageName) : null,
+            adAccountId: adAccountId ? String(adAccountId) : null,
+            encryptedPageToken: encrypted,
+            verifyToken: verifyToken ? String(verifyToken) : null,
+            defaultPipelineStage: defaultPipelineStage ? String(defaultPipelineStage).toUpperCase() : 'QUOTE_SENT',
+            routingStrategy: normalizedStrategy,
+            defaultPriceMarginPct: defaultPriceMarginPct !== undefined ? Number(defaultPriceMarginPct) : 18,
+            isActive: isActive !== undefined ? Boolean(isActive) : true,
+          },
+        });
+
+    return res.status(existing ? 200 : 201).json({
+      id: saved.id,
+      organizationId: saved.organizationId,
+      pageId: saved.pageId,
+      pageName: saved.pageName,
+      tokenConfigured: Boolean(saved.encryptedPageToken),
+      tokenMasked: maskSecretToken(saved.encryptedPageToken),
+      defaultPipelineStage: saved.defaultPipelineStage,
+      routingStrategy: saved.routingStrategy,
+      defaultPriceMarginPct: saved.defaultPriceMarginPct,
+      isActive: saved.isActive,
+    });
+  } catch (error: any) {
+    console.error('[MetaLeadWebhook] Save binding error:', error.message);
+    return res.status(500).json({ error: 'Failed to save Meta page binding' });
+  }
+});
+
+router.delete('/bindings/:id', authenticateToken, authorizeRoles(...META_BINDING_ADMIN_ROLES), async (req: any, res: Response) => {
+  try {
+    const p = prisma as any;
+    const existing = await p.metaPageBinding.findUnique({ where: { id: String(req.params.id) } });
+    if (!existing) return res.status(404).json({ error: 'Meta page binding not found' });
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant binding deletion denied' });
+    }
+    await p.metaPageBinding.delete({ where: { id: existing.id } });
+    return res.json({ success: true });
+  } catch (error: any) {
+    console.error('[MetaLeadWebhook] Delete binding error:', error.message);
+    return res.status(500).json({ error: 'Failed to remove Meta page binding' });
+  }
+});
+
+router.get('/events', authenticateToken, authorizeRoles(...META_PORTAL_ROLES), async (req: any, res: Response) => {
+  try {
+    const p = prisma as any;
+    const events = await p.webhookEventLog.findMany({
+      where: withStrictTenantScope({ provider: 'META_LEADGEN' }, req.tenantId),
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return res.json(events);
+  } catch (error: any) {
+    console.error('[MetaLeadWebhook] Events query error:', error.message);
+    return res.status(500).json({ error: 'Failed to fetch Meta webhook event logs' });
   }
 });
 
@@ -389,13 +581,14 @@ router.get('/export.csv', authenticateToken, authorizeRoles(...META_PORTAL_ROLES
 // ---------------------------------------------------------------------------
 // 5. Test & Simulation Endpoint (Domestic or International)
 // ---------------------------------------------------------------------------
-router.post('/simulate', authenticateToken, authorizeRoles('admin', 'DIRECTOR'), async (req: Request, res: Response) => {
+router.post('/simulate', authenticateToken, authorizeRoles('admin', 'director', 'operations'), async (req: Request, res: Response) => {
   try {
     const {
       type = 'DOMESTIC', // 'DOMESTIC' | 'INTERNATIONAL'
       fullName,
       phone,
       email,
+      pageId,
       destination = 'Srinagar, Gulmarg & Pahalgam',
       duration = '6 Days / 5 Nights',
       travelers = '2 Adults',
@@ -417,6 +610,8 @@ router.post('/simulate', authenticateToken, authorizeRoles('admin', 'DIRECTOR'),
     }
 
     const result = await MetaLeadAutomationService.processInboundMetaLead({
+      page_id: pageId ? String(pageId) : undefined,
+      organizationId: resolveWriteTenantId(req) || DEFAULT_TENANT_ID,
       fullName: defaultName,
       phone: defaultPhone,
       email: defaultEmail,

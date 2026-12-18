@@ -1,9 +1,20 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { DEFAULT_TENANT_ID } from '../lib/tenant';
+import { invalidateRouteCache } from '../lib/cache';
 
 const CMS_REVISIONS_KEY = '__cms_revisions';
-let inMemoryContentStore: Record<string, any> = {};
-let inMemoryRevisions: any[] = [];
+const inMemoryContentStoreByTenant: Record<string, Record<string, any>> = {};
+const inMemoryRevisionsByTenant: Record<string, any[]> = {};
+
+function resolveContentTenantId(req: any): string {
+  return String(
+    req?.storefrontTenantId ||
+      req?.tenantId ||
+      req?.user?.organizationId ||
+      DEFAULT_TENANT_ID
+  );
+}
 
 // Comprehensive Initial Defaults matching existing Landing Page 100%
 export const defaultContent: Record<string, any> = {
@@ -411,41 +422,47 @@ export const defaultContent: Record<string, any> = {
   }
 };
 
-const readFallback = (): Record<string, any> => ({
+const readFallback = (tenantId: string = DEFAULT_TENANT_ID): Record<string, any> => ({
   ...defaultContent,
-  ...inMemoryContentStore,
+  ...(inMemoryContentStoreByTenant[tenantId] || {}),
 });
 
-const writeFallback = (data: Record<string, any>) => {
-  inMemoryContentStore = { ...data };
+const writeFallback = (data: Record<string, any>, tenantId: string = DEFAULT_TENANT_ID) => {
+  inMemoryContentStoreByTenant[tenantId] = { ...data };
 };
 
-const loadRevisionsFromStore = async (): Promise<any[]> => {
+const loadRevisionsFromStore = async (tenantId: string = DEFAULT_TENANT_ID): Promise<any[]> => {
   try {
-    const row = await (prisma as any).siteContent.findUnique({
-      where: { sectionKey: CMS_REVISIONS_KEY },
+    const row = await (prisma as any).siteContent.findFirst({
+      where: { organizationId: tenantId, sectionKey: CMS_REVISIONS_KEY },
     });
     const list = row?.content?.revisions;
     if (Array.isArray(list)) {
-      inMemoryRevisions = list;
+      inMemoryRevisionsByTenant[tenantId] = list;
       return list;
     }
   } catch {
     // Fallback to in-memory cache when DB is unavailable
   }
-  return inMemoryRevisions;
+  return inMemoryRevisionsByTenant[tenantId] || [];
 };
 
-const saveRevisionsToStore = async (revisions: any[]): Promise<void> => {
-  inMemoryRevisions = revisions;
+const saveRevisionsToStore = async (revisions: any[], tenantId: string = DEFAULT_TENANT_ID): Promise<void> => {
+  inMemoryRevisionsByTenant[tenantId] = revisions;
   try {
     await (prisma as any).siteContent.upsert({
-      where: { sectionKey: CMS_REVISIONS_KEY },
+      where: {
+        organizationId_sectionKey: {
+          organizationId: tenantId,
+          sectionKey: CMS_REVISIONS_KEY,
+        },
+      },
       update: {
         title: 'CMS Revision History',
         content: { revisions },
       },
       create: {
+        organizationId: tenantId,
         sectionKey: CMS_REVISIONS_KEY,
         title: 'CMS Revision History',
         content: { revisions },
@@ -456,10 +473,10 @@ const saveRevisionsToStore = async (revisions: any[]): Promise<void> => {
   }
 };
 
-// Saves a revision snapshot for rollback (persisted in PostgreSQL SiteContent)
-const recordRevision = async (sectionKey: string, oldData: any) => {
+// Saves a revision snapshot for rollback (persisted in PostgreSQL SiteContent scoped by tenant)
+const recordRevision = async (sectionKey: string, oldData: any, tenantId: string = DEFAULT_TENANT_ID) => {
   try {
-    const current = await loadRevisionsFromStore();
+    const current = await loadRevisionsFromStore(tenantId);
     const updated = [
       {
         id: 'rev_' + Date.now(),
@@ -469,54 +486,83 @@ const recordRevision = async (sectionKey: string, oldData: any) => {
       },
       ...current,
     ].slice(0, 50);
-    await saveRevisionsToStore(updated);
+    await saveRevisionsToStore(updated, tenantId);
   } catch (e) {
     console.error('Failed to record CMS revision:', e);
   }
 };
 
+function emitScopedCmsEvent(req: any, tenantId: string, event: string, payload: any) {
+  if (!req?.io) return;
+  if (tenantId === DEFAULT_TENANT_ID) {
+    req.io.emit(event, payload);
+  } else {
+    req.io.to(`tenant-${tenantId}`).emit(event, payload);
+  }
+}
+
 export const getSiteContent = async (req: Request, res: Response) => {
+  const tenantId = resolveContentTenantId(req);
   try {
-    const dbItems = await (prisma as any).siteContent.findMany();
+    const targetOrgIds = tenantId === DEFAULT_TENANT_ID
+      ? [DEFAULT_TENANT_ID]
+      : [DEFAULT_TENANT_ID, tenantId];
+
+    const dbItems = await (prisma as any).siteContent.findMany({
+      where: {
+        OR: [
+          { organizationId: { in: targetOrgIds } },
+          ...(tenantId === DEFAULT_TENANT_ID ? [{ organizationId: null }] : []),
+        ],
+      },
+    });
+
     if (dbItems && dbItems.length > 0) {
       const contentMap: Record<string, any> = {};
-      dbItems.forEach((item: any) => {
-        if (!item?.sectionKey || String(item.sectionKey).startsWith('__')) return;
+      const defaultItems = dbItems.filter((i: any) => !i.organizationId || i.organizationId === DEFAULT_TENANT_ID);
+      const tenantItems = tenantId === DEFAULT_TENANT_ID ? [] : dbItems.filter((i: any) => i.organizationId === tenantId);
+
+      for (const item of [...defaultItems, ...tenantItems]) {
+        if (!item?.sectionKey || String(item.sectionKey).startsWith('__')) continue;
         contentMap[item.sectionKey] = {
           id: item.id,
+          organizationId: item.organizationId || DEFAULT_TENANT_ID,
           section_key: item.sectionKey,
           title: item.title,
           subtitle: item.subtitle,
           content: item.content,
           image_url: item.imageUrl,
         };
-      });
+      }
 
       const responseData = { ...defaultContent, ...contentMap };
-      writeFallback(responseData);
+      writeFallback(responseData, tenantId);
       return res.json(responseData);
     }
   } catch (dbError) {
     console.log('Prisma siteContent table not loaded or migrated. Using memory cache.');
   }
 
-  const fallbackData = readFallback();
+  const fallbackData = readFallback(tenantId);
   res.json({ ...defaultContent, ...fallbackData });
 };
 
 export const saveSiteContentSection = async (req: any, res: Response) => {
   const { sectionKey } = req.params;
   const { title, subtitle, content, image_url } = req.body;
+  const tenantId = resolveContentTenantId(req);
 
   // Track revision of existing state before save
   let existingDbRow: any = null;
   try {
-    existingDbRow = await (prisma as any).siteContent.findUnique({ where: { sectionKey } });
+    existingDbRow = await (prisma as any).siteContent.findFirst({
+      where: { organizationId: tenantId, sectionKey },
+    });
   } catch {
     existingDbRow = null;
   }
 
-  const currentFallback = readFallback();
+  const currentFallback = readFallback(tenantId);
   const previousSnapshot = existingDbRow
     ? {
         section_key: existingDbRow.sectionKey,
@@ -528,10 +574,11 @@ export const saveSiteContentSection = async (req: any, res: Response) => {
     : currentFallback[sectionKey];
 
   if (previousSnapshot) {
-    await recordRevision(sectionKey, previousSnapshot);
+    await recordRevision(sectionKey, previousSnapshot, tenantId);
   }
 
   const updatedSection = {
+    organizationId: tenantId,
     section_key: sectionKey,
     title: title !== undefined ? title : (previousSnapshot?.title || null),
     subtitle: subtitle !== undefined ? subtitle : (previousSnapshot?.subtitle || null),
@@ -541,7 +588,12 @@ export const saveSiteContentSection = async (req: any, res: Response) => {
 
   try {
     await (prisma as any).siteContent.upsert({
-      where: { sectionKey },
+      where: {
+        organizationId_sectionKey: {
+          organizationId: tenantId,
+          sectionKey,
+        },
+      },
       update: {
         title: updatedSection.title,
         subtitle: updatedSection.subtitle,
@@ -549,6 +601,7 @@ export const saveSiteContentSection = async (req: any, res: Response) => {
         imageUrl: updatedSection.image_url,
       },
       create: {
+        organizationId: tenantId,
         sectionKey,
         title: updatedSection.title,
         subtitle: updatedSection.subtitle,
@@ -561,18 +614,17 @@ export const saveSiteContentSection = async (req: any, res: Response) => {
   }
 
   currentFallback[sectionKey] = updatedSection;
-  writeFallback(currentFallback);
+  writeFallback(currentFallback, tenantId);
+  invalidateRouteCache('/site-content');
 
-  // Broadcast real-time update to all connected clients & public landing pages
-  if (req.io) {
-    req.io.emit('site-content-updated', {
-      sectionKey,
-      data: updatedSection
-    });
+  emitScopedCmsEvent(req, tenantId, 'site-content-updated', {
+    sectionKey,
+    organizationId: tenantId,
+    data: updatedSection,
+  });
 
-    if (sectionKey === 'pageSectionsOrder') {
-      req.io.emit('page-sections-updated', updatedSection.content);
-    }
+  if (sectionKey === 'pageSectionsOrder') {
+    emitScopedCmsEvent(req, tenantId, 'page-sections-updated', updatedSection.content);
   }
 
   res.json({
@@ -587,15 +639,17 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
     return res.status(400).json({ error: 'Sections object is required' });
   }
 
-  const currentFallback = readFallback();
+  const tenantId = resolveContentTenantId(req);
+  const currentFallback = readFallback(tenantId);
   const updatedKeys = Object.keys(sections);
 
   for (const key of updatedKeys) {
     const sec = sections[key];
     if (currentFallback[key]) {
-      await recordRevision(key, currentFallback[key]);
+      await recordRevision(key, currentFallback[key], tenantId);
     }
     currentFallback[key] = {
+      organizationId: tenantId,
       section_key: key,
       title: sec.title !== undefined ? sec.title : (currentFallback[key]?.title || null),
       subtitle: sec.subtitle !== undefined ? sec.subtitle : (currentFallback[key]?.subtitle || null),
@@ -605,7 +659,12 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
 
     try {
       await (prisma as any).siteContent.upsert({
-        where: { sectionKey: key },
+        where: {
+          organizationId_sectionKey: {
+            organizationId: tenantId,
+            sectionKey: key,
+          },
+        },
         update: {
           title: currentFallback[key].title,
           subtitle: currentFallback[key].subtitle,
@@ -613,6 +672,7 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
           imageUrl: currentFallback[key].image_url,
         },
         create: {
+          organizationId: tenantId,
           sectionKey: key,
           title: currentFallback[key].title,
           subtitle: currentFallback[key].subtitle,
@@ -624,15 +684,15 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
       // Handled by memory fallback
     }
 
-    if (req.io) {
-      req.io.emit('site-content-updated', {
-        sectionKey: key,
-        data: currentFallback[key]
-      });
-    }
+    emitScopedCmsEvent(req, tenantId, 'site-content-updated', {
+      sectionKey: key,
+      organizationId: tenantId,
+      data: currentFallback[key],
+    });
   }
 
-  writeFallback(currentFallback);
+  writeFallback(currentFallback, tenantId);
+  invalidateRouteCache('/site-content');
 
   res.json({
     success: true,
@@ -642,8 +702,9 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
 };
 
 export const getRevisions = async (req: Request, res: Response) => {
+  const tenantId = resolveContentTenantId(req);
   try {
-    const revisions = await loadRevisionsFromStore();
+    const revisions = await loadRevisionsFromStore(tenantId);
     return res.json(revisions);
   } catch (e) {
     console.error('Failed to load revisions:', e);
@@ -657,17 +718,24 @@ export const revertRevision = async (req: any, res: Response) => {
     return res.status(400).json({ error: 'Revision ID is required' });
   }
 
+  const tenantId = resolveContentTenantId(req);
   try {
-    const revisions = await loadRevisionsFromStore();
+    const revisions = await loadRevisionsFromStore(tenantId);
     const target = revisions.find((r: any) => r.id === revisionId);
     if (target) {
       const { sectionKey, data } = target;
-      const currentFallback = readFallback();
+      const currentFallback = readFallback(tenantId);
       currentFallback[sectionKey] = data;
-      writeFallback(currentFallback);
+      writeFallback(currentFallback, tenantId);
+      invalidateRouteCache('/site-content');
 
       await (prisma as any).siteContent.upsert({
-        where: { sectionKey },
+        where: {
+          organizationId_sectionKey: {
+            organizationId: tenantId,
+            sectionKey,
+          },
+        },
         update: {
           title: data.title ?? null,
           subtitle: data.subtitle ?? null,
@@ -675,6 +743,7 @@ export const revertRevision = async (req: any, res: Response) => {
           imageUrl: data.image_url ?? null,
         },
         create: {
+          organizationId: tenantId,
           sectionKey,
           title: data.title ?? null,
           subtitle: data.subtitle ?? null,
@@ -683,12 +752,11 @@ export const revertRevision = async (req: any, res: Response) => {
         },
       }).catch(() => {});
 
-      if (req.io) {
-        req.io.emit('site-content-updated', {
-          sectionKey,
-          data
-        });
-      }
+      emitScopedCmsEvent(req, tenantId, 'site-content-updated', {
+        sectionKey,
+        organizationId: tenantId,
+        data,
+      });
 
       return res.json({ success: true, message: `Reverted ${sectionKey} successfully`, section: data });
     }
@@ -702,22 +770,29 @@ export const revertRevision = async (req: any, res: Response) => {
 export const resetToDefaults = async (req: any, res: Response) => {
   const { sectionKey } = req.params;
   const targetDefault = defaultContent[sectionKey];
+  const tenantId = resolveContentTenantId(req);
 
   if (!targetDefault) {
     return res.status(404).json({ error: `No default template found for section '${sectionKey}'` });
   }
 
-  const currentFallback = readFallback();
+  const currentFallback = readFallback(tenantId);
   if (currentFallback[sectionKey]) {
-    await recordRevision(sectionKey, currentFallback[sectionKey]);
+    await recordRevision(sectionKey, currentFallback[sectionKey], tenantId);
   }
 
   currentFallback[sectionKey] = targetDefault;
-  writeFallback(currentFallback);
+  writeFallback(currentFallback, tenantId);
+  invalidateRouteCache('/site-content');
 
   try {
     await (prisma as any).siteContent.upsert({
-      where: { sectionKey },
+      where: {
+        organizationId_sectionKey: {
+          organizationId: tenantId,
+          sectionKey,
+        },
+      },
       update: {
         title: targetDefault.title,
         subtitle: targetDefault.subtitle,
@@ -725,6 +800,7 @@ export const resetToDefaults = async (req: any, res: Response) => {
         imageUrl: targetDefault.image_url,
       },
       create: {
+        organizationId: tenantId,
         sectionKey,
         title: targetDefault.title,
         subtitle: targetDefault.subtitle,
@@ -736,12 +812,11 @@ export const resetToDefaults = async (req: any, res: Response) => {
     // Handled by memory fallback
   }
 
-  if (req.io) {
-    req.io.emit('site-content-updated', {
-      sectionKey,
-      data: targetDefault
-    });
-  }
+  emitScopedCmsEvent(req, tenantId, 'site-content-updated', {
+    sectionKey,
+    organizationId: tenantId,
+    data: targetDefault,
+  });
 
   res.json({
     success: true,
@@ -754,8 +829,14 @@ export const resetToDefaults = async (req: any, res: Response) => {
  * GET /api/site-content/live-summary
  * Exposes public PostgreSQL inventory counts, floor tariffs, and live corridor telemetry.
  */
-export const getLandingLiveSummary = async (_req: Request, res: Response) => {
+export const getLandingLiveSummary = async (req: Request, res: Response) => {
   try {
+    const storefrontTenantId = (req as any).storefrontTenantId as string | undefined;
+    const isStorefront = Boolean(storefrontTenantId && storefrontTenantId !== DEFAULT_TENANT_ID);
+    const scopeFilter = isStorefront
+      ? { isActive: true, organizationId: storefrontTenantId, visibilityScope: { not: 'PRIVATE_TENANT' } }
+      : { isActive: true };
+
     const [
       packagesAgg,
       hotelsAgg,
@@ -765,19 +846,19 @@ export const getLandingLiveSummary = async (_req: Request, res: Response) => {
       advisories,
     ] = await Promise.all([
       prisma.package.aggregate({
-        where: { isActive: true },
+        where: scopeFilter,
         _count: { _all: true },
         _min: { price: true },
         _avg: { rating: true },
       }),
       prisma.hotel.aggregate({
-        where: { isActive: true },
+        where: scopeFilter,
         _count: { _all: true },
         _min: { pricePerNight: true },
         _avg: { rating: true },
       }),
       prisma.cab.aggregate({
-        where: { isActive: true },
+        where: scopeFilter,
         _count: { _all: true },
         _min: { pricePerKm: true },
       }),

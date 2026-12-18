@@ -4,7 +4,7 @@ import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
-import { DEFAULT_TENANT_ID, withTenantScope } from '../lib/tenant';
+import { DEFAULT_TENANT_ID, invalidateStorefrontHostCache, withTenantScope } from '../lib/tenant';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
 import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
@@ -1707,8 +1707,9 @@ export const updateAgentDomain = async (req: AuthRequest, res: Response) => {
     await saveOrganizationSettings(
       workspace.org.id,
       (prev) => ({ ...prev, customDomain: domainCfg }),
-      { domain: rawDomain }
+      { domain: rawDomain, domainVerifiedAt: null }
     );
+    invalidateStorefrontHostCache(rawDomain);
     publishWorkspaceUpdate(req, userId, workspace.org.id, 'domain', { domainConfig: domainCfg });
     res.json({ success: true, ...domainCfg });
   } catch (error) {
@@ -1754,7 +1755,14 @@ export const verifyAgentDomain = async (req: AuthRequest, res: Response) => {
       lastError
     };
 
-    await saveOrganizationSettings(workspace.org.id, (prev) => ({ ...prev, customDomain: domainCfg }));
+    await saveOrganizationSettings(
+      workspace.org.id,
+      (prev) => ({ ...prev, customDomain: domainCfg }),
+      status === 'VERIFIED'
+        ? { domain, domainVerifiedAt: new Date() }
+        : { domainVerifiedAt: null }
+    );
+    invalidateStorefrontHostCache(domain);
     publishWorkspaceUpdate(req, userId, workspace.org.id, 'domain', { domainConfig: domainCfg });
     res.json({ success: status === 'VERIFIED', ...domainCfg });
   } catch (error) {

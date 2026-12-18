@@ -19,6 +19,7 @@ const QUEUE_EMAIL_SEND = 'email-send';
 const QUEUE_EMAIL_INBOUND = 'email-process-inbound';
 const QUEUE_SEARCH_NUDGE = 'customer-search-nudge';
 const QUEUE_RATE_HOLD_EXPIRY = 'rate-hold-expiry-sweep';
+const QUEUE_META_LEAD_INGEST = 'meta-lead-ingest';
 
 export const emailQueueService = {
   /**
@@ -85,7 +86,7 @@ export const emailQueueService = {
 
     if (typeof bossInstance.createQueue === 'function') {
       await Promise.all(
-        [QUEUE_EMAIL_SEND, QUEUE_EMAIL_INBOUND, QUEUE_SEARCH_NUDGE, QUEUE_RATE_HOLD_EXPIRY].map((queueName) =>
+        [QUEUE_EMAIL_SEND, QUEUE_EMAIL_INBOUND, QUEUE_SEARCH_NUDGE, QUEUE_RATE_HOLD_EXPIRY, QUEUE_META_LEAD_INGEST].map((queueName) =>
           bossInstance.createQueue(queueName).catch(() => {})
         )
       );
@@ -143,6 +144,48 @@ export const emailQueueService = {
         console.error('[QueueWorker] Rate hold expiry sweep failed:', err.message);
       }
     });
+
+    // Worker 5: Durable Multi-Tenant Meta Leadgen Webhook Ingestion
+    await bossInstance.work(QUEUE_META_LEAD_INGEST, async (jobs: any) => {
+      const jobList = Array.isArray(jobs) ? jobs : [jobs];
+      const { MetaLeadAutomationService } = await import('./metaLeadService');
+      for (const job of jobList) {
+        const { webhookEventId, payload } = job.data || {};
+        if (!webhookEventId || !payload) continue;
+        try {
+          await MetaLeadAutomationService.processWebhookEvent(webhookEventId, payload);
+        } catch (err: any) {
+          console.error('[QueueWorker] Meta lead ingest failed:', err?.message || err);
+          throw err;
+        }
+      }
+    });
+  },
+
+  /**
+   * Enqueue an inbound Meta Leadgen webhook event into pg-boss (with synchronous fallback)
+   */
+  async enqueueMetaLeadJob(webhookEventId: string, payload: Record<string, any>) {
+    if (bossInstance && isStarted) {
+      try {
+        const jobId = await bossInstance.send(
+          QUEUE_META_LEAD_INGEST,
+          { webhookEventId, payload },
+          {
+            retryLimit: 5,
+            retryDelay: 30,
+            retryBackoff: true,
+          }
+        );
+        return { enqueued: true, jobId };
+      } catch (err: any) {
+        console.warn('[EmailQueueService] Meta lead enqueue fallback to immediate execution:', err?.message || err);
+      }
+    }
+
+    const { MetaLeadAutomationService } = await import('./metaLeadService');
+    const result = await MetaLeadAutomationService.processWebhookEvent(webhookEventId, payload);
+    return { enqueued: false, result };
   },
 
   /**

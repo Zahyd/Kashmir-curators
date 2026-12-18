@@ -19,8 +19,9 @@ const getActiveUPIConfig = async () => {
   let merchantName = process.env.BUSINESS_UPI_MERCHANT_NAME || "The Kashmir Curators";
 
   try {
-    const paymentSettings = await (prisma as any).siteContent.findUnique({
-      where: { sectionKey: 'paymentSettings' }
+    const paymentSettings = await (prisma as any).siteContent.findFirst({
+      where: { sectionKey: 'paymentSettings' },
+      orderBy: { updatedAt: 'desc' },
     });
     if (paymentSettings && paymentSettings.content && paymentSettings.content.methods) {
       const methods = paymentSettings.content.methods;

@@ -8,12 +8,14 @@ import {
   revertRevision, 
   resetToDefaults 
 } from '../controllers/siteContentController';
-import { authenticateToken } from '../middleware/authMiddleware';
+import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
+import { tenantMiddleware } from '../middleware/tenantMiddleware';
 import { cacheResponse } from '../lib/cache';
 
 const router = Router();
-const cmsEditorRoles = authorizeRoles('admin', 'operations', 'marketing');
+const cmsEditorRoles = authorizeRoles('admin', 'operations', 'marketing', 'agent');
+router.use(optionalAuthenticate, tenantMiddleware);
 
 /**
  * @swagger

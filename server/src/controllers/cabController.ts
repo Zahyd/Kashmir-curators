@@ -270,8 +270,9 @@ export const deleteCab = async (req: any, res: Response) => {
 // --- Fleet Operations Command Center ---
 
 const getOrCreateFleetOperationsDoc = async () => {
-  let doc = await prisma.siteContent.findUnique({
-    where: { sectionKey: 'fleet_operations' }
+  let doc = await prisma.siteContent.findFirst({
+    where: { sectionKey: 'fleet_operations' },
+    orderBy: { updatedAt: 'desc' },
   });
 
   const defaultData = {

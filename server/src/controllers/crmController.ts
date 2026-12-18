@@ -10,6 +10,10 @@ import {
   resolveWriteTenantId,
   buildTenantNotificationUserId
 } from '../lib/tenant';
+import {
+  InvalidPipelineStageError,
+  transitionLeadStage,
+} from '../services/leadPipelineService';
 
 // Helper: Normalize phone to 10 digits for duplicate matching
 function normalizePhone(phone: string): string {
@@ -423,7 +427,7 @@ export const createCRMLead = async (req: AuthRequest, res: Response) => {
  */
 export const updateLeadStage = async (req: AuthRequest, res: Response) => {
   const { id } = req.params;
-  const { leadStage, priority, assignedTo, budget, destination, duration, sentiment, netPrice } = req.body;
+  const { leadStage, stage, notes, priority, assignedTo, budget, destination, duration, sentiment, netPrice } = req.body;
 
   try {
     const inquiry = await prisma.inquiry.findUnique({ where: { id: id as string } });
@@ -434,97 +438,29 @@ export const updateLeadStage = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant lead update denied' });
     }
 
-    // Map leadStage to legacy status value for cross-compatibility
-    let status = inquiry.status;
-    if (leadStage) {
-      switch (leadStage) {
-        case 'NEW_LEAD': status = 'New'; break;
-        case 'CLAIMED':
-        case 'FOLLOW_UP': status = 'Pending Curation'; break;
-        case 'QUOTE_SENT':
-        case 'NEGOTIATION':
-        case 'PAYMENT_PENDING': status = 'Ready for Review'; break;
-        case 'CONFIRMED':
-        case 'COMPLETED': status = 'Booked'; break;
-        case 'LOST':
-        case 'CANCELLED': status = 'Lost'; break;
-        default: status = inquiry.status;
-      }
-    }
-
-    const previousStage = inquiry.leadStage;
-
-    // Use transaction to ensure inquiry update, activity log, and audit log commit together
-    const [updated, activity] = await prisma.$transaction([
-      prisma.inquiry.update({
-        where: { id: id as string },
-        data: {
-          leadStage: leadStage || undefined,
-          status,
-          priority: priority || undefined,
-          assignedTo: assignedTo || undefined,
-          budget: budget || undefined,
-          netPrice: netPrice !== undefined && !isNaN(Number(netPrice)) ? Number(netPrice) : undefined,
-          destination: destination || undefined,
-          duration: duration || undefined,
-          sentiment: sentiment || undefined,
-          lastContactedAt: new Date()
-        }
-      }),
-      prisma.leadActivity.create({
-        data: {
-          inquiryId: id as string,
-          type: 'STAGE_CHANGE',
-          title: `Stage changed to ${leadStage?.replace(/_/g, ' ') || 'Updated'}`,
-          description: `Stage moved from ${previousStage} to ${leadStage}`,
-          performedBy: req.user?.name || req.user?.email || 'Sales Agent',
-          metadata: JSON.stringify({
-            previousStage,
-            newStage: leadStage,
-            updatedAt: new Date().toISOString()
-          })
-        }
-      }),
-      prisma.auditLog.create({
-        data: {
-          userId: (req.user?.id as string) || 'system',
-          action: 'UPDATE_LEAD_STAGE',
-          details: JSON.stringify({
-            inquiryId: id,
-            oldStage: previousStage,
-            newStage: leadStage,
-            oldStatus: inquiry.status,
-            newStatus: status
-          })
-        }
-      })
-    ]);
-
-    // Real-time synchronization via tenant/agent-scoped RealtimeBus (no global PII leaks)
-    const ioRef = realtimeBus.getIo((req as any).io);
-    const tenantId = (updated as any).organizationId || (req.user as any)?.organizationId || null;
-    const targetUserIds = collectLeadTargetUserIds(updated);
-    const leadPayload = {
-      inquiryId: id,
-      customerName: updated.customerName,
-      newStage: leadStage || updated.leadStage,
-      updatedLead: updated,
-      organizationId: tenantId
-    };
-
-    realtimeBus.publish('lead-updated', leadPayload, { io: ioRef, tenantId, userIds: targetUserIds });
-    realtimeBus.publish('STAGE_UPDATED', { leadId: id, stage: leadStage || updated.leadStage, lead: updated }, { io: ioRef, tenantId, userIds: targetUserIds });
-    realtimeBus.publish('ACTIVITY_LOGGED', { ...activity, inquiry: updated }, { io: ioRef, tenantId, userIds: targetUserIds });
-    realtimeBus.publish('new-system-event', {
-      type: 'LEAD_STAGE_UPDATED',
-      inquiry: updated,
-      booking: { ...updated, entityType: 'inquiry' },
-      message: `${updated.customerName} transitioned to ${(leadStage || updated.leadStage)?.replace(/_/g, ' ')}`,
-      timestamp: new Date().toISOString()
-    }, { io: ioRef, tenantId, userIds: targetUserIds });
+    const performer = req.user?.name || req.user?.email || 'Sales Agent';
+    const { updated } = await transitionLeadStage({
+      inquiry,
+      rawStage: leadStage !== undefined ? leadStage : stage,
+      notes,
+      priority,
+      assignedTo,
+      budget,
+      netPrice,
+      destination,
+      duration,
+      sentiment,
+      performer,
+      actorUserId: String(req.user?.id || 'system'),
+      requestTenantId: (req as any).tenantId || (req.user as any)?.organizationId || null,
+      io: realtimeBus.getIo((req as any).io),
+    });
 
     res.json(updated);
-  } catch (error) {
+  } catch (error: any) {
+    if (error instanceof InvalidPipelineStageError || error?.statusCode === 400) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('updateLeadStage error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }

@@ -5,7 +5,8 @@ import {
   getOrganizationById,
   createOrganization,
   updateOrganization,
-  getOrganizationStats
+  getOrganizationStats,
+  resolveStorefront
 } from '../controllers/organizationController';
 import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
@@ -17,6 +18,8 @@ const router = Router();
 router.use(optionalAuthenticate, tenantMiddleware);
 
 // Public / Authenticated read routes (redacted cleanly for unauthenticated/non-member callers)
+router.get('/storefronts/resolve', resolveStorefront);
+router.get('/storefronts/:slugOrDomain', resolveStorefront);
 router.get('/current', getCurrentOrganization);
 router.get('/', getOrganizations);
 router.get('/:id', getOrganizationById);

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
-import { canAccessTenantRecord, isPlatformPrivilegedUser, resolveWriteTenantId, withTenantScope } from '../lib/tenant';
+import { canAccessTenantRecord, DEFAULT_TENANT_ID, isPlatformPrivilegedUser, resolveWriteTenantId, withTenantScope } from '../lib/tenant';
 
 const ALLOWED_VISIBILITY_SCOPES = ['PRIVATE_TENANT', 'STOREFRONT_ONLY', 'MARKETPLACE_SHARED'] as const;
 const ALLOWED_MODERATION_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
@@ -55,11 +55,28 @@ export const getPackages = async (req: any, res: Response) => {
       return res.status(403).json({ error: 'Private packages cannot be listed publicly' });
     }
 
+    const storefrontTenantId = req.storefrontTenantId as string | undefined;
+    const isOperatorStorefront = Boolean(storefrontTenantId && storefrontTenantId !== DEFAULT_TENANT_ID);
+
+    const where: any = isOperatorStorefront
+      ? {
+          isActive: true,
+          moderationStatus: 'VERIFIED',
+          organizationId: storefrontTenantId,
+          visibilityScope: reqScope && ALLOWED_VISIBILITY_SCOPES.includes(reqScope as any) ? reqScope : { not: 'PRIVATE_TENANT' },
+        }
+      : {
+          isActive: true,
+          moderationStatus: 'VERIFIED',
+          visibilityScope: reqScope && ALLOWED_VISIBILITY_SCOPES.includes(reqScope as any) ? reqScope : 'MARKETPLACE_SHARED',
+        };
+
     const packages = await prisma.package.findMany({
-      where: {
-        isActive: true,
-        moderationStatus: 'VERIFIED',
-        visibilityScope: reqScope && ALLOWED_VISIBILITY_SCOPES.includes(reqScope as any) ? reqScope : { not: 'PRIVATE_TENANT' },
+      where,
+      include: {
+        organization: {
+          select: { id: true, name: true, slug: true, domain: true, domainVerifiedAt: true, isMarketplaceVerified: true },
+        },
       },
       orderBy: { createdAt: 'desc' }
     });

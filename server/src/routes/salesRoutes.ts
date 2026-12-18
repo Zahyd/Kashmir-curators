@@ -9,6 +9,10 @@ import { resolveWriteTenantId, withStrictTenantScope, canAccessTenantRecord, bui
 import { broadcastDriverEvent } from '../lib/driverRealtime';
 import { realtimeBus } from '../lib/realtimeBus';
 import { SALES_PORTAL_ROLES } from '../lib/roleUtils';
+import {
+  InvalidPipelineStageError,
+  transitionLeadStage,
+} from '../services/leadPipelineService';
 
 const router = Router();
 const SALES_MUTATION_ROLES = ['admin', 'operations', 'sales'];
@@ -767,22 +771,17 @@ router.post('/leads/:id/claim', authenticateToken, authorizeRoles(...SALES_MUTAT
 // ---------------------------------------------------------------------------
 router.patch('/leads/:id/stage', authenticateToken, authorizeRoles(...SALES_MUTATION_ROLES), async (req: AuthRequest, res: Response) => {
   const id = String(req.params.id);
-  const { stage, notes, netPrice, budget, priority } = req.body;
+  const { stage, leadStage, notes, netPrice, budget, priority } = req.body;
   const user = req.user;
   const performer = user?.employeeCode || user?.code || user?.name || 'Sales Staff';
+  const requestedStage = stage !== undefined ? stage : leadStage;
 
-  if (!stage) {
+  if (!requestedStage) {
     return res.status(400).json({ error: 'New stage is required' });
-  }
-
-  const rawStageUpper = String(stage).trim().toUpperCase();
-  if (!VALID_STAGES.has(rawStageUpper)) {
-    return res.status(400).json({ error: `Invalid pipeline stage '${stage}'` });
   }
 
   try {
     const p = prisma as any;
-
     const lead = await p.inquiry.findUnique({ where: { id } });
     if (!lead) {
       return res.status(404).json({ error: 'Lead not found' });
@@ -791,187 +790,27 @@ router.patch('/leads/:id/stage', authenticateToken, authorizeRoles(...SALES_MUTA
       return res.status(403).json({ error: 'Forbidden: Cross-tenant lead update denied' });
     }
 
-    const normalizedStage = normalizeStageInput(rawStageUpper);
-    let statusToSet = lead.status;
-    if (normalizedStage === 'CONFIRMED' || normalizedStage === 'COMPLETED') statusToSet = 'Booked';
-    else if (normalizedStage === 'LOST' || normalizedStage === 'CANCELLED') statusToSet = 'Lost';
-    else if (normalizedStage === 'QUOTE_SENT' || normalizedStage === 'NEGOTIATION' || normalizedStage === 'PAYMENT_PENDING')
-      statusToSet = 'Ready for Review';
-    else if (normalizedStage === 'CLAIMED' || normalizedStage === 'FOLLOW_UP') statusToSet = 'Pending Curation';
-
-    const updateData: any = {
-      leadStage: normalizedStage,
-      status: statusToSet,
-      lastContactedAt: new Date(),
-      updatedAt: new Date(),
-    };
-    if (netPrice !== undefined && !isNaN(Number(netPrice))) updateData.netPrice = Number(netPrice);
-    if (budget !== undefined) updateData.budget = String(budget);
-    if (priority !== undefined) updateData.priority = String(priority);
-
-    const [updated, activity, notification] = await p.$transaction(async (tx: any) => {
-      const updatedLead = await tx.inquiry.update({
-        where: { id },
-        data: updateData,
-      });
-
-      const act = await tx.leadActivity.create({
-        data: {
-          inquiryId: id,
-          type: 'STAGE_CHANGE',
-          title: `Pipeline Transition: ${normalizedStage}`,
-          description: notes || `Lead transitioned from ${lead.leadStage} to ${normalizedStage} by ${performer}`,
-          performedBy: performer,
-        },
-      });
-
-      await tx.auditLog
-        .create({
-          data: {
-            userId: String(user?.id || performer),
-            action: 'UPDATE_LEAD_STAGE',
-            details: JSON.stringify({
-              inquiryId: id,
-              oldStage: lead.leadStage,
-              newStage: normalizedStage,
-            }),
-          },
-        })
-        .catch(() => null);
-
-      let notif = null;
-      if (['CONFIRMED', 'PAYMENT_PENDING', 'LOST'].includes(normalizedStage)) {
-        notif = await tx.notification
-          .create({
-            data: {
-              userId: buildTenantNotificationUserId(updatedLead.organizationId || req.tenantId || null),
-              title: normalizedStage === 'CONFIRMED' ? 'Booking Confirmed' : `Stage: ${normalizedStage.replace(/_/g, ' ')}`,
-              message: `${updatedLead.customerName} (${updatedLead.destination}) moved to ${normalizedStage.replace(/_/g, ' ')} by ${performer}`,
-              type: normalizedStage === 'CONFIRMED' ? 'booking' : 'inquiry',
-              priority: normalizedStage === 'CONFIRMED' ? 'high' : 'medium',
-              link: `/sales/portal?tab=active-pipeline&inquiryId=${id}`,
-              read: false,
-            },
-          })
-          .catch(() => null);
-      }
-
-      return [updatedLead, act, notif];
+    const { updated } = await transitionLeadStage({
+      inquiry: lead,
+      rawStage: String(requestedStage),
+      notes,
+      netPrice,
+      budget,
+      priority,
+      performer,
+      actorUserId: String(user?.id || performer),
+      requestTenantId: req.tenantId || null,
+      io: req.io,
     });
-
-    if (normalizedStage === 'CONFIRMED') {
-      const pinCode = `KC-${Math.floor(10 + Math.random() * 89)}`;
-      const fare = updated.netPrice > 0 ? Math.round(updated.netPrice * 0.15) : 2850;
-
-      const offerPayload = {
-        type: 'NEW_DISPATCH_OFFER',
-        tenantId: updated.organizationId || req.tenantId || undefined,
-        trip: {
-          id: `trip-deal-${id.slice(0, 8)}`,
-          passengerName: updated.customerName,
-          passengerPhone: updated.phone,
-          travelerCount: updated.adultsCount || 2,
-          luggageCount: 3,
-          pickupLocation: updated.arrivalCity || 'Srinagar Airport SXR (Arrival Terminal Gate 2)',
-          dropLocation: `${updated.destination || 'Gulmarg Gondola Resort'}`,
-          distanceKm: 52,
-          estimatedDuration: '1 hr 30 min',
-          fareAmount: fare,
-          securityPin: pinCode,
-          arrivalTelemetry: {
-            type: updated.arrivalCity?.toLowerCase().includes('train') ? 'TRAIN' : 'FLIGHT',
-            flightNumber: '6E-502',
-            airline: 'IndiGo Airlines',
-            status: 'Confirmed Guest Arrival',
-            terminal: 'SXR Arrival Bay Gate 2',
-          },
-          stage: 'ACCEPTED',
-          nextTurnInstruction: 'Proceed to Srinagar Airport Gate 2 Pickup Bay',
-        },
-      };
-
-      const dispatchTenantId = updated.organizationId || req.tenantId || undefined;
-      if (req.io) {
-        if (!dispatchTenantId || dispatchTenantId === 'kc-primary-dmc') {
-          req.io.to('driver-room').emit('driver-trip-dispatched', offerPayload);
-        } else {
-          req.io.to(`driver-tenant-${dispatchTenantId}`).emit('driver-trip-dispatched', offerPayload);
-        }
-      }
-      broadcastDriverEvent('NEW_DISPATCH_OFFER', offerPayload, {
-        tenantId: dispatchTenantId,
-      });
-    }
-
-    const tenantId = updated.organizationId || req.tenantId || null;
-    const stageTargetUserIds = [updated.agentId, updated.userId]
-      .filter((v): v is string => Boolean(v && typeof v === 'string'));
-
-    realtimeBus.publish(
-      'LEAD_STAGE_UPDATED',
-      {
-        leadId: id,
-        stage: normalizedStage,
-        newStage: normalizedStage,
-        previousStage: lead.leadStage,
-        performer,
-        lead: updated,
-      },
-      { io: req.io, tenantId, userIds: stageTargetUserIds }
-    );
-
-    realtimeBus.publish(
-      'lead-updated',
-      {
-        inquiryId: id,
-        customerName: updated.customerName,
-        newStage: normalizedStage,
-        updatedLead: updated,
-        organizationId: tenantId,
-      },
-      { io: req.io, tenantId, userIds: stageTargetUserIds }
-    );
-
-    realtimeBus.publish(
-      'STAGE_UPDATED',
-      {
-        leadId: id,
-        stage: normalizedStage,
-        newStage: normalizedStage,
-        previousStage: lead.leadStage,
-        performer,
-        lead: updated,
-      },
-      { io: req.io, tenantId, userIds: stageTargetUserIds }
-    );
-
-    realtimeBus.publish('ACTIVITY_LOGGED', { ...activity, inquiry: updated }, { io: req.io, tenantId, userIds: stageTargetUserIds });
-
-    if (normalizedStage === 'CONFIRMED') {
-      realtimeBus.publish(
-        'BOOKING_STATUS_UPDATED',
-        { inquiryId: id, status: 'Booked', leadStage: 'CONFIRMED', lead: updated },
-        { io: req.io, tenantId, userIds: stageTargetUserIds }
-      );
-    }
-
-    realtimeBus.publish(
-      'new-system-event',
-      {
-        type: 'UPDATE',
-        message: `${updated.customerName} moved to ${normalizedStage.replace(/_/g, ' ')}`,
-        booking: { ...updated, entityType: 'inquiry' },
-        notification,
-        timestamp: new Date().toISOString(),
-      },
-      { io: req.io, tenantId, userIds: stageTargetUserIds }
-    );
 
     res.json({
       success: true,
       lead: updated,
     });
   } catch (error: any) {
+    if (error instanceof InvalidPipelineStageError || error?.statusCode === 400) {
+      return res.status(400).json({ error: error.message });
+    }
     console.error('Error updating lead stage:', error);
     res.status(500).json({ error: 'Failed to update lead stage' });
   }

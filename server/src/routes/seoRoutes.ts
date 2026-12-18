@@ -1,39 +1,63 @@
 import { Router, Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { DEFAULT_TENANT_ID } from '../lib/tenant';
+import { resolvePublicAppBaseUrl } from '../lib/storefrontUrl';
 
 const router = Router();
 
 /**
  * GET /sitemap.xml
- * Dynamically constructs and serves the search engine index map
+ * Dynamically constructs and serves tenant/storefront-scoped search engine index map
  */
 router.get('/sitemap.xml', async (req: Request, res: Response) => {
   try {
-    const host = req.get('host') || 'kashmircurators.com';
-    const protocol = req.secure ? 'https' : 'http';
-    const domain = `${protocol}://${host}`;
+    const storefrontTenantId = (req as any).storefrontTenantId as string | undefined;
+    const isOperatorStorefront = Boolean(storefrontTenantId && storefrontTenantId !== DEFAULT_TENANT_ID);
 
-    // 1. Core static marketing pages
-    const staticPages = [
-      '',
-      '/packages',
-      '/hotels',
-      '/cabs',
-      '/planner',
-      '/auth'
-    ];
+    const storefrontOrg = isOperatorStorefront
+      ? await prisma.organization.findUnique({
+          where: { id: storefrontTenantId },
+          select: { id: true, slug: true, domain: true, domainVerifiedAt: true },
+        }).catch(() => null)
+      : null;
 
-    // 2. Fetch all dynamic packages from the database
+    const domain = resolvePublicAppBaseUrl(req, storefrontOrg);
+
+    const staticPages = isOperatorStorefront
+      ? ['', '/packages', '/hotels', '/cabs']
+      : ['', '/packages', '/hotels', '/cabs', '/planner', '/vendor', '/agent/landing', '/hospitality/landing', '/driver/landing'];
+
     const dbPackages = await prisma.package.findMany({
-      where: { isActive: true },
+      where: isOperatorStorefront
+        ? {
+            isActive: true,
+            moderationStatus: 'VERIFIED',
+            organizationId: storefrontTenantId,
+            visibilityScope: { not: 'PRIVATE_TENANT' },
+          }
+        : {
+            isActive: true,
+            moderationStatus: 'VERIFIED',
+            visibilityScope: 'MARKETPLACE_SHARED',
+          },
       select: { id: true, updatedAt: true }
     });
 
-    // 3. Build XML structure
+    const verifiedOperators = !isOperatorStorefront
+      ? await prisma.organization.findMany({
+          where: {
+            status: 'ACTIVE',
+            isMarketplaceVerified: true,
+            slug: { not: 'kashmir-curators' },
+          },
+          select: { slug: true, updatedAt: true },
+          take: 100,
+        }).catch(() => [])
+      : [];
+
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
 
-    // Static pages serialization
     staticPages.forEach(route => {
       xml += `  <url>\n`;
       xml += `    <loc>${domain}${route}</loc>\n`;
@@ -42,7 +66,6 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
       xml += `  </url>\n`;
     });
 
-    // Dynamic pages serialization
     dbPackages.forEach(pkg => {
       const dateStr = pkg.updatedAt.toISOString().split('T')[0];
       xml += `  <url>\n`;
@@ -50,6 +73,16 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
       xml += `    <lastmod>${dateStr}</lastmod>\n`;
       xml += `    <changefreq>daily</changefreq>\n`;
       xml += `    <priority>0.9</priority>\n`;
+      xml += `  </url>\n`;
+    });
+
+    verifiedOperators.forEach(op => {
+      const dateStr = op.updatedAt.toISOString().split('T')[0];
+      xml += `  <url>\n`;
+      xml += `    <loc>${domain}/operators/${encodeURIComponent(op.slug)}</loc>\n`;
+      xml += `    <lastmod>${dateStr}</lastmod>\n`;
+      xml += `    <changefreq>weekly</changefreq>\n`;
+      xml += `    <priority>0.7</priority>\n`;
       xml += `  </url>\n`;
     });
 
@@ -68,14 +101,16 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
  * Instructs search engine spiders on index guidelines and lists sitemap path
  */
 router.get('/robots.txt', (req: Request, res: Response) => {
-  const host = req.get('host') || 'kashmircurators.com';
-  const protocol = req.secure ? 'https' : 'http';
-  const domain = `${protocol}://${host}`;
+  const domain = resolvePublicAppBaseUrl(req, null);
 
   let robots = `User-agent: *\n`;
   robots += `Allow: /\n`;
   robots += `Disallow: /admin\n`;
   robots += `Disallow: /sales/portal\n`;
+  robots += `Disallow: /agent$\n`;
+  robots += `Disallow: /vendor/portal\n`;
+  robots += `Disallow: /hospitality$\n`;
+  robots += `Disallow: /driver$\n`;
   robots += `Disallow: /api/\n`;
   robots += `\n`;
   robots += `Sitemap: ${domain}/sitemap.xml\n`;
