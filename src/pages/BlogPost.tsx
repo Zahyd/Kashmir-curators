@@ -64,7 +64,7 @@ export default function BlogPost() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-white dark:bg-slate-950">
+    <div className="min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition">
       <SeoMeta 
         title={`${post.title} | The Kashmir Curators`}
         description={post.excerpt}
@@ -86,30 +86,30 @@ export default function BlogPost() {
       />
       <Navbar />
       
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 py-32">
-        <Link to="/blog" className="inline-flex items-center text-sm text-[#b5852a] hover:underline mb-8">
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 pt-28 pb-24">
+        <Link to="/blog" className="inline-flex items-center text-xs font-semibold text-[var(--dds-brand-primary)] hover:underline mb-8">
           <ArrowLeft className="w-4 h-4 mr-2" /> Back to all stories
         </Link>
         
-        <article className="prose prose-slate dark:prose-invert max-w-none prose-img:rounded-xl">
-          <h1 className="text-4xl md:text-5xl font-light text-slate-900 dark:text-white mb-6">
+        <article className="prose prose-slate dark:prose-invert max-w-none prose-img:rounded-2xl">
+          <h1 className="dds-editorial-title text-4xl md:text-5xl text-[var(--dds-ink-primary)] mb-5 font-normal">
             {post.title}
           </h1>
           
-          <div className="flex items-center gap-4 text-sm text-slate-500 mb-10 pb-10 border-b">
+          <div className="flex items-center gap-3 text-xs font-mono text-[var(--dds-ink-muted)] mb-10 pb-6 border-b dds-hairline">
             <span>By {post.author}</span>
-            <span>•</span>
+            <span>·</span>
             <span>{new Date(post.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
           </div>
 
           {post.imageUrl && (
-            <div className="w-full aspect-video rounded-xl overflow-hidden mb-12 shadow-md">
+            <div className="w-full aspect-video rounded-2xl overflow-hidden mb-10 border dds-hairline shadow-[var(--dds-shadow-raised)]">
               <img src={post.imageUrl} alt={post.title} className="w-full h-full object-cover" />
             </div>
           )}
 
           {/* Render markdown/HTML content securely via DOMPurify */}
-          <div dangerouslySetInnerHTML={{ __html: sanitizedContent }} className="leading-relaxed text-lg text-slate-700 dark:text-slate-300" />
+          <div dangerouslySetInnerHTML={{ __html: sanitizedContent }} className="leading-relaxed text-base sm:text-lg text-[var(--dds-ink-secondary)]" />
         </article>
       </main>
 

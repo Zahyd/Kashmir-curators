@@ -12,47 +12,42 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background flex flex-col">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col">
       {/* Header */}
-      <div className="p-6">
-        <Link to="/" className="flex items-center group">
-          <Logo className="h-10 w-auto transition-transform duration-500 group-hover:scale-105" />
-        </Link>
+      <div className="p-6 border-b dds-hairline bg-[var(--dds-bg-surface)]">
+        <div className="max-w-6xl mx-auto">
+          <Link to="/" className="inline-flex items-center">
+            <Logo className="h-10 w-auto" />
+          </Link>
+        </div>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 flex items-center justify-center px-4">
-        <div className="text-center max-w-lg">
-          {/* 404 Visual */}
-          <div className="relative mb-8">
-            <div className="text-[150px] md:text-[200px] font-display font-bold text-primary/10 leading-none select-none">
-              404
-            </div>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-6xl md:text-8xl animate-bounce">🏔️</div>
-            </div>
-          </div>
+      <div className="flex-1 flex items-center justify-center px-4 py-16">
+        <div className="text-center max-w-lg space-y-6">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+            404 · Route Not Found
+          </p>
 
-          <h1 className="font-display text-3xl md:text-4xl font-bold mb-4">
-            Oops! Lost in the Mountains
+          <h1 className="dds-editorial-title text-4xl sm:text-5xl text-[var(--dds-ink-primary)]">
+            This trail is not on our map
           </h1>
-          <p className="text-muted-foreground text-lg mb-8">
-            The page you're looking for seems to have wandered off into the beautiful Kashmir valleys. 
-            Let's help you find your way back!
+          <p className="text-[var(--dds-ink-muted)] text-base leading-relaxed">
+            The page you requested has moved or is unavailable. Continue exploring verified packages, boutique houseboats, and Kashmir experiences below.
           </p>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link to="/">
-              <Button variant="gold" size="lg" className="w-full sm:w-auto">
-                <Home className="h-5 w-5 mr-2" />
-                Back to Home
+              <Button size="lg" className="w-full sm:w-auto h-11 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)]">
+                <Home className="h-4 w-4 mr-2" />
+                Back to Marketplace
               </Button>
             </Link>
-            <Link to="/packages">
-              <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                <Search className="h-5 w-5 mr-2" />
-                Explore Packages
+            <Link to="/explore">
+              <Button variant="outline" size="lg" className="w-full sm:w-auto h-11 rounded-xl dds-hairline">
+                <Search className="h-4 w-4 mr-2" />
+                Explore Listings
               </Button>
             </Link>
           </div>

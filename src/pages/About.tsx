@@ -15,7 +15,7 @@ export default function About() {
   const { openLeadModal, openCallbackModal } = useLeadCapture();
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white flex flex-col font-sans transition-colors duration-300">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <SeoMeta 
         title="About The Kashmir Curators - Native Luxury Travel Atelier & Direct DMC"
         description="Learn about Kashmir Curators. Hand-crafting bespoke high-altitude luxury expeditions, heritage houseboat retreats on Nigeen Lake, and contracted B2B ground operations since 2012."
@@ -24,34 +24,27 @@ export default function About() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <div className="relative pt-36 pb-20 md:pt-44 md:pb-28 overflow-hidden border-b border-slate-200/80 dark:border-white/5 bg-gradient-to-b from-white via-slate-50 to-[#F8F8F9] dark:from-[#070b0e] dark:via-[#05080a] dark:to-[#05080a]">
-          <div className="container mx-auto px-4 sm:px-6 relative z-10 text-center max-w-4xl">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 dark:bg-white/5 border border-amber-500/20 dark:border-white/10 mb-6 backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-800 dark:text-white/80">
-                Heritage • Authenticity • Excellence
-              </span>
-            </div>
-
-            <h1 className="font-display text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight mb-6 leading-[1.08] sm:leading-[1.05] text-[#111439] dark:text-white uppercase">
-              ABOUT THE <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-600 via-amber-500 to-amber-700 dark:from-amber-400 dark:via-yellow-300 dark:to-amber-500">KASHMIR CURATORS</span>
-            </h1>
-
-            <p className="text-slate-600 dark:text-white/60 text-base md:text-xl font-medium max-w-2xl mx-auto leading-relaxed">
-              We are a premier luxury travel atelier and direct ground destination management company based in Srinagar, curating transcendent journeys across Jammu & Kashmir since 2012.
+        <div className="relative pt-32 pb-16 md:pt-36 md:pb-20 border-b dds-hairline bg-[var(--dds-bg-surface)]">
+          <div className="container mx-auto px-4 sm:px-6 text-center max-w-4xl space-y-5">
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Heritage · Authenticity · Direct Ground Execution</span>
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs font-semibold text-slate-700 dark:text-white/70">
+            <h1 className="dds-editorial-title text-4xl sm:text-5xl md:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+              About The Kashmir Curators
+            </h1>
+
+            <p className="text-[var(--dds-ink-secondary)] text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
+              We are a Srinagar-based travel atelier and direct ground operating system, uniting boutique hospitality, verified 4x4 fleets, and curated valley expeditions since 2012.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-[var(--dds-ink-muted)]">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" /> J&K Tourism Approved
+                <CheckCircle2 className="w-4 h-4 text-[var(--dds-status-success)]" /> J&K Tourism Approved
               </span>
-              <span className="hidden sm:inline text-slate-300 dark:text-white/20">•</span>
               <span className="flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-amber-500" /> IATO & TAAI Certified
-              </span>
-              <span className="hidden sm:inline text-slate-300 dark:text-white/20">•</span>
-              <span className="flex items-center gap-1.5">
-                <Star className="w-4 h-4 text-amber-400 fill-amber-400" /> 4.95 Guest Satisfaction Index
+                <Award className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" /> IATO & TAAI Certified
               </span>
             </div>
           </div>

@@ -7,10 +7,7 @@ import {
   Clock, 
   FileText, 
   MessageSquare, 
-  Hotel, 
-  Car, 
   Compass, 
-  ChevronDown,
   Loader2
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -18,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
+import { ItineraryTimeline, TransactionCheckoutShell } from '@/components/dds';
 
 interface ItineraryDay {
   day: number;
@@ -158,296 +156,214 @@ export default function PublicItinerary() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#05080a] flex flex-col items-center justify-center text-white">
-        <Loader2 className="w-12 h-12 text-kashmir-gold animate-spin mb-4" />
-        <p className="text-white/60 font-medium tracking-widest text-xs uppercase">Decoding Luxury Protocol...</p>
-      </div>
+      <TransactionCheckoutShell titleBadge="Loading Proposal">
+        <div className="min-h-[60vh] flex flex-col items-center justify-center">
+          <Loader2 className="w-10 h-10 text-[var(--dds-brand-primary)] animate-spin mb-3" />
+          <p className="text-xs font-mono uppercase tracking-widest text-[var(--dds-ink-muted)]">
+            Loading Curated Proposal…
+          </p>
+        </div>
+      </TransactionCheckoutShell>
     );
   }
 
   if (!itinerary) {
     return (
-      <div className="min-h-screen bg-[#05080a] flex flex-col items-center justify-center text-white px-6 text-center">
-        <Compass className="w-16 h-16 text-kashmir-gold/40 mb-6" />
-        <h2 className="text-2xl font-bold tracking-tight text-white mb-2">Itinerary Vault Secured</h2>
-        <p className="text-white/60 text-sm max-w-sm mb-6">
-          This shareable link is invalid, expired, or has been restricted by operations.
-        </p>
-        <Button 
-          onClick={() => window.location.href = '/'}
-          className="bg-kashmir-gold hover:bg-kashmir-gold/90 text-black font-bold px-6 py-3 rounded-xl uppercase tracking-wider text-xs border-none"
-        >
-          Return to Portal
-        </Button>
-      </div>
+      <TransactionCheckoutShell titleBadge="Proposal Restricted">
+        <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
+          <Compass className="w-14 h-14 text-[var(--dds-accent-saffron-ink)] mb-5" />
+          <h1 className="dds-editorial-title text-3xl text-[var(--dds-ink-primary)] mb-2">
+            Itinerary Link Unavailable
+          </h1>
+          <p className="text-sm text-[var(--dds-ink-muted)] max-w-md mb-6 leading-relaxed">
+            This shareable link is invalid, expired, or restricted by operations.
+          </p>
+          <Button
+            onClick={() => (window.location.href = '/')}
+            className="h-11 px-6 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs"
+          >
+            Return to Marketplace
+          </Button>
+        </div>
+      </TransactionCheckoutShell>
     );
   }
 
   const destinationMain = itinerary.destination.split(',')[0].trim();
 
   return (
-    <div className="min-h-screen bg-[#05080a] text-white font-sans selection:bg-kashmir-gold/30">
-      {/* White-Label Partner Header (Shown for Pro/Enterprise DMC Proposals) */}
+    <TransactionCheckoutShell
+      titleBadge={agencyBranding?.agencyName || 'Personalized Itinerary Proposal'}
+      maxWidthClassName="max-w-5xl"
+    >
+      {/* White-Label Partner Header */}
       {agencyBranding && (
-        <header className="bg-[#0b1317]/95 backdrop-blur-xl border-b border-white/10 px-6 py-3 sticky top-0 z-50">
-          <div className="container max-w-4xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div 
-                className="w-8 h-8 rounded-xl flex items-center justify-center font-black text-white text-xs shadow-sm"
-                style={{ backgroundColor: agencyBranding.primaryColor || '#d97706' }}
-              >
-                {agencyBranding.agencyName?.charAt(0) || 'C'}
-              </div>
-              <div>
-                <span className="font-bold text-xs text-white block">{agencyBranding.agencyName}</span>
-                <span className="text-[10px] text-white/50">{agencyBranding.agencyTagline}</span>
-              </div>
+        <div className="rounded-xl border dds-hairline bg-[var(--dds-bg-surface)] px-5 py-3.5 mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-lg flex items-center justify-center font-mono font-bold text-white text-xs"
+              style={{ backgroundColor: agencyBranding.primaryColor || '#163D32' }}
+            >
+              {agencyBranding.agencyName?.charAt(0) || 'K'}
             </div>
-
-            {agencyBranding.phone && (
-              <a 
-                href={`https://wa.me/${agencyBranding.phone.replace(/[^0-9]/g, '')}?text=Hi,%20I%20am%20viewing%20my%20Kashmir%20Itinerary%20(${itinerary.customerName})`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/20"
-              >
-                <span>WhatsApp Specialist</span>
-              </a>
-            )}
+            <div>
+              <span className="font-semibold text-xs text-[var(--dds-ink-primary)] block">
+                {agencyBranding.agencyName}
+              </span>
+              {agencyBranding.agencyTagline && (
+                <span className="text-[11px] text-[var(--dds-ink-muted)]">
+                  {agencyBranding.agencyTagline}
+                </span>
+              )}
+            </div>
           </div>
-        </header>
+
+          {agencyBranding.phone && (
+            <a
+              href={`https://wa.me/${agencyBranding.phone.replace(/[^0-9]/g, '')}?text=Hi,%20I%20am%20viewing%20my%20Kashmir%20Itinerary%20(${itinerary.customerName})`}
+              target="_blank"
+              rel="noreferrer"
+              className="h-9 px-3.5 rounded-lg bg-[var(--dds-status-success-bg)] text-[var(--dds-status-success)] text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <span>WhatsApp Specialist</span>
+            </a>
+          )}
+        </div>
       )}
 
-      {/* Hero Header Banner */}
-      <div className="relative h-[40vh] w-full overflow-hidden flex items-end">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1566228015668-4c45dbc4e2f5?q=80&w=1600')] bg-cover bg-center opacity-40 scale-105" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#05080a] via-[#05080a]/60 to-transparent" />
-        
-        <div className="container max-w-4xl mx-auto px-6 pb-10 relative z-10 w-full">
-          <Badge className="bg-kashmir-gold/20 hover:bg-kashmir-gold/20 text-kashmir-gold border border-kashmir-gold/30 mb-4 px-3 py-1 text-[10px] font-black uppercase tracking-widest animate-pulse">
-            Bespoke Luxury Curation
-          </Badge>
-          
-          <h1 className="text-3xl md:text-5xl font-display font-black tracking-tight text-white mb-3">
-            Your Kashmir Experience
-          </h1>
-          
-          <p className="text-white/60 text-sm md:text-md max-w-xl">
-            Exclusively curated proposal designed for <span className="text-white font-bold">{itinerary.customerName}</span>.
-          </p>
-        </div>
+      {/* Editorial Banner */}
+      <div className="rounded-2xl bg-[#101714] text-[#FAF9F6] p-6 sm:p-9 border border-white/10 space-y-3 mb-6">
+        <span className="inline-block px-2.5 py-1 rounded-md bg-white/10 text-[#E4B169] font-mono text-[11px] uppercase tracking-[0.16em]">
+          Custom Proposal · {itinerary.customerName}
+        </span>
+        <h1 className="dds-editorial-title text-3xl sm:text-5xl text-[#FAF9F6]">
+          Your Kashmir Experience
+        </h1>
+        <p className="text-sm text-white/75 max-w-xl">
+          Tailored ground routing prepared exclusively for {itinerary.customerName}.
+        </p>
       </div>
 
       {/* Meta Stats Panel */}
-      <div className="container max-w-4xl mx-auto px-6 -mt-4 relative z-20">
-        <Card className="bg-[#0b1317]/90 backdrop-blur-2xl border border-white/10 p-6 rounded-3xl shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8)]">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-white/5">
-            <div className="pt-4 md:pt-0">
-              <div className="flex justify-center text-kashmir-gold mb-1">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <p className="text-[9px] font-black text-white/30 uppercase tracking-wider">Destination</p>
-              <p className="text-sm font-bold text-white mt-0.5">{destinationMain}</p>
-            </div>
-            
-            <div className="pt-4 md:pt-0">
-              <div className="flex justify-center text-kashmir-gold mb-1">
-                <Clock className="w-5 h-5" />
-              </div>
-              <p className="text-[9px] font-black text-white/30 uppercase tracking-wider">Duration</p>
-              <p className="text-sm font-bold text-white mt-0.5">{itinerary.duration}</p>
-            </div>
-            
-            <div className="pt-4 md:pt-0">
-              <div className="flex justify-center text-kashmir-gold mb-1">
-                <Users className="w-5 h-5" />
-              </div>
-              <p className="text-[9px] font-black text-white/30 uppercase tracking-wider">Travelers</p>
-              <p className="text-sm font-bold text-white mt-0.5">{itinerary.travelers} Guests</p>
-            </div>
+      <Card className="bg-[var(--dds-bg-surface)] border dds-hairline p-5 rounded-2xl mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-5 text-center divide-y md:divide-y-0 md:divide-x divide-[var(--dds-border-subtle)]">
+          <div className="pt-2 md:pt-0">
+            <MapPin className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] mx-auto mb-1" />
+            <p className="text-[10px] font-mono text-[var(--dds-ink-muted)] uppercase">Destination</p>
+            <p className="text-sm font-semibold text-[var(--dds-ink-primary)] mt-0.5">{destinationMain}</p>
+          </div>
+          <div className="pt-2 md:pt-0">
+            <Clock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] mx-auto mb-1" />
+            <p className="text-[10px] font-mono text-[var(--dds-ink-muted)] uppercase">Duration</p>
+            <p className="text-sm font-semibold text-[var(--dds-ink-primary)] mt-0.5">{itinerary.duration}</p>
+          </div>
+          <div className="pt-2 md:pt-0">
+            <Users className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] mx-auto mb-1" />
+            <p className="text-[10px] font-mono text-[var(--dds-ink-muted)] uppercase">Travelers</p>
+            <p className="text-sm font-semibold text-[var(--dds-ink-primary)] mt-0.5">{itinerary.travelers} Guests</p>
+          </div>
+          <div className="pt-2 md:pt-0">
+            <Calendar className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] mx-auto mb-1" />
+            <p className="text-[10px] font-mono text-[var(--dds-ink-muted)] uppercase">Prepared</p>
+            <p className="text-sm font-semibold text-[var(--dds-ink-primary)] mt-0.5">
+              {new Date(itinerary.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+            </p>
+          </div>
+        </div>
+      </Card>
 
-            <div className="pt-4 md:pt-0">
-              <div className="flex justify-center text-kashmir-gold mb-1">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <p className="text-[9px] font-black text-white/30 uppercase tracking-wider">Curation Date</p>
-              <p className="text-sm font-bold text-white mt-0.5">
-                {new Date(itinerary.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+      {/* Advance Payment Action Banner */}
+      {(itinerary.leadStage === 'PAYMENT_PENDING' || itinerary.leadStage === 'QUOTED' || itinerary.leadStage === 'NEGOTIATION' || (itinerary.netPrice && itinerary.netPrice > 0)) && itinerary.leadStage !== 'CONFIRMED' && itinerary.leadStage !== 'LOST' && (
+        <Card className="bg-[var(--dds-bg-surface)] border dds-hairline p-6 sm:p-8 rounded-2xl mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shadow-[var(--dds-shadow-raised)]">
+          <div className="space-y-2 max-w-lg">
+            <Badge className="bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] border-none text-[11px] font-semibold">
+              Lock Hotel & Fleet Allotments
+            </Badge>
+            <h2 className="dds-editorial-title text-2xl sm:text-3xl text-[var(--dds-ink-primary)]">
+              Lock in Your Kashmir Holiday
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--dds-ink-muted)] leading-relaxed">
+              Submit a 25% booking advance to confirm property vouchers, dedicated 4x4 cab, and Gondola slots. Remaining balance settles on arrival.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end gap-3 w-full md:w-auto">
+            <div className="md:text-right">
+              <p className="text-[10px] font-mono text-[var(--dds-ink-muted)] uppercase">25% Booking Advance</p>
+              <p className="font-mono text-2xl sm:text-3xl font-bold text-[var(--dds-brand-primary)] tabular-nums">
+                ₹{Math.max(5000, Math.round((itinerary.netPrice || 20000) * 0.25)).toLocaleString()}
               </p>
+              <p className="text-xs text-[var(--dds-ink-muted)]">
+                Total Package: ₹{(itinerary.netPrice || 20000).toLocaleString()}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+              <Button
+                onClick={() => handlePayAdvance(false)}
+                disabled={isPaying}
+                className="flex-1 sm:flex-none h-11 px-5 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs"
+              >
+                {isPaying ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                Pay 25% Deposit
+              </Button>
+              <Button
+                onClick={() => handlePayAdvance(true)}
+                disabled={isPaying}
+                variant="outline"
+                className="flex-1 sm:flex-none h-11 px-4 rounded-xl dds-hairline font-semibold text-xs"
+              >
+                Pay Full (100%)
+              </Button>
             </div>
           </div>
         </Card>
-      </div>
-
-      {/* Advance Payment Action Banner (Always available for Quoted / Active Itineraries) */}
-      {(itinerary.leadStage === 'PAYMENT_PENDING' || itinerary.leadStage === 'QUOTED' || itinerary.leadStage === 'NEGOTIATION' || (itinerary.netPrice && itinerary.netPrice > 0)) && itinerary.leadStage !== 'CONFIRMED' && itinerary.leadStage !== 'LOST' && (
-        <div className="container max-w-4xl mx-auto px-6 mt-10">
-          <Card className="relative overflow-hidden bg-gradient-to-br from-[#0c1f24] via-[#0d161a] to-[#080d0f] border border-kashmir-gold/20 p-8 rounded-3xl shadow-[0_20px_45px_-10px_rgba(212,175,55,0.15)] flex flex-col md:flex-row justify-between items-center gap-8">
-            <div className="absolute top-0 right-0 p-8 opacity-5">
-              <Compass className="w-48 h-48 text-kashmir-gold" />
-            </div>
-            
-            <div className="space-y-3 text-center md:text-left relative z-10">
-              <Badge className="bg-kashmir-gold/20 hover:bg-kashmir-gold/20 text-kashmir-gold border border-kashmir-gold/30 px-3 py-1 text-[9px] font-black uppercase tracking-widest">
-                Action: Secure & Hold Booking
-              </Badge>
-              <h3 className="text-2xl font-display font-black text-white tracking-tight">Lock in Your Kashmir Holiday</h3>
-              <p className="text-sm text-white/60 max-w-md">
-                Submit a 25% booking advance to lock your hotel vouchers, heated private 4x4 cab, and Gondola ticket slots. Balance payable upon arrival in Srinagar.
-              </p>
-            </div>
-            
-            <div className="flex flex-col items-center md:items-end gap-3 w-full md:w-auto relative z-10">
-              <div className="text-center md:text-right">
-                <p className="text-[9px] font-black text-white/30 uppercase tracking-widest">25% Booking Advance Deposit</p>
-                <p className="text-3xl font-black text-kashmir-gold mt-1">₹{Math.max(5000, Math.round((itinerary.netPrice || 20000) * 0.25)).toLocaleString()}</p>
-                <p className="text-[10px] text-white/40 mt-0.5">Total Package: ₹{(itinerary.netPrice || 20000).toLocaleString()}</p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                <Button 
-                  onClick={() => handlePayAdvance(false)}
-                  disabled={isPaying}
-                  className="w-full sm:w-auto bg-kashmir-gold text-black hover:bg-amber-500 font-black uppercase tracking-widest text-xs h-12 px-6 rounded-xl shadow-lg shadow-kashmir-gold/20 border-none"
-                >
-                  {isPaying ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                  Pay 25% Deposit
-                </Button>
-                <Button 
-                  onClick={() => handlePayAdvance(true)}
-                  disabled={isPaying}
-                  variant="outline"
-                  className="w-full sm:w-auto border-white/20 bg-white/5 hover:bg-white/10 text-white font-bold uppercase tracking-widest text-xs h-12 px-4 rounded-xl"
-                >
-                  Pay Full (100%)
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </div>
       )}
 
-      {/* Main Timeline Section */}
-      <div className="container max-w-4xl mx-auto px-6 py-12">
-        <h2 className="text-xl font-display font-black tracking-widest text-white/40 uppercase mb-8 pl-1">
-          Detailed Timeline & Stays
+      {/* Day-by-Day Timeline */}
+      <div className="space-y-4 mb-10">
+        <h2 className="text-sm font-mono uppercase tracking-[0.16em] text-[var(--dds-ink-muted)] font-semibold">
+          Detailed Schedule & Accommodations
         </h2>
-
-        <div className="space-y-6 relative before:absolute before:left-[17px] before:top-2 before:bottom-2 before:w-0.5 before:bg-white/5">
-          {days.map((day, idx) => {
-            const isExpanded = expandedDay === day.day;
-            
-            return (
-              <div key={day.day} className="relative pl-10 md:pl-12 group">
-                {/* Timeline Node dot indicator */}
-                <div className={`absolute left-0 top-1 w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs transition-all border ${
-                  isExpanded 
-                    ? 'bg-kashmir-gold border-kashmir-gold text-black shadow-[0_0_15px_rgba(212,175,55,0.4)]' 
-                    : 'bg-[#0f171b] border-white/10 text-white/40 group-hover:border-kashmir-gold/40'
-                }`}>
-                  {day.day}
-                </div>
-
-                {/* Day card */}
-                <Card 
-                  onClick={() => setExpandedDay(isExpanded ? null : day.day)}
-                  className={`bg-[#0b1317]/60 border transition-all duration-300 rounded-2xl cursor-pointer overflow-hidden ${
-                    isExpanded ? 'border-kashmir-gold/30 shadow-[0_15px_30px_-5px_rgba(0,0,0,0.5)]' : 'border-white/5 hover:border-white/10'
-                  }`}
-                >
-                  <div className="p-6 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-[8px] font-black text-kashmir-gold uppercase tracking-[0.2em] mb-1">
-                        Day {day.day} Schedule
-                      </p>
-                      <h3 className="text-md md:text-lg font-bold text-white tracking-tight leading-tight">
-                        {day.title}
-                      </h3>
-                    </div>
-                    
-                    <ChevronDown className={`w-5 h-5 text-white/30 transition-transform duration-300 ${
-                      isExpanded ? 'transform rotate-180 text-kashmir-gold' : ''
-                    }`} />
-                  </div>
-
-                  {isExpanded && (
-                    <div className="px-6 pb-6 pt-2 border-t border-white/5 bg-[#0f171b]/40 space-y-6">
-                      {/* Description */}
-                      {day.activities && (
-                        <div>
-                          <p className="text-[9px] font-black text-white/20 uppercase tracking-widest mb-2">Experiences & Activities</p>
-                          <p className="text-sm text-white/70 leading-relaxed whitespace-pre-line">{day.activities}</p>
-                        </div>
-                      )}
-
-                      {/* Accommodations details */}
-                      {day.hotelName && (
-                        <div className="p-4 bg-[#0a0f12]/80 rounded-xl border border-white/5 space-y-4">
-                          <div className="flex items-start gap-4">
-                            <div className="w-10 h-10 rounded-lg bg-kashmir-gold/10 border border-kashmir-gold/20 flex items-center justify-center text-kashmir-gold shrink-0">
-                              <Hotel className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <p className="text-[8px] font-black text-kashmir-gold uppercase tracking-widest mb-0.5">Stay Particulars</p>
-                              <h4 className="text-sm font-bold text-white">{day.hotelName}</h4>
-                              <p className="text-[11px] text-white/50 mt-1">
-                                {day.roomType} • {day.mealPlan}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Transport details */}
-                      {day.transport && (
-                        <div className="p-4 bg-[#0a0f12]/80 rounded-xl border border-white/5 flex items-start gap-4">
-                          <div className="w-10 h-10 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-                            <Car className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <p className="text-[8px] font-black text-blue-400 uppercase tracking-widest mb-0.5">Transit Protocol</p>
-                            <p className="text-xs font-semibold text-white/80">{day.transport}</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </Card>
-              </div>
-            );
-          })}
-        </div>
+        <ItineraryTimeline
+          days={days.map((day) => ({
+            day: day.day,
+            title: day.title,
+            description: day.activities || '',
+            stayNote: [day.hotelName, day.roomType, day.mealPlan, day.transport].filter(Boolean).join(' · ') || null,
+          }))}
+        />
       </div>
 
-      {/* Floating Action Bars */}
-      <div className="sticky bottom-0 inset-x-0 bg-gradient-to-t from-[#05080a] via-[#05080a] to-transparent py-8 px-6 border-t border-white/5 backdrop-blur-md">
-        <div className="container max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="text-center sm:text-left">
-            <p className="text-[8px] font-black text-white/20 uppercase tracking-widest mb-1">Curation Inquiries</p>
-            <p className="text-xs text-white/60">Have modifications or questions about this proposal?</p>
-          </div>
-          
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            {itinerary.proposalUrl && (
-              <Button 
-                onClick={() => window.open(itinerary.proposalUrl || '', '_blank')}
-                className="flex-1 sm:flex-none bg-white/5 hover:bg-white/10 text-white rounded-xl border border-white/10 text-xs font-bold uppercase tracking-wider h-11 px-5 flex items-center justify-center gap-2"
-              >
-                <FileText className="w-4 h-4 text-kashmir-gold" /> PDF Proposal
-              </Button>
-            )}
-            
-            <Button 
-              onClick={() => {
-                const message = `Hello Kashmir Curators, I am reviewing my custom itinerary proposal (ID: ${itinerary.id}). I would like to discuss some details.`;
-                window.open(`https://api.whatsapp.com/send?phone=919103798448&text=${encodeURIComponent(message)}`, '_blank');
-              }}
-              className="flex-2 sm:flex-none bg-emerald-500 hover:bg-emerald-600 text-black rounded-xl border-none text-xs font-black uppercase tracking-wider h-11 px-6 flex items-center justify-center gap-2"
+      {/* Concierge Footer Strip */}
+      <div className="rounded-2xl border dds-hairline bg-[var(--dds-bg-surface)] p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-[var(--dds-ink-primary)]">Need itinerary adjustments?</p>
+          <p className="text-xs text-[var(--dds-ink-muted)]">Download your PDF copy or message the curation desk directly.</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          {itinerary.proposalUrl && (
+            <Button
+              variant="outline"
+              onClick={() => window.open(itinerary.proposalUrl || '', '_blank')}
+              className="flex-1 sm:flex-none h-10 px-4 rounded-xl dds-hairline text-xs font-semibold gap-2"
             >
-              <MessageSquare className="w-4.5 h-4.5" /> Chat on WhatsApp
+              <FileText className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
+              <span>PDF Proposal</span>
             </Button>
-          </div>
+          )}
+          <Button
+            onClick={() => {
+              const message = `Hello Kashmir Curators, I am reviewing my custom itinerary proposal (ID: ${itinerary.id}). I would like to discuss some details.`;
+              window.open(`https://api.whatsapp.com/send?phone=919103798448&text=${encodeURIComponent(message)}`, '_blank');
+            }}
+            className="flex-1 sm:flex-none h-10 px-5 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] text-xs font-semibold gap-2"
+          >
+            <MessageSquare className="w-4 h-4 text-[#E4B169]" />
+            <span>Chat on WhatsApp</span>
+          </Button>
         </div>
       </div>
-    </div>
+    </TransactionCheckoutShell>
   );
 }

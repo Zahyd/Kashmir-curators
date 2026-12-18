@@ -169,39 +169,39 @@ export default function TravelStatusPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white transition-colors flex flex-col font-sans selection:bg-kashmir-gold/30 selection:text-white">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition flex flex-col font-sans">
       <Navbar />
 
       <main className="flex-1 container mx-auto px-4 pt-28 pb-20 max-w-6xl">
         {/* Header Section */}
-        <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-kashmir-gold/10 border border-kashmir-gold/30 text-kashmir-gold text-xs font-bold uppercase tracking-wider mb-4">
+        <div className="text-center mb-10 space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] text-xs font-semibold uppercase tracking-wider">
             <ShieldCheck className="w-4 h-4" />
             <span>Official Kashmir Travel Status & Road Condition Engine</span>
           </div>
 
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white mb-4">
+          <h1 className="dds-editorial-title text-4xl sm:text-5xl text-[var(--dds-ink-primary)]">
             Verified Transit & Destination Status
           </h1>
-          <p className="text-white/60 max-w-2xl mx-auto text-sm md:text-base">
-            Authoritative, real-time ground intelligence across all Kashmir travel corridors, mountain passes, airport connectivity, and tourist operations.
+          <p className="text-[var(--dds-ink-muted)] max-w-2xl mx-auto text-sm md:text-base">
+            Authoritative ground intelligence across Kashmir travel corridors, high mountain passes, airport connectivity, and active valley operations.
           </p>
         </div>
 
         {/* Emergency Alert Banner if Emergency Mode is Active */}
         {emergencyActive && (
-          <div className="mb-8 p-6 rounded-2xl bg-gradient-to-r from-red-950/80 via-red-900/40 to-black border border-red-500/50 shadow-[0_0_30px_rgba(239,68,68,0.2)]">
+          <div className="mb-8 p-6 rounded-2xl bg-[var(--dds-status-danger-bg)] border border-[var(--dds-status-danger)]/30">
             <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center shrink-0 border border-red-500/40">
-                <AlertCircle className="w-6 h-6 text-red-400 animate-pulse" />
+              <div className="w-10 h-10 rounded-full bg-[var(--dds-status-danger)]/15 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-5 h-5 text-[var(--dds-status-danger)]" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-3">
-                  <h3 className="text-lg font-bold text-red-200">ACTIVE EMERGENCY PROTOCOL IN EFFECT</h3>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-red-500 text-white animate-pulse">LIVE</span>
+                  <h2 className="text-base font-bold text-[var(--dds-status-danger)]">ACTIVE EMERGENCY PROTOCOL IN EFFECT</h2>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[var(--dds-status-danger)] text-white">LIVE</span>
                 </div>
-                <p className="text-sm text-red-200/80 mt-1">
-                  High-priority transit advisories are active for selected mountain corridors. Travellers in affected zones are advised to verify vehicle clearance, check with their Kashmir Connect concierge, or dial official helplines below.
+                <p className="text-sm text-[var(--dds-ink-secondary)] mt-1">
+                  High-priority transit advisories are active for selected mountain corridors. Travellers in affected zones should verify vehicle clearance or dial operations helplines below.
                 </p>
               </div>
             </div>
@@ -209,15 +209,15 @@ export default function TravelStatusPage() {
         )}
 
         {/* Quick Digital Trip Safety Card Lookup Drawer */}
-        <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 mb-10 backdrop-blur-xl">
+        <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-6 mb-10 shadow-[var(--dds-shadow-raised)]">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
-              <div className="flex items-center gap-2 text-kashmir-gold text-xs font-bold uppercase tracking-wider mb-1">
+              <div className="flex items-center gap-2 text-[var(--dds-accent-saffron-ink)] text-xs font-mono font-semibold uppercase tracking-wider mb-1">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Traveller Safety Protocol</span>
               </div>
-              <h3 className="text-xl font-bold text-white">Shareable Digital Trip Safety Card</h3>
-              <p className="text-white/50 text-xs mt-1">
+              <h2 className="text-xl font-semibold text-[var(--dds-ink-primary)]">Shareable Digital Trip Safety Card</h2>
+              <p className="text-[var(--dds-ink-muted)] text-xs mt-1">
                 Access your offline-ready safety card with assigned driver info, hotel direct contacts, and 24/7 SOS helpline.
               </p>
             </div>

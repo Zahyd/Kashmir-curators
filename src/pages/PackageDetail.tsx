@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import PaymentSimulator from '@/components/payment/PaymentSimulator';
 import ReviewSection from '@/components/reviews/ReviewSection';
 import SeoMeta from '@/components/SeoMeta';
+import { ItineraryTimeline, ContextualActionBar } from '@/components/dds';
 
 export default function PackageDetail() {
   const { id } = useParams();
@@ -213,10 +214,10 @@ export default function PackageDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white transition-colors selection:bg-kashmir-gold/30">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition pb-24 lg:pb-0">
       <SeoMeta 
         title={`${pkg.name} - ${pkg.duration}`}
-        description={`Explore ${pkg.name} in Kashmir. Tour destination ${pkg.destination} for ${pkg.duration}. Highly rated: ${pkg.rating} stars. Book custom luxury travels with Kashmir Curators.`}
+        description={`Explore ${pkg.name} in Kashmir. Tour destination ${pkg.destination} for ${pkg.duration}. Curated Kashmir Curators departure.`}
         keywords={`${pkg.name}, ${pkg.destination} trip, kashmir luxury tours, kashmir travel package`}
         schema={{
           "@context": "https://schema.org",
@@ -233,29 +234,29 @@ export default function PackageDetail() {
             "availability": "https://schema.org/InStock",
             "url": window.location.href
           },
-          "aggregateRating": pkg.rating ? {
+          "aggregateRating": pkg.rating && pkg.reviewCount ? {
             "@type": "AggregateRating",
             "ratingValue": pkg.rating,
-            "reviewCount": pkg.reviewCount || 12
+            "reviewCount": pkg.reviewCount
           } : undefined
         }}
       />
       <Navbar />
 
-      {/* Back Button */}
-      <div className="container mx-auto px-4 pt-28 relative z-10">
-        <Button variant="ghost" onClick={handleBack} className="mb-4 text-white/60 hover:text-white hover:bg-white/5 rounded-xl px-4 py-2">
-          <ArrowLeft className="h-4 w-4 mr-2 text-kashmir-gold" />
-          Back
+      {/* Back Navigation */}
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-24">
+        <Button variant="ghost" onClick={handleBack} className="mb-4 text-[var(--dds-ink-muted)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)] rounded-xl px-3.5 py-2 text-xs font-semibold">
+          <ArrowLeft className="h-4 w-4 mr-2 text-[var(--dds-accent-saffron-ink)]" />
+          Back to packages
         </Button>
       </div>
 
-      <div className="container mx-auto px-4 pb-20">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
           {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="lg:col-span-2 space-y-6">
             {/* Image Gallery */}
-            <div className="bg-white/[0.02] border border-white/5 rounded-[2rem] overflow-hidden backdrop-blur-xl p-3">
+            <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl overflow-hidden p-3 shadow-[var(--dds-shadow-raised)]">
               <div 
                 className={cn(
                   "relative aspect-video rounded-2xl overflow-hidden",
@@ -310,40 +311,44 @@ export default function PackageDetail() {
             </div>
 
             {/* Package Info */}
-            <div className="bg-white/[0.02] border border-white/5 rounded-[2rem] p-8 backdrop-blur-xl text-white space-y-8">
+            <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-6 sm:p-8 text-[var(--dds-ink-primary)] space-y-7 shadow-[var(--dds-shadow-raised)]">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h1 className="font-display text-3xl md:text-4xl font-black text-white mb-3 uppercase tracking-tight">{pkg.name}</h1>
-                  <div className="flex flex-wrap items-center gap-6 text-white/40 text-xs font-semibold">
+                  <h1 className="dds-editorial-title text-3xl sm:text-4xl lg:text-5xl text-[var(--dds-ink-primary)] mb-3 leading-tight">{pkg.name}</h1>
+                  <div className="flex flex-wrap items-center gap-5 text-[var(--dds-ink-muted)] text-xs font-medium">
                     <span className="flex items-center gap-1.5">
-                      <MapPin className="h-4 w-4 text-kashmir-gold" /> {pkg.destination}
+                      <MapPin className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" /> {pkg.destination}
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 text-kashmir-gold" /> {pkg.duration}
+                      <Clock className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" /> {pkg.duration}
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <Star className="h-4 w-4 fill-kashmir-gold text-kashmir-gold" />
-                      {pkg.rating} ({pkg.reviewCount} reviews)
-                    </span>
+                    {pkg.reviewCount && pkg.reviewCount > 0 && pkg.rating ? (
+                      <span className="flex items-center gap-1.5 font-semibold text-[var(--dds-ink-primary)]">
+                        <Star className="h-4 w-4 fill-[#C68B3C] text-[#C68B3C]" />
+                        {pkg.rating} ({pkg.reviewCount} reviews)
+                      </span>
+                    ) : (
+                      <span className="text-[var(--dds-brand-primary)] font-semibold">Verified Local Departure</span>
+                    )}
                   </div>
                 </div>
               </div>
 
               {/* Description */}
               {'description' in pkg && pkg.description && (
-                <div className="border-t border-white/5 pt-6">
-                  <h3 className="font-display text-lg font-bold text-white mb-3 uppercase tracking-wider">About This Package</h3>
-                  <p className="text-white/60 text-sm leading-relaxed">{pkg.description}</p>
+                <div className="border-t dds-hairline pt-6">
+                  <h2 className="text-sm font-mono uppercase tracking-wider text-[var(--dds-ink-muted)] font-semibold mb-3">About This Journey</h2>
+                  <p className="text-[var(--dds-ink-secondary)] text-sm leading-relaxed">{pkg.description}</p>
                 </div>
               )}
 
               {/* Highlights */}
               {highlights.length > 0 && (
-                <div className="border-t border-white/5 pt-6">
-                  <h3 className="font-display text-lg font-bold text-white mb-3 uppercase tracking-wider">Highlights</h3>
+                <div className="border-t dds-hairline pt-6">
+                  <h2 className="text-sm font-mono uppercase tracking-wider text-[var(--dds-ink-muted)] font-semibold mb-3">Key Highlights</h2>
                   <div className="flex flex-wrap gap-2">
                     {highlights.map((highlight, i) => (
-                      <span key={i} className="px-4 py-2 bg-white/5 border border-white/10 rounded-full text-xs font-semibold text-white/80 hover:bg-white/10 transition-colors">
+                      <span key={i} className="px-3.5 py-1.5 bg-[var(--dds-bg-subtle)] border dds-hairline rounded-lg text-xs font-medium text-[var(--dds-ink-secondary)]">
                         {highlight}
                       </span>
                     ))}
@@ -353,21 +358,19 @@ export default function PackageDetail() {
 
               {/* Certified Local Curator Section */}
               {curator && (
-                <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 md:p-8 flex flex-col md:flex-row gap-6 items-center shadow-xl relative overflow-hidden group">
-                  <div className="absolute inset-0 bg-gradient-to-br from-kashmir-gold/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-                  <div className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden shrink-0 border-2 border-kashmir-gold/20 shadow-lg relative z-10">
+                <div className="bg-[var(--dds-bg-subtle)] border dds-hairline rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row gap-5 items-center">
+                  <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 border dds-hairline">
                     <img src={curator.avatar} alt={curator.name} className="w-full h-full object-cover" />
                   </div>
-                  <div className="text-center md:text-left flex-1 relative z-10">
-                    <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-kashmir-gold/10 border border-kashmir-gold/20 text-[8px] font-black uppercase tracking-wider text-kashmir-gold mb-2">
-                      <Crown className="w-2.5 h-2.5" /> Native Tour Curator
+                  <div className="text-center md:text-left flex-1">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[var(--dds-brand-primary-soft)] text-[11px] font-semibold text-[var(--dds-brand-primary)] mb-2">
+                      <Crown className="w-3 h-3" /> Assigned Local Curator
                     </div>
-                    <h4 className="text-lg font-display font-bold text-white mb-1">{curator.name}</h4>
-                    <p className="text-xs text-kashmir-gold font-medium mb-3">{curator.role} • License: {curator.licenseNo}</p>
-                    <p className="text-xs text-white/50 leading-relaxed max-w-xl">{curator.bio}</p>
-                    <div className="mt-3 flex flex-wrap items-center justify-center md:justify-start gap-4 text-[10px] text-white/40">
+                    <h3 className="text-base font-semibold text-[var(--dds-ink-primary)]">{curator.name}</h3>
+                    <p className="text-xs text-[var(--dds-accent-saffron-ink)] font-medium mb-2">{curator.role} · License: {curator.licenseNo}</p>
+                    <p className="text-xs text-[var(--dds-ink-muted)] leading-relaxed max-w-xl">{curator.bio}</p>
+                    <div className="mt-2.5 flex flex-wrap items-center justify-center md:justify-start gap-4 text-[11px] text-[var(--dds-ink-muted)]">
                       <span>Languages: {curator.languages}</span>
-                      <span className="text-kashmir-gold font-bold">★ {curator.rating} Verified Curator</span>
                     </div>
                   </div>
                 </div>
@@ -375,45 +378,30 @@ export default function PackageDetail() {
 
               {/* Itinerary */}
               {itinerary.length > 0 && (
-                <div className="border-t border-white/5 pt-8">
-                  <h3 className="font-display text-xl font-bold text-white mb-6 uppercase tracking-wider">Day-wise Itinerary</h3>
-                  <div className="relative border-l border-white/5 pl-8 ml-6 space-y-8 my-8">
-                    {itinerary.map((day: any) => (
-                      <div key={day.day} className="relative group">
-                        {/* Timeline dot */}
-                        <div className="absolute -left-[44px] top-0 w-8 h-8 rounded-xl bg-[#05080a] border border-kashmir-gold/30 flex items-center justify-center font-display font-black text-kashmir-gold text-xs shadow-[0_0_10px_rgba(212,175,55,0.15)] group-hover:border-kashmir-gold transition-all">
-                          {day.day}
-                        </div>
-                        <div>
-                          <h4 className="font-display text-lg font-bold text-white mb-2">{day.title}</h4>
-                          <p className="text-white/50 text-sm leading-relaxed mb-3">{day.description}</p>
-                          {day.activities && Array.isArray(day.activities) && day.activities.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                              {day.activities.map((activity: string, i: number) => (
-                                <span key={i} className="text-[10px] px-3 py-1 bg-kashmir-gold/10 border border-kashmir-gold/20 text-kashmir-gold rounded-full font-bold uppercase tracking-wider">
-                                  {activity}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                <div className="border-t dds-hairline pt-6 space-y-4">
+                  <h2 className="text-sm font-mono uppercase tracking-wider text-[var(--dds-ink-muted)] font-semibold">Day-by-Day Itinerary</h2>
+                  <ItineraryTimeline
+                    days={itinerary.map((day: any, idx: number) => ({
+                      day: day.day || idx + 1,
+                      title: day.title,
+                      description: day.description,
+                      highlights: Array.isArray(day.activities) ? day.activities : [],
+                    }))}
+                  />
                 </div>
               )}
 
               {/* Inclusions/Exclusions */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-white/5 pt-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t dds-hairline pt-6">
                 {inclusions.length > 0 && (
                   <div>
-                    <h3 className="font-display text-lg font-bold text-[#4ade80] mb-4 uppercase tracking-wider flex items-center gap-2">
-                      <Check className="h-5 w-5 text-[#4ade80]" /> Inclusions
+                    <h3 className="text-sm font-semibold text-[var(--dds-status-success)] mb-3 uppercase tracking-wider flex items-center gap-2">
+                      <Check className="h-4 w-4" /> Inclusions
                     </h3>
-                    <ul className="space-y-3">
+                    <ul className="space-y-2.5">
                       {inclusions.map((item, i) => (
-                        <li key={i} className="flex items-start gap-3 text-sm text-white/70">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] mt-2 shrink-0" />
+                        <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-[var(--dds-ink-secondary)]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--dds-status-success)] mt-2 shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -422,13 +410,13 @@ export default function PackageDetail() {
                 )}
                 {exclusions.length > 0 && (
                   <div>
-                    <h3 className="font-display text-lg font-bold text-[#f87171] mb-4 uppercase tracking-wider flex items-center gap-2">
-                      <X className="h-5 w-5 text-[#f87171]" /> Exclusions
+                    <h3 className="text-sm font-semibold text-[var(--dds-status-danger)] mb-3 uppercase tracking-wider flex items-center gap-2">
+                      <X className="h-4 w-4" /> Exclusions
                     </h3>
-                    <ul className="space-y-3">
+                    <ul className="space-y-2.5">
                       {exclusions.map((item, i) => (
-                        <li key={i} className="flex items-start gap-3 text-sm text-white/70">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#f87171] mt-2 shrink-0" />
+                        <li key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-[var(--dds-ink-secondary)]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--dds-status-danger)] mt-2 shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -449,107 +437,107 @@ export default function PackageDetail() {
 
           {/* Booking Card */}
           <div className="lg:col-span-1">
-            <div className="bg-white/[0.02] border border-white/5 rounded-[2rem] p-8 backdrop-blur-xl text-white sticky top-28 space-y-6">
-              <div className="pb-4 border-b border-white/5">
-                <span className="text-[10px] font-black text-white/40 uppercase tracking-widest block mb-1">Estate Value</span>
-                <div className="text-3xl font-black text-kashmir-gold uppercase tracking-wider">
-                  On Request
+            <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-6 sm:p-7 text-[var(--dds-ink-primary)] sticky top-24 space-y-5 shadow-[var(--dds-shadow-raised)]">
+              <div className="pb-4 border-b dds-hairline">
+                <span className="text-[11px] font-mono text-[var(--dds-ink-muted)] uppercase tracking-wider block mb-1">Estimated Tariff</span>
+                <div className="font-mono text-2xl sm:text-3xl font-bold text-[var(--dds-brand-primary)]">
+                  {pkg.price ? `₹${Number(pkg.price).toLocaleString('en-IN')}` : 'On Request'}
                 </div>
               </div>
 
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 ml-1 mb-2 block">
-                    <span className="flex items-center gap-2"><Calendar className="h-3.5 w-3.5 text-kashmir-gold" /> Travel Date</span>
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)] mb-1.5 block">
+                    <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> Travel Date</span>
                   </label>
                   <Input
                     type="date"
                     value={bookingData.date}
                     onChange={(e) => setBookingData(prev => ({ ...prev, date: e.target.value }))}
                     min={new Date().toISOString().split('T')[0]}
-                    className="bg-white/[0.02] border-white/5 text-white focus-visible:ring-kashmir-gold/50 rounded-xl h-12 font-bold px-4"
+                    className="bg-[var(--dds-bg-canvas)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl h-11 font-medium px-3.5"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 ml-1 mb-2 block">
-                    <span className="flex items-center gap-2"><Users className="h-3.5 w-3.5 text-kashmir-gold" /> Travelers</span>
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)] mb-1.5 block">
+                    <span className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> Travelers</span>
                   </label>
                   <Select value={bookingData.travelers} onValueChange={(value) => setBookingData(prev => ({ ...prev, travelers: value }))}>
-                    <SelectTrigger className="h-12 bg-white/[0.02] border-white/5 rounded-xl text-white focus:ring-kashmir-gold/50 font-bold px-4">
+                    <SelectTrigger className="h-11 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] font-medium px-3.5">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0a0f12] border-white/10 text-white rounded-xl p-2">
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
                       {[1, 2, 3, 4, 5, 6].map(n => (
-                        <SelectItem key={n} value={n.toString()} className="rounded-lg">{n} {n === 1 ? 'Traveler' : 'Travelers'}</SelectItem>
+                        <SelectItem key={n} value={n.toString()}>{n} {n === 1 ? 'Traveler' : 'Travelers'}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 ml-1 mb-2 block">
-                    <span className="flex items-center gap-2"><Building className="h-3.5 w-3.5 text-kashmir-gold" /> Hotel Category</span>
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)] mb-1.5 block">
+                    <span className="flex items-center gap-1.5"><Building className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> Stay Tier</span>
                   </label>
                   <Select value={bookingData.hotelCategory} onValueChange={(value) => setBookingData(prev => ({ ...prev, hotelCategory: value }))}>
-                    <SelectTrigger className="h-12 bg-white/[0.02] border-white/5 rounded-xl text-white focus:ring-kashmir-gold/50 font-bold px-4">
+                    <SelectTrigger className="h-11 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] font-medium px-3.5">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0a0f12] border-white/10 text-white rounded-xl p-2">
-                      <SelectItem value="budget" className="rounded-lg">Budget Category</SelectItem>
-                      <SelectItem value="standard" className="rounded-lg">Standard Upgrade</SelectItem>
-                      <SelectItem value="luxury" className="rounded-lg">Luxury Upgrade</SelectItem>
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
+                      <SelectItem value="budget">Budget Category</SelectItem>
+                      <SelectItem value="standard">Standard Upgrade</SelectItem>
+                      <SelectItem value="luxury">Luxury Upgrade</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 ml-1 mb-2 block">
-                    <span className="flex items-center gap-2"><Car className="h-3.5 w-3.5 text-kashmir-gold" /> Cab Type</span>
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)] mb-1.5 block">
+                    <span className="flex items-center gap-1.5"><Car className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> Chauffeur Fleet</span>
                   </label>
                   <Select value={bookingData.cabType} onValueChange={(value) => setBookingData(prev => ({ ...prev, cabType: value }))}>
-                    <SelectTrigger className="h-12 bg-white/[0.02] border-white/5 rounded-xl text-white focus:ring-kashmir-gold/50 font-bold px-4">
+                    <SelectTrigger className="h-11 bg-[var(--dds-bg-canvas)] border dds-hairline rounded-xl text-[var(--dds-ink-primary)] font-medium px-3.5">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-[#0a0f12] border-white/10 text-white rounded-xl p-2">
-                      <SelectItem value="sedan" className="rounded-lg">Sedan Chauffeur</SelectItem>
-                      <SelectItem value="suv" className="rounded-lg">SUV Upgrade</SelectItem>
-                      <SelectItem value="premium" className="rounded-lg">Premium Cruiser Upgrade</SelectItem>
+                    <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
+                      <SelectItem value="sedan">Sedan Chauffeur</SelectItem>
+                      <SelectItem value="suv">SUV Upgrade</SelectItem>
+                      <SelectItem value="premium">Premium Cruiser Upgrade</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
-              {/* Price Breakdown */}
-              <div className="border-t border-white/5 pt-4 space-y-3 text-xs">
+              <div className="border-t dds-hairline pt-4 space-y-2.5 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-white/40 font-semibold">Travelers Count</span>
-                  <span className="font-bold text-white">{bookingData.travelers} Persons</span>
+                  <span className="text-[var(--dds-ink-muted)]">Travelers</span>
+                  <span className="font-semibold text-[var(--dds-ink-primary)]">{bookingData.travelers} Persons</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/40 font-semibold">Hotel Plan</span>
-                  <span className="font-bold text-white capitalize">{bookingData.hotelCategory}</span>
+                  <span className="text-[var(--dds-ink-muted)]">Stay Plan</span>
+                  <span className="font-semibold text-[var(--dds-ink-primary)] capitalize">{bookingData.hotelCategory}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-white/40 font-semibold">Chauffeur Transport</span>
-                  <span className="font-bold text-white capitalize">{bookingData.cabType}</span>
+                  <span className="text-[var(--dds-ink-muted)]">Fleet</span>
+                  <span className="font-semibold text-[var(--dds-ink-primary)] capitalize">{bookingData.cabType}</span>
                 </div>
-                <div className="flex justify-between font-bold text-base pt-3 border-t border-white/5 items-center">
-                  <span className="text-white/60">Total Cost</span>
-                  <span className="text-kashmir-gold font-black text-xl tracking-wider">Quote Pending</span>
+                <div className="flex justify-between font-bold text-sm pt-3 border-t dds-hairline items-center">
+                  <span className="text-[var(--dds-ink-muted)]">Estimated Total</span>
+                  <span className="font-mono text-[var(--dds-brand-primary)] text-lg tabular-nums">
+                    {calculateTotal() > 0 ? `₹${calculateTotal().toLocaleString('en-IN')}` : 'Quote Pending'}
+                  </span>
                 </div>
               </div>
 
               <Button
-                variant="gold"
                 size="lg"
-                className="w-full h-14 rounded-xl font-bold uppercase tracking-wider text-[11px] hover:scale-[1.02] active:scale-[0.98] transition-all"
+                className="w-full h-12 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs sm:text-sm"
                 onClick={handleBooking}
                 disabled={isBooking}
               >
                 {isBooking ? (
                   <>
-                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     Submitting...
                   </>
                 ) : (
@@ -557,17 +545,16 @@ export default function PackageDetail() {
                 )}
               </Button>
 
-              <p className="text-[10px] text-white/30 text-center font-medium">
-                Free cancellation up to 7 days before
+              <p className="text-[11px] text-[var(--dds-ink-muted)] text-center">
+                Operator cancellation policy disclosed prior to advance deposit
               </p>
 
-              {/* Zero Hidden Costs Guarantee Badge */}
-              <div className="p-4 rounded-2xl bg-kashmir-gold/5 border border-kashmir-gold/10 flex gap-3 items-start text-left">
-                <ShieldCheck className="w-5 h-5 text-kashmir-gold shrink-0 mt-0.5" />
+              <div className="p-4 rounded-xl bg-[var(--dds-bg-subtle)] border dds-hairline flex gap-3 items-start text-left">
+                <ShieldCheck className="w-4 h-4 text-[var(--dds-brand-primary)] shrink-0 mt-0.5" />
                 <div>
-                  <h5 className="text-[10px] font-black text-white uppercase tracking-wider mb-1">Zero Hidden Costs Guarantee</h5>
-                  <p className="text-[10px] text-white/50 leading-relaxed">
-                    Includes all permit fees, driver allowances, toll taxes, fuel charges, and local houseboat levies. No surprise surcharges, guaranteed.
+                  <h4 className="text-xs font-semibold text-[var(--dds-ink-primary)] mb-0.5">Transparent Tariff Guarantee</h4>
+                  <p className="text-[11px] text-[var(--dds-ink-muted)] leading-relaxed">
+                    Includes permit fees, driver allowances, tolls, fuel, and local houseboat levies without hidden markups.
                   </p>
                 </div>
               </div>
@@ -575,48 +562,33 @@ export default function PackageDetail() {
           </div>
         </div>
 
-        {/* Dynamic Recommendation Section */}
+        {/* Recommendations */}
         {recommendations.length > 0 && (
-          <div className="mt-20 border-t border-white/5 pt-16">
-            <div className="flex items-center gap-4 mb-10">
-              <div className="h-[1px] flex-1 bg-white/5" />
-              <h3 className="font-display text-2xl font-black text-white uppercase tracking-widest text-center">
-                Similar <span className="text-kashmir-gold italic">Curated Journeys</span>
-              </h3>
-              <div className="h-[1px] flex-1 bg-white/5" />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="mt-16 border-t dds-hairline pt-12">
+            <h2 className="dds-editorial-title text-3xl text-[var(--dds-ink-primary)] mb-6">
+              Similar Curated Journeys
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {recommendations.map((recPkg) => (
-                <Link 
-                  key={recPkg.id} 
-                  to={`/packages/${recPkg.id}`}
-                  className="group block"
-                >
-                  <div className="bg-white/[0.02] border border-white/5 rounded-3xl overflow-hidden p-3 hover:border-kashmir-gold/30 transition-all duration-500 hover:-translate-y-1 backdrop-blur-md">
-                    <div className="relative h-56 overflow-hidden rounded-2xl mb-4">
-                      <img 
-                        src={recPkg.image} 
-                        alt={recPkg.name} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
+                <Link key={recPkg.id} to={`/packages/${recPkg.id}`} className="group block">
+                  <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl overflow-hidden hover:border-[var(--dds-border-strong)] dds-transition shadow-xs">
+                    <div className="relative h-52 overflow-hidden">
+                      <img
+                        src={recPkg.image}
+                        alt={recPkg.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                      <div className="absolute bottom-4 left-4 flex items-center gap-2 text-xs font-semibold text-white">
-                        <MapPin className="w-3.5 h-3.5 text-kashmir-gold" />
-                        {recPkg.destination}
-                      </div>
                     </div>
-                    <div className="px-2 pb-2">
-                      <h4 className="font-display text-lg font-bold text-white mb-2 group-hover:text-kashmir-gold transition-colors line-clamp-1">
+                    <div className="p-4 space-y-1.5">
+                      <p className="text-xs font-medium text-[var(--dds-accent-saffron-ink)] flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5" /> {recPkg.destination}
+                      </p>
+                      <h3 className="text-base font-semibold text-[var(--dds-ink-primary)] group-hover:text-[var(--dds-brand-primary)] line-clamp-1">
                         {recPkg.name}
-                      </h4>
-                      <div className="flex items-center justify-between text-xs text-white/40">
-                        <span className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-white/30" /> {recPkg.duration}
-                        </span>
-                        <span className="flex items-center gap-1.5">
-                          <Star className="w-3.5 h-3.5 fill-kashmir-gold text-kashmir-gold" /> {recPkg.rating}
-                        </span>
-                      </div>
+                      </h3>
+                      <p className="text-xs text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5" /> {recPkg.duration}
+                      </p>
                     </div>
                   </div>
                 </Link>
@@ -625,6 +597,14 @@ export default function PackageDetail() {
           </div>
         )}
       </div>
+
+      <ContextualActionBar
+        priceInr={Number(pkg.price) || 0}
+        unitLabel={`${pkg.duration} · per person base`}
+        actionLabel="Request Quote"
+        onAction={handleBooking}
+        disabled={isBooking}
+      />
 
       {/* Image Lightbox */}
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>

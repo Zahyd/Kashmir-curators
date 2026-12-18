@@ -304,29 +304,22 @@ export default function Auth() {
   const ContextIcon = portalContext.icon;
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#070B12] text-slate-100 flex flex-col justify-between selection:bg-amber-500 selection:text-black">
-      {/* Background Ambient Glows */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-40 -left-40 w-72 sm:w-96 h-72 sm:h-96 bg-amber-500/10 rounded-full blur-3xl" />
-        <div className="absolute top-1/3 -right-40 w-72 sm:w-[30rem] h-72 sm:h-[30rem] bg-emerald-500/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 left-1/3 w-72 sm:w-96 h-72 sm:h-96 bg-blue-500/10 rounded-full blur-3xl" />
-      </div>
-
-      {/* Top Header Bar - Optimized for Mobile Viewports */}
-      <header className="relative z-20 w-full px-3.5 sm:px-6 py-3 sm:py-4 border-b border-white/5 bg-slate-950/60 backdrop-blur-xl">
+    <div className="min-h-screen min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#101714] text-[#FAF9F6] flex flex-col justify-between selection:bg-[#C68B3C] selection:text-[#101714]">
+      {/* Top Header Bar */}
+      <header className="relative z-20 w-full px-4 sm:px-6 py-3.5 border-b border-white/10 bg-[#101714]/95 backdrop-blur-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <Link to="/" className="flex items-center shrink-0 group">
-            <Logo className="h-8 sm:h-10 w-auto transition-transform group-hover:scale-105" isDarkBg={true} />
-            <span className="sr-only">Kashmir Curators Travel Agency Home</span>
+          <Link to="/" className="flex items-center shrink-0">
+            <Logo className="h-8 sm:h-10 w-auto" isDarkBg={true} />
+            <span className="sr-only">Kashmir Curators Home</span>
           </Link>
           
           <Link 
             to="/" 
-            className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-amber-400 transition-colors bg-white/5 hover:bg-white/10 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/10 shrink-0"
+            className="flex items-center gap-1.5 text-xs font-semibold text-white/80 hover:text-[#E4B169] dds-transition bg-white/5 hover:bg-white/10 px-3.5 py-2 rounded-lg border border-white/10 shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Return to </span>
-            <span>Explore</span>
+            <span>Marketplace</span>
           </Link>
         </div>
       </header>

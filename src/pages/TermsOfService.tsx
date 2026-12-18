@@ -7,30 +7,28 @@ import SeoMeta from '@/components/SeoMeta';
 
 export default function TermsOfService() {
   return (
-    <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white flex flex-col font-sans transition-colors duration-300">
+    <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <SeoMeta 
         title="Terms of Service & Booking Protocols - The Kashmir Curators"
         description="Official reservation terms, cancellation policies, weather rerouting guidelines, and ground execution standards of The Kashmir Curators."
       />
       <Navbar />
 
-      <main className="flex-1 pt-36 pb-20 md:pt-44 md:pb-28">
+      <main className="flex-1 pt-28 pb-20 md:pt-36 md:pb-24">
         <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 dark:bg-white/5 border border-amber-500/20 dark:border-white/10 mb-6">
-            <FileCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-800 dark:text-white/80">
-              Fair Booking & Valley Operations Protocols
-            </span>
-          </div>
-
-          <h1 className="font-display text-3xl sm:text-5xl font-black text-[#111439] dark:text-white uppercase tracking-tight mb-4">
-            TERMS OF <span className="text-amber-600 dark:text-amber-400">SERVICE</span>
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-white/40 mb-10 font-mono">
-            Effective Date: January 1, 2026 • Governed by J&K Tourism Regulations
+          <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold mb-3">
+            <FileCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Fair Booking & Valley Operations Protocols</span>
           </p>
 
-          <div className="space-y-8 bg-white dark:bg-[#0a0f12] p-6 sm:p-10 rounded-[2.5rem] border border-slate-200 dark:border-white/10 shadow-lg text-slate-700 dark:text-white/80 text-sm leading-relaxed">
+          <h1 className="dds-editorial-title text-4xl sm:text-5xl text-[var(--dds-ink-primary)] mb-3">
+            Terms of Service
+          </h1>
+          <p className="text-xs text-[var(--dds-ink-muted)] mb-8 font-mono">
+            Effective Date: January 1, 2026 · Governed by J&K Tourism Regulations
+          </p>
+
+          <div className="space-y-8 bg-[var(--dds-bg-surface)] p-6 sm:p-10 rounded-2xl border dds-hairline shadow-[var(--dds-shadow-raised)] text-[var(--dds-ink-secondary)] text-sm leading-relaxed">
             <section className="space-y-3">
               <h2 className="text-lg font-bold text-[#111439] dark:text-white">1. Reservation & Deposit Policy</h2>
               <p>
