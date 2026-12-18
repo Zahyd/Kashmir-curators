@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, type ComponentType } from 'react';
 import { Link } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -60,7 +60,7 @@ interface AdminSidebarProps {
 interface MenuItem {
   id: string;
   label: string;
-  icon: any;
+  icon: ComponentType<{ className?: string }>;
   badge?: string;
   category: string;
 }
@@ -169,11 +169,9 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
       )}
 
       <aside className={cn(
-        "w-72 sm:w-80 lg:w-72 max-w-[85vw] h-[100dvh] fixed left-0 top-0 bg-[#070b0e]/98 lg:bg-[#070b0e]/95 backdrop-blur-3xl border-r border-white/10 flex flex-col z-[70] lg:z-50 transition-all duration-300 shadow-2xl shadow-black/90",
+        "w-72 sm:w-80 lg:w-72 max-w-[85vw] h-[100dvh] fixed left-0 top-0 bg-[#101714] border-r border-white/10 flex flex-col z-[70] lg:z-50 transition-all duration-300 shadow-2xl",
         isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}>
-        {/* Top Horizon Glow */}
-        <div className="absolute top-0 left-0 right-0 h-32 bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-transparent pointer-events-none" />
 
         {/* Mobile Close Button */}
         <Button 
@@ -182,21 +180,21 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
           onClick={onClose}
           aria-label="Close navigation drawer"
           title="Close navigation drawer"
-          className="lg:hidden absolute top-4 right-4 text-white/65 hover:text-white z-20 w-8 h-8 rounded-xl bg-white/5 border border-white/10"
+          className="lg:hidden absolute top-4 right-4 text-white/65 hover:text-white z-20 w-9 h-9 rounded-lg bg-white/5 border border-white/10"
         >
           <X className="w-4 h-4" />
         </Button>
 
         {/* Sidebar Header with Kashmir Curators Branding */}
-        <div className="p-4 sm:p-5 border-b border-white/10 relative z-10 space-y-3">
+        <div className="p-4 sm:p-5 border-b border-white/10 relative z-10 space-y-3 bg-[#16201C]/70">
           <Link 
             to="/" 
-            className="flex items-center justify-between p-1.5 rounded-xl hover:bg-white/[0.03] transition-all group/logo border border-transparent hover:border-amber-500/20"
+            className="flex items-center justify-between p-1.5 rounded-lg hover:bg-white/[0.04] transition-colors group/logo border border-transparent hover:border-[#C68B3C]/25"
           >
             <div className="flex items-center gap-2.5">
-              <Logo isDarkBg={true} className="h-7 w-auto transition-transform duration-300 group-hover/logo:scale-105" />
+              <Logo isDarkBg={true} className="h-7 w-auto" />
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/25 text-amber-300 text-[8px] font-black uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded-md bg-[#C68B3C]/15 border border-[#C68B3C]/35 text-[#E4B169] text-[9px] font-semibold uppercase tracking-wider">
               COMMAND HQ
             </span>
           </Link>
@@ -306,16 +304,16 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
                         if (onClose) onClose();
                       }}
                       className={cn(
-                        "w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all duration-200 group text-left",
+                        "w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-lg transition-colors group text-left",
                         isActive 
-                          ? "bg-amber-400/10 text-amber-200 font-semibold border-l-2 border-amber-400 shadow-sm" 
-                          : "text-white/60 hover:text-white hover:bg-white/[0.04]"
+                          ? "bg-[#163D32] text-[#FAF9F6] font-semibold border-l-2 border-[#C68B3C] shadow-xs" 
+                          : "text-white/65 hover:text-white hover:bg-white/[0.05]"
                       )}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Icon className={cn(
                           "w-4 h-4 shrink-0 transition-colors",
-                          isActive ? "text-amber-400" : "text-white/40 group-hover:text-amber-300"
+                          isActive ? "text-[#E4B169]" : "text-white/45 group-hover:text-[#E4B169]"
                         )} />
                         <span className="text-xs truncate tracking-wide">
                           {item.label}
@@ -324,10 +322,10 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
                       
                       {item.badge && (
                         <span className={cn(
-                          "px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider shrink-0",
+                          "px-2 py-0.5 rounded-md text-[9px] font-semibold uppercase tracking-wider shrink-0",
                           isActive 
-                            ? "bg-amber-400 text-black font-bold" 
-                            : "bg-white/5 text-white/50 border border-white/10"
+                            ? "bg-[#C68B3C] text-[#101714] font-bold" 
+                            : "bg-white/5 text-white/55 border border-white/10"
                         )}>
                           {item.badge}
                         </span>
