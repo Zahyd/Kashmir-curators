@@ -113,7 +113,7 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
     'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder', 
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries', 
     'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'coupons', 
-    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'planner',
+    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
     'assign_leads', 'view_financials', 'sales_portal'
   ],
   operations: [
@@ -127,7 +127,7 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
     'sales_portal', 'builder', 'payments', 'vault', 'work_log', 'performance'
   ],
   marketing: [
-    'dashboard', 'page_builder', 'destinations', 'packages', 'itinerary_builder', 
+    'dashboard', 'page_builder', 'marketplace_collections', 'destinations', 'packages', 'itinerary_builder', 
     'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons', 'content'
   ],
   finance: [
@@ -141,12 +141,12 @@ export const ADMIN_SIDEBAR_ITEMS: Record<TeamRole, string[]> = {
     'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder', 
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries', 
     'bookings', 'reservations', 'disruptions', 'payments', 'coupons', 
-    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'planner'
+    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner'
   ],
   operations: ['dashboard', 'attendance', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'portal_keys', 'audit_logs'],
   hospitality: [],
   sales: [],
-  marketing: ['dashboard', 'page_builder', 'destinations', 'packages', 'itinerary_builder', 'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons'],
+  marketing: ['dashboard', 'page_builder', 'marketplace_collections', 'destinations', 'packages', 'itinerary_builder', 'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons'],
   finance: ['dashboard', 'revenue', 'payments', 'coupons', 'reports', 'audit_logs'],
 };
 

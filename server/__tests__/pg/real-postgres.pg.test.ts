@@ -469,4 +469,91 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
     await prisma.webhookEventLog.deleteMany({ where: { externalEventId: extId } }).catch(() => null);
     await prisma.siteContent.deleteMany({ where: { organizationId: { in: [orgA.id, orgB.id] } } }).catch(() => null);
   });
+
+  it('verifies Phase 4 PostgreSQL tables and enforces WishlistItem, HomepageCollection & InquiryQuote constraints', async () => {
+    const tables = (await prisma.$queryRaw`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+    `) as Array<{ table_name: string }>;
+    const tableNames = new Set(tables.map((t) => t.table_name));
+    assert.equal(tableNames.has('HomepageCollection'), true, 'Missing HomepageCollection table');
+    assert.equal(tableNames.has('WishlistItem'), true, 'Missing WishlistItem table');
+    assert.equal(tableNames.has('InquiryQuote'), true, 'Missing InquiryQuote table');
+    assert.equal(tableNames.has('MarketplaceEvent'), true, 'Missing MarketplaceEvent table');
+
+    const p = prisma as any;
+    const org = await prisma.organization.create({
+      data: { name: `PG Marketplace Org ${runSuffix}`, slug: `pg-mp-org-${runSuffix}` },
+    });
+    createdOrgIds.push(org.id);
+
+    const user = await prisma.user.create({
+      data: { email: `pg-mp-user-${runSuffix}@example.com`, name: 'PG Tourist', role: 'user' },
+    });
+    createdUserIds.push(user.id);
+
+    const col = await p.homepageCollection.create({
+      data: {
+        slug: `pg-collection-${runSuffix}`,
+        title: 'Winter Highlights',
+        sectionType: 'SEASONAL_BANNER',
+        organizationId: org.id,
+        configJson: { season: 'Winter' },
+      },
+    });
+    assert.ok(col.id);
+
+    await p.wishlistItem.create({
+      data: { userId: user.id, itemType: 'PACKAGE', itemId: `pkg-pg-${runSuffix}` },
+    });
+    await assert.rejects(
+      async () => {
+        await p.wishlistItem.create({
+          data: { userId: user.id, itemType: 'PACKAGE', itemId: `pkg-pg-${runSuffix}` },
+        });
+      },
+      (err: any) => err?.code === 'P2002'
+    );
+
+    const inq = await prisma.inquiry.create({
+      data: {
+        organizationId: org.id,
+        userId: user.id,
+        customerName: 'PG Tourist',
+        email: `pg-mp-user-${runSuffix}@example.com`,
+        phone: '+919900112233',
+        destination: 'Gulmarg',
+        duration: '4N',
+        travelers: '2 Adults',
+        budget: '40000',
+        accommodation: 'Luxury',
+      },
+    });
+    const quote = await p.inquiryQuote.create({
+      data: {
+        inquiryId: inq.id,
+        organizationId: org.id,
+        title: 'Verified Winter Quote',
+        priceInr: '42500.50',
+      },
+    });
+    assert.equal(Number(quote.priceInr), 42500.5);
+
+    await p.marketplaceEvent.create({
+      data: {
+        eventType: 'SEARCH',
+        sessionHash: `hash-${runSuffix}`,
+        userId: user.id,
+        organizationId: org.id,
+        consentGranted: true,
+        metadataJson: { destination: 'Gulmarg' },
+      },
+    });
+
+    await p.inquiryQuote.deleteMany({ where: { id: quote.id } }).catch(() => null);
+    await prisma.inquiry.deleteMany({ where: { id: inq.id } }).catch(() => null);
+    await p.wishlistItem.deleteMany({ where: { userId: user.id } }).catch(() => null);
+    await p.homepageCollection.deleteMany({ where: { id: col.id } }).catch(() => null);
+  });
 });

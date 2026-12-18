@@ -15,6 +15,7 @@ export default {
     extend: {
       fontFamily: {
         display: ["'Outfit'", "sans-serif"],
+        editorial: ["'Playfair Display'", "'Cormorant Garamond'", "Georgia", "serif"],
         sans: ["'Plus Jakarta Sans'", "sans-serif"],
       },
       fontSize: {
@@ -91,6 +92,17 @@ export default {
           slate: "#4A5568",
           muted: "#718096",
           border: "#E2E8F0",
+        },
+        marketplace: {
+          ivory: "#FAF7F2",
+          sand: "#F3EDE2",
+          border: "#E7E2D8",
+          pine: "#14362B",
+          "pine-dark": "#0C231B",
+          saffron: "#D9822B",
+          "saffron-hover": "#C06E1E",
+          ink: "#111827",
+          muted: "#4B5563",
         },
       },
       borderRadius: {

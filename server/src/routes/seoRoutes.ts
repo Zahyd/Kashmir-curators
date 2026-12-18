@@ -24,8 +24,8 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
     const domain = resolvePublicAppBaseUrl(req, storefrontOrg);
 
     const staticPages = isOperatorStorefront
-      ? ['', '/packages', '/hotels', '/cabs']
-      : ['', '/packages', '/hotels', '/cabs', '/planner', '/vendor', '/agent/landing', '/hospitality/landing', '/driver/landing'];
+      ? ['', '/explore', '/packages', '/hotels', '/cabs', '/experiences']
+      : ['', '/explore', '/packages', '/hotels', '/cabs', '/experiences', '/planner', '/vendor', '/agent/landing', '/hospitality/landing', '/driver/landing'];
 
     const dbPackages = await prisma.package.findMany({
       where: isOperatorStorefront
@@ -89,6 +89,7 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
     xml += `</urlset>`;
 
     res.header('Content-Type', 'application/xml');
+    res.header('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.send(xml);
   } catch (error: any) {
     console.error('[SEO: Sitemap] Dynamic generation failed:', error.message);

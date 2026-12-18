@@ -126,6 +126,7 @@ export const createPackage = async (req: any, res: Response) => {
       moderationStatus,
       cancellationPolicy,
       taxRatePct,
+      category,
     } = req.body;
 
     const normalizedScope = visibilityScope ? String(visibilityScope).toUpperCase() : 'MARKETPLACE_SHARED';
@@ -154,8 +155,9 @@ export const createPackage = async (req: any, res: Response) => {
       duration: String(duration),
       price: Number(price),
       originalPrice: Number(originalPrice || price),
-      rating: Number(rating || 4.8),
+      rating: Number(reviewCount || 0) > 0 && rating !== undefined ? Number(rating) : 0,
       reviewCount: Number(reviewCount || 0),
+      category: category ? String(category) : 'Holiday Packages',
       image: imageUrl || '',
       highlights: JSON.stringify(Array.isArray(highlights) ? highlights : []),
       inclusions: JSON.stringify(Array.isArray(inclusions) ? inclusions : []),
@@ -218,6 +220,7 @@ export const updatePackage = async (req: any, res: Response) => {
     if (req.body.isFeatured !== undefined) updateData.isFeatured = Boolean(req.body.isFeatured);
     if (req.body.cancellationPolicy !== undefined) updateData.cancellationPolicy = String(req.body.cancellationPolicy);
     if (req.body.taxRatePct !== undefined) updateData.taxRatePct = Number(req.body.taxRatePct);
+    if (req.body.category !== undefined) updateData.category = String(req.body.category);
     if (req.body.visibilityScope !== undefined) {
       const scope = String(req.body.visibilityScope).toUpperCase();
       if (!ALLOWED_VISIBILITY_SCOPES.includes(scope as any)) {
@@ -302,6 +305,7 @@ export const createPackageReview = async (req: any, res: Response) => {
     const userId = req.user?.id || null;
 
     let isVerified = false;
+    let bookingId: string | null = null;
     if (userId) {
       const packageObj = await prisma.package.findUnique({ where: { id: String(id) } });
       if (packageObj) {
@@ -309,39 +313,46 @@ export const createPackageReview = async (req: any, res: Response) => {
           where: {
             userId,
             itemName: packageObj.name,
-            status: 'confirmed'
-          }
+            status: 'confirmed',
+          },
+          select: { id: true },
         });
         if (completedBooking) {
           isVerified = true;
+          bookingId = completedBooking.id;
         }
       }
     }
 
     const review = await prisma.packageReview.create({
       data: {
-        packageId: id,
+        packageId: String(id),
         userId,
-        userName: String(userName || req.user?.name || 'Anonymous'),
+        bookingId,
+        verifiedBooking: isVerified,
+        userName: String(userName || req.user?.name || 'Verified Traveler'),
         userAvatar: userAvatar || '',
-        rating: Number(rating),
+        rating: Math.min(5, Math.max(1, Number(rating) || 5)),
         text: String(text),
         tripType: tripType || 'Leisure',
-        isVerified
-      }
+        isVerified,
+      },
     });
 
-    const packageReviews = await prisma.packageReview.findMany({
-      where: { packageId: id }
+    const verifiedReviews = await prisma.packageReview.findMany({
+      where: { packageId: String(id), isVerified: true },
     });
-    const avgRating = packageReviews.reduce((sum, r) => sum + r.rating, 0) / packageReviews.length;
-    
+    const avgRating =
+      verifiedReviews.length > 0
+        ? Number((verifiedReviews.reduce((sum, r) => sum + r.rating, 0) / verifiedReviews.length).toFixed(1))
+        : 0;
+
     await prisma.package.update({
-      where: { id },
+      where: { id: String(id) },
       data: {
-        rating: Number(avgRating.toFixed(1)),
-        reviewCount: packageReviews.length
-      }
+        rating: avgRating,
+        reviewCount: verifiedReviews.length,
+      },
     });
 
     if (req.io) {

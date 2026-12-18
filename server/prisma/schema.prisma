@@ -71,6 +71,10 @@ model Organization {
   seasonalCampaigns     SeasonalCampaign[]
   metaPageBindings      MetaPageBinding[]
   webhookEvents         WebhookEventLog[]
+  homepageCollections   HomepageCollection[]
+  wishlistItems         WishlistItem[]
+  inquiryQuotes         InquiryQuote[]
+  marketplaceEvents     MarketplaceEvent[]
 
   @@index([slug])
   @@index([type])
@@ -105,8 +109,10 @@ model User {
   createdAt         DateTime                 @default(now())
   updatedAt         DateTime                 @updatedAt
 
-  sessions      Session[]
-  accounts      Account[]
+  sessions          Session[]
+  accounts          Account[]
+  wishlistItems     WishlistItem[]
+  marketplaceEvents MarketplaceEvent[]
 
   @@index([organizationId])
   @@index([organizationId, createdAt])
@@ -145,6 +151,7 @@ model Package {
   itinerary          String              // JSON string
   bestSeason         String
   difficulty         String
+  category           String              @default("Holiday Packages")
   isActive           Boolean             @default(true)
   isFeatured         Boolean             @default(false)
   organizationId     String?
@@ -161,6 +168,7 @@ model Package {
 
   @@index([organizationId, createdAt])
   @@index([visibilityScope, moderationStatus, isActive])
+  @@index([category, isActive, moderationStatus])
 }
 
 model Hotel {
@@ -387,6 +395,11 @@ model Inquiry {
   campaignAttribution    String?
   lastContactedAt        DateTime?
   nextFollowUpDate       DateTime?
+  consentAccepted        Boolean            @default(true)
+  utmSource              String?
+  utmMedium              String?
+  utmCampaign            String?
+  quotes                 InquiryQuote[]
 
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -760,19 +773,23 @@ model TravelAdvisory {
 }
 
 model PackageReview {
-  id           String    @id @default(uuid())
-  packageId    String
-  userId       String?
-  userName     String
-  userAvatar   String?
-  rating       Int
-  text         String
-  date         DateTime  @default(now())
-  helpful      Int       @default(0)
-  tripType     String?
-  isVerified   Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id              String    @id @default(uuid())
+  packageId       String
+  userId          String?
+  bookingId       String?
+  verifiedBooking Boolean   @default(false)
+  userName        String
+  userAvatar      String?
+  rating          Int
+  text            String
+  date            DateTime  @default(now())
+  helpful         Int       @default(0)
+  tripType        String?
+  isVerified      Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([packageId, isVerified])
 }
 
 model HotelReservation {
@@ -1640,5 +1657,84 @@ model WebhookEventLog {
 
   @@unique([provider, externalEventId])
   @@index([status, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+model HomepageCollection {
+  id             String        @id @default(uuid())
+  slug           String        @unique
+  title          String
+  subtitle       String?
+  sectionType    String        @default("FEATURED_PRODUCTS") // FEATURED_PRODUCTS, SEASONAL_BANNER, DESTINATION_GRID, CATEGORY_CONFIG, STAYS_SHOWCASE, EXPERIENCES_CAROUSEL, OPERATORS_SHOWCASE
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  visibilityRule String        @default("ALL") // ALL, LOGGED_IN, GUEST
+  configJson     Json
+  sortOrder      Int           @default(0)
+  isActive       Boolean       @default(true)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@index([organizationId, sortOrder])
+}
+
+model WishlistItem {
+  id             String        @id @default(uuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  itemType       String        // PACKAGE, HOTEL, CAB, LISTING
+  itemId         String
+  titleSnapshot  String?
+  priceSnapshot  Float?
+  imageSnapshot  String?
+  createdAt      DateTime      @default(now())
+
+  @@unique([userId, itemType, itemId])
+  @@index([userId, createdAt])
+}
+
+model InquiryQuote {
+  id                 String       @id @default(uuid())
+  inquiryId          String
+  inquiry            Inquiry      @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  organizationId     String
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title              String
+  summary            String?
+  priceInr           Decimal      @db.Decimal(12, 2)
+  currency           String       @default("INR")
+  inclusionsJson     Json?
+  cancellationPolicy String?
+  validUntil         DateTime?
+  status             String       @default("SUBMITTED") // PENDING_OPERATOR, SUBMITTED, ACCEPTED, DECLINED, EXPIRED
+  createdByUserId    String?
+  acceptedAt         DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([inquiryId, status])
+  @@index([organizationId, createdAt])
+}
+
+model MarketplaceEvent {
+  id             String        @id @default(uuid())
+  eventType      String
+  sessionHash    String
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  itemType       String?
+  itemId         String?
+  metadataJson   Json?
+  consentGranted Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+
+  @@index([eventType, createdAt])
   @@index([organizationId, createdAt])
 }

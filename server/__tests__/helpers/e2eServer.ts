@@ -41,6 +41,7 @@ const testimonialRoutes = require('../../src/routes/testimonialRoutes').default;
 const faqRoutes = require('../../src/routes/faqRoutes').default;
 const flightRoutes = require('../../src/routes/flightRoutes').default;
 const walletRoutes = require('../../src/routes/walletRoutes').default;
+const marketplaceRoutes = require('../../src/routes/marketplaceRoutes').default;
 const { notificationService } = require('../../src/services/notificationService');
 
 const capturedRecoveryCodes = new Map<string, string>();
@@ -64,8 +65,30 @@ async function seedBaselineData() {
       slug: 'kashmir-curators',
       type: 'DMC_PLATFORM',
       status: 'ACTIVE',
-      tier: 'ENTERPRISE'
+      tier: 'ENTERPRISE',
+      isMarketplaceVerified: true,
     }
+  });
+
+  await inMemoryPrisma.organization.create({
+    data: {
+      id: 'org-e2e-operator',
+      name: 'Alpine Kashmir Travels',
+      slug: 'alpine-kashmir-travels',
+      type: 'AGENCY',
+      city: 'Srinagar',
+      status: 'ACTIVE',
+      tier: 'PRO_DMC',
+      isMarketplaceVerified: true,
+      settings: JSON.stringify({
+        branding: {
+          agencyName: 'Alpine Kashmir Travels',
+          tagline: 'J&K Department of Tourism Registered Expedition & Houseboat Operator',
+          operatingSince: '2011',
+          licenseNumber: 'JK-DOT-2011-044',
+        },
+      }),
+    },
   });
 
   await Promise.all([
@@ -1128,9 +1151,31 @@ async function seedBaselineData() {
         ]),
         bestSeason: 'Dec – May',
         difficulty: 'Relaxed',
+        organizationId: 'org-e2e-operator',
+        visibilityScope: 'MARKETPLACE_SHARED',
+        moderationStatus: 'VERIFIED',
         isActive: true,
         isFeatured: true
       }
+    }),
+    inMemoryPrisma.vendorListing.create({
+      data: {
+        id: 'exp-e2e-shikara',
+        vendorId: 'u-ops-001',
+        organizationId: 'org-e2e-operator',
+        title: 'Sunrise Nigeen Wooden Shikara & Kahwa Trail',
+        category: 'ACTIVITY',
+        location: 'Srinagar',
+        description: 'Early morning lotus backwater shikara excursion with saffron kahwa.',
+        basePrice: 1850,
+        images: JSON.stringify(['https://images.unsplash.com/photo-1597074866923-dc0589150358?w=800']),
+        amenitiesOrFeatures: JSON.stringify(['Certified Boatman', 'Kashmiri Kahwa']),
+        verificationStatus: 'VERIFIED',
+        visibilityScope: 'MARKETPLACE_SHARED',
+        rating: 0,
+        reviewCount: 0,
+        isActive: true,
+      },
     }),
     inMemoryPrisma.package.create({
       data: {
@@ -1280,6 +1325,7 @@ async function start() {
   app.use('/api/flights', flightRoutes);
   app.use('/api/wallets', walletRoutes);
   app.use('/api/wallet', walletRoutes);
+  app.use('/api/marketplace', marketplaceRoutes);
 
   app.get('/health-check', (_req, res) => {
     res.json({ status: 'ok', mode: 'e2e-in-memory' });

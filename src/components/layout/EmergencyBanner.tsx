@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ShieldAlert, Phone, ExternalLink, X, ChevronRight, Sparkles } from 'lucide-react';
-import { io } from 'socket.io-client';
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS, isSearchBot } from '@/lib/api';
 
 interface ActiveAdvisory {
@@ -21,29 +20,38 @@ export default function EmergencyBanner() {
     fetchActiveAdvisories();
     if (isSearchBot) return;
 
-    let socket: ReturnType<typeof io> | null = null;
-    const timer = window.setTimeout(() => {
-      socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
-      socket.on('emergency-mode-alert', (advisory) => {
-        setActiveAdvisory(advisory);
-        setIsDismissed(false);
-      });
-
-      socket.on('emergency-mode-toggled', (data) => {
-        if (data.active) {
-          setActiveAdvisory(data.advisory);
+    let cancelled = false;
+    let socket: { disconnect: () => void } | null = null;
+    const timer = window.setTimeout(async () => {
+      try {
+        const { io } = await import('socket.io-client');
+        if (cancelled) return;
+        const s = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
+        socket = s;
+        s.on('emergency-mode-alert', (advisory) => {
+          setActiveAdvisory(advisory);
           setIsDismissed(false);
-        } else {
-          setActiveAdvisory(null);
-        }
-      });
+        });
 
-      socket.on('advisory-updated', () => {
-        fetchActiveAdvisories();
-      });
-    }, 1500);
+        s.on('emergency-mode-toggled', (data) => {
+          if (data.active) {
+            setActiveAdvisory(data.advisory);
+            setIsDismissed(false);
+          } else {
+            setActiveAdvisory(null);
+          }
+        });
+
+        s.on('advisory-updated', () => {
+          fetchActiveAdvisories();
+        });
+      } catch {
+        // Realtime listener optional
+      }
+    }, 2500);
 
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       socket?.disconnect();
     };

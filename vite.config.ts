@@ -30,12 +30,17 @@ export default defineConfig(({ mode }) => ({
     chunkSizeWarningLimit: 800,
     modulePreload: {
       resolveDependencies: (_filename, deps) =>
-        deps.filter((dep) => !/(vendor-pdf|vendor-charts|vendor-dnd|vendor-sentry)/.test(dep)),
+        deps.filter((dep) => !/(vendor-pdf|vendor-charts|vendor-dnd|vendor-sentry|vendor-sanitize)/.test(dep)),
     },
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
+            {
+              name: 'vendor-utils',
+              test: /(?:vite[\\/]preload-helper|commonjsHelpers|modulepreload-polyfill|[\\/]node_modules[\\/](clsx|tailwind-merge|class-variance-authority|tslib)[\\/])/,
+              priority: 45,
+            },
             {
               name: 'vendor-react',
               test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run[\\/]router)[\\/]/,
@@ -62,6 +67,11 @@ export default defineConfig(({ mode }) => ({
               priority: 25,
             },
             {
+              name: 'vendor-sanitize',
+              test: /[\\/]node_modules[\\/]dompurify[\\/]/,
+              priority: 25,
+            },
+            {
               name: 'vendor-ui',
               test: /[\\/]node_modules[\\/](@radix-ui|cmdk|vaul)[\\/]/,
               priority: 25,
@@ -78,7 +88,7 @@ export default defineConfig(({ mode }) => ({
             },
             {
               name: 'vendor-pdf',
-              test: /[\\/]node_modules[\\/](jspdf|html2canvas|canvg|dompurify)[\\/]/,
+              test: /[\\/]node_modules[\\/](jspdf|html2canvas|canvg)[\\/]/,
               priority: 20,
             },
           ],

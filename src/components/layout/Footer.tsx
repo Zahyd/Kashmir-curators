@@ -20,21 +20,23 @@ import { useCurrency, SUPPORTED_CURRENCIES, CurrencyCode } from '@/contexts/Curr
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
 const DEFAULT_COLLECTIONS = [
-  { label: 'Signature Packages', href: '/packages' },
-  { label: 'Houseboats & Stays', href: '/hotels' },
-  { label: '4x4 Mountain Fleet', href: '/cabs' },
+  { label: 'Explore Marketplace', href: '/explore' },
+  { label: 'Holiday Packages', href: '/packages' },
+  { label: 'Hotels & Houseboats', href: '/hotels' },
+  { label: 'Experiences & Activities', href: '/experiences' },
+  { label: '4x4 Mountain Transport', href: '/cabs' },
   { label: 'Road Radar & Passes', href: '/travel-status', isLive: true },
-  { label: 'AI Trip Customizer', href: '/planner' },
-  { label: 'About The Curators', href: '/about' },
+  { label: 'Saved Wishlist', href: '/wishlist' },
+  { label: 'About Kashmir Curators', href: '/about' },
 ];
 
 const DEFAULT_GEOGRAPHY = [
-  { label: 'Srinagar & Dal Lake', href: '/packages?destination=Srinagar' },
-  { label: 'Gulmarg Alpine Slopes', href: '/packages?destination=Gulmarg' },
-  { label: 'Pahalgam Lidder Valley', href: '/packages?destination=Pahalgam' },
-  { label: 'Sonamarg Glacier Meadow', href: '/packages?destination=Sonamarg' },
-  { label: 'Doodhpathri Pine Meadows', href: '/packages?destination=Doodhpathri' },
-  { label: 'Gurez & Frontier Passes', href: '/packages?destination=Gurez' },
+  { label: 'Srinagar & Dal Lake', href: '/explore?destination=Srinagar' },
+  { label: 'Gulmarg Alpine Slopes', href: '/explore?destination=Gulmarg' },
+  { label: 'Pahalgam Lidder Valley', href: '/explore?destination=Pahalgam' },
+  { label: 'Sonamarg Glacier Meadow', href: '/explore?destination=Sonamarg' },
+  { label: 'Yusmarg Alpine Meadows', href: '/explore?destination=Yusmarg' },
+  { label: 'Doodhpathri Pine Valleys', href: '/explore?destination=Doodhpathri' },
 ];
 
 const B2B_ECOSYSTEM = [
@@ -51,8 +53,12 @@ export default function Footer() {
   const { footer: footerInfo, socialMedia: socialLinks } = useLandingPageContent();
 
   return (
-    <footer className="bg-[#05080a] text-white border-t border-white/10 relative overflow-hidden transition-colors">
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-amber-500/5 blur-[140px] opacity-40 pointer-events-none" />
+    <footer className="bg-[#0C231B] text-white border-t border-[#1E4D3E] relative overflow-hidden transition-colors">
+      <div
+        aria-hidden="true"
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full h-[460px] opacity-40 pointer-events-none"
+        style={{ background: 'radial-gradient(closest-side, rgba(217, 130, 43, 0.14), transparent)' }}
+      />
 
       <div className="container mx-auto px-4 sm:px-6 py-14 md:py-20 relative z-10">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 md:gap-8">

@@ -83,6 +83,7 @@ const allMenuItems: MenuItem[] = [
 
   // Atelier CMS & Inventory
   { id: 'page_builder', label: 'Visual Page Builder', icon: Layers, badge: 'CMS', category: 'ATELIER INVENTORY' },
+  { id: 'marketplace_collections', label: 'Marketplace Collections', icon: Compass, badge: 'NEW', category: 'ATELIER INVENTORY' },
   { id: 'destinations', label: 'Destinations CMS', icon: MapPin, category: 'ATELIER INVENTORY' },
   { id: 'packages', label: 'Packages CMS', icon: Package, category: 'ATELIER INVENTORY' },
   { id: 'itinerary_builder', label: 'Itinerary Builder', icon: Route, category: 'ATELIER INVENTORY' },

@@ -50,6 +50,7 @@ import salesRoutes from './routes/salesRoutes';
 import metaLeadRoutes from './routes/metaLeadRoutes';
 import auditRoutes from './routes/auditRoutes';
 import organizationRoutes from './routes/organizationRoutes';
+import marketplaceRoutes from './routes/marketplaceRoutes';
 import { tenantMiddleware } from './middleware/tenantMiddleware';
 import { requestCorrelationMiddleware } from './middleware/requestCorrelation';
 import { centralizedErrorHandler } from './middleware/errorHandler';
@@ -346,6 +347,7 @@ app.use('/api/sales/meta-leads', metaLeadRoutes);
 app.use('/api/webhooks/meta-leads', metaLeadRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/organizations', organizationRoutes);
+app.use('/api/marketplace', marketplaceRoutes);
 app.use('/', seoRoutes);
 
 const healthCheckHandler = (_req: express.Request, res: express.Response) => {

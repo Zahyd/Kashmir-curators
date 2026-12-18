@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { 
+import React, { useState, useEffect, useCallback } from 'react';
+import {
   Compass, 
   Calendar, 
   MapPin, 
@@ -15,7 +15,8 @@ import {
   CheckCircle2, 
   Clock, 
   Send,
-  Loader2
+  Loader2,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,6 +24,11 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { CustomerInquiry } from '../types';
+import {
+  fetchMyTripQuoteRequests,
+  acceptMarketplaceQuoteApi,
+  type TravelerTripRequest,
+} from '@/lib/marketplaceApi';
 
 interface CustomProposalsDeskProps {
   inquiries: CustomerInquiry[];
@@ -41,6 +47,30 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
   const [feedbackInput, setFeedbackInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filterTab, setFilterTab] = useState<'ALL' | 'READY' | 'CURATING' | 'BOOKED'>('ALL');
+  const [marketplaceRequests, setMarketplaceRequests] = useState<TravelerTripRequest[]>([]);
+  const [acceptingQuoteId, setAcceptingQuoteId] = useState<string | null>(null);
+
+  const loadMarketplaceQuotes = useCallback(async () => {
+    const reqs = await fetchMyTripQuoteRequests();
+    setMarketplaceRequests(reqs);
+  }, []);
+
+  useEffect(() => {
+    void loadMarketplaceQuotes();
+  }, [loadMarketplaceQuotes]);
+
+  const handleAcceptOperatorQuote = async (quoteId: string) => {
+    setAcceptingQuoteId(quoteId);
+    try {
+      await acceptMarketplaceQuoteApi(quoteId);
+      toast.success('Operator quotation accepted! Moving inquiry to payment confirmation.');
+      await loadMarketplaceQuotes();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to accept quote');
+    } finally {
+      setAcceptingQuoteId(null);
+    }
+  };
 
   const filteredInquiries = inquiries.filter(inq => {
     if (filterTab === 'READY' && inq.status !== 'Ready for Review') return false;
@@ -150,6 +180,79 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
           ))}
         </div>
       </div>
+
+      {/* Proposals Cards List */}
+      {marketplaceRequests.some((r) => r.quotes && r.quotes.length > 0) && (
+        <div className="bg-slate-900/90 border border-amber-500/30 rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[10px] font-mono uppercase font-bold text-amber-400">
+                Marketplace Operator Quotations
+              </span>
+              <h3 className="font-display text-lg font-bold text-white">
+                Compare Competing Operator Offers
+              </h3>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {marketplaceRequests
+              .filter((r) => r.quotes && r.quotes.length > 0)
+              .map((req) => (
+                <div key={req.id} className="space-y-3 border-t border-white/10 pt-3">
+                  <p className="text-xs text-white/75 font-semibold">
+                    {req.destination} · {req.duration} ({req.travelers}) — Ref{' '}
+                    <span className="font-mono text-amber-300">{req.leadId || req.id.slice(0, 8)}</span>
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {req.quotes.map((q) => (
+                      <div
+                        key={q.id}
+                        className="p-4 rounded-2xl bg-black/40 border border-white/10 flex flex-col justify-between gap-3"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-emerald-300 inline-flex items-center gap-1">
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              {q.organization?.name || 'Verified Operator'}
+                            </span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white">
+                              {q.status}
+                            </span>
+                          </div>
+                          <h4 className="font-bold text-white text-sm">{q.title}</h4>
+                          {q.summary && <p className="text-xs text-white/65">{q.summary}</p>}
+                          <p className="text-lg font-black text-amber-400">
+                            ₹{Number(q.priceInr || 0).toLocaleString('en-IN')}
+                          </p>
+                          {q.cancellationPolicy && (
+                            <p className="text-[11px] text-white/55">
+                              Cancellation: {q.cancellationPolicy}
+                            </p>
+                          )}
+                        </div>
+                        {q.status === 'SUBMITTED' && (
+                          <Button
+                            size="sm"
+                            disabled={acceptingQuoteId === q.id}
+                            onClick={() => handleAcceptOperatorQuote(q.id)}
+                            className="w-full h-9 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs"
+                          >
+                            {acceptingQuoteId === q.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              'Accept Operator Quote'
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* Proposals Cards List */}
       {filteredInquiries.length === 0 ? (

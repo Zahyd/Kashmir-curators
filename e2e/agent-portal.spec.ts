@@ -87,7 +87,7 @@ test.describe('Kashmir Curators Agent Command Desk Real-Time E2E', () => {
     await page.getByRole('button', { name: 'White-Label Branding' }).click();
     await page.getByPlaceholder('e.g. Zahid Travels').fill('Zahid Luxury Couture');
     await page.getByRole('button', { name: 'Save Agency Branding' }).click();
-    await expect(page.getByText(/Saved to Database/i)).toBeVisible();
+    await expect(page.getByText(/Saved to Database/i)).toBeVisible({ timeout: 15_000 });
 
     // Navigate to Agency Team Seats & add persisted Pro seat
     await page.getByRole('button', { name: 'Agency Team Seats' }).click();

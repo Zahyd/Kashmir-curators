@@ -53,6 +53,10 @@ const DEFAULT_TIMESTAMPS = new Set([
   'rateHold',
   'metaPageBinding',
   'webhookEventLog',
+  'homepageCollection',
+  'wishlistItem',
+  'inquiryQuote',
+  'marketplaceEvent',
 ]);
 
 const CREATED_AT_ONLY = new Set([
@@ -67,6 +71,8 @@ const CREATED_AT_ONLY = new Set([
   'auditLog',
   'walletTransaction',
   'driverPayout',
+  'wishlistItem',
+  'marketplaceEvent',
 ]);
 
 const MODEL_NAMES = [
@@ -132,6 +138,10 @@ const MODEL_NAMES = [
   'rateHold',
   'metaPageBinding',
   'webhookEventLog',
+  'homepageCollection',
+  'wishlistItem',
+  'inquiryQuote',
+  'marketplaceEvent',
 ] as const;
 
 type ModelName = (typeof MODEL_NAMES)[number];
@@ -343,6 +353,22 @@ export function createInMemoryPrisma() {
         return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
       case 'siteContent.organization':
         return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'hotel.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'cab.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'inquiry.quotes':
+        return db.inquiryQuote.filter((q) => q.inquiryId === row.id);
+      case 'inquiryQuote.inquiry':
+        return db.inquiry.find((i) => i.id === row.inquiryId) || null;
+      case 'inquiryQuote.organization':
+        return db.organization.find((o) => o.id === row.organizationId) || null;
+      case 'wishlistItem.user':
+        return db.user.find((u) => u.id === row.userId) || null;
+      case 'wishlistItem.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'homepageCollection.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
       default:
         return null;
     }
@@ -412,6 +438,16 @@ export function createInMemoryPrisma() {
         if (
           row.provider !== cond.provider ||
           row.externalEventId !== cond.externalEventId
+        ) {
+          return false;
+        }
+        continue;
+      }
+      if (key === 'userId_itemType_itemId' && cond && typeof cond === 'object') {
+        if (
+          row.userId !== cond.userId ||
+          row.itemType !== cond.itemType ||
+          row.itemId !== cond.itemId
         ) {
           return false;
         }
@@ -731,9 +767,12 @@ export function createInMemoryPrisma() {
     } else if (model === 'package') {
       record.isActive = record.isActive ?? true;
       record.isFeatured = record.isFeatured ?? false;
+      record.category = record.category ?? 'Holiday Packages';
       record.visibilityScope = record.visibilityScope ?? 'MARKETPLACE_SHARED';
       record.moderationStatus = record.moderationStatus ?? 'VERIFIED';
       record.taxRatePct = record.taxRatePct ?? 5.0;
+      record.rating = record.rating ?? 0;
+      record.reviewCount = record.reviewCount ?? 0;
     } else if (model === 'hotel') {
       record.isActive = record.isActive ?? true;
       record.rating = record.rating ?? 0;
@@ -886,6 +925,17 @@ export function createInMemoryPrisma() {
       record.attempts = record.attempts ?? 1;
     } else if (model === 'siteContent') {
       record.organizationId = record.organizationId ?? 'kc-primary-dmc';
+    } else if (model === 'homepageCollection') {
+      record.sectionType = record.sectionType ?? 'FEATURED_PRODUCTS';
+      record.visibilityRule = record.visibilityRule ?? 'ALL';
+      record.sortOrder = record.sortOrder ?? 0;
+      record.isActive = record.isActive ?? true;
+      record.configJson = record.configJson ?? {};
+    } else if (model === 'inquiryQuote') {
+      record.currency = record.currency ?? 'INR';
+      record.status = record.status ?? 'SUBMITTED';
+    } else if (model === 'marketplaceEvent') {
+      record.consentGranted = record.consentGranted ?? false;
     } else if (model === 'cabReservation') {
       record.status = record.status ?? 'ALLOCATED';
       record.travelersCount = record.travelersCount ?? 2;

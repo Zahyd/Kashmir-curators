@@ -7,7 +7,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { TeamAuthProvider } from "@/contexts/TeamAuthContext";
 import { LeadCaptureProvider } from "@/contexts/LeadCaptureContext";
+import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
+import { ProductComparisonDrawer } from "@/components/marketplace/ProductComparisonDrawer";
+import { MarketplaceConsentBanner } from "@/components/marketplace/MarketplaceConsentBanner";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import EmergencyBanner from "./components/layout/EmergencyBanner";
 import PageLoading from "./components/layout/PageLoading";
@@ -20,6 +23,10 @@ const CallbackRequestModal = lazy(() => import("@/components/leads/CallbackReque
 // Lazy-loaded routes for enterprise-grade performance & bundle optimization
 const Index = lazy(() => import("./pages/Index"));
 const Packages = lazy(() => import("./pages/Packages"));
+const ExploreMarketplace = lazy(() => import("./pages/ExploreMarketplace"));
+const Experiences = lazy(() => import("./pages/Experiences"));
+const OperatorStorefrontPage = lazy(() => import("./pages/OperatorStorefrontPage"));
+const WishlistPage = lazy(() => import("./pages/WishlistPage"));
 const PackageDetail = lazy(() => import("./pages/PackageDetail"));
 const Hotels = lazy(() => import("./pages/Hotels"));
 const Cabs = lazy(() => import("./pages/Cabs"));
@@ -66,6 +73,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <TeamAuthProvider>
         <AuthProvider>
+          <MarketplaceProvider>
           <CurrencyProvider>
             <LeadCaptureProvider>
               <ThemeProvider>
@@ -82,6 +90,10 @@ const App = () => {
                       <Suspense fallback={<PageLoading fullScreen />}>
                         <Routes>
                         <Route path="/" element={<Index />} />
+                        <Route path="/explore" element={<ExploreMarketplace />} />
+                        <Route path="/experiences" element={<Experiences />} />
+                        <Route path="/operators/:slug" element={<OperatorStorefrontPage />} />
+                        <Route path="/wishlist" element={<WishlistPage />} />
                         <Route path="/packages" element={<Packages />} />
                         <Route path="/packages/:id" element={<PackageDetail />} />
                         <Route path="/hotels" element={<Hotels />} />
@@ -202,11 +214,16 @@ const App = () => {
                       </Routes>
                       </Suspense>
                     </ErrorBoundary>
+                    <Suspense fallback={null}>
+                      <ProductComparisonDrawer />
+                      <MarketplaceConsentBanner />
+                    </Suspense>
                   </BrowserRouter>
                 </TooltipProvider>
               </ThemeProvider>
             </LeadCaptureProvider>
           </CurrencyProvider>
+          </MarketplaceProvider>
         </AuthProvider>
       </TeamAuthProvider>
     </QueryClientProvider>

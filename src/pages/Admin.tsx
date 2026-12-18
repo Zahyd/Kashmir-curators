@@ -73,6 +73,7 @@ const CMSProfile = lazy(() => import('@/components/admin/CMSProfile'));
 const CMSReservations = lazy(() => import('@/components/admin/CMSReservations'));
 const CMSDisruptions = lazy(() => import('@/components/admin/CMSDisruptions'));
 const CMSPageBuilder = lazy(() => import('@/components/admin/CMSPageBuilder'));
+const CMSMarketplaceCollections = lazy(() => import('@/components/admin/CMSMarketplaceCollections'));
 const CMSDestinations = lazy(() => import('@/components/admin/CMSDestinations'));
 const CMSItineraryBuilder = lazy(() => import('@/components/admin/CMSItineraryBuilder'));
 const CMSActivities = lazy(() => import('@/components/admin/CMSActivities'));
@@ -704,6 +705,7 @@ export default function Admin() {
       case 'profile': return <div className="animate-in fade-in duration-300"><CMSProfile /></div>;
       case 'content': return <div className="animate-in fade-in duration-300"><CMSSiteContent /></div>;
       case 'page_builder': return <div className="animate-in fade-in duration-300"><CMSPageBuilder /></div>;
+      case 'marketplace_collections': return <div className="animate-in fade-in duration-300"><CMSMarketplaceCollections /></div>;
       case 'destinations': return <div className="animate-in fade-in duration-300"><CMSDestinations /></div>;
       case 'itinerary_builder': return <div className="animate-in fade-in duration-300"><CMSItineraryBuilder /></div>;
       case 'activities': return <div className="animate-in fade-in duration-300"><CMSActivities /></div>;

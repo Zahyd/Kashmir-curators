@@ -293,15 +293,15 @@ const AgentLandingContent: React.FC = () => {
             <span>Official Jammu &amp; Kashmir B2B Travel Operating System</span>
           </div>
 
-          <div className="min-h-[280px] sm:min-h-0 flex flex-col justify-start">
-          <h1 className="text-[28px] sm:text-5xl lg:text-6xl font-display font-black text-[#111439] dark:text-white tracking-tight max-w-5xl mx-auto leading-[1.12]">
+          <div className="min-h-[260px] sm:min-h-[220px] flex flex-col justify-start">
+          <h1 className="text-[28px] sm:text-5xl lg:text-6xl font-display font-extrabold text-[#111439] dark:text-white tracking-tight max-w-5xl mx-auto leading-[1.15]">
             Empower Your Travel Agency with <br className="hidden sm:inline" />
             <span className="bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-600 dark:from-amber-300 dark:via-amber-400 dark:to-yellow-500 bg-clip-text text-transparent">
               Direct Kashmir Net Tariffs &amp; AI CRM
             </span>
           </h1>
 
-          <p className="text-base sm:text-xl text-[#4A5568] dark:text-slate-300 max-w-3xl mx-auto mt-6 leading-relaxed font-medium">
+          <p className="text-base sm:text-xl text-[#4A5568] dark:text-slate-300 max-w-3xl mx-auto mt-6 leading-relaxed font-medium min-h-[56px]">
             Connect directly to{' '}
             <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
             <strong className="text-[#111439] dark:text-white tabular-nums">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}

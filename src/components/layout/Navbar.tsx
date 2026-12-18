@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { 
   Menu, X, User, LogOut, ChevronDown, Sparkles, LayoutDashboard, 
   Building2, Car, Compass, Headphones, Sun, Moon,
-  Package, ArrowRight, Globe, BedDouble, Briefcase, Loader2, ShieldCheck
+  Package, ArrowRight, Globe, BedDouble, Briefcase, Loader2, ShieldCheck, Heart
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/Logo';
@@ -12,6 +12,7 @@ import { useTeamAuth } from '@/contexts/TeamAuthContext';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useCurrency, SUPPORTED_CURRENCIES, CurrencyCode } from '@/contexts/CurrencyContext';
+import { useMarketplace } from '@/contexts/MarketplaceContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,10 +28,12 @@ import { getDriverPortalToken } from '@/lib/authSession';
 const AiTripCuratorModal = lazy(() => import('@/components/planner/AiTripCuratorModal'));
 
 const navLinks = [
-  { href: '/packages', label: 'Itineraries' },
-  { href: '/hotels', label: 'Stays & Houseboats' },
-  { href: '/cabs', label: '4x4 Fleet' },
-  { href: '/travel-status', label: 'Road Radar', isLive: true },
+  { href: '/explore', label: 'Explore' },
+  { href: '/packages', label: 'Packages' },
+  { href: '/hotels', label: 'Stays' },
+  { href: '/experiences', label: 'Experiences' },
+  { href: '/cabs', label: 'Transport' },
+  { href: '/#destinations', label: 'Destinations' },
 ];
 
 const PORTAL_META: Record<PortalKey, { navTitle: string; dropdownTitle: string; icon: typeof Briefcase; accent: string }> = {
@@ -82,6 +85,7 @@ export default function Navbar() {
   const { openLeadModal, openCallbackModal } = useLeadCapture();
   const { isDark, toggleTheme } = useTheme();
   const { currency, config, setCurrency } = useCurrency();
+  const { wishlist } = useMarketplace();
   const [aiCuratorOpen, setAiCuratorOpen] = useState(false);
 
   const hospSession = getHospitalitySession();
@@ -162,18 +166,21 @@ export default function Navbar() {
           'max-w-[1440px] w-full mx-auto px-3 sm:px-4 xl:px-5 transition-all duration-500 pointer-events-auto border overflow-hidden',
           isOpen ? 'rounded-3xl shadow-2xl' : 'rounded-full shadow-lg',
           scrolled
-            ? 'bg-white/95 dark:bg-[#07090E]/92 backdrop-blur-2xl border-slate-200/80 dark:border-white/10 shadow-slate-900/10 dark:shadow-black/50 py-2'
-            : 'bg-white/90 dark:bg-[#07090E]/85 backdrop-blur-xl border-slate-200/70 dark:border-white/10 shadow-slate-900/5 dark:shadow-black/40 py-2.5'
+            ? 'bg-[#FAF7F2]/95 dark:bg-[#07090E]/95 backdrop-blur-2xl border-[#E7E2D8] dark:border-white/10 shadow-[#14362B]/10 dark:shadow-black/50 py-2'
+            : 'bg-[#FAF7F2]/95 dark:bg-[#07090E]/85 backdrop-blur-xl border-[#E7E2D8] dark:border-white/10 shadow-[#14362B]/5 dark:shadow-black/40 py-2.5'
         )}
       >
         <div className="flex items-center justify-between gap-2 xl:gap-3 min-w-0">
           {/* 1. Left: Brand Logo */}
-          <Link to="/" className="flex items-center group shrink-0">
+          <Link to="/" className="flex items-center gap-2 group shrink-0">
             <Logo
               isDarkBg={isDark}
               className="h-8 xl:h-9 w-auto transition-transform duration-300 group-hover:scale-105"
             />
-            <span className="sr-only">Kashmir Curators Travel Agency Home</span>
+            <span className="hidden 2xl:block text-[10px] font-medium text-[#4B5563] dark:text-slate-400 border-l border-[#E7E2D8] dark:border-white/15 pl-2 leading-tight max-w-[115px]">
+              The Tourism Marketplace
+            </span>
+            <span className="sr-only">Kashmir Curators Marketplace Home</span>
           </Link>
 
           {/* 2. Center: Navigation Links & B2B Travel OS Dropdown */}
@@ -183,31 +190,16 @@ export default function Navbar() {
                 key={link.href}
                 to={link.href}
                 className={cn(
-                  'text-[10.5px] xl:text-[11px] font-bold uppercase tracking-[0.08em] xl:tracking-[0.11em] transition-all duration-300 relative py-1.5 flex items-center gap-1.5 group/link whitespace-nowrap shrink-0',
+                  'text-[11px] xl:text-xs font-semibold tracking-wide transition-all duration-300 relative py-1.5 flex items-center gap-1.5 group/link whitespace-nowrap shrink-0',
                   isActive(link.href)
-                    ? 'text-amber-600 dark:text-amber-400 font-extrabold'
-                    : 'text-slate-700 dark:text-slate-300 hover:text-amber-600 dark:hover:text-white'
+                    ? 'text-[#14362B] dark:text-[#F6B668] font-bold'
+                    : 'text-[#374151] dark:text-slate-300 hover:text-[#14362B] dark:hover:text-white'
                 )}
               >
-                <span>
-                  {link.href === '/hotels' ? (
-                    <>
-                      <span className="xl:hidden">Stays</span>
-                      <span className="hidden xl:inline">{link.label}</span>
-                    </>
-                  ) : (
-                    link.label
-                  )}
-                </span>
-                {link.isLive && (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-[8px] font-mono font-bold border border-emerald-500/30">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    LIVE
-                  </span>
-                )}
+                <span>{link.label}</span>
                 <span
                   className={cn(
-                    'absolute bottom-0 left-0 h-[2px] bg-amber-500 dark:bg-amber-400 transition-all duration-300 rounded-full',
+                    'absolute bottom-0 left-0 h-[2px] bg-[#D9822B] transition-all duration-300 rounded-full',
                     isActive(link.href) ? 'w-full' : 'w-0 group-hover/link:w-full'
                   )}
                 />
@@ -340,25 +332,40 @@ export default function Navbar() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* AI Trip Curator Pill */}
-            <button
-              onClick={() => setAiCuratorOpen(true)}
-              className="hidden xl:flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition-all shadow-sm whitespace-nowrap"
-              title="Launch AI Trip Curator"
+            {/* Become a Partner CTA (Marketplace Saffron Pill) */}
+            <Link
+              to="/vendor"
+              className="hidden sm:inline-flex h-8 xl:h-9 px-3 xl:px-4 rounded-full bg-[#B45309] hover:bg-[#92400E] text-white font-bold text-[11px] items-center gap-1.5 shadow-sm transition-colors shrink-0 whitespace-nowrap"
             >
-              <Sparkles className="w-3 h-3 text-amber-500 animate-pulse shrink-0" />
-              <span>AI Curator</span>
-            </button>
+              <Building2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Become a Partner</span>
+            </Link>
 
-            {/* Concierge Callback */}
-            <button
-              onClick={() => openCallbackModal({ sourceCta: 'NAVBAR_EXPERT' })}
-              className="hidden 2xl:flex items-center gap-1 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors whitespace-nowrap"
-              title="Request Concierge Callback"
+            {/* Wishlist Counter Link */}
+            <Link
+              to="/wishlist"
+              aria-label={`Saved wishlist (${wishlist.length})`}
+              className="relative inline-flex items-center gap-1.5 h-8 xl:h-9 px-2.5 rounded-full border border-[#E7E2D8] dark:border-white/10 bg-white dark:bg-white/5 text-[#111827] dark:text-white hover:border-[#D9822B] text-xs font-semibold shrink-0"
+              title="Saved Wishlist"
             >
-              <Headphones className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span>Concierge</span>
-            </button>
+              <Heart className={cn('w-3.5 h-3.5', wishlist.length > 0 ? 'fill-[#D9822B] text-[#D9822B]' : 'text-[#14362B] dark:text-white')} />
+              <span className="hidden xl:inline">Wishlist</span>
+              {wishlist.length > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#14362B] text-white text-[10px] font-bold flex items-center justify-center">
+                  {wishlist.length}
+                </span>
+              )}
+            </Link>
+
+            {/* My Trips */}
+            <Link
+              to={isAuthenticated ? '/profile?tab=trips' : '/auth'}
+              className="hidden md:inline-flex items-center gap-1.5 h-8 xl:h-9 px-2.5 rounded-full border border-[#E7E2D8] dark:border-white/10 bg-white dark:bg-white/5 text-[#111827] dark:text-white hover:border-[#14362B] text-xs font-semibold shrink-0"
+              title="My Trips & Quotes"
+            >
+              <Briefcase className="w-3.5 h-3.5 text-[#14362B] dark:text-[#F6B668]" />
+              <span className="hidden xl:inline">My Trips</span>
+            </Link>
 
             <div className="hidden sm:block h-4 w-[1px] bg-slate-200 dark:bg-white/10 mx-0.5" />
 
@@ -558,13 +565,13 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* Primary CTA */}
+            {/* Secondary Lead CTA on large screens */}
             <Button
               onClick={() => openLeadModal({ sourceCta: 'PLAN_MY_TRIP_NAVBAR' })}
-              className="hidden sm:inline-flex h-8 xl:h-9 px-3.5 xl:px-4 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-[10.5px] xl:text-[11px] uppercase tracking-wider shadow-md shadow-amber-500/20 hover:shadow-amber-500/35 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] items-center gap-1.5 shrink-0 whitespace-nowrap"
+              className="hidden 2xl:inline-flex h-8 xl:h-9 px-3 rounded-full bg-[#14362B] hover:bg-[#0C231B] text-white font-bold text-[11px] items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 fill-black shrink-0" />
-              <span>Curate Trip</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#D9822B] shrink-0" />
+              <span>Plan Trip</span>
             </Button>
 
             {/* Mobile Menu Toggle */}
@@ -606,12 +613,6 @@ export default function Navbar() {
                   )}
                 >
                   <span>{link.label}</span>
-                  {link.isLive && (
-                    <span className="flex items-center gap-1.5 text-[9px] font-mono font-bold text-emerald-500">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      LIVE RADAR
-                    </span>
-                  )}
                 </Link>
               ))}
             </div>

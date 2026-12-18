@@ -82,7 +82,7 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
 
     await themeToggle.click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
-    await expect(page.locator('nav > div')).toHaveCSS('background-color', /rgba?\(255,\s*255,\s*255/);
+    await expect(page.locator('nav > div')).toHaveCSS('background-color', /rgba?\(250,\s*247,\s*242/);
     const axeLight = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze();
