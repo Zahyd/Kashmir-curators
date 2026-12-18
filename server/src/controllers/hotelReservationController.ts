@@ -6,6 +6,11 @@ import { notificationService } from '../services/notificationService';
 import { withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import { canAccessScopedHotel, parsePermittedHotelIds, resolveScopedHotelWhere } from '../lib/propertyScope';
+import {
+  InventoryConflictError,
+  releaseHotelInventory,
+  reserveHotelInventoryOrThrow,
+} from '../lib/inventoryExchange';
 
 // Helper to compute nights between check-in and check-out
 const calculateNights = (checkInStr: string, checkOutStr: string): number => {
@@ -541,65 +546,79 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
     }
 
     const initialLifecycle = (receptionEmail && dispatchEmailImmediately !== false) ? 'SENT_TO_HOTEL' : 'NEW';
+    const checkInDate = new Date(checkIn);
+    const checkOutDate = new Date(checkOut);
 
-    const reservation = await p.hotelReservation.create({
-      data: {
-        inquiryId: inquiryId || null,
+    const reservation = await p.$transaction(async (tx: any) => {
+      await reserveHotelInventoryOrThrow(tx, {
         hotelId,
-        guestName,
-        guestEmail: guestEmail || null,
-        guestPhone: guestPhone || null,
-        checkIn: new Date(checkIn),
-        checkOut: new Date(checkOut),
+        hotelName: hotelRecord?.name,
         roomType: roomType || 'Standard Category',
+        checkIn: checkInDate,
+        checkOut: checkOutDate,
         roomsCount: rooms,
-        adults: Number(adults) || 2,
-        children: Number(children) || 0,
-        childrenAges: childrenAges || null,
-        mealPlan: mealPlan || 'EP',
-        specialRequests: specialRequests || null,
-        status: status || (receptionEmail && dispatchEmailImmediately !== false ? 'Sent' : 'Pending'),
-        confirmationStage: 'PENDING_RESPONSE',
-        lifecycleStatus: initialLifecycle,
-        paymentStatus: paymentStatus || 'Unpaid',
-        bookingReference: generatedRef,
-        holdUntil: holdUntil ? new Date(holdUntil) : null,
-        contractRate: cRate,
-        seasonalPricing: sPrice,
-        commissionRate: commRate,
-        totalAmount: grossTotal,
-        profitMargin: profit,
-        hotelDues: hotelDues,
-        createdById: validUserId,
-        agentName: agentName || employeeName,
-        assignedEmployeeName: employeeName,
-        assignedEmployeeCode: employeeCode,
-        destination: destination || hotelRecord?.location || 'Kashmir',
-        travelAgent: travelAgent || null,
-        bookingSource: bookingSource || 'B2B_PORTAL',
-        bedConfiguration: bedConfiguration || 'Standard Bedding',
-        requestedTariff: Number(requestedTariff) || cRate,
-        agreedWholesaleRate: cRate,
-        taxGstRate: Number(taxGstRate) || 12.0,
-        extraBedPolicy: extraBedPolicy || null,
-        advanceReceived: Number(advanceReceived) || 0,
-        outstandingAmount: Number(outstandingAmount) || (grossTotal - (Number(advanceReceived) || 0)),
-        idempotencyKey: idempotencyKey || null,
-        internalNotes: internalNotes || null,
-        secureToken,
-        tokenExpiresAt,
-        confirmationDeadline: deadline,
-        receptionContact,
-        receptionEmail,
-        receptionPhone,
-        auditLogs,
-        organizationId: resolveWriteTenantId(req)
-      },
-      include: {
-        hotel: true,
-        inquiry: true,
-        emailDispatches: true
-      }
+        rateHoldCodeOrId: req.body?.rateHoldId || req.body?.holdId || null,
+      });
+
+      return tx.hotelReservation.create({
+        data: {
+          inquiryId: inquiryId || null,
+          hotelId,
+          guestName,
+          guestEmail: guestEmail || null,
+          guestPhone: guestPhone || null,
+          checkIn: checkInDate,
+          checkOut: checkOutDate,
+          roomType: roomType || 'Standard Category',
+          roomsCount: rooms,
+          adults: Number(adults) || 2,
+          children: Number(children) || 0,
+          childrenAges: childrenAges || null,
+          mealPlan: mealPlan || 'EP',
+          specialRequests: specialRequests || null,
+          status: status || (receptionEmail && dispatchEmailImmediately !== false ? 'Sent' : 'Pending'),
+          confirmationStage: 'PENDING_RESPONSE',
+          lifecycleStatus: initialLifecycle,
+          paymentStatus: paymentStatus || 'Unpaid',
+          bookingReference: generatedRef,
+          holdUntil: holdUntil ? new Date(holdUntil) : null,
+          contractRate: cRate,
+          seasonalPricing: sPrice,
+          commissionRate: commRate,
+          totalAmount: grossTotal,
+          profitMargin: profit,
+          hotelDues: hotelDues,
+          createdById: validUserId,
+          agentName: agentName || employeeName,
+          assignedEmployeeName: employeeName,
+          assignedEmployeeCode: employeeCode,
+          destination: destination || hotelRecord?.location || 'Kashmir',
+          travelAgent: travelAgent || null,
+          bookingSource: bookingSource || 'B2B_PORTAL',
+          bedConfiguration: bedConfiguration || 'Standard Bedding',
+          requestedTariff: Number(requestedTariff) || cRate,
+          agreedWholesaleRate: cRate,
+          taxGstRate: Number(taxGstRate) || 12.0,
+          extraBedPolicy: extraBedPolicy || null,
+          advanceReceived: Number(advanceReceived) || 0,
+          outstandingAmount: Number(outstandingAmount) || (grossTotal - (Number(advanceReceived) || 0)),
+          idempotencyKey: idempotencyKey || null,
+          internalNotes: internalNotes || null,
+          secureToken,
+          tokenExpiresAt,
+          confirmationDeadline: deadline,
+          receptionContact,
+          receptionEmail,
+          receptionPhone,
+          auditLogs,
+          organizationId: resolveWriteTenantId(req)
+        },
+        include: {
+          hotel: true,
+          inquiry: true,
+          emailDispatches: true
+        }
+      });
     });
 
     // Auto-dispatch email to hotel reception if email provided and not explicitly disabled
@@ -637,6 +656,13 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       hasConflict
     });
   } catch (error: any) {
+    if (error instanceof InventoryConflictError || error?.code === 'INVENTORY_CONFLICT') {
+      return res.status(409).json({
+        error: error.message,
+        code: 'INVENTORY_CONFLICT',
+        details: error.details,
+      });
+    }
     console.error('[ReservationsController] Creation error:', error);
     res.status(500).json({ error: error.message || 'Failed to create reservation' });
   }
@@ -783,13 +809,26 @@ export const updateReservation = async (req: AuthRequest, res: Response) => {
     const updatedHistory = [...history, ...logEntries];
     updateData.auditLogs = JSON.stringify(updatedHistory);
 
-    const updated = await p.hotelReservation.update({
-      where: { id },
-      data: updateData,
-      include: {
-        hotel: true,
-        inquiry: true
+    const updated = await p.$transaction(async (tx: any) => {
+      const wasActive = !['Cancelled', 'Rejected'].includes(String(existing.status || ''));
+      const willRelease = ['Cancelled', 'Rejected'].includes(String(updateData.status || ''));
+      if (wasActive && willRelease) {
+        await releaseHotelInventory(tx, {
+          hotelId: existing.hotelId,
+          roomType: existing.roomType,
+          checkIn: new Date(existing.checkIn),
+          checkOut: new Date(existing.checkOut),
+          roomsCount: existing.roomsCount,
+        });
       }
+      return tx.hotelReservation.update({
+        where: { id },
+        data: updateData,
+        include: {
+          hotel: true,
+          inquiry: true
+        }
+      });
     });
 
     emitReservationRealtime(
@@ -993,8 +1032,17 @@ export const deleteReservation = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant reservation deletion denied' });
     }
 
-    // Atomic transaction: free linked physical hotelRoom and delete reservation together
+    // Atomic transaction: free linked physical hotelRoom, release allotments, and delete reservation together
     await p.$transaction(async (tx: any) => {
+      if (!['Cancelled', 'Rejected'].includes(String(existing.status || ''))) {
+        await releaseHotelInventory(tx, {
+          hotelId: existing.hotelId,
+          roomType: existing.roomType,
+          checkIn: new Date(existing.checkIn),
+          checkOut: new Date(existing.checkOut),
+          roomsCount: existing.roomsCount,
+        });
+      }
       await tx.hotelRoom.updateMany({
         where: { currentReservationId: id },
         data: {
@@ -1025,12 +1073,12 @@ export const deleteReservation = async (req: AuthRequest, res: Response) => {
 };
 
 const findPublicReservationByLookup = async (p: any, lookupKey: string) => {
+  if (!lookupKey || lookupKey.length < 16) {
+    return null;
+  }
   return p.hotelReservation.findFirst({
     where: {
-      OR: [
-        { secureToken: lookupKey },
-        { id: lookupKey, secureToken: null },
-      ],
+      secureToken: lookupKey,
     },
     include: { hotel: true },
   });
@@ -1076,7 +1124,6 @@ export const getPublicReservation = async (req: Request, res: Response) => {
     res.json({
       isExpired: false,
       id: reservation.id,
-      secureToken: reservation.secureToken,
       bookingReference: reservation.bookingReference,
       hotelName: reservation.hotel.name,
       hotelLocation: reservation.hotel.location,

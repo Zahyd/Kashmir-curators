@@ -8,15 +8,15 @@ import {
   getPackageReviews,
   createPackageReview
 } from '../controllers/packageController';
-import { authenticateToken } from '../middleware/authMiddleware';
+import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 import { cacheResponse, invalidateRouteCache } from '../lib/cache';
 
 const router = Router();
 const pkgAdminRoles = authorizeRoles('admin', 'operations', 'marketing');
 
-router.get('/', cacheResponse(300), getPackages);
-router.get('/:id', cacheResponse(300), getPackageById);
+router.get('/', optionalAuthenticate, cacheResponse(300), getPackages);
+router.get('/:id', optionalAuthenticate, cacheResponse(300), getPackageById);
 router.post('/', authenticateToken, pkgAdminRoles, (req, res, next) => {
   invalidateRouteCache('/packages');
   next();

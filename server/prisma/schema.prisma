@@ -61,6 +61,10 @@ model Organization {
   employeeSessions      EmployeeSession[]
   customerSearchIntents CustomerSearchIntent[]
   disruptionImpacts     DisruptionImpact[]
+  packages              Package[]
+  inventoryAllotments   InventoryAllotment[]
+  buyerRateHolds        RateHold[]             @relation("BuyerRateHolds")
+  supplierRateHolds     RateHold[]             @relation("SupplierRateHolds")
 
   @@index([slug])
   @@index([type])
@@ -120,25 +124,37 @@ model OrganizationMembership {
 }
 
 model Package {
-  id            String   @id @default(uuid())
-  name          String
-  destination   String
-  duration      String
-  price         Float
-  originalPrice Float
-  rating        Float    @default(0)
-  reviewCount   Int      @default(0)
-  image         String
-  highlights    String   // JSON string or comma-separated
-  inclusions    String   // JSON string or comma-separated
-  exclusions    String   // JSON string or comma-separated
-  itinerary     String   // JSON string
-  bestSeason    String
-  difficulty    String
-  isActive      Boolean  @default(true)
-  isFeatured    Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                 String              @id @default(uuid())
+  name               String
+  destination        String
+  duration           String
+  price              Float
+  originalPrice      Float
+  rating             Float               @default(0)
+  reviewCount        Int                 @default(0)
+  image              String
+  highlights         String              // JSON string or comma-separated
+  inclusions         String              // JSON string or comma-separated
+  exclusions         String              // JSON string or comma-separated
+  itinerary          String              // JSON string
+  bestSeason         String
+  difficulty         String
+  isActive           Boolean             @default(true)
+  isFeatured         Boolean             @default(false)
+  organizationId     String?
+  organization       Organization?       @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  visibilityScope    String              @default("MARKETPLACE_SHARED") // PRIVATE_TENANT, STOREFRONT_ONLY, MARKETPLACE_SHARED
+  moderationStatus   String              @default("VERIFIED") // PENDING, VERIFIED, REJECTED, SUSPENDED
+  cancellationPolicy String?
+  taxRatePct         Float?              @default(5.0)
+  vendorListings     VendorListing[]
+  inventoryAllotments InventoryAllotment[]
+  rateHolds          RateHold[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([organizationId, createdAt])
+  @@index([visibilityScope, moderationStatus, isActive])
 }
 
 model Hotel {
@@ -174,7 +190,9 @@ model Hotel {
   commissionStructure String?
   seasonalPricing     String?            // JSON string
   organizationId      String?
-  organization        Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  visibilityScope     String               @default("MARKETPLACE_SHARED") // PRIVATE_TENANT, STOREFRONT_ONLY, MARKETPLACE_SHARED
+  moderationStatus    String               @default("VERIFIED") // PENDING, VERIFIED, REJECTED, SUSPENDED
   reservations        HotelReservation[]
   roomCategories      RoomCategory[]
   rooms               HotelRoom[]
@@ -183,11 +201,15 @@ model Hotel {
   winterOpsLogs       WinterOpsLog[]
   settlements         VendorSettlement[]
   reviews             HotelReview[]
-  createdAt           DateTime           @default(now())
-  updatedAt           DateTime           @updatedAt
+  vendorListings      VendorListing[]
+  inventoryAllotments InventoryAllotment[]
+  rateHolds           RateHold[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   @@index([organizationId])
   @@index([organizationId, createdAt])
+  @@index([visibilityScope, moderationStatus, isActive])
 }
 
 model Cab {
@@ -228,18 +250,23 @@ model Cab {
   rateCard           String?            // JSON: DriverRateCard
   driverProfileId    String?
   driverProfile      DriverProfile?     @relation(fields: [driverProfileId], references: [id], onDelete: SetNull)
-  organizationId     String?
-  organization       Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  reservations       CabReservation[]
-  dispatchOffers     CabDispatchOffer[]
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  organizationId      String?
+  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  visibilityScope     String               @default("MARKETPLACE_SHARED") // PRIVATE_TENANT, STOREFRONT_ONLY, MARKETPLACE_SHARED
+  reservations        CabReservation[]
+  dispatchOffers      CabDispatchOffer[]
+  vendorListings      VendorListing[]
+  inventoryAllotments InventoryAllotment[]
+  rateHolds           RateHold[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   @@index([organizationId])
   @@index([organizationId, createdAt])
   @@index([driverProfileId])
   @@index([verificationStatus, isActive])
   @@index([plateNumber])
+  @@index([visibilityScope, verificationStatus, isActive])
 }
 
 model Testimonial {
@@ -1283,31 +1310,114 @@ model BookingProtectionPolicy {
 }
 
 model VendorListing {
-  id                  String        @id @default(uuid())
-  vendorId            String        // references User.id or Supplier.id
+  id                  String               @id @default(uuid())
+  vendorId            String               // references User.id or Supplier.id
   organizationId      String?
-  organization        Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  organization        Organization?        @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  hotelId             String?
+  hotel               Hotel?               @relation(fields: [hotelId], references: [id], onDelete: SetNull)
+  cabId               String?
+  cab                 Cab?                 @relation(fields: [cabId], references: [id], onDelete: SetNull)
+  packageId           String?
+  package             Package?             @relation(fields: [packageId], references: [id], onDelete: SetNull)
   title               String
-  category            String        // HOTEL, HOMESTAY, CAB, GUIDE, ACTIVITY, RESTAURANT
+  category            String               // HOTEL, HOMESTAY, CAB, GUIDE, ACTIVITY, RESTAURANT
   location            String
   description         String
   basePrice           Float
-  images              String        // JSON array of URLs
-  amenitiesOrFeatures String        // JSON array
-  inventoryCount      Int           @default(1)
-  blackoutDates       String?       // JSON array of ISO dates
-  verificationStatus  String        @default("PENDING") // PENDING, VERIFIED, REJECTED, SUSPENDED
-  kycDocuments        String?       // JSON object with govt ids, trade licenses
-  rating              Float         @default(5.0)
-  reviewCount         Int           @default(0)
+  images              String               // JSON array of URLs
+  amenitiesOrFeatures String               // JSON array
+  inventoryCount      Int                  @default(1)
+  blackoutDates       String?              // JSON array of ISO dates
+  verificationStatus  String               @default("PENDING") // PENDING, VERIFIED, REJECTED, SUSPENDED
+  visibilityScope     String               @default("MARKETPLACE_SHARED") // PRIVATE_TENANT, STOREFRONT_ONLY, MARKETPLACE_SHARED
+  moderatedBy         String?
+  moderatedAt         DateTime?
+  moderationNotes     String?
+  kycDocuments        String?              // JSON object with govt ids, trade licenses
+  rating              Float                @default(5.0)
+  reviewCount         Int                  @default(0)
   contactPhone        String?
   contactEmail        String?
-  payoutUpiOrBank     String?       // JSON payout details
-  isActive            Boolean       @default(true)
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  payoutUpiOrBank     String?              // JSON payout details
+  isActive            Boolean              @default(true)
+  inventoryAllotments InventoryAllotment[]
+  rateHolds           RateHold[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
 
   @@index([organizationId, createdAt])
+  @@index([verificationStatus, visibilityScope, isActive])
+  @@index([hotelId])
+  @@index([cabId])
+  @@index([packageId])
+}
+
+model InventoryAllotment {
+  id               String         @id @default(uuid())
+  resourceKey      String         // Canonical e.g. HOTEL:<id>:STANDARD, CAB:<id>, PACKAGE:<id>, LISTING:<id>
+  entityType       String         // HOTEL, CAB, PACKAGE, LISTING
+  organizationId   String?
+  organization     Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  hotelId          String?
+  hotel            Hotel?         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  cabId            String?
+  cab              Cab?           @relation(fields: [cabId], references: [id], onDelete: Cascade)
+  packageId        String?
+  package          Package?       @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  vendorListingId  String?
+  vendorListing    VendorListing? @relation(fields: [vendorListingId], references: [id], onDelete: Cascade)
+  roomCategoryName String?
+  allotmentDate    DateTime
+  totalUnits       Int            @default(1)
+  bookedUnits      Int            @default(0)
+  heldUnits        Int            @default(0)
+  netRate          Float?
+  isBlocked        Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@unique([resourceKey, allotmentDate])
+  @@index([organizationId, allotmentDate])
+  @@index([hotelId, allotmentDate])
+  @@index([cabId, allotmentDate])
+  @@index([packageId, allotmentDate])
+}
+
+model RateHold {
+  id              String         @id @default(uuid())
+  holdCode        String         @unique // e.g. HOLD-XXXX
+  buyerOrgId      String?
+  buyerOrg        Organization?  @relation("BuyerRateHolds", fields: [buyerOrgId], references: [id], onDelete: SetNull)
+  supplierOrgId   String?
+  supplierOrg     Organization?  @relation("SupplierRateHolds", fields: [supplierOrgId], references: [id], onDelete: SetNull)
+  heldByUserId    String?
+  entityType      String         // HOTEL, CAB, PACKAGE, LISTING
+  itemId          String
+  hotelId         String?
+  hotel           Hotel?         @relation(fields: [hotelId], references: [id], onDelete: SetNull)
+  cabId           String?
+  cab             Cab?           @relation(fields: [cabId], references: [id], onDelete: SetNull)
+  packageId       String?
+  package         Package?       @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  vendorListingId String?
+  vendorListing   VendorListing? @relation(fields: [vendorListingId], references: [id], onDelete: SetNull)
+  roomCategory    String?
+  title           String
+  netRate         Float
+  quantityHeld    Int            @default(1)
+  startDate       DateTime
+  endDate         DateTime
+  status          String         @default("ACTIVE") // ACTIVE, CONVERTED, EXPIRED, RELEASED
+  expiresAt       DateTime
+  releasedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([buyerOrgId, status])
+  @@index([supplierOrgId, status])
+  @@index([status, expiresAt])
+  @@index([itemId, status])
 }
 
 model Wallet {

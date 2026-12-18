@@ -1,5 +1,9 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { canAccessTenantRecord, isPlatformPrivilegedUser, resolveWriteTenantId, withTenantScope } from '../lib/tenant';
+
+const ALLOWED_VISIBILITY_SCOPES = ['PRIVATE_TENANT', 'STOREFRONT_ONLY', 'MARKETPLACE_SHARED'] as const;
+const ALLOWED_MODERATION_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
 
 const safeParse = (str: any) => {
   if (!str || typeof str !== 'string') return str || [];
@@ -27,11 +31,36 @@ const stringifyPkg = (data: any) => {
   return result;
 };
 
-export const getPackages = async (req: Request, res: Response) => {
+export const getPackages = async (req: any, res: Response) => {
   try {
-    const { all } = req.query;
+    const { all, visibilityScope, moderationStatus } = req.query;
+    const isStaff = isPlatformPrivilegedUser(req.user) || ['admin', 'operations', 'marketing'].includes(String(req.user?.role || '').toLowerCase());
+
+    if (all === 'true') {
+      const where: any = req.user && !isPlatformPrivilegedUser(req.user)
+        ? withTenantScope({}, req.tenantId)
+        : {};
+      if (moderationStatus) {
+        where.moderationStatus = String(moderationStatus).toUpperCase();
+      }
+      const packages = await prisma.package.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+      });
+      return res.json(packages.map(parsePkg));
+    }
+
+    const reqScope = visibilityScope ? String(visibilityScope).toUpperCase() : null;
+    if (reqScope === 'PRIVATE_TENANT' && !isStaff) {
+      return res.status(403).json({ error: 'Private packages cannot be listed publicly' });
+    }
+
     const packages = await prisma.package.findMany({
-      where: all === 'true' ? {} : { isActive: true },
+      where: {
+        isActive: true,
+        moderationStatus: 'VERIFIED',
+        visibilityScope: reqScope && ALLOWED_VISIBILITY_SCOPES.includes(reqScope as any) ? reqScope : { not: 'PRIVATE_TENANT' },
+      },
       orderBy: { createdAt: 'desc' }
     });
     res.json(packages.map(parsePkg));
@@ -41,10 +70,16 @@ export const getPackages = async (req: Request, res: Response) => {
   }
 };
 
-export const getPackageById = async (req: Request, res: Response) => {
+export const getPackageById = async (req: any, res: Response) => {
   try {
     const pkg = await prisma.package.findUnique({ where: { id: req.params.id as string } });
     if (!pkg) return res.status(404).json({ error: 'Package not found' });
+    if (
+      pkg.visibilityScope === 'PRIVATE_TENANT' &&
+      (!req.user || !canAccessTenantRecord(req, pkg.organizationId))
+    ) {
+      return res.status(404).json({ error: 'Package not found' });
+    }
     res.json(parsePkg(pkg));
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch package' });
@@ -53,8 +88,49 @@ export const getPackageById = async (req: Request, res: Response) => {
 
 export const createPackage = async (req: any, res: Response) => {
   try {
-    const { name, destination, duration, price, originalPrice, rating, reviewCount, imageUrl, highlights, inclusions, exclusions, itinerary, bestSeason, difficulty, isActive, isFeatured } = req.body;
-    
+    const {
+      name,
+      destination,
+      duration,
+      price,
+      originalPrice,
+      rating,
+      reviewCount,
+      imageUrl,
+      highlights,
+      inclusions,
+      exclusions,
+      itinerary,
+      bestSeason,
+      difficulty,
+      isActive,
+      isFeatured,
+      visibilityScope,
+      moderationStatus,
+      cancellationPolicy,
+      taxRatePct,
+    } = req.body;
+
+    const normalizedScope = visibilityScope ? String(visibilityScope).toUpperCase() : 'MARKETPLACE_SHARED';
+    if (!ALLOWED_VISIBILITY_SCOPES.includes(normalizedScope as any)) {
+      return res.status(400).json({ error: 'Invalid visibilityScope value' });
+    }
+
+    const userRole = String(req.user?.role || '').toLowerCase();
+    const canApproveDirectly = ['admin', 'operations', 'marketing'].includes(userRole) && isPlatformPrivilegedUser(req.user);
+    const requestedModeration = moderationStatus ? String(moderationStatus).toUpperCase() : null;
+    if (requestedModeration && !ALLOWED_MODERATION_STATUSES.includes(requestedModeration as any)) {
+      return res.status(400).json({ error: 'Invalid moderationStatus value' });
+    }
+
+    const resolvedModeration = canApproveDirectly
+      ? (requestedModeration || 'VERIFIED')
+      : ['admin', 'operations', 'marketing'].includes(userRole) && !req.body?.organizationId
+        ? 'VERIFIED'
+        : 'PENDING';
+
+    const organizationId = resolveWriteTenantId(req);
+
     const data = {
       name: String(name),
       destination: String(destination || 'Kashmir'),
@@ -71,7 +147,12 @@ export const createPackage = async (req: any, res: Response) => {
       bestSeason: String(bestSeason || 'All Season'),
       difficulty: String(difficulty || 'Easy'),
       isActive: isActive !== undefined ? Boolean(isActive) : true,
-      isFeatured: isFeatured !== undefined ? Boolean(isFeatured) : false
+      isFeatured: isFeatured !== undefined ? Boolean(isFeatured) : false,
+      organizationId,
+      visibilityScope: normalizedScope,
+      moderationStatus: resolvedModeration,
+      cancellationPolicy: cancellationPolicy !== undefined ? String(cancellationPolicy) : null,
+      taxRatePct: taxRatePct !== undefined ? Number(taxRatePct) : 5.0,
     };
 
     const pkg = await prisma.package.create({ data });
@@ -93,7 +174,13 @@ export const createPackage = async (req: any, res: Response) => {
 
 export const updatePackage = async (req: any, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id || '');
+    const existing = await prisma.package.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Package not found' });
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant package modification denied' });
+    }
+
     const updateData: any = {};
     
     if (req.body.name !== undefined) updateData.name = String(req.body.name);
@@ -112,6 +199,25 @@ export const updatePackage = async (req: any, res: Response) => {
     if (req.body.difficulty !== undefined) updateData.difficulty = String(req.body.difficulty);
     if (req.body.isActive !== undefined) updateData.isActive = Boolean(req.body.isActive);
     if (req.body.isFeatured !== undefined) updateData.isFeatured = Boolean(req.body.isFeatured);
+    if (req.body.cancellationPolicy !== undefined) updateData.cancellationPolicy = String(req.body.cancellationPolicy);
+    if (req.body.taxRatePct !== undefined) updateData.taxRatePct = Number(req.body.taxRatePct);
+    if (req.body.visibilityScope !== undefined) {
+      const scope = String(req.body.visibilityScope).toUpperCase();
+      if (!ALLOWED_VISIBILITY_SCOPES.includes(scope as any)) {
+        return res.status(400).json({ error: 'Invalid visibilityScope value' });
+      }
+      updateData.visibilityScope = scope;
+    }
+    if (req.body.moderationStatus !== undefined) {
+      if (!isPlatformPrivilegedUser(req.user)) {
+        return res.status(403).json({ error: 'Forbidden: Only platform moderators may change package moderationStatus' });
+      }
+      const mod = String(req.body.moderationStatus).toUpperCase();
+      if (!ALLOWED_MODERATION_STATUSES.includes(mod as any)) {
+        return res.status(400).json({ error: 'Invalid moderationStatus value' });
+      }
+      updateData.moderationStatus = mod;
+    }
     
     const pkg = await prisma.package.update({
       where: { id },
@@ -135,13 +241,20 @@ export const updatePackage = async (req: any, res: Response) => {
 
 export const deletePackage = async (req: any, res: Response) => {
   try {
-    await prisma.package.delete({ where: { id: req.params.id } });
+    const id = String(req.params.id || '');
+    const existing = await prisma.package.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Package not found' });
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant package deletion denied' });
+    }
+
+    await prisma.package.delete({ where: { id } });
     
     if (req.io) {
       req.io.to('admin-room').emit('new-system-event', {
         type: 'DELETE',
         message: `Package deleted`,
-        booking: { id: req.params.id, entityType: 'package' }
+        booking: { id, entityType: 'package' }
       });
     }
     

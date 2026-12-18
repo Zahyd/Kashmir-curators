@@ -744,6 +744,34 @@ async function seedBaselineData() {
         electricWarmerActive: false,
         maintenanceNotes: 'Hydronic radiator valve calibration'
       }
+    }),
+    inMemoryPrisma.hotelRoom.create({
+      data: {
+        id: 'rm-kh-203',
+        hotelId: 'h-hotel-gulmarg-1',
+        categoryId: 'rc-khyber-alpine',
+        roomNumber: '203',
+        floor: '2nd Floor',
+        status: 'AVAILABLE',
+        operationalStatus: 'AVAILABLE_CLEAN',
+        housekeeping: 'INSPECTED',
+        bukhariActive: true,
+        electricWarmerActive: true
+      }
+    }),
+    inMemoryPrisma.hotelRoom.create({
+      data: {
+        id: 'rm-kh-204',
+        hotelId: 'h-hotel-gulmarg-1',
+        categoryId: 'rc-khyber-suite',
+        roomNumber: '204',
+        floor: '3rd Floor',
+        status: 'AVAILABLE',
+        operationalStatus: 'AVAILABLE_CLEAN',
+        housekeeping: 'CLEAN',
+        bukhariActive: true,
+        electricWarmerActive: true
+      }
     })
   ]);
 

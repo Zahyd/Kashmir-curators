@@ -21,6 +21,8 @@ import {
   deleteAgentTeamSeat,
   getAgentSupply,
   holdAgentSupplyRate,
+  getAgentSupplyHolds,
+  releaseAgentSupplyHold,
   getAgentApiFeed,
   regenerateAgentApiKey,
   getAgentDomain,
@@ -79,6 +81,8 @@ router.delete('/team/:memberId', authenticateToken, ...agentWorkspaceGuard, dele
 
 router.get('/supply', authenticateToken, ...agentWorkspaceGuard, getAgentSupply);
 router.post('/supply/hold', authenticateToken, ...agentWorkspaceGuard, holdAgentSupplyRate);
+router.get('/supply/holds', authenticateToken, ...agentWorkspaceGuard, getAgentSupplyHolds);
+router.delete('/supply/holds/:holdId', authenticateToken, ...agentWorkspaceGuard, releaseAgentSupplyHold);
 
 router.get('/api-feed', authenticateToken, ...agentWorkspaceGuard, getAgentApiFeed);
 router.post('/api-keys/regenerate', authenticateToken, ...agentWorkspaceGuard, regenerateAgentApiKey);

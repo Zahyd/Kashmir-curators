@@ -50,11 +50,49 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
     const ref = `KC-CAB-AUTO-${Math.floor(100000 + Math.random() * 900000)}`;
     const bookingDateStr = packageBooking.bookingDate.toISOString().split('T')[0];
 
-    // Find first active cab to pre-fill allocation details within the booking's organization scope
-    const defaultCab = await prisma.cab.findFirst({
-      where: withTenantScope({ isActive: true }, packageBooking.organizationId || null),
-      orderBy: { capacity: 'desc' } // Usually Innova/SUV is default for packages
+    // Find first active approved cab available on bookingDate within tenant or marketplace-shared pool
+    const candidateCabs = await prisma.cab.findMany({
+      where: {
+        isActive: true,
+        verificationStatus: 'APPROVED',
+        ...(packageBooking.organizationId
+          ? {
+              OR: [
+                { organizationId: packageBooking.organizationId },
+                { visibilityScope: 'MARKETPLACE_SHARED' },
+              ],
+            }
+          : withTenantScope({}, null)),
+      },
+      include: {
+        driverProfile: {
+          include: {
+            user: { select: { name: true, phone: true } },
+          },
+        },
+      },
+      orderBy: { capacity: 'desc' },
+      take: 15,
     });
+
+    const dayStart = new Date(`${bookingDateStr}T00:00:00.000Z`);
+    const dayEnd = new Date(`${bookingDateStr}T23:59:59.999Z`);
+    let defaultCab: any = null;
+    for (const candidate of candidateCabs) {
+      const busy = await prisma.cabReservation.findFirst({
+        where: {
+          cabId: candidate.id,
+          status: { notIn: ['CANCELLED', 'COMPLETED'] },
+          startDate: { lt: dayEnd },
+          endDate: { gt: dayStart },
+        },
+        select: { id: true },
+      });
+      if (!busy) {
+        defaultCab = candidate;
+        break;
+      }
+    }
 
     const cabDetails = {
       pickupLocation: 'Srinagar Airport (SXR)',
@@ -70,10 +108,10 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
         cabId: defaultCab.id,
         cabName: defaultCab.name,
         cabType: defaultCab.type,
-        ownership: 'company',
-        registrationNo: '', 
-        driverName: '',     
-        driverPhone: '',    
+        ownership: defaultCab.ownership || 'COMPANY',
+        registrationNo: defaultCab.plateNumber || '',
+        driverName: defaultCab.driverProfile?.user?.name || defaultCab.driverName || '',
+        driverPhone: defaultCab.driverProfile?.user?.phone || defaultCab.driverPhone || '',
         pickupDateTime: `${bookingDateStr}T10:00`,
         dropDateTime: `${bookingDateStr}T18:00`,
         pickupLocation: 'Srinagar Airport (SXR)',

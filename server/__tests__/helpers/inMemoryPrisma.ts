@@ -49,6 +49,8 @@ const DEFAULT_TIMESTAMPS = new Set([
   'driverSosAlert',
   'supplier',
   'organizationMembership',
+  'inventoryAllotment',
+  'rateHold',
 ]);
 
 const CREATED_AT_ONLY = new Set([
@@ -124,6 +126,8 @@ const MODEL_NAMES = [
   'employeeSession',
   'customerSearchIntent',
   'inquiryDocument',
+  'inventoryAllotment',
+  'rateHold',
 ] as const;
 
 type ModelName = (typeof MODEL_NAMES)[number];
@@ -303,6 +307,30 @@ export function createInMemoryPrisma() {
         return db.booking.filter((b) => b.organizationId === row.id);
       case 'organization.hotelReservations':
         return db.hotelReservation.filter((hr) => hr.organizationId === row.id);
+      case 'organization.packages':
+        return db.package.filter((p) => p.organizationId === row.id);
+      case 'vendorListing.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'vendorListing.hotel':
+        return row.hotelId ? db.hotel.find((h) => h.id === row.hotelId) || null : null;
+      case 'vendorListing.cab':
+        return row.cabId ? db.cab.find((c) => c.id === row.cabId) || null : null;
+      case 'vendorListing.package':
+        return row.packageId ? db.package.find((p) => p.id === row.packageId) || null : null;
+      case 'package.organization':
+        return row.organizationId ? db.organization.find((o) => o.id === row.organizationId) || null : null;
+      case 'inventoryAllotment.hotel':
+        return row.hotelId ? db.hotel.find((h) => h.id === row.hotelId) || null : null;
+      case 'inventoryAllotment.cab':
+        return row.cabId ? db.cab.find((c) => c.id === row.cabId) || null : null;
+      case 'inventoryAllotment.package':
+        return row.packageId ? db.package.find((p) => p.id === row.packageId) || null : null;
+      case 'rateHold.hotel':
+        return row.hotelId ? db.hotel.find((h) => h.id === row.hotelId) || null : null;
+      case 'rateHold.cab':
+        return row.cabId ? db.cab.find((c) => c.id === row.cabId) || null : null;
+      case 'rateHold.package':
+        return row.packageId ? db.package.find((p) => p.id === row.packageId) || null : null;
       default:
         return null;
     }
@@ -345,6 +373,15 @@ export function createInMemoryPrisma() {
         if (
           row.reservationId !== cond.reservationId ||
           row.driverProfileId !== cond.driverProfileId
+        ) {
+          return false;
+        }
+        continue;
+      }
+      if (key === 'resourceKey_allotmentDate' && cond && typeof cond === 'object') {
+        if (
+          row.resourceKey !== cond.resourceKey ||
+          toComparable(row.allotmentDate) !== toComparable(cond.allotmentDate)
         ) {
           return false;
         }
@@ -402,10 +439,10 @@ export function createInMemoryPrisma() {
           }
         }
         if ('in' in cond) {
-          if (!Array.isArray(cond.in) || !cond.in.includes(val)) return false;
+          if (!Array.isArray(cond.in) || !cond.in.some((item: any) => toComparable(item) === toComparable(val))) return false;
         }
         if ('notIn' in cond) {
-          if (Array.isArray(cond.notIn) && cond.notIn.includes(val)) return false;
+          if (Array.isArray(cond.notIn) && cond.notIn.some((item: any) => toComparable(item) === toComparable(val))) return false;
         }
         if ('contains' in cond) {
           if (typeof val !== 'string') return false;
@@ -661,12 +698,19 @@ export function createInMemoryPrisma() {
       record.role = record.role ?? 'member';
       record.status = record.status ?? 'ACTIVE';
       record.isDefault = record.isDefault ?? false;
+    } else if (model === 'package') {
+      record.visibilityScope = record.visibilityScope ?? 'MARKETPLACE_SHARED';
+      record.moderationStatus = record.moderationStatus ?? 'VERIFIED';
+      record.taxRatePct = record.taxRatePct ?? 5.0;
     } else if (model === 'hotel') {
       record.isActive = record.isActive ?? true;
       record.rating = record.rating ?? 0;
       record.reviewCount = record.reviewCount ?? 0;
+      record.visibilityScope = record.visibilityScope ?? 'MARKETPLACE_SHARED';
+      record.moderationStatus = record.moderationStatus ?? 'VERIFIED';
     } else if (model === 'cab') {
       record.isActive = record.isActive ?? true;
+      record.visibilityScope = record.visibilityScope ?? 'MARKETPLACE_SHARED';
       record.luggageCapacity = record.luggageCapacity ?? 4;
       record.snowChains = record.snowChains ?? true;
       record.fourWheelDrive = record.fourWheelDrive ?? false;
@@ -785,6 +829,21 @@ export function createInMemoryPrisma() {
     } else if (model === 'supplier') {
       record.location = record.location ?? 'Srinagar';
       record.verificationStatus = record.verificationStatus ?? 'PENDING';
+    } else if (model === 'vendorListing') {
+      record.inventoryCount = record.inventoryCount ?? 1;
+      record.verificationStatus = record.verificationStatus ?? 'PENDING';
+      record.visibilityScope = record.visibilityScope ?? 'MARKETPLACE_SHARED';
+      record.rating = record.rating ?? 5.0;
+      record.reviewCount = record.reviewCount ?? 0;
+      record.isActive = record.isActive ?? true;
+    } else if (model === 'inventoryAllotment') {
+      record.totalUnits = record.totalUnits ?? 1;
+      record.bookedUnits = record.bookedUnits ?? 0;
+      record.heldUnits = record.heldUnits ?? 0;
+      record.isBlocked = record.isBlocked ?? false;
+    } else if (model === 'rateHold') {
+      record.quantityHeld = record.quantityHeld ?? 1;
+      record.status = record.status ?? 'ACTIVE';
     } else if (model === 'cabReservation') {
       record.status = record.status ?? 'ALLOCATED';
       record.travelersCount = record.travelersCount ?? 2;

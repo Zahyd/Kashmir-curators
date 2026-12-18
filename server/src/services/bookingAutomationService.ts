@@ -134,30 +134,78 @@ export const bookingAutomationService = {
       });
 
       if (!existingCabReservation) {
-        const defaultCab = await p.cab.findFirst({
-          where: { isActive: true },
-          orderBy: { capacity: 'desc' }
+        const startDate = inquiry.travelStartDate ? new Date(inquiry.travelStartDate) : new Date();
+        const endDate = inquiry.travelEndDate ? new Date(inquiry.travelEndDate) : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+        const tenantId = inquiry.organizationId || null;
+
+        const candidateCabs = await p.cab.findMany({
+          where: {
+            isActive: true,
+            verificationStatus: 'APPROVED',
+            ...(tenantId
+              ? {
+                  OR: [
+                    { organizationId: tenantId },
+                    { visibilityScope: 'MARKETPLACE_SHARED' },
+                  ],
+                }
+              : {}),
+          },
+          include: {
+            driverProfile: {
+              include: {
+                user: { select: { name: true, phone: true } },
+              },
+            },
+          },
+          orderBy: { capacity: 'desc' },
+          take: 25,
         });
 
-        if (defaultCab) {
-          const startDate = inquiry.travelStartDate ? new Date(inquiry.travelStartDate) : new Date();
-          const endDate = inquiry.travelEndDate ? new Date(inquiry.travelEndDate) : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+        let selectedCab: any = null;
+        for (const candidate of candidateCabs) {
+          const conflictingRes = await p.cabReservation.findFirst({
+            where: {
+              cabId: candidate.id,
+              status: { notIn: ['CANCELLED', 'COMPLETED'] },
+              startDate: { lt: endDate },
+              endDate: { gt: startDate },
+            },
+            select: { id: true },
+          });
+          if (conflictingRes) continue;
+          selectedCab = candidate;
+          break;
+        }
+
+        if (selectedCab) {
           const voucherRef = `KC-CAB-${Math.floor(100000 + Math.random() * 900000)}`;
+          const resolvedDriverName =
+            selectedCab.driverProfile?.user?.name ||
+            selectedCab.driverName ||
+            'Pending Chauffeur Assignment';
+          const resolvedDriverPhone =
+            selectedCab.driverProfile?.user?.phone ||
+            selectedCab.driverPhone ||
+            null;
+          const resolvedRegNo = selectedCab.plateNumber || null;
 
           await p.cabReservation.create({
             data: {
               inquiryId: inquiry.id,
-              cabId: defaultCab.id,
-              driverName: 'Assigned by Operations',
-              driverPhone: '+91 94190 00000',
-              vehicleRegNo: 'JK-01-TEMP',
+              organizationId: inquiry.organizationId || selectedCab.organizationId || null,
+              cabId: selectedCab.id,
+              driverProfileId: selectedCab.driverProfileId || null,
+              driverName: resolvedDriverName,
+              driverPhone: resolvedDriverPhone,
+              vehicleRegNo: resolvedRegNo,
               pickupLocation: inquiry.arrivalCity || 'Srinagar Airport (SXR)',
               dropLocation: inquiry.destination || 'Kashmir Circuit',
               startDate,
               endDate,
-              status: 'ALLOCATED',
-              contractRate: defaultCab.basePrice,
-              totalCost: defaultCab.basePrice * 1.15,
+              status: selectedCab.driverProfileId ? 'ALLOCATED' : 'PENDING_DISPATCH',
+              contractRate: selectedCab.basePrice,
+              totalCost: selectedCab.basePrice * 1.15,
               voucherReference: voucherRef
             }
           });
@@ -166,13 +214,13 @@ export const bookingAutomationService = {
             data: {
               inquiryId: inquiry.id,
               type: 'CAB_ALLOCATED',
-              title: `Cab Allocated: ${defaultCab.name}`,
-              description: `4x4 vehicle allocated for ${inquiry.destination}. Voucher Ref: ${voucherRef}`,
+              title: `Cab Matched: ${selectedCab.name}`,
+              description: `Vehicle matched for ${inquiry.destination}. Voucher Ref: ${voucherRef}`,
               performedBy: 'OPERATIONS_ENGINE'
             }
           });
 
-          console.log(`[BookingAutomation] Auto-allocated cab ${defaultCab.name} for inquiry ${inquiry.id}`);
+          console.log(`[BookingAutomation] Auto-matched cab ${selectedCab.name} for inquiry ${inquiry.id}`);
         }
       }
 
@@ -186,8 +234,9 @@ export const bookingAutomationService = {
         if (res.status === 'Pending') {
           console.log(`[BookingAutomation] Auto-dispatching reservation request to hotel: ${res.hotel.name} (${res.hotel.contactEmail})`);
           
-          // Generate simulated partner url for confirmation review
-          const publicUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/partner/reservation/${res.id}`;
+          const publicUrl = res.secureToken
+            ? `${process.env.FRONTEND_URL || 'http://localhost:5173'}/hospitality?tab=reception&token=${res.secureToken}`
+            : '';
           
           await notificationService.sendHotelReservationRequest(res, publicUrl);
 

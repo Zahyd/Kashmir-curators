@@ -6,6 +6,12 @@ import appPrisma from '../../src/lib/prisma';
 import { cronService } from '../../src/services/cronService';
 import { findPortalAccessKeyByRawKey, hashPortalAccessKey } from '../../src/lib/portalKeyUtils';
 import { backfillTenantSpine, syncUserOrganizationMembership } from '../../src/lib/tenantBackfill';
+import {
+  InventoryConflictError,
+  acquireSupplyHold,
+  expireStaleRateHolds,
+  upsertSupplyAllotment,
+} from '../../src/lib/inventoryExchange';
 
 function withSingleConnection(rawUrl: string): string {
   try {
@@ -34,6 +40,7 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
   const createdUserIds: string[] = [];
   const createdKeyIds: string[] = [];
   const createdNotificationIds: string[] = [];
+  const createdHotelIds: string[] = [];
 
   before(async () => {
     assert.ok(dbUrl, 'DATABASE_URL or DATABASE_URL_UNPOOLED must be configured for test:pg');
@@ -44,6 +51,15 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
   after(async () => {
     await prisma.notification
       .deleteMany({ where: { id: { in: createdNotificationIds } } })
+      .catch(() => null);
+    await prisma.rateHold
+      .deleteMany({ where: { hotelId: { in: createdHotelIds } } })
+      .catch(() => null);
+    await prisma.inventoryAllotment
+      .deleteMany({ where: { hotelId: { in: createdHotelIds } } })
+      .catch(() => null);
+    await prisma.hotel
+      .deleteMany({ where: { id: { in: createdHotelIds } } })
       .catch(() => null);
     await prisma.portalAccessKey
       .deleteMany({ where: { id: { in: createdKeyIds } } })
@@ -275,5 +291,117 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
     });
     assert.equal(executedAfterRelease, true);
     assert.equal(ranAfterRelease, true);
+  });
+
+  it('verifies Phase 2 PostgreSQL tables/columns and serializes concurrent InventoryAllotment holds via FOR UPDATE', async () => {
+    const tables = (await prisma.$queryRaw`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+    `) as Array<{ table_name: string }>;
+    const tableNames = new Set(tables.map((t) => t.table_name));
+    assert.equal(tableNames.has('InventoryAllotment'), true, 'Missing InventoryAllotment table');
+    assert.equal(tableNames.has('RateHold'), true, 'Missing RateHold table');
+
+    const vlCols = (await prisma.$queryRaw`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'VendorListing'
+    `) as Array<{ column_name: string }>;
+    const vlColSet = new Set(vlCols.map((c) => c.column_name));
+    assert.equal(vlColSet.has('hotelId'), true);
+    assert.equal(vlColSet.has('visibilityScope'), true);
+    assert.equal(vlColSet.has('moderatedBy'), true);
+
+    const buyerOrg = await prisma.organization.create({
+      data: {
+        name: `PG Buyer ${runSuffix}`,
+        slug: `pg-buyer-${runSuffix}`,
+      },
+    });
+    createdOrgIds.push(buyerOrg.id);
+
+    const hotel = await prisma.hotel.create({
+      data: {
+        organizationId: buyerOrg.id,
+        name: `PG Concurrent Hotel ${runSuffix}`,
+        location: 'Gulmarg',
+        starRating: 5,
+        image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945',
+        description: 'Concurrency test property',
+        pricePerNight: 16000,
+        amenities: '[]',
+        roomTypes: '["SUITE"]',
+      },
+    });
+    createdHotelIds.push(hotel.id);
+
+    const startDate = '2027-06-01';
+    const endDate = '2027-06-03';
+    await upsertSupplyAllotment({
+      entityType: 'HOTEL',
+      itemId: hotel.id,
+      roomCategory: 'SUITE',
+      organizationId: buyerOrg.id,
+      startDate,
+      endDate,
+      totalUnits: 2,
+      db: prisma,
+    });
+
+    // Race 5 concurrent rate holds for 2 available rooms across real Neon PostgreSQL connections
+    const settled = await Promise.allSettled(
+      Array.from({ length: 5 }, (_, idx) =>
+        acquireSupplyHold({
+          buyerOrgId: buyerOrg.id,
+          entityType: 'HOTEL',
+          itemId: hotel.id,
+          roomCategory: 'SUITE',
+          title: `PG Concurrent Hold #${idx}`,
+          netRate: 14000,
+          quantityHeld: 1,
+          startDate,
+          endDate,
+          db: prisma,
+        })
+      )
+    );
+
+    const fulfilled = settled.filter((r) => r.status === 'fulfilled');
+    const rejected = settled.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+
+    assert.equal(fulfilled.length, 2, `Expected exactly 2 concurrent holds to succeed, got ${fulfilled.length}`);
+    assert.equal(rejected.length, 3, `Expected exactly 3 concurrent holds to be rejected, got ${rejected.length}`);
+    for (const rej of rejected) {
+      assert.equal(
+        rej.reason instanceof InventoryConflictError || rej.reason?.code === 'INVENTORY_CONFLICT',
+        true,
+        `Expected InventoryConflictError, got ${rej.reason}`
+      );
+    }
+
+    const allotmentsAfterRace = await prisma.inventoryAllotment.findMany({
+      where: { hotelId: hotel.id },
+    });
+    assert.equal(allotmentsAfterRace.length, 2);
+    for (const slot of allotmentsAfterRace) {
+      assert.equal(slot.heldUnits, 2);
+      assert.equal(slot.bookedUnits, 0);
+    }
+
+    // Expire active holds and confirm heldUnits returns cleanly to 0
+    await prisma.rateHold.updateMany({
+      where: { hotelId: hotel.id },
+      data: { expiresAt: new Date(Date.now() - 60_000) },
+    });
+    const released = await expireStaleRateHolds(prisma, new Date());
+    assert.equal(released, 2);
+
+    const allotmentsAfterExpiry = await prisma.inventoryAllotment.findMany({
+      where: { hotelId: hotel.id },
+    });
+    for (const slot of allotmentsAfterExpiry) {
+      assert.equal(slot.heldUnits, 0);
+    }
   });
 });

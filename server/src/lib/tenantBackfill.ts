@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import prisma from './prisma';
 import { hashPortalAccessKey } from './portalKeyUtils';
 import { DEFAULT_TENANT_ID, ensureDefaultOrganization } from './tenant';
@@ -191,6 +192,18 @@ export async function backfillTenantSpine(db: any = prisma): Promise<TenantBackf
   });
   await backfillFromParent('employeeAttendance', async () => DEFAULT_TENANT_ID);
   await backfillFromParent('employeeSession', async () => DEFAULT_TENANT_ID);
+  await backfillFromParent('package', async () => DEFAULT_TENANT_ID);
+
+  // 5. Phase 2: Backfill missing secureToken on legacy HotelReservation rows
+  if (db.hotelReservation?.findMany) {
+    const legacyRes = await db.hotelReservation.findMany({ where: { secureToken: null } }).catch(() => []);
+    for (const row of legacyRes) {
+      await db.hotelReservation
+        .update({ where: { id: row.id }, data: { secureToken: randomBytes(16).toString('hex') } })
+        .catch(() => null);
+      updatedCounts.hotelReservationSecureToken = (updatedCounts.hotelReservationSecureToken || 0) + 1;
+    }
+  }
 
   return {
     defaultOrganizationId: DEFAULT_TENANT_ID,

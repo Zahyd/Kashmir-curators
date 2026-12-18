@@ -4,7 +4,8 @@ import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { computePortalAccessForIdentity, emitPermissionSync } from '../lib/portalAccess';
-import { DEFAULT_TENANT_ID, withStrictTenantScope } from '../lib/tenant';
+import { DEFAULT_TENANT_ID, canAccessTenantRecord, isPlatformPrivilegedUser, resolveWriteTenantId, withStrictTenantScope } from '../lib/tenant';
+import { upsertSupplyAllotment } from '../lib/inventoryExchange';
 import {
   ALLOWED_VENDOR_CATEGORIES,
   formatZodError,
@@ -12,6 +13,9 @@ import {
   registerVendorSchema,
   updateVendorApplicationSchema,
 } from '../validators/vendorValidators';
+
+const ALLOWED_VISIBILITY_SCOPES = ['PRIVATE_TENANT', 'STOREFRONT_ONLY', 'MARKETPLACE_SHARED'] as const;
+const ALLOWED_MODERATION_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'] as const;
 
 const JWT_SECRET = process.env.JWT_SECRET!;
 if (!JWT_SECRET) {
@@ -554,12 +558,24 @@ export const getMyListings = async (req: any, res: Response) => {
  */
 export const getAllListings = async (req: Request, res: Response) => {
   try {
-    const { category, location, minPrice, maxPrice, search } = req.query;
+    const { category, location, minPrice, maxPrice, search, visibilityScope, hotelId, cabId, packageId } = req.query;
+
+    const requestedScope = visibilityScope ? String(visibilityScope).trim().toUpperCase() : null;
+    if (requestedScope && requestedScope === 'PRIVATE_TENANT') {
+      return res.status(403).json({ error: 'Private tenant inventory is not exposed on the public marketplace feed' });
+    }
+    if (requestedScope && !ALLOWED_VISIBILITY_SCOPES.includes(requestedScope as any)) {
+      return res.status(400).json({ error: 'Invalid visibilityScope filter' });
+    }
 
     const listings = await prisma.vendorListing.findMany({
       where: {
         isActive: true,
         verificationStatus: 'VERIFIED',
+        visibilityScope: requestedScope ? requestedScope : { not: 'PRIVATE_TENANT' },
+        ...(hotelId ? { hotelId: String(hotelId) } : {}),
+        ...(cabId ? { cabId: String(cabId) } : {}),
+        ...(packageId ? { packageId: String(packageId) } : {}),
         ...(category ? { category: String(category).toUpperCase() } : {}),
         ...(location ? { location: { contains: String(location), mode: 'insensitive' } } : {}),
         ...(minPrice || maxPrice ? {
@@ -575,6 +591,11 @@ export const getAllListings = async (req: Request, res: Response) => {
           ]
         } : {})
       },
+      include: {
+        hotel: { select: { id: true, name: true, location: true } },
+        cab: { select: { id: true, name: true, type: true } },
+        package: { select: { id: true, name: true, destination: true } },
+      },
       orderBy: { rating: 'desc' }
     });
 
@@ -584,6 +605,42 @@ export const getAllListings = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Failed to fetch marketplace listings' });
   }
 };
+
+async function validateListingSupplyReferences(
+  req: any,
+  refs: { hotelId?: string | null; cabId?: string | null; packageId?: string | null }
+): Promise<{ status: number; error: string } | null> {
+  const isPrivileged = isPlatformPrivilegedUser(req.user);
+  const callerOrgId = req.user?.organizationId ? String(req.user.organizationId) : req.tenantId ? String(req.tenantId) : null;
+  const userId = String(req.user?.id || '');
+
+  if (refs.hotelId) {
+    const hotel = await prisma.hotel.findUnique({ where: { id: refs.hotelId } });
+    if (!hotel) return { status: 404, error: 'Referenced hotel not found' };
+    if (!isPrivileged && hotel.organizationId && callerOrgId && hotel.organizationId !== callerOrgId) {
+      return { status: 403, error: 'Forbidden: Cross-tenant hotel reference denied' };
+    }
+  }
+  if (refs.cabId) {
+    const cab = await prisma.cab.findUnique({
+      where: { id: refs.cabId },
+      include: { driverProfile: { select: { userId: true } } },
+    });
+    if (!cab) return { status: 404, error: 'Referenced cab not found' };
+    const ownsDriverCab = cab.driverProfile?.userId && cab.driverProfile.userId === userId;
+    if (!isPrivileged && !ownsDriverCab && cab.organizationId && callerOrgId && cab.organizationId !== callerOrgId) {
+      return { status: 403, error: 'Forbidden: Cross-tenant cab reference denied' };
+    }
+  }
+  if (refs.packageId) {
+    const pkg = await prisma.package.findUnique({ where: { id: refs.packageId } });
+    if (!pkg) return { status: 404, error: 'Referenced package not found' };
+    if (!isPrivileged && pkg.organizationId && callerOrgId && pkg.organizationId !== callerOrgId) {
+      return { status: 403, error: 'Forbidden: Cross-tenant package reference denied' };
+    }
+  }
+  return null;
+}
 
 /**
  * Create a new inventory listing
@@ -602,7 +659,11 @@ export const createListing = async (req: any, res: Response) => {
       inventoryCount = 1,
       contactPhone,
       contactEmail,
-      payoutUpiOrBank
+      payoutUpiOrBank,
+      hotelId,
+      cabId,
+      packageId,
+      visibilityScope,
     } = req.body;
 
     if (!title || !category || !location || basePrice === undefined) {
@@ -617,15 +678,40 @@ export const createListing = async (req: any, res: Response) => {
       return res.status(400).json({ error: 'Valid non-negative basePrice is required' });
     }
 
+    const normalizedScope = visibilityScope ? String(visibilityScope).trim().toUpperCase() : 'MARKETPLACE_SHARED';
+    if (!ALLOWED_VISIBILITY_SCOPES.includes(normalizedScope as any)) {
+      return res.status(400).json({ error: 'Invalid visibilityScope value' });
+    }
+
+    const refError = await validateListingSupplyReferences(req, {
+      hotelId: hotelId ? String(hotelId) : null,
+      cabId: cabId ? String(cabId) : null,
+      packageId: packageId ? String(packageId) : null,
+    });
+    if (refError) {
+      return res.status(refError.status).json({ error: refError.error });
+    }
+
     const userRole = String(req.user?.role || '').toLowerCase();
     const isStaff = ['admin', 'operations'].includes(userRole);
-    const requestedVerification = isStaff && req.body?.verificationStatus
+    const requestedVerification = req.body?.verificationStatus
       ? String(req.body.verificationStatus).trim().toUpperCase()
       : 'PENDING';
+
+    // Non-staff listing submissions ignore client-supplied verification overrides and always enter PENDING moderation
+    const resolvedStatus = isStaff && ALLOWED_MODERATION_STATUSES.includes(requestedVerification as any)
+      ? requestedVerification
+      : 'PENDING';
+
+    const organizationId = resolveWriteTenantId(req);
 
     const listing = await prisma.vendorListing.create({
       data: {
         vendorId: userId,
+        organizationId,
+        hotelId: hotelId ? String(hotelId) : null,
+        cabId: cabId ? String(cabId) : null,
+        packageId: packageId ? String(packageId) : null,
         title: String(title).trim(),
         category: normalizedCategory,
         location: String(location).trim(),
@@ -634,9 +720,11 @@ export const createListing = async (req: any, res: Response) => {
         images: typeof images === 'string' ? images : JSON.stringify(images),
         amenitiesOrFeatures: typeof amenitiesOrFeatures === 'string' ? amenitiesOrFeatures : JSON.stringify(amenitiesOrFeatures),
         inventoryCount: parseInt(inventoryCount) || 1,
-        verificationStatus: isStaff && ['PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'].includes(requestedVerification)
-          ? requestedVerification
-          : 'PENDING',
+        verificationStatus: resolvedStatus,
+        visibilityScope: normalizedScope,
+        ...(isStaff && resolvedStatus !== 'PENDING'
+          ? { moderatedBy: String(userId || ''), moderatedAt: new Date() }
+          : {}),
         contactPhone,
         contactEmail,
         payoutUpiOrBank: typeof payoutUpiOrBank === 'string' ? payoutUpiOrBank : JSON.stringify(payoutUpiOrBank || {})
@@ -665,6 +753,9 @@ export const updateListing = async (req: any, res: Response) => {
     if (existing.vendorId !== req.user?.id && !isStaff) {
       return res.status(403).json({ error: 'Forbidden: You do not own this listing' });
     }
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant listing update denied' });
+    }
 
     const {
       title,
@@ -673,8 +764,28 @@ export const updateListing = async (req: any, res: Response) => {
       inventoryCount,
       blackoutDates,
       isActive,
-      verificationStatus
+      verificationStatus,
+      visibilityScope,
+      hotelId,
+      cabId,
+      packageId,
     } = req.body;
+
+    if (verificationStatus !== undefined && !isStaff) {
+      return res.status(403).json({ error: 'Forbidden: Only platform moderators can modify verification status' });
+    }
+    if (visibilityScope !== undefined && !ALLOWED_VISIBILITY_SCOPES.includes(String(visibilityScope).toUpperCase() as any)) {
+      return res.status(400).json({ error: 'Invalid visibilityScope value' });
+    }
+
+    const refError = await validateListingSupplyReferences(req, {
+      hotelId: hotelId !== undefined ? (hotelId ? String(hotelId) : null) : undefined,
+      cabId: cabId !== undefined ? (cabId ? String(cabId) : null) : undefined,
+      packageId: packageId !== undefined ? (packageId ? String(packageId) : null) : undefined,
+    });
+    if (refError) {
+      return res.status(refError.status).json({ error: refError.error });
+    }
 
     const listing = await prisma.vendorListing.update({
       where: { id },
@@ -687,7 +798,15 @@ export const updateListing = async (req: any, res: Response) => {
           blackoutDates: typeof blackoutDates === 'string' ? blackoutDates : JSON.stringify(blackoutDates)
         } : {}),
         ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
-        ...(verificationStatus !== undefined && isStaff ? { verificationStatus: String(verificationStatus) } : {})
+        ...(visibilityScope !== undefined ? { visibilityScope: String(visibilityScope).toUpperCase() } : {}),
+        ...(hotelId !== undefined ? { hotelId: hotelId ? String(hotelId) : null } : {}),
+        ...(cabId !== undefined ? { cabId: cabId ? String(cabId) : null } : {}),
+        ...(packageId !== undefined ? { packageId: packageId ? String(packageId) : null } : {}),
+        ...(verificationStatus !== undefined && isStaff ? {
+          verificationStatus: String(verificationStatus).toUpperCase(),
+          moderatedBy: String(req.user?.id || ''),
+          moderatedAt: new Date(),
+        } : {})
       }
     });
 
@@ -695,6 +814,110 @@ export const updateListing = async (req: any, res: Response) => {
   } catch (error: any) {
     console.error('updateListing error:', error.message);
     res.status(500).json({ error: 'Failed to update listing: ' + error.message });
+  }
+};
+
+/**
+ * Admin / Operations listing moderation queue & status transition
+ */
+export const getModerationListings = async (req: any, res: Response) => {
+  try {
+    const statusFilter = String(req.query.status || 'PENDING').toUpperCase();
+    const where: any = statusFilter === 'ALL' ? {} : { verificationStatus: statusFilter };
+
+    const listings = await prisma.vendorListing.findMany({
+      where: isPlatformPrivilegedUser(req.user) && !req.headers['x-tenant-id']
+        ? where
+        : withStrictTenantScope(where, req.tenantId),
+      include: {
+        hotel: { select: { id: true, name: true, location: true } },
+        cab: { select: { id: true, name: true, type: true } },
+        package: { select: { id: true, name: true, destination: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return res.json(listings);
+  } catch (error: any) {
+    console.error('getModerationListings error:', error.message);
+    return res.status(500).json({ error: 'Failed to load moderation queue' });
+  }
+};
+
+export const moderateListing = async (req: any, res: Response) => {
+  try {
+    const id = String(req.params.id || '');
+    const { verificationStatus, visibilityScope, moderationNotes } = req.body || {};
+
+    const nextStatus = String(verificationStatus || '').trim().toUpperCase();
+    if (!ALLOWED_MODERATION_STATUSES.includes(nextStatus as any)) {
+      return res.status(400).json({
+        error: `Invalid verificationStatus. Must be one of: ${ALLOWED_MODERATION_STATUSES.join(', ')}`,
+      });
+    }
+
+    if (visibilityScope !== undefined && !ALLOWED_VISIBILITY_SCOPES.includes(String(visibilityScope).toUpperCase() as any)) {
+      return res.status(400).json({ error: 'Invalid visibilityScope value' });
+    }
+
+    const existing = await prisma.vendorListing.findUnique({ where: { id } });
+    if (!existing) return res.status(404).json({ error: 'Listing not found' });
+    if (!isPlatformPrivilegedUser(req.user) && !canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant moderation denied' });
+    }
+
+    const updated = await prisma.vendorListing.update({
+      where: { id },
+      data: {
+        verificationStatus: nextStatus,
+        ...(visibilityScope !== undefined ? { visibilityScope: String(visibilityScope).toUpperCase() } : {}),
+        moderatedBy: String(req.user?.id || 'system'),
+        moderatedAt: new Date(),
+        moderationNotes: moderationNotes !== undefined ? String(moderationNotes) : existing.moderationNotes,
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: String(req.user?.id || existing.vendorId),
+        action: 'MODERATE_VENDOR_LISTING',
+        details: JSON.stringify({
+          listingId: id,
+          previousStatus: existing.verificationStatus,
+          verificationStatus: nextStatus,
+          visibilityScope: updated.visibilityScope,
+          moderationNotes: moderationNotes || null,
+        }),
+      },
+    }).catch(() => null);
+
+    if (existing.vendorId) {
+      await prisma.notification.create({
+        data: {
+          userId: existing.vendorId,
+          title: `Listing ${nextStatus}: ${existing.title}`,
+          message:
+            nextStatus === 'VERIFIED'
+              ? `Your listing "${existing.title}" has been verified and published.`
+              : `Your listing "${existing.title}" status is now ${nextStatus}.${moderationNotes ? ` Note: ${moderationNotes}` : ''}`,
+          type: nextStatus === 'VERIFIED' ? 'SUCCESS' : 'WARNING',
+          link: '/vendor/portal',
+        },
+      }).catch(() => null);
+    }
+
+    if (req.io) {
+      req.io.to('admin-room').emit('new-system-event', {
+        type: 'UPDATE',
+        message: `Listing "${updated.title}" moderated to ${nextStatus}`,
+        booking: { ...updated, entityType: 'vendorListing' },
+      });
+    }
+
+    return res.json({ success: true, listing: updated });
+  } catch (error: any) {
+    console.error('moderateListing error:', error.message);
+    return res.status(500).json({ error: 'Failed to moderate listing' });
   }
 };
 
@@ -1121,5 +1344,98 @@ export const verifyVendor = async (req: any, res: Response) => {
   } catch (error: any) {
     console.error('verifyVendor error:', error.message);
     return res.status(500).json({ error: 'Failed to update vendor verification status' });
+  }
+};
+
+export const getSupplyAllotments = async (req: any, res: Response) => {
+  try {
+    const { itemId, entityType } = req.query;
+    const isStaff = ['admin', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    const where: any = isStaff ? withStrictTenantScope({}, req.tenantId) : { organizationId: req.user?.organizationId || req.tenantId || null };
+
+    if (entityType) where.entityType = String(entityType).toUpperCase();
+    if (itemId) {
+      where.OR = [
+        { hotelId: String(itemId) },
+        { cabId: String(itemId) },
+        { packageId: String(itemId) },
+        { vendorListingId: String(itemId) },
+      ];
+    }
+
+    const allotments = await prisma.inventoryAllotment.findMany({
+      where,
+      orderBy: { allotmentDate: 'asc' },
+      take: 120,
+    });
+
+    return res.json(allotments);
+  } catch (error: any) {
+    console.error('getSupplyAllotments error:', error.message);
+    return res.status(500).json({ error: 'Failed to fetch inventory allotments' });
+  }
+};
+
+export const saveSupplyAllotments = async (req: any, res: Response) => {
+  try {
+    const { entityType, itemId, roomCategory, startDate, endDate, totalUnits, netRate, isBlocked } = req.body || {};
+    if (!entityType || !itemId || !startDate || totalUnits === undefined) {
+      return res.status(400).json({ error: 'entityType, itemId, startDate, and totalUnits are required' });
+    }
+
+    const normalizedType = String(entityType).trim().toUpperCase();
+    const id = String(itemId).trim();
+    const isStaff = ['admin', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    const callerOrg = req.user?.organizationId ? String(req.user.organizationId) : req.tenantId || null;
+
+    let entityOrgId: string | null = callerOrg;
+    if (normalizedType === 'HOTEL' || normalizedType === 'HOUSEBOAT') {
+      const h = await prisma.hotel.findUnique({ where: { id } });
+      if (!h) return res.status(404).json({ error: 'Hotel not found' });
+      if (!isStaff && h.organizationId && callerOrg && h.organizationId !== callerOrg) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
+      }
+      entityOrgId = h.organizationId || callerOrg;
+    } else if (normalizedType === 'CAB') {
+      const c = await prisma.cab.findUnique({ where: { id } });
+      if (!c) return res.status(404).json({ error: 'Cab not found' });
+      if (!isStaff && c.organizationId && callerOrg && c.organizationId !== callerOrg) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
+      }
+      entityOrgId = c.organizationId || callerOrg;
+    } else if (normalizedType === 'PACKAGE') {
+      const pkg = await prisma.package.findUnique({ where: { id } });
+      if (!pkg) return res.status(404).json({ error: 'Package not found' });
+      if (!isStaff && pkg.organizationId && callerOrg && pkg.organizationId !== callerOrg) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
+      }
+      entityOrgId = pkg.organizationId || callerOrg;
+    } else if (normalizedType === 'LISTING') {
+      const vl = await prisma.vendorListing.findUnique({ where: { id } });
+      if (!vl) return res.status(404).json({ error: 'Listing not found' });
+      if (!isStaff && vl.vendorId !== req.user?.id && vl.organizationId !== callerOrg) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
+      }
+      entityOrgId = vl.organizationId || callerOrg;
+    } else {
+      return res.status(400).json({ error: 'Invalid entityType for allotment' });
+    }
+
+    const updated = await upsertSupplyAllotment({
+      entityType: normalizedType,
+      itemId: id,
+      roomCategory,
+      organizationId: entityOrgId,
+      startDate,
+      endDate: endDate || startDate,
+      totalUnits: Number(totalUnits),
+      netRate: netRate !== undefined ? Number(netRate) : undefined,
+      isBlocked,
+    });
+
+    return res.status(200).json({ success: true, allotments: updated });
+  } catch (error: any) {
+    console.error('saveSupplyAllotments error:', error.message);
+    return res.status(500).json({ error: 'Failed to save inventory allotments' });
   }
 };

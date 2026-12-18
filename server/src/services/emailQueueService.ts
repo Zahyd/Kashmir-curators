@@ -4,6 +4,7 @@ import { WhatsAppWorkflowEngine } from './whatsappService';
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
+import { expireStaleRateHolds } from '../lib/inventoryExchange';
 import {
   buildPgBossConnectionOptions,
   resolvePostgresConnectionCandidates,
@@ -17,6 +18,7 @@ export { buildPgBossConnectionOptions };
 const QUEUE_EMAIL_SEND = 'email-send';
 const QUEUE_EMAIL_INBOUND = 'email-process-inbound';
 const QUEUE_SEARCH_NUDGE = 'customer-search-nudge';
+const QUEUE_RATE_HOLD_EXPIRY = 'rate-hold-expiry-sweep';
 
 export const emailQueueService = {
   /**
@@ -83,7 +85,7 @@ export const emailQueueService = {
 
     if (typeof bossInstance.createQueue === 'function') {
       await Promise.all(
-        [QUEUE_EMAIL_SEND, QUEUE_EMAIL_INBOUND, QUEUE_SEARCH_NUDGE].map((queueName) =>
+        [QUEUE_EMAIL_SEND, QUEUE_EMAIL_INBOUND, QUEUE_SEARCH_NUDGE, QUEUE_RATE_HOLD_EXPIRY].map((queueName) =>
           bossInstance.createQueue(queueName).catch(() => {})
         )
       );
@@ -130,6 +132,15 @@ export const emailQueueService = {
         } catch (err: any) {
           console.error(`[QueueWorker] Customer search nudge failed:`, err.message);
         }
+      }
+    });
+
+    // Worker 4: Rate Hold Expiry Reconciliation
+    await bossInstance.work(QUEUE_RATE_HOLD_EXPIRY, async () => {
+      try {
+        await expireStaleRateHolds();
+      } catch (err: any) {
+        console.error('[QueueWorker] Rate hold expiry sweep failed:', err.message);
       }
     });
   },

@@ -3,6 +3,7 @@ import prisma from '../lib/prisma';
 import { notificationService } from './notificationService';
 import { WhatsAppWorkflowEngine } from './whatsappService';
 import { realtimeBus } from '../lib/realtimeBus';
+import { expireStaleRateHolds } from '../lib/inventoryExchange';
 
 class CronService {
   /**
@@ -102,6 +103,20 @@ class CronService {
         await this.runWithAdvisoryLock('reconcile-stale-sessions', () => this.reconcileStaleSessions());
       } catch (error) {
         console.error('[Cron Service] Session Reconciliation Failed:', error);
+      }
+    });
+
+    // 7. Every 5 minutes: Expire Stale B2B Supply Rate Holds and Release Allotments
+    cron.schedule('*/5 * * * *', async () => {
+      try {
+        await this.runWithAdvisoryLock('expire-rate-holds', async () => {
+          const released = await expireStaleRateHolds();
+          if (released > 0) {
+            console.log(`[Cron Service] Expired ${released} stale rate hold(s).`);
+          }
+        });
+      } catch (error) {
+        console.error('[Cron Service] Rate Hold Expiry Sweep Failed:', error);
       }
     });
   }
