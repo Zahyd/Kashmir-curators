@@ -18,15 +18,15 @@ import { cn } from '@/lib/utils';
 
 const DEFAULT_CATEGORY_TILES: MarketplaceCategoryTile[] = [
   { slug: 'holiday-packages', label: 'Holiday Packages', tab: 'packages', queryValue: 'Holiday Packages' },
-  { slug: 'hotels', label: 'Hotels', tab: 'stays', queryValue: 'HOTEL' },
+  { slug: 'hotels', label: 'Hotels & Resorts', tab: 'stays', queryValue: 'HOTEL' },
   { slug: 'houseboats', label: 'Houseboats', tab: 'stays', queryValue: 'HOMESTAY' },
   { slug: 'experiences', label: 'Experiences', tab: 'experiences', queryValue: 'ACTIVITY' },
-  { slug: 'adventure', label: 'Adventure', tab: 'packages', queryValue: 'Adventure' },
-  { slug: 'transportation', label: 'Transportation', tab: 'transport', queryValue: 'CAB' },
+  { slug: 'adventure', label: 'Alpine Treks', tab: 'packages', queryValue: 'Adventure' },
+  { slug: 'transportation', label: '4x4 Transport', tab: 'transport', queryValue: 'CAB' },
   { slug: 'honeymoon', label: 'Honeymoon', tab: 'packages', queryValue: 'Honeymoon' },
-  { slug: 'group-tours', label: 'Group Tours', tab: 'packages', queryValue: 'Group Tours' },
-  { slug: 'luxury', label: 'Luxury', tab: 'packages', queryValue: 'Luxury' },
-  { slug: 'offbeat-kashmir', label: 'Offbeat Kashmir', tab: 'packages', queryValue: 'Offbeat Kashmir' },
+  { slug: 'group-tours', label: 'Group Journeys', tab: 'packages', queryValue: 'Group Tours' },
+  { slug: 'luxury', label: 'Luxury Retreats', tab: 'packages', queryValue: 'Luxury' },
+  { slug: 'offbeat-kashmir', label: 'Offbeat Valleys', tab: 'packages', queryValue: 'Offbeat Kashmir' },
 ];
 
 const CATEGORY_ICON_MAP: Record<string, typeof Luggage> = {
@@ -50,7 +50,7 @@ interface CategoryNavigationProps {
 
 export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
   categories = DEFAULT_CATEGORY_TILES,
-  activeSlug = 'holiday-packages',
+  activeSlug = '',
   onSelectCategory,
 }) => {
   const navigate = useNavigate();
@@ -70,9 +70,12 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
   };
 
   return (
-    <section aria-label="Marketplace categories" className="bg-[#FAF7F2] border-b border-[#E7E2D8] py-6">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex xl:grid xl:grid-cols-10 gap-3 overflow-x-auto no-scrollbar pb-1">
+    <section
+      aria-label="Curated category discovery rail"
+      className="bg-[var(--dds-bg-subtle)]/75 border-b dds-hairline py-4"
+    >
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-1">
           {items.map((tile) => {
             const Icon = CATEGORY_ICON_MAP[tile.slug] || Compass;
             const isSelected = activeSlug === tile.slug;
@@ -82,18 +85,29 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
                 type="button"
                 onClick={() => handleClick(tile)}
                 className={cn(
-                  'min-w-[104px] xl:min-w-0 min-h-[76px] px-3 py-3 rounded-xl border flex flex-col items-center justify-center gap-2 text-center transition-all shrink-0',
+                  'group relative min-h-[44px] px-3.5 py-2 rounded-xl flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 dds-transition dds-focus-ring',
                   isSelected
-                    ? 'bg-white border-2 border-[#D9822B] text-[#14362B] shadow-sm'
-                    : 'bg-white border-[#E7E2D8] text-[#374151] hover:border-[#14362B] hover:text-[#14362B]'
+                    ? 'bg-[var(--dds-bg-surface)] text-[var(--dds-brand-primary)] font-semibold shadow-xs border dds-hairline'
+                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-surface)]/80'
                 )}
               >
-                <Icon
-                  className={cn('w-5 h-5', isSelected ? 'text-[#D9822B]' : 'text-[#14362B]')}
-                />
-                <span className="text-[11px] font-semibold leading-tight line-clamp-2">
-                  {tile.label}
+                <span
+                  className={cn(
+                    'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 dds-transition',
+                    isSelected
+                      ? 'bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
+                      : 'bg-[var(--dds-bg-surface)] text-[var(--dds-accent-saffron-ink)] group-hover:bg-[var(--dds-brand-primary-soft)] group-hover:text-[var(--dds-brand-primary)]'
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
+                <span className="text-xs font-medium">{tile.label}</span>
+                {isSelected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 inset-x-3 h-0.5 rounded-full bg-[#C68B3C]"
+                  />
+                )}
               </button>
             );
           })}

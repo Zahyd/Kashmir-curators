@@ -1,30 +1,34 @@
 import React from 'react';
 import { ShieldCheck, CreditCard, CalendarCheck2, Headphones } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 const HERO_TRUST_ITEMS = [
-  { icon: ShieldCheck, label: 'Verified Local Operators' },
-  { icon: CreditCard, label: 'Razorpay & Stripe Checkout' },
-  { icon: CalendarCheck2, label: 'Operator Cancellation Policies' },
-  { icon: Headphones, label: 'Srinagar Ground Support' },
+  { icon: ShieldCheck, label: 'J&K KYC-Vetted Operators' },
+  { icon: CreditCard, label: 'Server-Verified Checkout' },
+  { icon: CalendarCheck2, label: 'Operator Cancellation Rules' },
+  { icon: Headphones, label: 'Srinagar Ground Desk' },
 ];
 
-export const MarketplaceTrustBar: React.FC<{ variant?: 'hero' | 'surface' }> = ({
+export const MarketplaceTrustBar: React.FC<{ variant?: 'hero' | 'surface'; className?: string }> = ({
   variant = 'hero',
+  className,
 }) => {
   if (variant === 'surface') {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 py-6">
+      <div className={cn('grid grid-cols-2 lg:grid-cols-4 gap-4 py-6', className)}>
         {HERO_TRUST_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
             <div
               key={item.label}
-              className="flex items-center gap-3 p-4 rounded-xl bg-white border border-[#E7E2D8]"
+              className="flex items-center gap-3 p-4 rounded-xl bg-[var(--dds-bg-surface)] border dds-hairline"
             >
-              <span className="w-10 h-10 rounded-full bg-[#14362B]/10 text-[#14362B] flex items-center justify-center shrink-0">
-                <Icon className="w-5 h-5" />
+              <span className="w-10 h-10 rounded-lg bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] flex items-center justify-center shrink-0">
+                <Icon className="w-5 h-5" aria-hidden="true" />
               </span>
-              <span className="text-xs sm:text-sm font-semibold text-[#111827]">{item.label}</span>
+              <span className="text-xs sm:text-sm font-semibold text-[var(--dds-ink-primary)]">
+                {item.label}
+              </span>
             </div>
           );
         })}
@@ -33,12 +37,17 @@ export const MarketplaceTrustBar: React.FC<{ variant?: 'hero' | 'surface' }> = (
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 pt-5 text-white/95 text-xs sm:text-sm font-medium">
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-4 text-[var(--dds-ink-secondary)] text-xs sm:text-sm font-medium',
+        className
+      )}
+    >
       {HERO_TRUST_ITEMS.map((item) => {
         const Icon = item.icon;
         return (
           <div key={item.label} className="inline-flex items-center gap-2">
-            <Icon className="w-4 h-4 text-[#D9822B] shrink-0" />
+            <Icon className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" aria-hidden="true" />
             <span>{item.label}</span>
           </div>
         );

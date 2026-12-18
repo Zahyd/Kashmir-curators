@@ -19,9 +19,9 @@ export const MarketplaceMobileBottomBar: React.FC = () => {
   return (
     <nav
       aria-label="Mobile marketplace quick navigation"
-      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#FAF7F2]/95 backdrop-blur-md border-t border-[#E7E2D8] safe-bottom"
+      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[var(--dds-bg-surface)]/95 backdrop-blur-lg border-t dds-hairline safe-bottom"
     >
-      <div className="grid grid-cols-5 h-14">
+      <div className="grid grid-cols-5 h-16 px-1">
         {items.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.to.split('?')[0];
@@ -30,14 +30,17 @@ export const MarketplaceMobileBottomBar: React.FC = () => {
               key={item.to}
               to={item.to}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold relative transition-colors',
-                active ? 'text-[#14362B]' : 'text-[#4B5563]'
+                'min-h-[44px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium relative dds-transition rounded-lg',
+                active ? 'text-[var(--dds-brand-primary)] font-semibold' : 'text-[var(--dds-ink-muted)]'
               )}
             >
               <span className="relative">
-                <Icon className={cn('w-4 h-4', active && 'text-[#9A4D06]')} />
+                <Icon
+                  className={cn('w-4 h-4', active && 'text-[var(--dds-accent-saffron-ink)]')}
+                  aria-hidden="true"
+                />
                 {item.badge && item.badge > 0 ? (
-                  <span className="absolute -top-1.5 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#B45309] text-white text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#163D32] text-[#FAF9F6] font-mono text-[9px] font-bold flex items-center justify-center">
                     {item.badge > 9 ? '9+' : item.badge}
                   </span>
                 ) : null}

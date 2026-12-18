@@ -37,7 +37,7 @@ export const ReviewSummary: React.FC<ReviewSummaryProps> = ({
       </span>
     ) : (
       <span className={cn('text-xs font-medium text-[var(--dds-ink-muted)]', className)}>
-        Verified Partner
+        New Listing
       </span>
     );
   }
