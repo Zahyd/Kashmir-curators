@@ -701,9 +701,9 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                       key={chip.label}
                       type="button"
                       onClick={() => setCounterAmount(activeTrip.fareAmount + chip.amount)}
-                      className={`h-9 rounded-xl border text-xs font-mono font-bold transition-all ${
+                      className={`h-11 rounded-xl border text-xs font-mono font-bold transition-all ${
                         counterAmount === activeTrip.fareAmount + chip.amount
-                          ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                          ? 'bg-[#C68B3C] text-[#101714] border-[#E4B169] shadow-sm'
                           : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/80'
                       }`}
                     >
@@ -731,12 +731,12 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                         onClick={() => setCounterReason(reason.label)}
                         className={`p-2.5 rounded-xl border text-left transition-all ${
                           counterReason === reason.label
-                            ? 'bg-amber-500/15 border-amber-500 text-amber-200'
+                            ? 'bg-[#C68B3C]/15 border-[#C68B3C] text-[#F3D29D]'
                             : 'bg-white/5 hover:bg-white/10 border-white/10 text-white/70'
                         }`}
                       >
                         <span className="font-bold text-[11px] flex items-center gap-1.5">
-                          <IconComponent className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <IconComponent className="w-3.5 h-3.5 text-[#E4B169] shrink-0" />
                           <span>{reason.label}</span>
                         </span>
                         <span className="text-[10px] text-white/40 block mt-1">{reason.desc}</span>
@@ -759,7 +759,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                 <Button
                   type="submit"
                   disabled={isSubmittingCounter}
-                  className="flex-[2] h-12 rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/30"
+                  className="flex-[2] h-12 rounded-xl bg-[#C68B3C] hover:bg-[#B0782F] text-[#101714] font-bold text-xs uppercase tracking-wider shadow-sm"
                 >
                   {isSubmittingCounter ? 'Transmitting...' : `Submit Counter (₹${counterAmount.toLocaleString('en-IN')})`}
                 </Button>

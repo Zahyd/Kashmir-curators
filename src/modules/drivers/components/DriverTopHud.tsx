@@ -57,14 +57,15 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
             type="button"
             onClick={onOpenDrawer}
             title="Open Driver Menu"
-            className="w-12 h-12 rounded-2xl bg-[#0F141C]/90 hover:bg-[#1A2230] border border-white/10 text-white flex items-center justify-center shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl active:scale-95 transition-all"
+            aria-label="Open Driver Menu"
+            className="w-12 h-12 rounded-2xl bg-[#101714]/92 hover:bg-[#17211D] border border-white/15 text-[#FAF9F6] flex items-center justify-center shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl active:scale-95 transition-all"
           >
             <Menu className="w-5 h-5 stroke-[2.2]" />
           </button>
 
           {activeVehicle && (
-            <div className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#0F141C]/90 border border-white/10 shadow-xl backdrop-blur-xl">
-              <Car className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#101714]/92 border border-white/15 shadow-xl backdrop-blur-xl">
+              <Car className="w-4 h-4 text-[#E4B169] shrink-0" />
               <div className="text-left">
                 <div className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
                   <span>{activeVehicle.model}</span>
@@ -92,29 +93,24 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
           <button
             type="button"
             onClick={() => setShowEarningsModal(true)}
-            className="group flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-[#0F141C]/95 via-[#161F2E]/95 to-[#0F141C]/95 border border-amber-500/30 hover:border-amber-400 text-white shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl transition-all active:scale-95"
+            className="group min-h-[48px] flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-[#101714]/95 border border-[#C68B3C]/40 hover:border-[#E4B169] text-[#FAF9F6] shadow-[0_8px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl transition-all active:scale-95"
           >
             <span className="relative flex h-2.5 w-2.5">
               <span
-                className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                  isRealtimeConnected ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-              <span
                 className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                  isRealtimeConnected ? 'bg-emerald-400' : 'bg-amber-400'
+                  isRealtimeConnected ? 'bg-emerald-400' : 'bg-[#C68B3C]'
                 }`}
               />
             </span>
             <div className="text-left">
-              <span className="text-[9px] font-black uppercase tracking-wider text-amber-400/90 block leading-none">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-[#E4B169] block leading-none">
                 Today's Take
               </span>
-              <span className="font-mono text-sm sm:text-base font-extrabold text-white tracking-tight leading-tight">
+              <span className="font-mono text-sm sm:text-base font-extrabold text-[#FAF9F6] tracking-tight leading-tight">
                 ₹{earnings.todayTotal.toLocaleString('en-IN')}.00
               </span>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-white/40 group-hover:text-amber-400 transition-colors ml-0.5" />
+            <ChevronDown className="w-3.5 h-3.5 text-white/50 group-hover:text-[#E4B169] transition-colors ml-0.5" />
           </button>
         </div>
 
@@ -124,9 +120,9 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
           <button
             type="button"
             onClick={() => setShowAdvisoryModal(true)}
-            className="hidden md:flex items-center gap-2 px-3 py-2 rounded-2xl bg-sky-950/70 hover:bg-sky-900/80 border border-sky-500/40 text-sky-200 text-xs font-bold shadow-xl backdrop-blur-xl transition-all"
+            className="hidden md:flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-2xl bg-[#101714]/92 hover:bg-[#17211D] border border-sky-400/35 text-sky-200 text-xs font-semibold shadow-xl backdrop-blur-xl transition-all"
           >
-            <Snowflake className="w-4 h-4 text-sky-400 animate-[spin_10s_linear_infinite]" />
+            <Snowflake className="w-4 h-4 text-sky-400 shrink-0" />
             <span className="truncate max-w-[160px] text-[11px]">
               {advisory.location ? `${advisory.location.split('—')[0].trim()}: Chains Advisory` : 'Tangmarg: Chains Mandatory'}
             </span>
@@ -154,29 +150,29 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#0F141C] border border-amber-500/30 p-5 sm:p-6 shadow-2xl text-white space-y-5"
+            className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl bg-[#101714] border border-[#C68B3C]/35 p-5 sm:p-6 shadow-2xl text-[#FAF9F6] space-y-5"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                <div className="w-9 h-9 rounded-xl bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169]">
                   <DollarSign className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-sm text-white">Chauffeur Earnings Desk</h3>
-                  <p className="text-[10px] text-white/50">Real-time Neon Ledger & Instant Payouts</p>
+                  <h3 className="font-semibold text-sm text-[#FAF9F6]">Chauffeur Earnings Desk</h3>
+                  <p className="text-[10px] text-white/60">Real-time Ledger & Instant Payouts</p>
                 </div>
               </div>
               <button 
                 onClick={() => setShowEarningsModal(false)}
-                className="p-1 rounded-lg text-white/40 hover:text-white"
+                className="p-2 rounded-lg text-white/50 hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Total Balance Card */}
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 via-slate-900 to-black/80 border border-amber-500/30 text-center space-y-1">
-              <span className="text-[10px] uppercase font-black tracking-widest text-amber-400">Available For Instant Settlement</span>
+            <div className="p-4 rounded-xl bg-[#16201C] border border-[#C68B3C]/35 text-center space-y-1">
+              <span className="text-[10px] uppercase font-bold tracking-widest text-[#E4B169]">Available For Instant Settlement</span>
               <div className="text-3xl font-black font-mono text-white">
                 ₹{(earnings.availableBalance ?? earnings.todayTotal).toLocaleString('en-IN')}.00
               </div>

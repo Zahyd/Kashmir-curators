@@ -262,80 +262,76 @@ export default function SalesAuth() {
   };
 
   return (
-    <div className="min-h-screen relative flex flex-col items-center justify-between p-4 sm:p-6 md:p-10 bg-[#070b0e] text-slate-100 selection:bg-amber-500/30 selection:text-amber-200 overflow-x-hidden font-sans">
-      
-      {/* Dynamic Ambient Glows & Vector Architecture */}
+    <div className="min-h-screen relative flex flex-col items-center justify-between p-4 sm:p-6 md:p-10 bg-[#101714] text-[#FAF9F6] selection:bg-[#C68B3C]/30 selection:text-[#F3D29D] overflow-x-hidden font-sans">
+      {/* Subtle Architectural Hairline Grid */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-15%] right-[-10%] w-[650px] h-[650px] rounded-full bg-gradient-to-b from-amber-500/15 via-amber-600/5 to-transparent blur-[140px]" />
-        <div className="absolute bottom-[-15%] left-[-10%] w-[600px] h-[600px] rounded-full bg-gradient-to-t from-sky-500/10 via-blue-600/5 to-transparent blur-[140px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-6xl h-full bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.04)_0%,transparent_70%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-30" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff06_1px,transparent_1px),linear-gradient(to_bottom,#ffffff06_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-25" />
       </div>
 
       {/* Top Header Bar */}
       <header className="w-full max-w-6xl mx-auto flex items-center justify-between py-2 sm:py-4 relative z-20">
         <Link 
           to="/" 
-          className="flex items-center gap-3 p-2 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-amber-400/30 hover:bg-white/[0.05] transition-all group backdrop-blur-xl"
+          className="flex items-center gap-3 p-2 rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#C68B3C]/40 hover:bg-white/[0.06] transition-colors group"
         >
-          <Logo isDarkBg={true} className="h-8 sm:h-9 w-auto transition-transform duration-300 group-hover:scale-105" />
+          <Logo isDarkBg={true} className="h-8 sm:h-9 w-auto" />
           <div className="hidden sm:flex flex-col border-l border-white/10 pl-3">
-            <span className="text-[10px] font-black uppercase tracking-[0.25em] text-white/90">Curators Command</span>
-            <span className="text-[8px] font-bold uppercase tracking-widest text-amber-400/80">Atelier Operations 2026</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#FAF9F6]">Curators Command</span>
+            <span className="text-[9px] font-medium uppercase tracking-widest text-[#E4B169]">Atelier Operations</span>
           </div>
         </Link>
 
         <div className="flex items-center gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/60 backdrop-blur-xl">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#163D32]/35 border border-[#163D32] text-[10px] font-semibold uppercase tracking-widest text-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span className="hidden sm:inline">GROUND GATEWAY ACTIVE</span>
             <span className="sm:hidden">ACTIVE</span>
           </div>
           <Link 
             to="/" 
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 hover:border-amber-400/40 hover:bg-white/[0.08] text-[10px] font-black uppercase tracking-widest text-white/70 hover:text-white transition-all backdrop-blur-xl group"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-[#C68B3C]/40 hover:bg-white/[0.08] text-[10px] font-semibold uppercase tracking-widest text-white/80 hover:text-white transition-colors group"
           >
             <span>Live Sanctuary</span>
-            <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-amber-400" />
+            <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-[#E4B169]" />
           </Link>
         </div>
       </header>
 
       {/* Central Command Access Module */}
-      <main className="w-full max-w-4xl mx-auto my-auto py-8 relative z-20 animate-in fade-in zoom-in-95 duration-700">
+      <main className="w-full max-w-4xl mx-auto my-auto py-8 relative z-20">
         
         {/* Terminal Header Info */}
         <div className="text-center mb-8 sm:mb-10 space-y-3">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-amber-500/5 border border-amber-500/30 text-amber-300 text-[10px] font-black uppercase tracking-[0.25em] shadow-inner">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#163D32]/35 border border-[#C68B3C]/35 text-[#E4B169] text-[10px] font-semibold uppercase tracking-[0.22em]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#E4B169]" />
             <span>Restricted Ground Operations Node</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-display font-black text-white tracking-tight uppercase">
-            Curators <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-200">Terminal</span>
+          <h1 className="dds-editorial-title text-3xl sm:text-5xl font-medium text-[#FAF9F6] tracking-tight">
+            Curators <span className="text-[#E4B169]">Terminal</span>
           </h1>
-          <p className="text-white/50 text-xs sm:text-sm max-w-lg mx-auto font-medium leading-relaxed">
+          <p className="text-white/65 text-xs sm:text-sm max-w-lg mx-auto font-normal leading-relaxed">
             Role-governed executive access for Kashmir Curators Directors, Operations Managers, Sales Concierges, and Editors.
           </p>
         </div>
 
         {/* Master Login Terminal Card */}
-        <div className="bg-[#0a0f14]/85 backdrop-blur-3xl border border-white/10 p-6 sm:p-10 rounded-[2.5rem] shadow-2xl shadow-black/90 relative overflow-hidden group">
-          {/* Top Amber Horizon Line */}
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent opacity-80" />
+        <div className="bg-[#16201C] border border-white/12 p-6 sm:p-10 rounded-2xl shadow-2xl relative overflow-hidden">
+          {/* Top Saffron Horizon Line */}
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#C68B3C]/80" />
           
           {!isOtpSent ? (
             <div className="space-y-8">
               
               {/* Navigation Segment Tabs */}
-              <div className="flex p-1.5 rounded-2xl bg-white/[0.03] border border-white/10 max-w-md mx-auto">
+              <div className="flex p-1.5 rounded-xl bg-[#101714] border border-white/10 max-w-md mx-auto">
                 <button
                   type="button"
                   onClick={() => setActiveTab('presets')}
                   className={cn(
-                    "flex-1 py-2.5 px-4 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2",
+                    "flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-2",
                     activeTab === 'presets'
-                      ? "bg-amber-400 text-black shadow-lg shadow-amber-500/20 font-bold"
-                      : "text-white/50 hover:text-white hover:bg-white/[0.02]"
+                      ? "bg-[#C68B3C] text-[#101714] font-bold"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.04]"
                   )}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -345,10 +341,10 @@ export default function SalesAuth() {
                   type="button"
                   onClick={() => setActiveTab('custom')}
                   className={cn(
-                    "flex-1 py-2.5 px-4 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2",
+                    "flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-2",
                     activeTab === 'custom'
-                      ? "bg-amber-400 text-black shadow-lg shadow-amber-500/20 font-bold"
-                      : "text-white/50 hover:text-white hover:bg-white/[0.02]"
+                      ? "bg-[#C68B3C] text-[#101714] font-bold"
+                      : "text-white/60 hover:text-white hover:bg-white/[0.04]"
                   )}
                 >
                   <Key className="w-3.5 h-3.5" />
@@ -377,43 +373,43 @@ export default function SalesAuth() {
                           key={preset.code}
                           onClick={() => handleSelectRolePreset(preset)}
                           className={cn(
-                            "cursor-pointer p-4 rounded-2xl border transition-all duration-300 flex flex-col justify-between gap-3 text-left relative overflow-hidden group/card",
+                            "cursor-pointer p-4 rounded-xl border transition-colors flex flex-col justify-between gap-3 text-left relative overflow-hidden group/card",
                             isSelected
-                              ? "bg-gradient-to-br from-amber-500/20 via-amber-500/10 to-transparent border-amber-400/60 shadow-xl shadow-amber-500/10 ring-1 ring-amber-400/30"
-                              : "bg-white/[0.02] border-white/5 hover:border-amber-400/30 hover:bg-white/[0.05]"
+                              ? "bg-[#163D32]/40 border-[#C68B3C] shadow-sm ring-1 ring-[#C68B3C]/40"
+                              : "bg-[#101714]/60 border-white/10 hover:border-[#C68B3C]/40 hover:bg-white/[0.04]"
                           )}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className={cn(
-                              "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
+                              "w-10 h-10 rounded-lg flex items-center justify-center transition-colors",
                               isSelected 
-                                ? "bg-amber-400 text-black shadow-md shadow-amber-400/30" 
-                                : "bg-white/5 text-amber-400 group-hover/card:bg-amber-400/20"
+                                ? "bg-[#C68B3C] text-[#101714]" 
+                                : "bg-white/5 text-[#E4B169] group-hover/card:bg-[#C68B3C]/20"
                             )}>
                               <IconComponent className="w-5 h-5" />
                             </div>
                             <Badge variant="outline" className={cn(
-                              "text-[9px] font-black uppercase tracking-wider",
-                              isSelected ? "bg-amber-400/20 text-amber-300 border-amber-400/40" : "bg-white/5 text-white/50 border-white/10"
+                              "text-[9px] font-semibold uppercase tracking-wider rounded-md",
+                              isSelected ? "bg-[#C68B3C]/20 text-[#F3D29D] border-[#C68B3C]/40" : "bg-white/5 text-white/60 border-white/10"
                             )}>
                               {preset.badge}
                             </Badge>
                           </div>
 
                           <div>
-                            <h4 className="text-sm font-bold text-white group-hover/card:text-amber-300 transition-colors">
+                            <h4 className="text-sm font-semibold text-[#FAF9F6] group-hover/card:text-[#E4B169] transition-colors">
                               {preset.title}
                             </h4>
-                            <p className="text-[11px] text-white/50 line-clamp-2 mt-1 leading-relaxed">
+                            <p className="text-[11px] text-white/60 line-clamp-2 mt-1 leading-relaxed">
                               {preset.description}
                             </p>
                           </div>
 
-                          <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] font-mono text-white/40">
-                            <span>CODE: <b className="text-white">{preset.code}</b></span>
+                          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-white/50">
+                            <span>CODE: <b className="text-[#FAF9F6]">{preset.code}</b></span>
                             <ChevronRight className={cn(
                               "w-3.5 h-3.5 transition-transform",
-                              isSelected ? "text-amber-400 translate-x-1" : "text-white/20 group-hover/card:translate-x-1"
+                              isSelected ? "text-[#E4B169] translate-x-1" : "text-white/30 group-hover/card:translate-x-1"
                             )} />
                           </div>
                         </div>
@@ -461,7 +457,7 @@ export default function SalesAuth() {
                   type="button"
                   onClick={() => handleLogin()}
                   disabled={isProcessing}
-                  className="w-full h-14 text-base font-black uppercase tracking-wider rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-black hover:opacity-95 transition-all duration-300 shadow-xl shadow-amber-500/20 relative overflow-hidden group/btn"
+                  className="w-full h-14 text-base font-bold uppercase tracking-wider rounded-xl bg-[#C68B3C] hover:bg-[#B0782F] text-[#101714] transition-colors shadow-sm relative overflow-hidden group/btn"
                 >
                   {isProcessing ? (
                     <div className="flex items-center gap-3">
@@ -507,10 +503,10 @@ export default function SalesAuth() {
             <div className="max-w-md mx-auto space-y-6 animate-in fade-in duration-500">
               
               <div className="text-center space-y-2">
-                <div className="w-16 h-16 rounded-3xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center mx-auto shadow-lg shadow-amber-500/20 mb-4">
+                <div className="w-16 h-16 rounded-2xl bg-[#C68B3C]/15 border border-[#C68B3C]/35 text-[#E4B169] flex items-center justify-center mx-auto mb-4">
                   <Lock className="w-8 h-8" />
                 </div>
-                <h3 className="text-xl font-bold text-white uppercase tracking-tight">Identity Verification</h3>
+                <h3 className="dds-editorial-title text-2xl font-medium text-[#FAF9F6] tracking-tight">Identity Verification</h3>
                 <p className="text-xs text-white/50 leading-relaxed">
                   Enter the 6-digit authentication security passkey dispatched to your registered address.
                 </p>
@@ -569,7 +565,7 @@ export default function SalesAuth() {
                 type="button"
                 onClick={() => handleLogin()}
                 disabled={isProcessing}
-                className="w-full h-14 text-base font-black uppercase tracking-wider rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-black hover:opacity-95 transition-all duration-300 shadow-xl shadow-amber-500/20"
+                className="w-full h-14 text-base font-bold uppercase tracking-wider rounded-xl bg-[#C68B3C] hover:bg-[#B0782F] text-[#101714] transition-colors shadow-sm"
               >
                 {isProcessing ? (
                   <div className="flex items-center gap-3">
@@ -648,7 +644,7 @@ export default function SalesAuth() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/80 backdrop-blur-xl animate-fade-in" onClick={() => !googleLoading && setShowGoogleModal(false)} />
           
-          <div className="relative z-10 w-full max-w-md bg-[#0a0f14]/98 border border-amber-500/30 p-8 rounded-[2.5rem] shadow-2xl shadow-black animate-scale-in text-white">
+          <div className="relative z-10 w-full max-w-md bg-[#16201C] border border-[#C68B3C]/35 p-8 rounded-2xl shadow-2xl text-[#FAF9F6]">
             <div className="text-center mb-6 space-y-2">
               <svg className="w-10 h-10 mx-auto" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />

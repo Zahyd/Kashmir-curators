@@ -550,7 +550,7 @@ export const AgentDashboard: React.FC = () => {
     agencyBranding?.agencyName || agentProfile?.companyName || agentStats?.organization?.name || user?.name || 'Registered Travel Partner';
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col overflow-x-hidden selection:bg-amber-500 selection:text-black">
+    <div className="min-h-[100dvh] bg-[var(--dds-bg-canvas)] text-[var(--dds-text-primary)] flex flex-col overflow-x-hidden selection:bg-[#C68B3C] selection:text-[#101714]">
       <Navbar />
 
       <div className="flex-1 flex flex-col lg:flex-row pt-20 sm:pt-24">
@@ -566,30 +566,30 @@ export const AgentDashboard: React.FC = () => {
         <main className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
           <ErrorBoundary variant="panel">
             {/* Top Command Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/50 pb-5 min-h-[164px] sm:min-h-[92px]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--dds-border-subtle)] pb-5 min-h-[164px] sm:min-h-[92px]">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-nowrap overflow-hidden min-h-[26px]">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
                       realtimeStatus === 'connected'
-                        ? 'bg-emerald-500 animate-pulse'
+                        ? 'bg-[#163D32] dark:bg-emerald-400'
                         : realtimeStatus === 'reconnecting'
-                          ? 'bg-amber-500 animate-ping'
-                          : 'bg-slate-400'
+                          ? 'bg-[#C68B3C]'
+                          : 'bg-[var(--dds-text-muted)]'
                     }`}
                   />
-                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground whitespace-nowrap truncate">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dds-text-muted)] whitespace-nowrap truncate">
                     B2B DMC Workspace
                   </span>
-                  <span className="text-[10px] bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                  <span className="text-[10px] bg-[#C68B3C]/12 border border-[#C68B3C]/35 text-[#8F5D1B] dark:text-[#E4B169] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
                     {currentPlan.replace('_', ' ')}
                   </span>
                   <Badge
                     variant="outline"
-                    className={`text-[10px] font-mono gap-1 whitespace-nowrap shrink-0 ${
+                    className={`text-[10px] font-mono gap-1 whitespace-nowrap shrink-0 rounded-md ${
                       realtimeStatus === 'connected'
-                        ? 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5'
-                        : 'border-amber-500/30 text-amber-600 dark:text-amber-400'
+                        ? 'border-[#163D32]/30 text-[#163D32] dark:text-emerald-300 bg-[#163D32]/5'
+                        : 'border-[#C68B3C]/35 text-[#8F5D1B] dark:text-[#E4B169]'
                     }`}
                   >
                     {realtimeStatus === 'connected' ? (
@@ -608,7 +608,7 @@ export const AgentDashboard: React.FC = () => {
                     )}
                   </Badge>
                 </div>
-                <h1 className="text-2xl font-black text-foreground tracking-tight mt-1">
+                <h1 className="dds-editorial-title text-2xl sm:text-3xl font-medium text-[var(--dds-text-primary)] tracking-tight mt-1">
                   {activeTab === 'overview' && 'Agent Command Desk'}
                   {activeTab === 'crm' && 'Travel CRM & Lead Pipeline'}
                   {activeTab === 'branding' && 'White-Label Agency Identity & Itinerary Styling'}
@@ -639,7 +639,7 @@ export const AgentDashboard: React.FC = () => {
                 <Button
                   size="sm"
                   onClick={() => handleOpenQuoteModal()}
-                  className="rounded-xl text-xs font-bold gap-1.5 bg-primary text-primary-foreground shadow-sm"
+                  className="rounded-lg text-xs font-semibold gap-1.5 bg-[#163D32] hover:bg-[#1E4F41] text-[#FAF9F6] shadow-xs"
                 >
                   <Plus className="w-4 h-4" />
                   <span>New Quotation</span>
@@ -664,33 +664,33 @@ export const AgentDashboard: React.FC = () => {
                   onRefreshRequested={fetchData}
                 />
 
-                <div className="space-y-4 pt-4 border-t border-border/50">
+                <div className="space-y-4 pt-4 border-t border-[var(--dds-border-subtle)]">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-bold text-lg text-foreground">Active Lead Pipeline (Drag & Drop)</h3>
-                      <p className="text-xs text-muted-foreground">Click any card to open Traveler Profile & AI Copilot</p>
+                      <h3 className="font-semibold text-lg text-[var(--dds-text-primary)]">Active Lead Pipeline (Drag & Drop)</h3>
+                      <p className="text-xs text-[var(--dds-text-muted)]">Click any card to open Traveler Profile & AI Copilot</p>
                     </div>
                     <Button
                       variant="link"
                       onClick={() => setActiveTab('crm')}
-                      className="text-xs text-primary font-semibold p-0 h-auto"
+                      className="text-xs text-[#163D32] dark:text-[#E4B169] font-semibold p-0 h-auto"
                     >
                       Open Full Kanban Board &rarr;
                     </Button>
                   </div>
 
                   {leads.length === 0 ? (
-                    <div className="p-8 sm:p-12 rounded-3xl border border-dashed border-border/80 bg-card/50 text-center space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
+                    <div className="p-8 sm:p-12 rounded-2xl border border-dashed border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-center space-y-3">
+                      <div className="w-12 h-12 rounded-xl bg-[#C68B3C]/12 text-[#8F5D1B] dark:text-[#E4B169] flex items-center justify-center mx-auto">
                         <Users className="w-6 h-6" />
                       </div>
-                      <h4 className="font-bold text-base text-foreground">No Inquiries in Pipeline Yet</h4>
-                      <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                      <h4 className="font-semibold text-base text-[var(--dds-text-primary)]">No Inquiries in Pipeline Yet</h4>
+                      <p className="text-xs text-[var(--dds-text-muted)] max-w-md mx-auto">
                         Your travel leads stream here in real time when guests submit requests or when you create a new quotation.
                       </p>
                       <Button
                         onClick={() => handleOpenQuoteModal()}
-                        className="rounded-xl text-xs font-bold gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 mt-2"
+                        className="rounded-lg text-xs font-semibold gap-1.5 bg-[#163D32] hover:bg-[#1E4F41] text-[#FAF9F6] mt-2"
                       >
                         <Plus className="w-4 h-4" />
                         <span>Create First Client Quotation</span>

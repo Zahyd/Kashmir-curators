@@ -347,7 +347,7 @@ export const HospitalityDashboard: React.FC = () => {
   const selectedHotel = hotels.find((h) => h.id === selectedHotelId) || null;
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground pb-16 lg:pb-0">
+    <div className="min-h-screen flex bg-[var(--dds-bg-canvas)] text-[var(--dds-text-primary)] pb-16 lg:pb-0">
       <HospitalitySidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -363,31 +363,31 @@ export const HospitalityDashboard: React.FC = () => {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Real-Time Command Header */}
-        <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-md px-4 sm:px-6 py-3 min-h-[76px]">
+        <header className="sticky top-0 z-30 border-b border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)]/95 backdrop-blur-md px-4 sm:px-6 py-3 min-h-[76px]">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-nowrap overflow-hidden">
-                <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
+                <h1 className="dds-editorial-title text-lg sm:text-xl font-medium tracking-tight truncate">
                   Unified Hotel Operations &amp; Reservation Dashboard
                 </h1>
                 <Badge
                   variant="outline"
                   className={
                     connectionStatus === 'connected'
-                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap'
+                      ? 'bg-[#163D32]/10 text-[#163D32] dark:text-emerald-300 border-[#163D32]/25 text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
                       : connectionStatus === 'reconnecting'
-                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap'
-                        : 'bg-muted text-muted-foreground text-[11px] gap-1.5 shrink-0 whitespace-nowrap'
+                        ? 'bg-[#C68B3C]/12 text-[#8F5D1B] dark:text-[#E4B169] border-[#C68B3C]/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
+                        : 'bg-[var(--dds-bg-elevated)] text-[var(--dds-text-muted)] text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
                   }
                 >
                   {connectionStatus === 'connected' ? (
                     <>
-                      <Wifi className="h-3 w-3 text-emerald-500" />
+                      <Wifi className="h-3 w-3 text-[#163D32] dark:text-emerald-400" />
                       <span>Live WS{latencyMs ? ` • ${latencyMs}ms` : ''}</span>
                     </>
                   ) : connectionStatus === 'reconnecting' ? (
                     <>
-                      <Clock className="h-3 w-3 animate-pulse" />
+                      <Clock className="h-3 w-3" />
                       <span>CRS Reconnecting</span>
                     </>
                   ) : (
@@ -460,7 +460,7 @@ export const HospitalityDashboard: React.FC = () => {
                 <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
               </Button>
 
-              <Badge className="hidden md:inline-flex bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 uppercase text-[11px] gap-1">
+              <Badge className="hidden md:inline-flex bg-[#163D32]/12 text-[#163D32] dark:text-emerald-300 border border-[#163D32]/25 uppercase text-[11px] gap-1 rounded-md">
                 <ShieldCheck className="h-3 w-3" /> {activeRole}
               </Badge>
 

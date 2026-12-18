@@ -715,9 +715,9 @@ export default function DriverDashboard() {
 
   if (isLoadingCockpit) {
     return (
-      <div className="fixed inset-0 bg-[#07090E] text-white flex flex-col items-center justify-center gap-3">
-        <div className="w-12 h-12 rounded-2xl border-2 border-amber-500/50 border-t-amber-400 animate-spin" />
-        <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
+      <div className="fixed inset-0 bg-[#101714] text-[#FAF9F6] flex flex-col items-center justify-center gap-3">
+        <div className="w-12 h-12 rounded-2xl border-2 border-[#C68B3C]/40 border-t-[#C68B3C] animate-spin" />
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E4B169]">
           Syncing Kashmir Curators Chauffeur OS...
         </p>
       </div>
@@ -739,7 +739,7 @@ export default function DriverDashboard() {
   }
 
   return (
-    <div className="relative w-full h-[100dvh] min-h-[100dvh] overflow-hidden bg-[#07090E] select-none font-sans">
+    <div className="relative w-full h-[100dvh] min-h-[100dvh] overflow-hidden bg-[#101714] text-[#FAF9F6] select-none font-sans">
       {/* 1. Interactive Full-Bleed Dark Tactical Valley Cockpit */}
       <DriverMapCockpit
         dutyState={dutyState}

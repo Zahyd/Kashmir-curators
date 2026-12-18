@@ -466,7 +466,7 @@ export default function SalesPortal() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#07090E] text-white flex flex-col lg:flex-row font-sans overflow-x-hidden">
+    <div className="min-h-[100dvh] bg-[#101714] text-[#FAF9F6] flex flex-col lg:flex-row font-sans overflow-x-hidden">
       {/* Mobile Drawer Backdrop */}
       {isSidebarOpen && (
         <div
@@ -478,23 +478,23 @@ export default function SalesPortal() {
       {/* Collapsible Sidebar */}
       <aside
         className={cn(
-          'max-w-[85vw] h-[100dvh] fixed left-0 top-0 bg-[#07090E] border-r border-white/10 flex flex-col z-[70] lg:z-40 transition-all duration-300 shadow-2xl overflow-hidden',
+          'max-w-[85vw] h-[100dvh] fixed left-0 top-0 bg-[#101714] border-r border-white/10 flex flex-col z-[70] lg:z-40 transition-all duration-300 shadow-2xl overflow-hidden',
           isSidebarCollapsed ? 'w-72 lg:w-20' : 'w-72',
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
       >
-        <div className="shrink-0 p-4 border-b border-white/10 flex items-center justify-between bg-[#0F141C]/50">
+        <div className="shrink-0 p-4 border-b border-white/10 flex items-center justify-between bg-[#16201C]/80">
           <Link to="/" className={cn('flex items-center gap-3 min-w-0', isSidebarCollapsed && 'lg:justify-center lg:w-full')}>
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/20">
-              <ShieldCheck className="w-5 h-5 text-black" />
+            <div className="w-9 h-9 rounded-lg bg-[#163D32] border border-[#C68B3C]/40 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5 text-[#E4B169]" />
             </div>
             {!isSidebarCollapsed && (
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-base text-white tracking-tight">SalesPro</span>
-                  <span className="text-[9px] bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded font-mono font-bold">OS 2.0</span>
+                  <span className="font-semibold text-base text-[#FAF9F6] tracking-tight">SalesPro</span>
+                  <span className="text-[9px] bg-[#C68B3C]/20 text-[#E4B169] px-1.5 py-0.5 rounded font-mono font-semibold">OS 2.0</span>
                 </div>
-                <p className="text-[10px] uppercase tracking-wider text-slate-400 font-medium truncate">The Kashmir Curators</p>
+                <p className="text-[10px] uppercase tracking-wider text-white/55 font-medium truncate">The Kashmir Curators</p>
               </div>
             )}
           </Link>
@@ -525,15 +525,15 @@ export default function SalesPortal() {
                 onClick={() => navigateToTab(item.id as PortalTab, null)}
                 title={item.label}
                 className={cn(
-                  'w-full flex items-center px-3 py-2.5 rounded-xl transition-all text-xs font-semibold group',
+                  'w-full min-h-[42px] flex items-center px-3 py-2.5 rounded-lg transition-colors text-xs font-semibold group',
                   isSidebarCollapsed ? 'lg:justify-center' : 'justify-between',
                   isActive
-                    ? 'bg-[#0F141C] text-white border border-amber-500/30 shadow-md'
-                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    ? 'bg-[#163D32] text-[#FAF9F6] border border-[#C68B3C]/35 shadow-xs'
+                    : 'text-white/60 hover:text-[#FAF9F6] hover:bg-white/5'
                 )}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <item.icon className={cn('w-4 h-4 shrink-0', isActive ? item.color : 'text-slate-500 group-hover:text-slate-300')} />
+                  <item.icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-[#E4B169]' : 'text-white/45 group-hover:text-white/80')} />
                   <span className={cn('tracking-wide uppercase text-[11px] truncate', isSidebarCollapsed && 'lg:hidden')}>
                     {item.label}
                   </span>
@@ -541,9 +541,9 @@ export default function SalesPortal() {
                 {item.badge && (
                   <span
                     className={cn(
-                      'text-[9px] font-mono px-1.5 py-0.5 rounded font-bold shrink-0',
+                      'text-[9px] font-mono px-1.5 py-0.5 rounded font-semibold shrink-0',
                       isSidebarCollapsed && 'lg:hidden',
-                      isActive ? 'bg-amber-500/20 text-amber-300' : 'bg-white/5 text-slate-400'
+                      isActive ? 'bg-[#C68B3C]/25 text-[#F3D29D]' : 'bg-white/5 text-white/55'
                     )}
                   >
                     {item.badge}
@@ -554,16 +554,16 @@ export default function SalesPortal() {
           })}
         </nav>
 
-        <div className="shrink-0 p-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#0F141C]/95 space-y-3">
+        <div className="shrink-0 p-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-[#16201C]/95 space-y-3">
           {!isSidebarCollapsed && (
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 truncate">
-                <div className="w-9 h-9 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center font-bold text-amber-400 text-xs shrink-0">
+                <div className="w-9 h-9 rounded-lg bg-[#163D32] border border-white/10 flex items-center justify-center font-bold text-[#E4B169] text-xs shrink-0">
                   {teamUser.name ? teamUser.name.charAt(0) : 'S'}
                 </div>
                 <div className="truncate">
-                  <p className="text-xs font-bold text-white truncate">{teamUser.name}</p>
-                  <p className="text-[10px] font-mono text-slate-400 truncate">{teamUser.code || 'SALES001'}</p>
+                  <p className="text-xs font-semibold text-[#FAF9F6] truncate">{teamUser.name}</p>
+                  <p className="text-[10px] font-mono text-white/55 truncate">{teamUser.code || 'SALES001'}</p>
                 </div>
               </div>
               <Badge className={`${roleBadgeStyle} text-[9px] font-mono font-bold px-1.5 py-0.5 shrink-0`}>
@@ -580,12 +580,12 @@ export default function SalesPortal() {
               'w-full flex items-center px-3 py-2 rounded-lg text-xs font-semibold transition border',
               isSidebarCollapsed ? 'lg:justify-center' : 'justify-between',
               isOnline
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
-                : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                ? 'bg-[#163D32]/40 border-[#163D32] text-emerald-200 hover:bg-[#163D32]/60'
+                : 'bg-[#C68B3C]/12 border-[#C68B3C]/35 text-[#E4B169] hover:bg-[#C68B3C]/20'
             )}
           >
             <div className="flex items-center gap-2">
-              <span className={cn('w-2 h-2 rounded-full shrink-0', isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400')} />
+              <span className={cn('w-2 h-2 rounded-full shrink-0', isOnline ? 'bg-emerald-400' : 'bg-[#C68B3C]')} />
               <span className={cn(isSidebarCollapsed && 'lg:hidden')}>
                 {isOnline ? 'Online • Taking Leads' : 'Away • Queue Paused'}
               </span>
@@ -626,24 +626,24 @@ export default function SalesPortal() {
         )}
       >
         {/* Unified Responsive Top Command Bar */}
-        <header className="sticky top-0 z-40 flex items-center justify-between px-3.5 lg:px-6 xl:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 lg:py-3 bg-[#07090E]/95 backdrop-blur-2xl border-b border-white/10 gap-3 shadow-lg lg:shadow-none">
+        <header className="sticky top-0 z-40 flex items-center justify-between px-3.5 lg:px-6 xl:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 lg:py-3 bg-[#101714]/95 backdrop-blur-2xl border-b border-white/10 gap-3 shadow-sm lg:shadow-none">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Link to="/" className="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center font-bold text-black text-xs shrink-0 shadow-md shadow-amber-500/20">
+            <Link to="/" className="lg:hidden w-8 h-8 rounded-lg bg-[#163D32] border border-[#C68B3C]/40 flex items-center justify-center font-semibold text-[#E4B169] text-xs shrink-0">
               KC
             </Link>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="flex lg:hidden items-center gap-1">
-                  <span className="text-sm font-bold text-white tracking-wide">SalesPro</span>
-                  <span className="text-[9px] bg-amber-500/20 text-amber-400 px-1 rounded font-mono font-bold">2.0</span>
+                  <span className="text-sm font-semibold text-[#FAF9F6] tracking-wide">SalesPro</span>
+                  <span className="text-[9px] bg-[#C68B3C]/20 text-[#E4B169] px-1 rounded font-mono font-semibold">2.0</span>
                 </div>
                 <span
                   className={cn(
-                    'hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono border',
+                    'hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-mono border',
                     connectionStatus === 'connected'
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                      ? 'bg-[#163D32]/30 border-[#163D32] text-emerald-300'
                       : connectionStatus === 'reconnecting'
-                        ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                        ? 'bg-[#C68B3C]/12 border-[#C68B3C]/35 text-[#E4B169]'
                         : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                   )}
                 >
@@ -656,11 +656,11 @@ export default function SalesPortal() {
                         : 'Offline'}
                   </span>
                 </span>
-                <span className="hidden lg:inline text-[10px] font-mono uppercase tracking-widest text-amber-400 font-bold">
+                <span className="hidden lg:inline text-[10px] font-mono uppercase tracking-widest text-[#E4B169] font-semibold">
                   {onlineStaffCodes.length || teamMembers.filter((m) => m.isOnline).length} Staff Online
                 </span>
               </div>
-              <h1 className="text-[11px] lg:text-lg font-mono lg:font-sans font-bold text-slate-300 lg:text-white tracking-tight truncate">
+              <h1 className="text-[11px] lg:dds-editorial-title lg:text-xl font-medium text-white/75 lg:text-[#FAF9F6] tracking-tight truncate">
                 {TAB_TITLES[activeTab]}
               </h1>
             </div>
@@ -671,24 +671,24 @@ export default function SalesPortal() {
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search leads, UTRs, docs"
-              className="h-8 w-8 lg:w-auto lg:h-9 lg:px-3 rounded-lg lg:rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 flex items-center justify-center gap-2 transition-colors"
+              className="h-9 min-w-[36px] lg:w-auto lg:px-3 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/80 flex items-center justify-center gap-2 transition-colors"
             >
-              <Search className="w-3.5 h-3.5 text-amber-400" />
+              <Search className="w-3.5 h-3.5 text-[#E4B169]" />
               <span className="hidden xl:inline">Search leads, UTRs, docs...</span>
-              <kbd className="hidden lg:inline px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-[10px] font-mono text-slate-400">
+              <kbd className="hidden lg:inline px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-[10px] font-mono text-white/55">
                 ⌘K
               </kbd>
             </button>
 
             <SalesNotificationCenter onNavigateLink={handleNotificationLink} />
 
-            <Badge className="hidden lg:inline-flex bg-[#0F141C] border border-white/10 text-slate-300 text-xs font-mono py-1 px-2.5">
+            <Badge className="hidden lg:inline-flex bg-[#16201C] border border-white/10 text-white/80 text-xs font-mono py-1 px-2.5 rounded-md">
               {roleLabel}
             </Badge>
             <Button
               size="sm"
               onClick={openCreateModal}
-              className="bg-amber-500 hover:bg-amber-400 text-black font-bold text-[10px] lg:text-xs h-8 lg:h-9 px-2 lg:px-3.5 rounded-md lg:rounded-lg"
+              className="bg-[#C68B3C] hover:bg-[#B0782F] text-[#101714] font-semibold text-[11px] lg:text-xs h-9 px-2.5 lg:px-3.5 rounded-lg"
             >
               <Plus className="w-3 h-3 lg:w-3.5 lg:h-3.5 mr-0.5 lg:mr-1.5" />
               <span className="lg:hidden">Lead</span>
@@ -757,15 +757,15 @@ export default function SalesPortal() {
 
                   {/* Right Column: Follow-Up Reminders, Pipeline Snapshot & Real-Time Activity Timeline */}
                   <div className="space-y-5">
-                    <Card className="bg-[#0F141C]/90 border border-white/10 p-4 rounded-xl space-y-3 shadow-lg">
+                    <Card className="bg-[#16201C] border border-white/10 p-4 rounded-xl space-y-3 shadow-sm">
                       <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                          <Bell className="w-4 h-4 text-amber-400" />
+                        <h3 className="text-sm font-semibold text-[#FAF9F6] flex items-center gap-2">
+                          <Bell className="w-4 h-4 text-[#E4B169]" />
                           Follow-Up Queue ({pendingReminders.length})
                         </h3>
                         <button
                           onClick={refreshWorkspace}
-                          className="text-xs text-slate-400 hover:text-white"
+                          className="text-xs text-white/55 hover:text-white"
                           title="Refresh reminders"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
@@ -773,7 +773,7 @@ export default function SalesPortal() {
                       </div>
 
                       {pendingReminders.length === 0 ? (
-                        <div className="p-4 rounded-lg bg-[#07090E] border border-white/5 text-center text-xs text-slate-400">
+                        <div className="p-4 rounded-lg bg-[#101714] border border-white/10 text-center text-xs text-white/60">
                           No pending follow-ups. Open any lead&apos;s CRM drawer to schedule calls.
                         </div>
                       ) : (
@@ -782,7 +782,7 @@ export default function SalesPortal() {
                             <div
                               key={rem.id}
                               className={cn(
-                                'p-3 rounded-lg bg-[#07090E] border text-xs flex items-start justify-between gap-2',
+                                'p-3 rounded-lg bg-[#101714] border text-xs flex items-start justify-between gap-2',
                                 rem.isOverdue ? 'border-rose-500/40' : 'border-white/10'
                               )}
                             >

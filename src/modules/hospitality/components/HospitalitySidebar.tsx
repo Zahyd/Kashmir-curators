@@ -136,20 +136,20 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
-          'hidden lg:flex flex-col shrink-0 border-r border-border bg-card text-card-foreground transition-all duration-200 min-h-screen sticky top-0',
+          'hidden lg:flex flex-col shrink-0 border-r border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-[var(--dds-text-primary)] transition-all duration-200 min-h-screen sticky top-0',
           isCollapsed ? 'w-20' : 'w-68'
         )}
       >
-        <div className="p-4 border-b border-border flex items-center justify-between gap-2">
+        <div className="p-4 border-b border-[var(--dds-border-subtle)] flex items-center justify-between gap-2">
           {!isCollapsed && (
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                <div className="h-8 w-8 rounded-lg bg-[#163D32] text-[#FAF9F6] flex items-center justify-center font-semibold text-xs shrink-0 border border-[#C68B3C]/40">
                   KC
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-bold truncate">Hospitality CRS</p>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className="text-sm font-semibold truncate">Hospitality CRS</p>
+                  <p className="text-[11px] text-[var(--dds-text-muted)] truncate">
                     {session?.accessKey || normalizedRole.toUpperCase()}
                   </p>
                 </div>
@@ -180,10 +180,10 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
                 onClick={() => handleSelectTab(item.id)}
                 title={isCollapsed ? item.label : undefined}
                 className={cn(
-                  'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left',
+                  'w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left',
                   isActive
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    ? 'bg-[#163D32] text-[#FAF9F6] shadow-xs'
+                    : 'text-[var(--dds-text-muted)] hover:bg-[var(--dds-bg-elevated)] hover:text-[var(--dds-text-primary)]',
                   isCollapsed && 'justify-center px-2'
                 )}
               >
@@ -256,8 +256,8 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
               type="button"
               onClick={() => handleSelectTab(item.id)}
               className={cn(
-                'flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[11px] font-medium min-w-[56px]',
-                isActive ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-muted-foreground'
+                'flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 min-h-[44px] rounded-lg text-[11px] font-medium min-w-[56px]',
+                isActive ? 'text-[#163D32] dark:text-[#E4B169] font-semibold' : 'text-[var(--dds-text-muted)]'
               )}
             >
               <Icon className="h-4 w-4" />
@@ -268,7 +268,7 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[11px] font-medium text-muted-foreground min-w-[56px]"
+          className="flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 min-h-[44px] rounded-lg text-[11px] font-medium text-[var(--dds-text-muted)] min-w-[56px]"
         >
           <Menu className="h-4 w-4" />
           <span>More</span>
@@ -297,8 +297,8 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
                     type="button"
                     onClick={() => handleSelectTab(item.id)}
                     className={cn(
-                      'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-left',
-                      isActive ? 'bg-emerald-600 text-white' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      'w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left',
+                      isActive ? 'bg-[#163D32] text-[#FAF9F6]' : 'text-[var(--dds-text-muted)] hover:bg-[var(--dds-bg-elevated)] hover:text-[var(--dds-text-primary)]'
                     )}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
