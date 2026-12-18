@@ -124,7 +124,7 @@ export default function OperatorStorefrontPage() {
                   )}
                 </div>
 
-                <h1 className="dds-editorial-title text-3xl sm:text-4xl lg:text-5xl text-[var(--dds-ink-primary)]">
+                <h1 className="dds-os-display text-3xl sm:text-4xl lg:text-5xl text-[var(--dds-ink-primary)]">
                   {op.branding?.agencyName || op.name}
                 </h1>
 

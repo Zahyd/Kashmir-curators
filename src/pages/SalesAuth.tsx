@@ -262,11 +262,7 @@ export default function SalesAuth() {
   };
 
   return (
-    <div className="min-h-screen relative flex flex-col items-center justify-between p-4 sm:p-6 md:p-10 bg-[#101714] text-[#FAF9F6] selection:bg-[#C68B3C]/30 selection:text-[#F3D29D] overflow-x-hidden font-sans">
-      {/* Subtle Architectural Hairline Grid */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff06_1px,transparent_1px),linear-gradient(to_bottom,#ffffff06_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-25" />
-      </div>
+    <div className="min-h-screen relative flex flex-col items-center justify-between p-4 sm:p-6 md:p-10 bg-[#090F0D] text-[#FAF9F6] selection:bg-[#C68B3C]/30 selection:text-[#F3D29D] overflow-x-hidden font-sans dds-os-grid-bg">
 
       {/* Top Header Bar */}
       <header className="w-full max-w-6xl mx-auto flex items-center justify-between py-2 sm:py-4 relative z-20">
@@ -306,7 +302,7 @@ export default function SalesAuth() {
             <ShieldCheck className="w-3.5 h-3.5 text-[#E4B169]" />
             <span>Restricted Ground Operations Node</span>
           </div>
-          <h1 className="dds-editorial-title text-3xl sm:text-5xl font-medium text-[#FAF9F6] tracking-tight">
+          <h1 className="dds-os-display text-4xl sm:text-5xl text-[#FAF9F6] uppercase leading-[0.96]">
             Curators <span className="text-[#E4B169]">Terminal</span>
           </h1>
           <p className="text-white/65 text-xs sm:text-sm max-w-lg mx-auto font-normal leading-relaxed">
@@ -315,9 +311,9 @@ export default function SalesAuth() {
         </div>
 
         {/* Master Login Terminal Card */}
-        <div className="bg-[#16201C] border border-white/12 p-6 sm:p-10 rounded-2xl shadow-2xl relative overflow-hidden">
+        <div className="bg-[#101916] border border-white/15 p-6 sm:p-10 rounded-2xl relative overflow-hidden">
           {/* Top Saffron Horizon Line */}
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#C68B3C]/80" />
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#C68B3C]" />
           
           {!isOtpSent ? (
             <div className="space-y-8">
@@ -356,10 +352,10 @@ export default function SalesAuth() {
               {activeTab === 'presets' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between px-1">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-amber-300/70">
+                    <p className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-[#E4B169]">
                       Select Your Operational Role
                     </p>
-                    <span className="text-[10px] text-white/40 font-mono">
+                    <span className="text-[10px] text-white/60 font-mono">
                       Selected: <b className="text-white">{employeeCode}</b>
                     </span>
                   </div>
@@ -422,11 +418,11 @@ export default function SalesAuth() {
               {/* TAB 2: MANUAL PASSKEY */}
               {activeTab === 'custom' && (
                 <div className="max-w-md mx-auto space-y-3">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-amber-300/80 ml-1">
+                  <label className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-[#E4B169] ml-1">
                     Personnel Employee ID Code
                   </label>
                   <div className="relative group/input">
-                    <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/30 group-focus-within/input:text-amber-400 transition-colors" />
+                    <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/40 group-focus-within/input:text-[#E4B169] transition-colors" />
                     <Input
                       type="text"
                       placeholder="e.g. ADMIN001, OPS001, SALES001"
@@ -436,8 +432,8 @@ export default function SalesAuth() {
                         setError('');
                       }}
                       className={cn(
-                        "pl-12 h-14 bg-white/5 border-white/10 text-white placeholder:text-white/20 rounded-2xl text-base font-mono tracking-wider focus:ring-amber-400/30 focus:border-amber-400 transition-all",
-                        error && "border-red-500/50 focus:border-red-500/50 focus:ring-red-500/20"
+                        "pl-12 h-12 bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/35 rounded-xl text-base font-mono tracking-wider focus:border-[#E4B169] transition-colors",
+                        error && "border-rose-500"
                       )}
                     />
                   </div>
@@ -506,25 +502,25 @@ export default function SalesAuth() {
                 <div className="w-16 h-16 rounded-2xl bg-[#C68B3C]/15 border border-[#C68B3C]/35 text-[#E4B169] flex items-center justify-center mx-auto mb-4">
                   <Lock className="w-8 h-8" />
                 </div>
-                <h3 className="dds-editorial-title text-2xl font-medium text-[#FAF9F6] tracking-tight">Identity Verification</h3>
-                <p className="text-xs text-white/50 leading-relaxed">
+                <h3 className="dds-os-display text-2xl text-[#FAF9F6]">Identity Verification</h3>
+                <p className="text-xs text-white/60 leading-relaxed">
                   Enter the 6-digit authentication security passkey dispatched to your registered address.
                 </p>
               </div>
 
               {/* Identity Capsule */}
-              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-[#090F0D] border border-white/15 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-400">
+                  <div className="w-9 h-9 rounded-lg bg-[#C68B3C]/15 border border-[#C68B3C]/35 flex items-center justify-center text-[#E4B169]">
                     <Shield className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-white font-mono">{employeeCode}</p>
-                    <p className="text-[10px] text-white/40">Verified Staff Credentials</p>
+                    <p className="text-xs font-bold text-[#FAF9F6] font-mono">{employeeCode}</p>
+                    <p className="text-[10px] text-white/55">Verified Staff Credentials</p>
                   </div>
                 </div>
                 {maskedPhone && (
-                  <span className="text-[10px] font-mono text-amber-300/80 bg-amber-400/10 px-2.5 py-1 rounded-lg border border-amber-400/20">
+                  <span className="text-[10px] font-mono text-[#E4B169] bg-[#C68B3C]/15 px-2.5 py-1 rounded-md border border-[#C68B3C]/30">
                     {maskedPhone}
                   </span>
                 )}
@@ -532,11 +528,11 @@ export default function SalesAuth() {
 
               {/* OTP Form Input */}
               <div className="space-y-3">
-                <label className="text-[10px] font-black uppercase tracking-widest text-amber-300/80 ml-1">
+                <label className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-[#E4B169] ml-1">
                   6-Digit Verification PIN
                 </label>
                 <div className="relative group/otp">
-                  <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/30 group-focus-within/otp:text-amber-400 transition-colors" />
+                  <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/40 group-focus-within/otp:text-[#E4B169] transition-colors" />
                   <Input
                     type="text"
                     maxLength={6}
@@ -547,8 +543,8 @@ export default function SalesAuth() {
                       setError('');
                     }}
                     className={cn(
-                      "pl-12 h-16 bg-white/5 border-white/10 text-white placeholder:text-white/20 rounded-2xl tracking-[0.4em] font-mono text-center text-2xl font-black focus:ring-amber-400/30 focus:border-amber-400 transition-all",
-                      error && "border-red-500/50 focus:border-red-500/50 focus:ring-red-500/20"
+                      "pl-12 h-14 bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/30 rounded-xl tracking-[0.4em] font-mono text-center text-2xl font-bold focus:border-[#E4B169]",
+                      error && "border-rose-500"
                     )}
                   />
                 </div>
@@ -599,10 +595,10 @@ export default function SalesAuth() {
                   disabled={resendCooldown > 0 || isProcessing}
                   onClick={handleResendOtp}
                   className={cn(
-                    "text-[10px] font-black uppercase tracking-wider transition-colors",
+                    "text-[10px] font-mono font-bold uppercase tracking-wider transition-colors",
                     resendCooldown > 0
-                      ? "text-white/30 cursor-not-allowed"
-                      : "text-amber-400 hover:text-amber-300"
+                      ? "text-white/40 cursor-not-allowed"
+                      : "text-[#E4B169] hover:text-[#FAF9F6]"
                   )}
                 >
                   {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
@@ -625,7 +621,7 @@ export default function SalesAuth() {
             type="button"
             onClick={runDiagnostics}
             disabled={diagnosticsRunning}
-            className="flex items-center gap-2 hover:text-amber-300 transition-colors uppercase tracking-widest font-black"
+            className="flex items-center gap-2 hover:text-[#E4B169] transition-colors uppercase tracking-widest font-bold"
           >
             <RefreshCw className={cn("w-3 h-3", diagnosticsRunning && "animate-spin")} />
             <span>Test Gateway Health</span>
@@ -674,15 +670,15 @@ export default function SalesAuth() {
                     className="w-full p-3.5 rounded-2xl border border-white/5 bg-white/5 hover:bg-white/10 text-left flex items-center justify-between gap-3 transition-all duration-300 group"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center text-black font-black text-xs shadow-md">
+                      <div className="w-10 h-10 rounded-lg bg-[#C68B3C] flex items-center justify-center text-[#090F0D] font-bold font-mono text-xs shrink-0">
                         {account.avatar}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors">{account.name}</p>
-                        <p className="text-[11px] text-white/40 font-mono">{account.email}</p>
+                        <p className="text-sm font-bold text-[#FAF9F6] group-hover:text-[#E4B169] transition-colors">{account.name}</p>
+                        <p className="text-[11px] text-white/55 font-mono">{account.email}</p>
                       </div>
                     </div>
-                    <Badge variant="outline" className="bg-amber-400/10 text-amber-300 border-amber-400/25 text-[9px] font-black uppercase tracking-wider">
+                    <Badge variant="outline" className="bg-[#C68B3C]/15 text-[#E4B169] border-[#C68B3C]/35 text-[9px] font-mono uppercase tracking-wider">
                       {account.role}
                     </Badge>
                   </button>

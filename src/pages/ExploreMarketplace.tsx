@@ -144,7 +144,7 @@ export default function ExploreMarketplace() {
                 <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
                   Verified Kashmir Catalog
                 </p>
-                <h1 className="dds-editorial-title text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
+                <h1 className="dds-os-display text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
                   {destination ? `${destination} Collection` : 'Explore Kashmir Curators'}
                 </h1>
               </div>

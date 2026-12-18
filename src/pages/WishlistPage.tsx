@@ -28,7 +28,7 @@ export default function WishlistPage() {
             <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
               Shortlisted Curations
             </p>
-            <h1 className="dds-editorial-title text-3xl sm:text-4xl text-[var(--dds-ink-primary)] flex items-center gap-3 mt-1">
+            <h1 className="dds-os-display text-3xl sm:text-4xl text-[var(--dds-ink-primary)] flex items-center gap-3 mt-1">
               <Heart className="w-7 h-7 text-[#C68B3C] fill-[#C68B3C]" aria-hidden="true" />
               <span>Saved Wishlist ({wishlist.length})</span>
             </h1>

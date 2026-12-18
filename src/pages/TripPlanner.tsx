@@ -363,7 +363,7 @@ export default function TripPlanner() {
                 <Compass className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Bespoke Curation Console</span>
               </p>
-              <h1 className="dds-editorial-title text-4xl sm:text-5xl md:text-6xl text-[var(--dds-ink-primary)] tracking-tight">
+              <h1 className="dds-os-display text-4xl sm:text-5xl md:text-6xl text-[var(--dds-ink-primary)] tracking-tight">
                 Curate Your Kashmir Journey
               </h1>
               <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
@@ -504,7 +504,7 @@ export default function TripPlanner() {
                       <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
                         Compiled Curation
                       </p>
-                      <h2 className="dds-editorial-title text-2xl sm:text-3xl text-[var(--dds-ink-primary)] mt-0.5">
+                      <h2 className="dds-os-display text-2xl sm:text-3xl text-[var(--dds-ink-primary)] mt-0.5">
                         {selectedPreset.title}
                       </h2>
                     </div>

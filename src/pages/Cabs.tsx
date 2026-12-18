@@ -1263,23 +1263,23 @@ export default function Cabs() {
 
       {!isTracking ? (
         <>
-          {/* Editorial Transport Hero Header */}
-          <div className="relative pt-28 pb-14 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
-            <div className="container mx-auto px-4 sm:px-6 max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Destination OS Transport Hero */}
+          <div className="relative pt-24 pb-12 md:pt-28 md:pb-14 overflow-hidden border-b border-white/10 bg-[#090F0D] text-[#FAF9F6] dds-os-grid-bg">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-7 space-y-4 text-left">
-                <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+                <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>VIP Chauffeurs & 4x4 Winter Fleet</span>
+                  <span>03 / VIP Chauffeurs &amp; 4x4 Winter Fleet</span>
                 </p>
-                <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+                <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[#FAF9F6] uppercase leading-[0.95]">
                   {heroTitle}
                 </h1>
-                <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl leading-relaxed">
+                <p className="text-white/75 text-sm sm:text-base max-w-2xl leading-relaxed">
                   {heroSubtitle}
                 </p>
               </div>
               <div className="lg:col-span-5">
-                <div className="rounded-2xl overflow-hidden border dds-hairline aspect-[16/10] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
+                <div className="rounded-xl overflow-hidden border border-white/15 aspect-[16/10] bg-[#101916]">
                   <img
                     src={heroImage}
                     alt="Kashmir 4x4 & Luxury Cabs"
@@ -1321,11 +1321,11 @@ export default function Cabs() {
                         
                         {/* Pickup Input */}
                         <div className="space-y-2 relative">
-                          <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-2 flex items-center gap-1.5">
+                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
                             <MapPin className="h-3 w-3 text-emerald-500" /> Pickup Location
                           </label>
                           {tripType === 'airport' && airportDirection === 'arrival' ? (
-                            <div className="w-full h-14 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-2xl flex items-center px-6 font-bold text-slate-800 dark:text-white/80 text-sm">
+                            <div className="w-full h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] rounded-2xl flex items-center px-6 font-bold text-[var(--dds-ink-primary)] text-sm">
                               Srinagar Airport (SXR)
                             </div>
                           ) : (
@@ -1333,7 +1333,7 @@ export default function Cabs() {
                               <div className="relative">
                                 <Input
                                   ref={pickupInputRef}
-                                  className="h-14 bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white pl-6 pr-12 font-bold focus:border-amber-500 text-sm"
+                                  className="h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] pl-6 pr-12 font-bold focus:border-[#C68B3C] text-sm"
                                   value={pickupInput}
                                   onChange={(e) => {
                                     setPickupInput(e.target.value);
@@ -1346,7 +1346,7 @@ export default function Cabs() {
                                 <button
                                   type="button"
                                   onClick={handleDetectGps}
-                                  className="absolute right-3 top-[50%] -translate-y-[50%] p-2 rounded-xl bg-slate-200/80 dark:bg-white/5 border border-slate-300 dark:border-white/10 hover:bg-slate-300 dark:hover:bg-white/10 text-amber-600 dark:text-amber-400 transition-all"
+                                  className="absolute right-3 top-[50%] -translate-y-[50%] p-2 rounded-xl bg-slate-200/80 dark:bg-white/5 border border-[var(--dds-border-strong)] hover:bg-slate-300 dark:hover:bg-white/10 text-[var(--dds-accent-saffron-ink)] transition-all"
                                   title="Detect GPS Location"
                                 >
                                   {detectingGps ? (
@@ -1357,7 +1357,7 @@ export default function Cabs() {
                                 </button>
                               </div>
                               {showPickupSuggestions && pickupSuggestions.length > 0 && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-white dark:bg-[#0d1216]/95 border border-slate-200 dark:border-white/10 rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
                                   {pickupSuggestions.map((loc, i) => (
                                     <button
                                       key={i}
@@ -1367,21 +1367,21 @@ export default function Cabs() {
                                         setPickupCoords({ lat: loc.lat, lon: loc.lon, name: loc.name });
                                         setShowPickupSuggestions(false);
                                       }}
-                                      className="w-full text-left px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-bold text-slate-800 dark:text-white/80 transition-colors flex items-center gap-2"
+                                      className="w-full text-left px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-bold text-[var(--dds-ink-primary)] transition-colors flex items-center gap-2"
                                     >
                                       <MapPin className="w-3.5 h-3.5 text-emerald-500" />
                                       <div className="flex flex-col min-w-0 text-left">
                                         <span className="truncate font-bold">{loc.name}</span>
-                                        <span className="text-[9px] text-slate-400 dark:text-white/30 truncate font-normal">{loc.fullName}</span>
+                                        <span className="text-[9px] text-[var(--dds-ink-muted)] truncate font-normal">{loc.fullName}</span>
                                       </div>
                                     </button>
                                   ))}
                                 </div>
                               )}
                               {showPickupSuggestions && searchingPickup && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-white dark:bg-[#0d1216]/95 border border-slate-200 dark:border-white/10 rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
-                                  <Loader2 className="w-4 h-4 text-amber-500 animate-spin" />
-                                  <span className="text-[10px] uppercase font-black tracking-wider text-slate-500 dark:text-white/40">Searching...</span>
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
+                                  <Loader2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-spin" />
+                                  <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--dds-ink-muted)]">Searching...</span>
                                 </div>
                               )}
                             </>
@@ -1390,18 +1390,18 @@ export default function Cabs() {
 
                         {/* Drop Input */}
                         <div className="space-y-2 relative">
-                          <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-2 flex items-center gap-1.5">
+                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
                             <MapPin className="h-3 w-3 text-red-500" /> Drop Destination
                           </label>
                           {tripType === 'airport' && airportDirection === 'departure' ? (
-                            <div className="w-full h-14 bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-2xl flex items-center px-6 font-bold text-slate-800 dark:text-white/80 text-sm">
+                            <div className="w-full h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] rounded-2xl flex items-center px-6 font-bold text-[var(--dds-ink-primary)] text-sm">
                               Srinagar Airport (SXR)
                             </div>
                           ) : (
                             <>
                               <Input
                                 ref={dropInputRef}
-                                className="h-14 bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white px-6 font-bold focus:border-amber-500 text-sm"
+                                className="h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-6 font-bold focus:border-[#C68B3C] text-sm"
                                 value={dropInput}
                                 onChange={(e) => {
                                   setDropInput(e.target.value);
@@ -1412,7 +1412,7 @@ export default function Cabs() {
                                 placeholder="Type drop-off location / hotel..."
                               />
                               {showDropSuggestions && dropSuggestions.length > 0 && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-white dark:bg-[#0d1216]/95 border border-slate-200 dark:border-white/10 rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
                                   {dropSuggestions.map((loc, i) => (
                                     <button
                                       key={i}
@@ -1422,21 +1422,21 @@ export default function Cabs() {
                                         setDropCoords({ lat: loc.lat, lon: loc.lon, name: loc.name });
                                         setShowDropSuggestions(false);
                                       }}
-                                      className="w-full text-left px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-bold text-slate-800 dark:text-white/80 transition-colors flex items-center gap-2"
+                                      className="w-full text-left px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-bold text-[var(--dds-ink-primary)] transition-colors flex items-center gap-2"
                                     >
                                       <MapPin className="w-3.5 h-3.5 text-red-500" />
                                       <div className="flex flex-col min-w-0 text-left">
                                         <span className="truncate font-bold">{loc.name}</span>
-                                        <span className="text-[9px] text-slate-400 dark:text-white/30 truncate font-normal">{loc.fullName}</span>
+                                        <span className="text-[9px] text-[var(--dds-ink-muted)] truncate font-normal">{loc.fullName}</span>
                                       </div>
                                     </button>
                                   ))}
                                 </div>
                               )}
                               {showDropSuggestions && searchingDrop && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-white dark:bg-[#0d1216]/95 border border-slate-200 dark:border-white/10 rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
-                                  <Loader2 className="w-4 h-4 text-amber-500 animate-spin" />
-                                  <span className="text-[10px] uppercase font-black tracking-wider text-slate-500 dark:text-white/40">Searching...</span>
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
+                                  <Loader2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-spin" />
+                                  <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--dds-ink-muted)]">Searching...</span>
                                 </div>
                               )}
                             </>
@@ -1448,8 +1448,8 @@ export default function Cabs() {
                       {/* Direction Selection for Airport */}
                       {tripType === 'airport' && (
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-2 flex items-center gap-1.5">
-                            <Sliders className="h-3 w-3 text-amber-500" /> Transfer Direction
+                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
+                            <Sliders className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" /> Transfer Direction
                           </label>
                           <select
                             value={airportDirection}
@@ -1458,34 +1458,34 @@ export default function Cabs() {
                               setPickupInput('');
                               setDropInput('');
                             }}
-                            className="w-full h-14 bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white px-6 font-bold focus:outline-none focus:border-amber-500 text-sm"
+                            className="w-full h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-6 font-bold focus:outline-none focus:border-[#C68B3C] text-sm"
                           >
-                            <option value="arrival" className="bg-white dark:bg-[#0a0f12] text-slate-900 dark:text-white">Arrival: Airport ➔ Hotel / Destination</option>
-                            <option value="departure" className="bg-white dark:bg-[#0a0f12] text-slate-900 dark:text-white">Departure: Hotel / Origin ➔ Airport</option>
+                            <option value="arrival" className="bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]">Arrival: Airport ➔ Hotel / Destination</option>
+                            <option value="departure" className="bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]">Departure: Hotel / Origin ➔ Airport</option>
                           </select>
                         </div>
                       )}
 
                       {/* Dates / Timing Selection */}
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-3 border-t border-slate-200 dark:border-white/5">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-3 border-t border-[var(--dds-border-subtle)]">
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-2 flex items-center gap-1.5">
-                            <Calendar className="h-3 w-3 text-amber-500" /> Trip Date
+                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
+                            <Calendar className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" /> Trip Date
                           </label>
                           <Popover>
                             <PopoverTrigger asChild>
                               <Button
                                 variant="outline"
                                 className={cn(
-                                  "w-full h-14 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-left font-bold text-slate-900 dark:text-white px-6 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all",
-                                  !bookingDate && "text-slate-400 dark:text-white/40"
+                                  "w-full h-14 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-left font-bold text-[var(--dds-ink-primary)] px-6 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all",
+                                  !bookingDate && "text-[var(--dds-ink-muted)]"
                                 )}
                               >
                                 <span>{formatDisplayDate(bookingDate)}</span>
-                                <Calendar className="h-4 w-4 text-amber-500" />
+                                <Calendar className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 bg-white dark:bg-[#0a0f12]/95 border-slate-200 dark:border-white/10 backdrop-blur-md rounded-2xl shadow-2xl" align="start">
+                            <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)]/95 border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
                               <UICalendar
                                 mode="single"
                                 selected={parseDateString(bookingDate)}
@@ -1508,19 +1508,19 @@ export default function Cabs() {
                           </Popover>
                         </div>
                         <div className="space-y-2">
-                          <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-2 flex items-center gap-1.5">
-                            <Clock className="h-3 w-3 text-amber-500" /> Pickup Time
+                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
+                            <Clock className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" /> Pickup Time
                           </label>
                           <Input
                             type="time"
                             value={bookingTime}
                             onChange={(e) => setBookingTime(e.target.value)}
-                            className="h-14 bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white px-6 font-bold focus:border-amber-500"
+                            className="h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-6 font-bold focus:border-[#C68B3C]"
                           />
                         </div>
                         {tripType === 'outstation' && (
                           <div className="space-y-2">
-                            <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-2 flex items-center gap-1.5">
+                            <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
                               <Calendar className="h-3 w-3 text-purple-500" /> Return Date (Optional)
                             </label>
                             <Popover>
@@ -1528,15 +1528,15 @@ export default function Cabs() {
                                 <Button
                                   variant="outline"
                                   className={cn(
-                                    "w-full h-14 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-left font-bold text-slate-900 dark:text-white px-6 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all",
-                                    !returnDate && "text-slate-400 dark:text-white/40"
+                                    "w-full h-14 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-left font-bold text-[var(--dds-ink-primary)] px-6 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all",
+                                    !returnDate && "text-[var(--dds-ink-muted)]"
                                   )}
                                 >
                                   <span>{formatDisplayDate(returnDate)}</span>
                                   <Calendar className="h-4 w-4 text-purple-500" />
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0 bg-white dark:bg-[#0a0f12]/95 border-slate-200 dark:border-white/10 backdrop-blur-md rounded-2xl shadow-2xl" align="start">
+                              <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)]/95 border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
                                 <UICalendar
                                   mode="single"
                                   selected={parseDateString(returnDate)}
@@ -1556,23 +1556,23 @@ export default function Cabs() {
                       </div>
 
                       {/* Interactive Map */}
-                      <div className="relative w-full h-64 sm:h-80 rounded-2xl sm:rounded-[2rem] overflow-hidden border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-[#0a0f12]/30 shadow-inner group mt-4">
+                      <div className="relative w-full h-64 sm:h-80 rounded-2xl sm:rounded-xl overflow-hidden border border-[var(--dds-border-subtle)] bg-slate-100 dark:bg-[#0a0f12]/30 shadow-inner group mt-4">
                         {/* Leaflet Map Div */}
                         <div ref={mapRef} className="w-full h-full z-10" />
                         
                         {!leafletLoaded && (
                           <div className="absolute inset-0 bg-white/95 dark:bg-[#0a0f12]/95 flex flex-col items-center justify-center gap-3 z-20">
-                            <Loader2 className="w-8 h-8 text-amber-500 animate-spin" />
-                            <p className="text-[10px] uppercase tracking-[0.25em] font-black text-slate-500 dark:text-white/30">Initializing Secure GPS Mapping...</p>
+                            <Loader2 className="w-8 h-8 text-[var(--dds-accent-saffron-ink)] animate-spin" />
+                            <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-slate-500 dark:text-white/30">Initializing Secure GPS Mapping...</p>
                           </div>
                         )}
                         
                         {leafletLoaded && !pickupCoords && !dropCoords && (
                           <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-6 bg-slate-950/20 dark:bg-black/50 backdrop-blur-[1px] z-20 transition-all duration-500">
-                            <div className="bg-white/95 dark:bg-[#0a0f12]/95 border border-slate-200 dark:border-white/5 p-6 rounded-3xl flex flex-col items-center gap-2.5 max-w-xs text-center shadow-2xl pointer-events-auto">
-                              <MapPin className="w-6 h-6 text-amber-500 animate-bounce" />
-                              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900 dark:text-white/80">Interactive GPS Routing</span>
-                              <span className="text-[10px] font-bold text-slate-500 dark:text-white/40 leading-relaxed">Enter locations or use the GPS button to plot your chauffeur route.</span>
+                            <div className="bg-white/95 dark:bg-[#0a0f12]/95 border border-[var(--dds-border-subtle)] p-6 rounded-3xl flex flex-col items-center gap-2.5 max-w-xs text-center shadow-2xl pointer-events-auto">
+                              <MapPin className="w-6 h-6 text-[var(--dds-accent-saffron-ink)] animate-bounce" />
+                              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-primary)]/80">Interactive GPS Routing</span>
+                              <span className="text-[10px] font-bold text-[var(--dds-ink-muted)] leading-relaxed">Enter locations or use the GPS button to plot your chauffeur route.</span>
                             </div>
                           </div>
                         )}
@@ -1585,7 +1585,7 @@ export default function Cabs() {
                 {/* Uber-Style Live Bids Dashboard or Standard Fleet */}
                 {!isBroadcasting ? (
                   <div className="space-y-6 animate-in fade-in duration-500">
-                    <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-[0.25em] text-slate-500 dark:text-white/40">
+                    <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--dds-ink-muted)]">
                       <div className="w-8 h-[1px] bg-slate-300 dark:bg-white/10" />
                       <span>Select Chauffeur Class Fleet</span>
                     </div>
@@ -1598,15 +1598,15 @@ export default function Cabs() {
                             key={cab.id}
                             onClick={() => setSelectedCab(cab)}
                             className={cn(
-                              "rounded-[2.5rem] p-6 cursor-pointer transition-all duration-500 group relative overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1",
+                              "rounded-2xl p-6 cursor-pointer transition-all duration-500 group relative overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:-translate-y-1",
                               selectedCab?.id === cab.id 
                                 ? "border-2 border-amber-500 dark:border-amber-400 bg-amber-500/5 dark:bg-amber-400/5 shadow-amber-500/10" 
-                                : "bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5 hover:border-amber-400/40"
+                                : "bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] hover:border-amber-400/40"
                             )}
                           >
                             <div className="space-y-5">
                               {/* Card Image with custom backdrop glow */}
-                              <div className="relative h-44 overflow-hidden rounded-2xl border border-slate-200/60 dark:border-white/5 bg-slate-100 dark:bg-slate-900/60 flex items-center justify-center p-2">
+                              <div className="relative h-44 overflow-hidden rounded-2xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-subtle)]/60 flex items-center justify-center p-2">
                                 {/* Floor shadow ellipse */}
                                 <div className="absolute bottom-4 w-4/5 h-6 bg-slate-950/30 dark:bg-black/60 blur-[14px] rounded-[100%]" />
                                 <img
@@ -1631,11 +1631,11 @@ export default function Cabs() {
                               {/* Details header */}
                               <div>
                                 <div className="flex justify-between items-start gap-2">
-                                  <h4 className="font-display text-2xl font-black text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors truncate">
+                                  <h4 className="font-display text-2xl font-bold text-[var(--dds-ink-primary)] group-hover:text-amber-600 dark:group-hover:text-[#E4B169] transition-colors truncate">
                                     {cab.name}
                                   </h4>
                                   {selectedCab?.id === cab.id && (
-                                    <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">
+                                    <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center shadow-lg  shrink-0">
                                       <Check className="h-3.5 w-3.5 text-slate-950 stroke-[3px]" />
                                     </div>
                                   )}
@@ -1643,12 +1643,12 @@ export default function Cabs() {
 
                                 {/* Specs */}
                                 <div className="flex items-center gap-4 mt-3">
-                                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                                    <Users className="h-3.5 w-3.5 text-amber-500" /> 
+                                  <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                                    <Users className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> 
                                     <span>{cab.capacity} Seats</span>
                                   </p>
-                                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                                    <Sliders className="h-3.5 w-3.5 text-amber-500" />
+                                  <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                                    <Sliders className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" />
                                     <span>{cab.luggage} Bags</span>
                                   </p>
                                 </div>
@@ -1656,7 +1656,7 @@ export default function Cabs() {
                                 {/* Amenities list */}
                                 <div className="flex flex-wrap gap-1.5 mt-4">
                                   {cab.features.map((feature: string) => (
-                                    <span key={feature} className="text-[9px] font-bold uppercase tracking-wider px-2.5 py-1 bg-slate-100 dark:bg-white/5 rounded-xl text-slate-700 dark:text-white/60 border border-slate-200/80 dark:border-white/5">
+                                    <span key={feature} className="text-[9px] font-bold uppercase tracking-wider px-2.5 py-1 bg-[var(--dds-bg-subtle)] rounded-xl text-slate-700 dark:text-white/60 border border-[var(--dds-border-strong)]">
                                       {feature}
                                     </span>
                                   ))}
@@ -1665,18 +1665,18 @@ export default function Cabs() {
                             </div>
 
                             {/* Choose Button */}
-                            <div className="pt-5 border-t border-slate-100 dark:border-white/5 flex justify-between items-center mt-6">
-                              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <div className="pt-5 border-t border-[var(--dds-border-subtle)] flex justify-between items-center mt-6">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--dds-status-success)] flex items-center gap-1">
                                 <Sparkles className="w-3.5 h-3.5" />
                                 Guaranteed Rate
                               </span>
                               <Button 
                                 size="sm"
                                 className={cn(
-                                  "h-10 rounded-xl font-black text-[10px] uppercase tracking-wider px-4 transition-all duration-300",
+                                  "h-10 rounded-xl font-bold text-[10px] uppercase tracking-wider px-4 transition-all duration-300",
                                   selectedCab?.id === cab.id 
-                                    ? "bg-amber-500 text-slate-950 hover:bg-amber-600 shadow-md shadow-amber-500/20" 
-                                    : "bg-slate-100 dark:bg-white/5 text-slate-800 dark:text-white/70 hover:bg-slate-200 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10"
+                                    ? "bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 shadow-md " 
+                                    : "bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)]/70 hover:bg-slate-200 dark:hover:bg-white/10 border border-[var(--dds-border-strong)]"
                                 )}
                               >
                                 {selectedCab?.id === cab.id ? 'Selected' : 'Choose Vehicle'}
@@ -1690,35 +1690,35 @@ export default function Cabs() {
                   </div>
                 ) : (
                   <div className="space-y-8 animate-in fade-in duration-500">
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/5 pb-6">
+                    <div className="flex items-center justify-between border-b border-[var(--dds-border-subtle)] pb-6">
                       <div>
-                        <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 font-black px-4 py-1.5 rounded-full text-[9px] uppercase tracking-[0.2em] mb-2 animate-pulse">
+                        <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-amber-500/25 font-bold px-4 py-1.5 rounded-full text-[9px] uppercase tracking-[0.2em] mb-2 animate-pulse">
                           Live Dispatch Radar
                         </Badge>
-                        <h3 className="text-2xl font-display font-black text-slate-900 dark:text-white">Incoming Driver Offers</h3>
-                        <p className="text-xs text-slate-500 dark:text-white/40 mt-1 font-semibold">We found active chauffeur guides near your pickup location.</p>
+                        <h3 className="text-2xl font-display font-bold text-[var(--dds-ink-primary)]">Incoming Driver Offers</h3>
+                        <p className="text-xs text-[var(--dds-ink-muted)] mt-1 font-semibold">We found active chauffeur guides near your pickup location.</p>
                       </div>
                       <Button 
                         variant="ghost" 
                         onClick={() => setIsBroadcasting(false)}
-                        className="text-slate-600 dark:text-white/40 hover:text-slate-900 dark:hover:text-white text-xs font-black uppercase tracking-wider h-10 px-4 rounded-xl border border-slate-200 dark:border-white/5 bg-slate-100 dark:bg-white/5"
+                        className="text-slate-600 dark:text-white/40 hover:text-slate-900 dark:hover:text-white text-xs font-bold uppercase tracking-wider h-10 px-4 rounded-xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-subtle)]"
                       >
                         Reset Search
                       </Button>
                     </div>
 
                     {driverOffers.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-white/[0.01] border border-slate-200 dark:border-white/5 rounded-[2.5rem] space-y-6">
+                      <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-white/[0.01] border border-[var(--dds-border-subtle)] rounded-2xl space-y-6">
                         <div className="relative w-24 h-24 flex items-center justify-center">
-                          <div className="absolute inset-0 rounded-full border border-amber-500/20 animate-ping" />
-                          <div className="absolute w-16 h-16 rounded-full border border-amber-500/40 animate-pulse" />
-                          <div className="w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center border border-amber-500/40">
-                            <Car className="w-4 h-4 text-amber-500 animate-bounce" />
+                          <div className="absolute inset-0 rounded-full border border-[#C68B3C]/25 animate-ping" />
+                          <div className="absolute w-16 h-16 rounded-full border border-[#C68B3C]/40 animate-pulse" />
+                          <div className="w-8 h-8 rounded-full bg-[#C68B3C]/20 flex items-center justify-center border border-[#C68B3C]/40">
+                            <Car className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-bounce" />
                           </div>
                         </div>
                         <div className="text-center space-y-2">
-                          <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-900 dark:text-white/70">Pinging Chauffeur Grid...</p>
-                          <p className="text-[11px] text-slate-500 dark:text-white/40 max-w-xs leading-normal font-semibold">Broadcasting your route details to verified local drivers within 5km.</p>
+                          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-primary)]/70">Pinging Chauffeur Grid...</p>
+                          <p className="text-[11px] text-[var(--dds-ink-muted)] max-w-xs leading-normal font-semibold">Broadcasting your route details to verified local drivers within 5km.</p>
                         </div>
                       </div>
                     ) : (
@@ -1731,14 +1731,14 @@ export default function Cabs() {
                             <div 
                               key={offer.id}
                               className={cn(
-                                "p-6 sm:p-8 rounded-[2.5rem] bg-white dark:bg-gradient-to-br dark:from-[#0c1215]/90 dark:to-[#070b0d]/90 border transition-all duration-500 flex flex-col justify-between gap-6 relative overflow-hidden backdrop-blur-3xl shadow-xl",
-                                offer.status === 'accepted' ? "border-emerald-500/50 bg-emerald-500/5" : "border-slate-200 dark:border-white/5 hover:border-amber-500/30"
+                                "p-6 sm:p-8 rounded-2xl bg-white dark:bg-gradient-to-br dark:from-[#0c1215]/90 dark:to-[#070b0d]/90 border transition-all duration-500 flex flex-col justify-between gap-6 relative overflow-hidden backdrop-blur-3xl shadow-xl",
+                                offer.status === 'accepted' ? "border-emerald-500/50 bg-emerald-500/5" : "border-[var(--dds-border-subtle)] hover:border-[#C68B3C]/30"
                               )}
                             >
                               <div className="flex flex-col md:flex-row gap-6 justify-between items-start md:items-center relative z-10">
                                 <div className="flex items-center gap-5">
-                                  <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0 text-xl shadow-inner relative">
-                                    <Shield className="w-6 h-6 text-amber-500" />
+                                  <div className="w-16 h-16 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[var(--dds-accent-saffron-ink)] shrink-0 text-xl shadow-inner relative">
+                                    <Shield className="w-6 h-6 text-[var(--dds-accent-saffron-ink)]" />
                                     <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-white dark:bg-[#05080a] rounded-full flex items-center justify-center">
                                       <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full relative flex items-center justify-center">
                                         <div className="absolute w-4 h-4 rounded-full bg-emerald-500/30 animate-ping" />
@@ -1747,21 +1747,21 @@ export default function Cabs() {
                                   </div>
                                   <div>
                                     <div className="flex items-center gap-2.5">
-                                      <h4 className="font-display font-black text-slate-900 dark:text-white text-lg tracking-tight">{offer.driverName}</h4>
-                                      <span className="flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
+                                      <h4 className="font-display font-bold text-[var(--dds-ink-primary)] text-lg tracking-tight">{offer.driverName}</h4>
+                                      <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--dds-accent-saffron-ink)] bg-[var(--dds-accent-saffron-soft)] px-2.5 py-0.5 rounded-full border border-[#C68B3C]/25">
                                         ★ {offer.driverRating}
                                       </span>
                                     </div>
-                                    <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-500 dark:text-white/40 font-medium">
+                                    <div className="flex items-center gap-3 mt-1.5 text-xs text-[var(--dds-ink-muted)] font-medium">
                                       <span>{offer.driverTours} rides completed</span>
                                       <div className="w-1 h-1 rounded-full bg-slate-300 dark:bg-white/20" />
-                                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">{offer.registrationNo}</span>
+                                      <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">{offer.registrationNo}</span>
                                     </div>
-                                    <p className="text-[10px] font-black uppercase tracking-[0.15em] text-slate-400 dark:text-white/30 mt-2">Vehicle: {offer.vehicleName} ({offer.vehicleType})</p>
+                                    <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[var(--dds-ink-muted)] mt-2">Vehicle: {offer.vehicleName} ({offer.vehicleType})</p>
                                   </div>
                                 </div>
 
-                                <div className="relative w-44 h-24 rounded-2xl bg-slate-100 dark:bg-slate-900/60 flex items-center justify-center p-3 border border-slate-200 dark:border-white/5 shrink-0 self-center md:self-auto shadow-inner">
+                                <div className="relative w-44 h-24 rounded-2xl bg-[var(--dds-bg-subtle)]/60 flex items-center justify-center p-3 border border-[var(--dds-border-subtle)] shrink-0 self-center md:self-auto shadow-inner">
                                   <img 
                                     src={offer.vehicleImage} 
                                     alt={offer.vehicleName} 
@@ -1769,28 +1769,28 @@ export default function Cabs() {
                                   />
                                 </div>
 
-                                <div className="text-right self-stretch md:self-auto flex md:flex-col justify-between md:justify-center items-center md:items-end border-t md:border-t-0 border-slate-200 dark:border-white/5 pt-4 md:pt-0">
+                                <div className="text-right self-stretch md:self-auto flex md:flex-col justify-between md:justify-center items-center md:items-end border-t md:border-t-0 border-[var(--dds-border-subtle)] pt-4 md:pt-0">
                                   <div>
-                                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/30 block mb-0.5">Estimated Fare</span>
+                                    <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] block mb-0.5">Estimated Fare</span>
                                     <span className={cn(
-                                      "text-3xl font-black tracking-tighter block",
-                                      offer.status === 'accepted' ? "text-emerald-500" : "text-slate-900 dark:text-white"
+                                      "text-3xl font-bold tracking-tighter block",
+                                      offer.status === 'accepted' ? "text-emerald-500" : "text-[var(--dds-ink-primary)]"
                                     )}>
                                       ₹{offer.currentBid.toLocaleString()}
                                     </span>
                                   </div>
                                   {offer.status === 'countered' && (
-                                    <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 mt-2 rounded-md">
+                                    <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 mt-2 rounded-md">
                                       Counter Offer
                                     </Badge>
                                   )}
                                   {offer.status === 'accepted' && (
-                                    <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 mt-2 rounded-md">
+                                    <Badge className="bg-emerald-500/10 text-[var(--dds-status-success)] border border-emerald-500/20 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 mt-2 rounded-md">
                                       Fare Confirmed
                                     </Badge>
                                   )}
                                   {offer.status === 'rejected' && (
-                                    <Badge className="bg-red-500/10 text-red-500 border border-red-500/20 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 mt-2 rounded-md">
+                                    <Badge className="bg-red-500/10 text-red-500 border border-red-500/20 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 mt-2 rounded-md">
                                       Fare Rejected
                                     </Badge>
                                   )}
@@ -1800,21 +1800,21 @@ export default function Cabs() {
                               {offer.driverMessage && (
                                 <div className={cn(
                                   "p-4 rounded-2xl text-xs font-semibold leading-relaxed relative z-10",
-                                  offer.status === 'accepted' ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" :
+                                  offer.status === 'accepted' ? "bg-emerald-500/10 text-[var(--dds-status-success)] border border-emerald-500/20" :
                                   offer.status === 'rejected' ? "bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20" :
-                                  "bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20"
+                                  "bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25"
                                 )}>
                                   {offer.driverMessage}
                                 </div>
                               )}
 
-                              <div className="flex gap-4 border-t border-slate-200 dark:border-white/5 pt-4 relative z-10">
+                              <div className="flex gap-4 border-t border-[var(--dds-border-subtle)] pt-4 relative z-10">
                                 {offer.status !== 'accepted' && (
                                   <>
                                     <Button
                                       onClick={() => handleAcceptOffer(offer)}
                                       disabled={isResponding}
-                                      className="flex-1 h-14 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[10px] uppercase tracking-widest transition-all duration-300 shadow-lg"
+                                      className="flex-1 h-14 rounded-2xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-[10px] uppercase tracking-widest transition-all duration-300 shadow-lg"
                                     >
                                       Accept Ride (₹{offer.currentBid})
                                     </Button>
@@ -1822,7 +1822,7 @@ export default function Cabs() {
                                       onClick={() => handleNegotiatePrice(offer.id)}
                                       disabled={isResponding || isNegotiating}
                                       variant="outline"
-                                      className="flex-1 h-14 rounded-2xl border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-800 dark:text-white hover:bg-slate-200 dark:hover:bg-white/10 font-black text-[10px] uppercase tracking-widest transition-all"
+                                      className="flex-1 h-14 rounded-2xl border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] hover:bg-slate-200 dark:hover:bg-white/10 font-bold text-[10px] uppercase tracking-widest transition-all"
                                     >
                                       Negotiate Fare
                                     </Button>
@@ -1831,7 +1831,7 @@ export default function Cabs() {
                                 {offer.status === 'accepted' && (
                                   <Button
                                     onClick={() => handleAcceptOffer(offer)}
-                                    className="w-full h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[10px] uppercase tracking-widest transition-all duration-300 shadow-lg shadow-emerald-500/10"
+                                    className="w-full h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[10px] uppercase tracking-widest transition-all duration-300 shadow-lg shadow-emerald-500/10"
                                   >
                                     Confirm booking at negotiated price
                                   </Button>
@@ -1839,23 +1839,23 @@ export default function Cabs() {
                               </div>
 
                               {isNegotiating && offer.status !== 'accepted' && (
-                                <div className="mt-4 p-5 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 space-y-4 animate-in slide-in-from-top-3 duration-300">
+                                <div className="mt-4 p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] space-y-4 animate-in slide-in-from-top-3 duration-300">
                                   <div className="flex items-center justify-between">
-                                    <label className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-white/40">Enter Counter Offer (₹)</label>
-                                    <span className="text-[10px] font-bold text-slate-400 dark:text-white/30">Recommended counter: ₹{Math.round(offer.currentBid * 0.9)}</span>
+                                    <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--dds-ink-muted)]">Enter Counter Offer (₹)</label>
+                                    <span className="text-[10px] font-bold text-[var(--dds-ink-muted)]">Recommended counter: ₹{Math.round(offer.currentBid * 0.9)}</span>
                                   </div>
                                   <div className="flex gap-3">
                                     <Input
                                       type="number"
                                       value={counterValues[offer.id] || ''}
                                       onChange={(e) => setCounterValues(prev => ({ ...prev, [offer.id]: e.target.value }))}
-                                      className="h-12 bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 rounded-xl text-slate-900 dark:text-white font-bold px-4 focus:ring-amber-500/20"
+                                      className="h-12 bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] rounded-xl text-[var(--dds-ink-primary)] font-bold px-4 focus:ring-amber-500/20"
                                       disabled={isResponding}
                                     />
                                     <Button
                                       onClick={() => handleSendCounter(offer.id)}
                                       disabled={isResponding || !counterValues[offer.id]}
-                                      className="h-12 rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-600 font-black text-[9px] uppercase tracking-widest px-6"
+                                      className="h-12 rounded-xl bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 font-bold text-[9px] uppercase tracking-widest px-6"
                                     >
                                       {isResponding ? (
                                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -1877,11 +1877,11 @@ export default function Cabs() {
 
               {/* Live Summary Sidebar */}
               <div className="lg:col-span-4">
-                <div className="bg-white dark:bg-[#0a0f12]/60 border border-slate-200/80 dark:border-white/5 rounded-[2.5rem] p-6 md:p-8 backdrop-blur-xl sticky top-28 shadow-xl shadow-slate-200/40 dark:shadow-2xl relative overflow-hidden">
+                <div className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] rounded-2xl p-6 md:p-8 backdrop-blur-xl sticky top-28 shadow-xl shadow-slate-200/40 dark:shadow-2xl relative overflow-hidden">
                   <div className="absolute top-0 left-0 w-32 h-32 bg-amber-400/[0.03] blur-3xl rounded-full pointer-events-none" />
                   
-                  <h3 className="font-display text-xl font-black text-slate-900 dark:text-white uppercase tracking-wider mb-6 flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-amber-500" />
+                  <h3 className="font-display text-xl font-bold text-[var(--dds-ink-primary)] uppercase tracking-wider mb-6 flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
                     Trip Manifest
                   </h3>
 
@@ -1893,8 +1893,8 @@ export default function Cabs() {
                           <div className="flex items-start gap-4">
                             <MapPin className="h-5 w-5 text-emerald-500 mt-0.5 shrink-0" />
                             <div>
-                              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white/30 mb-0.5">Pickup Location</p>
-                              <p className="font-bold text-slate-900 dark:text-white capitalize text-xs">
+                              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] mb-0.5">Pickup Location</p>
+                              <p className="font-bold text-[var(--dds-ink-primary)] capitalize text-xs">
                                 {tripType === 'airport' && airportDirection === 'arrival' ? 'Srinagar Airport (SXR)' : (pickupInput || 'Not specified')}
                               </p>
                             </div>
@@ -1903,18 +1903,18 @@ export default function Cabs() {
                           <div className="flex items-start gap-4">
                             <MapPin className="h-5 w-5 text-red-500 mt-0.5 shrink-0" />
                             <div>
-                              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white/30 mb-0.5">Drop Destination</p>
-                              <p className="font-bold text-slate-900 dark:text-white capitalize text-xs">
+                              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] mb-0.5">Drop Destination</p>
+                              <p className="font-bold text-[var(--dds-ink-primary)] capitalize text-xs">
                                 {tripType === 'airport' && airportDirection === 'departure' ? 'Srinagar Airport (SXR)' : (dropInput || 'Not specified')}
                               </p>
                             </div>
                           </div>
 
                           <div className="flex items-start gap-4">
-                            <Calendar className="h-5 w-5 text-amber-500 mt-0.5 shrink-0" />
+                            <Calendar className="h-5 w-5 text-[var(--dds-accent-saffron-ink)] mt-0.5 shrink-0" />
                             <div>
-                              <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-white/30 mb-0.5">Departure Schedule</p>
-                              <p className="font-bold text-slate-900 dark:text-white text-xs">
+                              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] mb-0.5">Departure Schedule</p>
+                              <p className="font-bold text-[var(--dds-ink-primary)] text-xs">
                                 {bookingDate ? new Date(bookingDate).toLocaleDateString('en-IN', { 
                                   day: 'numeric', 
                                   month: 'short', 
@@ -1927,25 +1927,25 @@ export default function Cabs() {
                         </div>
 
                         {/* Route Stats */}
-                        <div className="border-t border-slate-200 dark:border-white/5 pt-5 space-y-3">
-                          <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
-                            <span className="text-slate-400 dark:text-white/40">Estimated Distance</span>
-                            <span className="text-slate-900 dark:text-white">{routeStats.distance} KM</span>
+                        <div className="border-t border-[var(--dds-border-subtle)] pt-5 space-y-3">
+                          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
+                            <span className="text-[var(--dds-ink-muted)]">Estimated Distance</span>
+                            <span className="text-[var(--dds-ink-primary)]">{routeStats.distance} KM</span>
                           </div>
-                          <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
-                            <span className="text-slate-400 dark:text-white/40">Estimated Duration</span>
-                            <span className="text-slate-900 dark:text-white">~ {Math.floor(routeStats.duration / 60)}h {routeStats.duration % 60}m</span>
+                          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
+                            <span className="text-[var(--dds-ink-muted)]">Estimated Duration</span>
+                            <span className="text-[var(--dds-ink-primary)]">~ {Math.floor(routeStats.duration / 60)}h {routeStats.duration % 60}m</span>
                           </div>
-                          <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
-                            <span className="text-slate-400 dark:text-white/40">Tolls & Fuel</span>
-                            <span className="text-emerald-600 dark:text-emerald-400">Included in Quote</span>
+                          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
+                            <span className="text-[var(--dds-ink-muted)]">Tolls & Fuel</span>
+                            <span className="text-[var(--dds-status-success)]">Included in Quote</span>
                           </div>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-amber-500/10 dark:bg-amber-400/5 border border-amber-500/20 dark:border-amber-400/10 flex gap-3 items-start text-left">
-                          <Sparkles className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                        <div className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] flex gap-3 items-start text-left">
+                          <Sparkles className="w-5 h-5 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
                           <div>
-                            <h5 className="text-[10px] font-black text-slate-900 dark:text-white uppercase tracking-wider mb-1">Direct Driver Dispatch</h5>
+                            <h5 className="text-[10px] font-bold text-[var(--dds-ink-primary)] uppercase tracking-wider mb-1">Direct Driver Dispatch</h5>
                             <p className="text-[10px] text-slate-600 dark:text-white/50 leading-relaxed font-semibold">
                               Broadcast your request to active chauffeur guides in Srinagar. You can negotiate and agree on the fare before locking it in.
                             </p>
@@ -1954,7 +1954,7 @@ export default function Cabs() {
 
                         <Button
                           onClick={handleStartBroadcast}
-                          className="w-full h-14 rounded-2xl bg-amber-500 text-slate-950 hover:bg-amber-600 font-black text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-amber-500/20 transition-all duration-300 active:scale-95 flex items-center justify-center gap-2"
+                          className="w-full h-14 rounded-2xl bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 font-bold text-[10px] uppercase tracking-[0.2em] shadow-xl  transition-all duration-300 active:scale-95 flex items-center justify-center gap-2"
                         >
                           <span>Broadcast Ride Request</span>
                           <Send className="w-4 h-4" />
@@ -1963,36 +1963,36 @@ export default function Cabs() {
                     ) : (
                       <div className="text-center py-16 opacity-40">
                         <Car className="w-12 h-12 mx-auto text-slate-600 dark:text-white mb-3 animate-pulse" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-600 dark:text-white">Enter route to search available cabs</p>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-600 dark:text-white">Enter route to search available cabs</p>
                       </div>
                     )
                   ) : (
                     /* Broadcasting Sidebar State */
                     <div className="space-y-6 animate-in fade-in duration-500">
-                      <div className="p-6 rounded-3xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 flex flex-col items-center justify-center text-center space-y-4">
+                      <div className="p-6 rounded-3xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] flex flex-col items-center justify-center text-center space-y-4">
                         <div className="w-12 h-12 rounded-full border-2 border-amber-500 border-t-transparent animate-spin flex items-center justify-center" />
                         <div>
-                          <p className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400 animate-pulse">Broadcast Active</p>
-                          <p className="text-[10px] text-slate-500 dark:text-white/40 mt-1">Review driver offers on the dashboard.</p>
+                          <p className="text-xs font-bold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)] animate-pulse">Broadcast Active</p>
+                          <p className="text-[10px] text-[var(--dds-ink-muted)] mt-1">Review driver offers on the dashboard.</p>
                         </div>
                       </div>
 
                       <div className="space-y-3 text-xs">
-                        <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
-                          <span className="text-slate-400 dark:text-white/40">Route</span>
-                          <span className="font-bold text-slate-900 dark:text-white capitalize">{pickupInput.split(',')[0]} ➔ {dropInput.split(',')[0]}</span>
+                        <div className="flex justify-between border-b border-[var(--dds-border-subtle)] pb-2">
+                          <span className="text-[var(--dds-ink-muted)]">Route</span>
+                          <span className="font-bold text-[var(--dds-ink-primary)] capitalize">{pickupInput.split(',')[0]} ➔ {dropInput.split(',')[0]}</span>
                         </div>
-                        <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
-                          <span className="text-slate-400 dark:text-white/40">Distance</span>
-                          <span className="font-bold text-slate-900 dark:text-white">{routeStats.distance} KM</span>
+                        <div className="flex justify-between border-b border-[var(--dds-border-subtle)] pb-2">
+                          <span className="text-[var(--dds-ink-muted)]">Distance</span>
+                          <span className="font-bold text-[var(--dds-ink-primary)]">{routeStats.distance} KM</span>
                         </div>
-                        <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-2">
-                          <span className="text-slate-400 dark:text-white/40">Schedule</span>
-                          <span className="font-bold text-slate-900 dark:text-white">{bookingDate} @ {bookingTime}</span>
+                        <div className="flex justify-between border-b border-[var(--dds-border-subtle)] pb-2">
+                          <span className="text-[var(--dds-ink-muted)]">Schedule</span>
+                          <span className="font-bold text-[var(--dds-ink-primary)]">{bookingDate} @ {bookingTime}</span>
                         </div>
                       </div>
 
-                      <p className="text-[10px] text-slate-500 dark:text-white/40 leading-relaxed font-semibold">
+                      <p className="text-[10px] text-[var(--dds-ink-muted)] leading-relaxed font-semibold">
                         Driver offers will appear in real-time. You can select your preferred chauffeur guides and accept their offers, or choose "Negotiate" to counter-propose a different rate.
                       </p>
                     </div>
@@ -2006,20 +2006,20 @@ export default function Cabs() {
         /* Real-time Live Tracking Panel */
         <div className="container mx-auto px-6 pt-36 pb-24 max-w-4xl space-y-10 animate-in fade-in zoom-in-95 duration-500">
           
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-slate-200 dark:border-white/5 pb-6">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-[var(--dds-border-subtle)] pb-6">
             <div>
-              <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 font-black px-4 py-1.5 rounded-full text-[9px] uppercase tracking-[0.2em]">
+              <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-amber-500/25 font-bold px-4 py-1.5 rounded-full text-[9px] uppercase tracking-[0.2em]">
                 Live Dispatch Console
               </Badge>
-              <h1 className="text-3xl sm:text-4xl font-display font-black text-slate-900 dark:text-white mt-3">Tracking Chauffeur Dispatch</h1>
-              <p className="text-slate-500 dark:text-white/40 text-xs mt-1">Ref code: <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">{bookingRefNo}</span></p>
+              <h1 className="text-3xl sm:text-4xl font-display font-bold text-[var(--dds-ink-primary)] mt-3">Tracking Chauffeur Dispatch</h1>
+              <p className="text-[var(--dds-ink-muted)] text-xs mt-1">Ref code: <span className="font-mono text-[var(--dds-accent-saffron-ink)] font-bold">{bookingRefNo}</span></p>
             </div>
             
             <div className="flex gap-4">
               <Button 
                 onClick={() => setIsTracking(false)} 
                 variant="outline" 
-                className="rounded-xl border-slate-300 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-800 dark:text-white text-[10px] font-black uppercase tracking-wider px-5 h-12"
+                className="rounded-xl border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] text-[10px] font-bold uppercase tracking-wider px-5 h-12"
               >
                 New Booking
               </Button>
@@ -2029,13 +2029,13 @@ export default function Cabs() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
             
             {/* Tracking Map Visual */}
-            <Card className="md:col-span-8 bg-white dark:bg-[#0a0f12]/60 border border-slate-200/80 dark:border-white/5 p-6 sm:p-8 rounded-[2.5rem] space-y-8 relative overflow-hidden shadow-xl flex flex-col justify-between min-h-[450px]">
+            <Card className="md:col-span-8 bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] p-6 sm:p-8 rounded-2xl space-y-8 relative overflow-hidden shadow-xl flex flex-col justify-between min-h-[450px]">
               {/* Heading */}
               <div className="flex justify-between items-center z-10">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-white/30 flex items-center gap-2">
-                  <Map className="w-4 h-4 text-amber-500" /> Dispatch Route
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-white/30 flex items-center gap-2">
+                  <Map className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" /> Dispatch Route
                 </span>
-                <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-none px-3 py-1 font-bold text-[9px] uppercase tracking-wider">
+                <Badge className="bg-emerald-500/15 text-[var(--dds-status-success)] border-none px-3 py-1 font-bold text-[9px] uppercase tracking-wider">
                   GPS Active
                 </Badge>
               </div>
@@ -2095,14 +2095,14 @@ export default function Cabs() {
               </div>
 
               {/* Footer info */}
-              <div className="flex justify-between items-center text-xs border-t border-slate-200 dark:border-white/5 pt-6 z-10">
+              <div className="flex justify-between items-center text-xs border-t border-[var(--dds-border-subtle)] pt-6 z-10">
                 <div className="text-left">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-white/20">Estimated Route</p>
-                  <p className="font-bold text-slate-900 dark:text-white mt-0.5">{routeStats.distance} km • ~ {Math.floor(routeStats.duration / 60)}h {routeStats.duration % 60}m</p>
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-white/20">Estimated Route</p>
+                  <p className="font-bold text-[var(--dds-ink-primary)] mt-0.5">{routeStats.distance} km • ~ {Math.floor(routeStats.duration / 60)}h {routeStats.duration % 60}m</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 dark:text-white/20">Ride status</p>
-                  <p className="font-bold text-amber-600 dark:text-amber-400 mt-0.5">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-white/20">Ride status</p>
+                  <p className="font-bold text-[var(--dds-accent-saffron-ink)] mt-0.5">
                     {trackingStep === 0 && 'Awaiting allocation...'}
                     {trackingStep === 1 && 'Chauffeur allocated & en route!'}
                     {trackingStep === 2 && 'Chauffeur arrived at pickup!'}
@@ -2118,8 +2118,8 @@ export default function Cabs() {
             <div className="md:col-span-4 space-y-6">
               
               {/* Stepper progress */}
-              <Card className="bg-white dark:bg-[#0a0f12]/60 border border-slate-200/80 dark:border-white/5 p-6 rounded-[2.5rem] space-y-6 shadow-xl">
-                <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-white/40">Trip Progress</h3>
+              <Card className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] p-6 rounded-2xl space-y-6 shadow-xl">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--dds-ink-muted)]">Trip Progress</h3>
                 
                 <div className="space-y-6 relative pl-6 before:absolute before:left-[10px] before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-200 dark:before:bg-white/5">
                   {/* Step 1 */}
@@ -2128,8 +2128,8 @@ export default function Cabs() {
                       <Check className="w-3 h-3 text-white stroke-[3px]" />
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-900 dark:text-white">Booking Confirmed</p>
-                      <p className="text-[9px] text-slate-500 dark:text-white/40 mt-0.5">Ref generated: {bookingRefNo}</p>
+                      <p className="text-xs font-bold text-[var(--dds-ink-primary)]">Booking Confirmed</p>
+                      <p className="text-[9px] text-[var(--dds-ink-muted)] mt-0.5">Ref generated: {bookingRefNo}</p>
                     </div>
                   </div>
 
@@ -2137,13 +2137,13 @@ export default function Cabs() {
                   <div className="relative flex gap-4">
                     <div className={cn(
                       "absolute -left-[22px] w-4.5 h-4.5 rounded-full border border-white dark:border-black flex items-center justify-center shadow-lg transition-colors duration-500",
-                      trackingStep >= 1 ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/5"
+                      trackingStep >= 1 ? "bg-emerald-500" : "bg-[var(--dds-bg-subtle)]"
                     )}>
                       {trackingStep >= 1 ? <Check className="w-3 h-3 text-white stroke-[3px]" /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-white/20" />}
                     </div>
                     <div>
-                      <p className={cn("text-xs font-bold transition-colors duration-500", trackingStep >= 1 ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-white/30")}>Chauffeur Assigned & En Route</p>
-                      <p className="text-[9px] text-slate-500 dark:text-white/40 mt-0.5">{trackingStep >= 1 ? `${allocatedDriver?.driverName || 'Assigned Chauffeur'} dispatched` : 'Locating nearest driver...'}</p>
+                      <p className={cn("text-xs font-bold transition-colors duration-500", trackingStep >= 1 ? "text-[var(--dds-ink-primary)]" : "text-[var(--dds-ink-muted)]")}>Chauffeur Assigned & En Route</p>
+                      <p className="text-[9px] text-[var(--dds-ink-muted)] mt-0.5">{trackingStep >= 1 ? `${allocatedDriver?.driverName || 'Assigned Chauffeur'} dispatched` : 'Locating nearest driver...'}</p>
                     </div>
                   </div>
 
@@ -2151,13 +2151,13 @@ export default function Cabs() {
                   <div className="relative flex gap-4">
                     <div className={cn(
                       "absolute -left-[22px] w-4.5 h-4.5 rounded-full border border-white dark:border-black flex items-center justify-center shadow-lg transition-colors duration-500",
-                      trackingStep >= 2 ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/5"
+                      trackingStep >= 2 ? "bg-emerald-500" : "bg-[var(--dds-bg-subtle)]"
                     )}>
                       {trackingStep >= 2 ? <Check className="w-3 h-3 text-white stroke-[3px]" /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-white/20" />}
                     </div>
                     <div>
-                      <p className={cn("text-xs font-bold transition-colors duration-500", trackingStep >= 2 ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-white/30")}>Arrived at Pickup Point</p>
-                      <p className="text-[9px] text-slate-500 dark:text-white/40 mt-0.5">{trackingStep >= 2 ? 'Chauffeur waiting at pickup' : 'En route to your pickup hub'}</p>
+                      <p className={cn("text-xs font-bold transition-colors duration-500", trackingStep >= 2 ? "text-[var(--dds-ink-primary)]" : "text-[var(--dds-ink-muted)]")}>Arrived at Pickup Point</p>
+                      <p className="text-[9px] text-[var(--dds-ink-muted)] mt-0.5">{trackingStep >= 2 ? 'Chauffeur waiting at pickup' : 'En route to your pickup hub'}</p>
                     </div>
                   </div>
 
@@ -2165,15 +2165,15 @@ export default function Cabs() {
                   <div className="relative flex gap-4">
                     <div className={cn(
                       "absolute -left-[22px] w-4.5 h-4.5 rounded-full border border-white dark:border-black flex items-center justify-center shadow-lg transition-colors duration-500",
-                      trackingStep >= 3 ? "bg-emerald-500" : "bg-slate-200 dark:bg-white/5"
+                      trackingStep >= 3 ? "bg-emerald-500" : "bg-[var(--dds-bg-subtle)]"
                     )}>
                       {trackingStep >= 3 ? <Check className="w-3 h-3 text-white stroke-[3px]" /> : <div className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-white/20" />}
                     </div>
                     <div>
-                      <p className={cn("text-xs font-bold transition-colors duration-500", trackingStep >= 3 ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-white/30")}>
+                      <p className={cn("text-xs font-bold transition-colors duration-500", trackingStep >= 3 ? "text-[var(--dds-ink-primary)]" : "text-[var(--dds-ink-muted)]")}>
                         {trackingStep >= 4 ? 'Trip Completed' : 'Journey In Progress'}
                       </p>
-                      <p className="text-[9px] text-slate-500 dark:text-white/40 mt-0.5">
+                      <p className="text-[9px] text-[var(--dds-ink-muted)] mt-0.5">
                         {trackingStep >= 4 ? 'Reached destination safely' : trackingStep >= 3 ? 'Passenger onboard — heading to drop-off' : 'Pending Boarding PIN check'}
                       </p>
                     </div>
@@ -2183,53 +2183,53 @@ export default function Cabs() {
 
               {/* Chauffeur Card */}
               {trackingStep >= 1 ? (
-                <Card className="bg-white dark:bg-[#0a0f12]/60 border border-slate-200/80 dark:border-white/5 p-6 rounded-[2.5rem] space-y-6 shadow-xl animate-in slide-in-from-bottom-5 duration-500">
-                  <h3 className="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-white/40">Allocated Chauffeur</h3>
+                <Card className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] p-6 rounded-2xl space-y-6 shadow-xl animate-in slide-in-from-bottom-5 duration-500">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--dds-ink-muted)]">Allocated Chauffeur</h3>
                   
                   <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0 font-bold text-lg">
+                    <div className="w-14 h-14 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[var(--dds-accent-saffron-ink)] shrink-0 font-bold text-lg">
                       {(allocatedDriver?.driverName || 'Shabir Ahmad').split(' ').map((n: string) => n[0]).join('')}
                     </div>
                     <div>
-                      <h4 className="font-bold text-slate-900 dark:text-white text-base">{allocatedDriver?.driverName || 'Shabir Ahmad'}</h4>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-white/40 flex items-center gap-1.5 mt-1">
-                        <Star className="h-3 w-3 text-amber-500 fill-amber-500" />
+                      <h4 className="font-bold text-[var(--dds-ink-primary)] text-base">{allocatedDriver?.driverName || 'Shabir Ahmad'}</h4>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] flex items-center gap-1.5 mt-1">
+                        <Star className="h-3 w-3 text-[var(--dds-accent-saffron-ink)] fill-amber-500" />
                         <span>{allocatedDriver?.driverRating || 4.8} Rating ({allocatedDriver?.driverTours || 89} Tours)</span>
                       </p>
                     </div>
                   </div>
 
-                  <div className="space-y-3 pt-4 border-t border-slate-200 dark:border-white/5 text-xs">
+                  <div className="space-y-3 pt-4 border-t border-[var(--dds-border-subtle)] text-xs">
                     {boardingPin && (
-                      <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between">
-                        <span className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                      <div className="p-3 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/30 flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
                           Boarding Security PIN
                         </span>
                         <span
                           data-testid="tourist-boarding-pin"
-                          className="font-mono font-black text-lg text-amber-600 dark:text-amber-300 tracking-widest"
+                          className="font-mono font-bold text-lg text-[var(--dds-accent-saffron-ink)] tracking-widest"
                         >
                           {boardingPin}
                         </span>
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-slate-500 dark:text-white/40">Vehicle Model</span>
-                      <span className="font-bold text-slate-900 dark:text-white">{selectedCab?.name}</span>
+                      <span className="text-[var(--dds-ink-muted)]">Vehicle Model</span>
+                      <span className="font-bold text-[var(--dds-ink-primary)]">{selectedCab?.name}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-500 dark:text-white/40">License Plate</span>
-                      <span className="font-mono font-bold text-amber-600 dark:text-amber-400 uppercase">{allocatedDriver?.registrationNo || 'JK01-CAB'}</span>
+                      <span className="text-[var(--dds-ink-muted)]">License Plate</span>
+                      <span className="font-mono font-bold text-[var(--dds-accent-saffron-ink)] uppercase">{allocatedDriver?.registrationNo || 'JK01-CAB'}</span>
                     </div>
                     {allocatedDriver?.driverPhone && (
                       <div className="flex justify-between">
-                        <span className="text-slate-500 dark:text-white/40">Driver Phone</span>
-                        <span className="font-bold text-slate-900 dark:text-white">{allocatedDriver.driverPhone}</span>
+                        <span className="text-[var(--dds-ink-muted)]">Driver Phone</span>
+                        <span className="font-bold text-[var(--dds-ink-primary)]">{allocatedDriver.driverPhone}</span>
                       </div>
                     )}
-                    <div className="flex justify-between border-t border-slate-200 dark:border-white/5 pt-3">
-                      <span className="text-slate-500 dark:text-white/40 font-bold">Confirmed Fare</span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400">₹{(finalAgreedFare || 0).toLocaleString()}</span>
+                    <div className="flex justify-between border-t border-[var(--dds-border-subtle)] pt-3">
+                      <span className="text-[var(--dds-ink-muted)] font-bold">Confirmed Fare</span>
+                      <span className="font-bold text-[var(--dds-status-success)]">₹{(finalAgreedFare || 0).toLocaleString()}</span>
                     </div>
                   </div>
 
@@ -2239,7 +2239,7 @@ export default function Cabs() {
                         href={`https://wa.me/${allocatedDriver.driverPhone.replace(/[^0-9]/g, '')}?text=Hi%20${encodeURIComponent(allocatedDriver.driverName || 'Pilot')},%20I%20am%20your%20guest%20for%20booking%20${bookingRefNo}.`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full h-12 rounded-xl bg-[#25D366] hover:bg-[#128C7E] text-white font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all"
+                        className="w-full h-12 rounded-xl bg-[#25D366] hover:bg-[#128C7E] text-white font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all"
                       >
                         <MessageSquare className="w-4 h-4" />
                         <span>WhatsApp Chauffeur</span>
@@ -2248,9 +2248,9 @@ export default function Cabs() {
                   )}
                 </Card>
               ) : (
-                <Card className="bg-white dark:bg-[#0a0f12]/60 border border-slate-200 dark:border-white/5 p-6 rounded-[2.5rem] text-center py-12 opacity-50">
-                  <Loader2 className="w-8 h-8 mx-auto text-amber-500 animate-spin mb-3" />
-                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-white">Locating chauffeur close to you...</p>
+                <Card className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-subtle)] p-6 rounded-2xl text-center py-12 opacity-50">
+                  <Loader2 className="w-8 h-8 mx-auto text-[var(--dds-accent-saffron-ink)] animate-spin mb-3" />
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-white">Locating chauffeur close to you...</p>
                 </Card>
               )}
 
@@ -2261,21 +2261,21 @@ export default function Cabs() {
 
       {/* Checkout Gateway Dialog */}
       <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="max-w-md bg-white dark:bg-[#070b0e] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-[2.5rem] overflow-hidden p-6 sm:p-8">
+        <DialogContent className="max-w-md bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] rounded-2xl overflow-hidden p-6 sm:p-8">
           <DialogHeader className="mb-4">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-black uppercase tracking-wider w-fit mb-2">
-              <Shield className="w-3.5 h-3.5 text-amber-500" /> Confirmed Chauffeur Ride
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] text-[10px] font-bold uppercase tracking-wider w-fit mb-2">
+              <Shield className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" /> Confirmed Chauffeur Ride
             </div>
-            <DialogTitle className="text-2xl font-display font-black text-slate-900 dark:text-white uppercase leading-tight">
+            <DialogTitle className="text-2xl font-display font-bold text-[var(--dds-ink-primary)] uppercase leading-tight">
               Confirm Negotiated Ride
             </DialogTitle>
-            <p className="text-slate-500 dark:text-white/50 text-xs">Review finalized ride details before locking in the dispatch.</p>
+            <p className="text-[var(--dds-ink-muted)] text-xs">Review finalized ride details before locking in the dispatch.</p>
           </DialogHeader>
 
           {checkoutStatus === 'processing' && (
             <div className="py-16 flex flex-col items-center justify-center space-y-4">
-              <Loader2 className="w-14 h-14 text-amber-500 animate-spin" />
-              <p className="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-white/40 animate-pulse">Confirming ride with chauffeur...</p>
+              <Loader2 className="w-14 h-14 text-[var(--dds-accent-saffron-ink)] animate-spin" />
+              <p className="text-xs font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] animate-pulse">Confirming ride with chauffeur...</p>
             </div>
           )}
 
@@ -2285,26 +2285,26 @@ export default function Cabs() {
                 <CheckCircle className="w-8 h-8" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Ride Booked Successfully!</h3>
-                <p className="text-xs text-slate-500 dark:text-white/50 font-medium">Your chauffeur is confirmed at the negotiated price.</p>
-                <div className="mt-4 p-4 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 rounded-2xl space-y-2">
+                <h3 className="text-xl font-bold text-[var(--dds-ink-primary)] mb-2">Ride Booked Successfully!</h3>
+                <p className="text-xs text-[var(--dds-ink-muted)] font-medium">Your chauffeur is confirmed at the negotiated price.</p>
+                <div className="mt-4 p-4 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] rounded-2xl space-y-2">
                   <div>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/40">Confirmation code</span>
-                    <p className="font-mono text-sm font-black text-amber-600 dark:text-amber-400 mt-0.5">{bookingRefNo}</p>
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)]">Confirmation code</span>
+                    <p className="font-mono text-sm font-bold text-[var(--dds-accent-saffron-ink)] mt-0.5">{bookingRefNo}</p>
                   </div>
                   {boardingPin && (
-                    <div className="pt-2 border-t border-slate-200 dark:border-white/10">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/40">
+                    <div className="pt-2 border-t border-[var(--dds-border-strong)]">
+                      <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)]">
                         4-Digit Boarding Security PIN
                       </span>
-                      <p className="font-mono text-xl font-black text-emerald-500 mt-0.5 tracking-widest">{boardingPin}</p>
+                      <p className="font-mono text-xl font-bold text-emerald-500 mt-0.5 tracking-widest">{boardingPin}</p>
                     </div>
                   )}
                 </div>
               </div>
               <Button 
                 onClick={() => { setShowCheckout(false); setIsTracking(true); }}
-                className="w-full h-14 bg-amber-500 text-slate-950 hover:bg-amber-600 font-black rounded-2xl text-[10px] uppercase tracking-widest transition-all duration-300 shadow-xl shadow-amber-500/20"
+                className="w-full h-14 bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 font-bold rounded-2xl text-[10px] uppercase tracking-widest transition-all duration-300 shadow-xl "
               >
                 Track Live Status
               </Button>
@@ -2315,32 +2315,32 @@ export default function Cabs() {
             <div className="space-y-5">
               
               {/* Checkout details */}
-              <div className="p-4 bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 rounded-2xl flex justify-between items-center">
+              <div className="p-4 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] rounded-2xl flex justify-between items-center">
                 <div className="min-w-0">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/40 block">Chauffeur Guide</span>
-                  <span className="font-bold text-sm text-slate-900 dark:text-white block truncate">{allocatedDriver?.driverName}</span>
-                  <span className="text-[10px] text-slate-500 dark:text-white/40 block mt-0.5">{selectedCab?.name}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] block">Chauffeur Guide</span>
+                  <span className="font-bold text-sm text-[var(--dds-ink-primary)] block truncate">{allocatedDriver?.driverName}</span>
+                  <span className="text-[10px] text-[var(--dds-ink-muted)] block mt-0.5">{selectedCab?.name}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-white/40 block">Agreed Fare</span>
-                  <span className="font-black text-xl text-amber-600 dark:text-amber-400 block mt-0.5">₹{(finalAgreedFare || 0).toLocaleString()}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] block">Agreed Fare</span>
+                  <span className="font-bold text-xl text-[var(--dds-accent-saffron-ink)] block mt-0.5">₹{(finalAgreedFare || 0).toLocaleString()}</span>
                 </div>
               </div>
 
               {/* Special notes textarea */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 block ml-1">Special Notes (Optional)</label>
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] block ml-1">Special Notes (Optional)</label>
                 <textarea 
                   value={specialNotes}
                   onChange={(e) => setSpecialNotes(e.target.value)}
                   placeholder="e.g. child seats, excess luggage, custom stops..."
-                  className="w-full h-20 p-3 bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/5 rounded-2xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder-white/20 focus:outline-none focus:border-amber-500 resize-none font-bold"
+                  className="w-full h-20 p-3 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] rounded-2xl text-xs text-[var(--dds-ink-primary)] placeholder:text-slate-400 dark:placeholder-white/20 focus:outline-none focus:border-[#C68B3C] resize-none font-bold"
                 />
               </div>
 
               <div className="space-y-4 pt-2">
-                <div className="p-3.5 bg-amber-500/10 dark:bg-amber-400/5 border border-amber-500/20 dark:border-amber-400/10 rounded-2xl flex gap-2.5 text-slate-700 dark:text-white/70">
-                  <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                <div className="p-3.5 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl flex gap-2.5 text-[var(--dds-ink-secondary)]">
+                  <AlertCircle className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
                   <p className="text-[11px] leading-normal font-medium">
                     This booking has been pre-negotiated and will be confirmed immediately at ₹{(finalAgreedFare || 0).toLocaleString()} total cost.
                   </p>
@@ -2348,7 +2348,7 @@ export default function Cabs() {
 
                 <Button 
                   onClick={handleConfirmPayment}
-                  className="w-full h-14 bg-amber-500 text-slate-950 hover:bg-amber-600 font-black rounded-2xl text-[10px] uppercase tracking-widest shadow-xl shadow-amber-500/20"
+                  className="w-full h-14 bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 font-bold rounded-2xl text-[10px] uppercase tracking-widest shadow-xl "
                 >
                   Confirm & Book Chauffeur
                 </Button>

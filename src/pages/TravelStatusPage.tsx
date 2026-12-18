@@ -157,15 +157,15 @@ export default function TravelStatusPage() {
 
   const getSeverityBadge = (severity: string, status: string) => {
     if (severity === 'CRITICAL_EMERGENCY' || status === 'Closed') {
-      return <Badge className="bg-red-500/20 text-red-400 border-red-500/40 uppercase font-black tracking-wider text-[10px]">Critical / Closed</Badge>;
+      return <Badge className="bg-red-500/20 text-red-400 border-red-500/40 uppercase font-bold tracking-wider text-[10px]">Critical / Closed</Badge>;
     }
     if (severity === 'SEVERE' || status === 'Restricted') {
-      return <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/40 uppercase font-black tracking-wider text-[10px]">Severe Restriction</Badge>;
+      return <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/40 uppercase font-bold tracking-wider text-[10px]">Severe Restriction</Badge>;
     }
     if (severity === 'WARNING' || status === 'Caution') {
-      return <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/40 uppercase font-black tracking-wider text-[10px]">Caution Advised</Badge>;
+      return <Badge className="bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/40 uppercase font-bold tracking-wider text-[10px]">Caution Advised</Badge>;
     }
-    return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/40 uppercase font-black tracking-wider text-[10px]">Verified Open</Badge>;
+    return <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/40 uppercase font-bold tracking-wider text-[10px]">Verified Open</Badge>;
   };
 
   return (
@@ -180,7 +180,7 @@ export default function TravelStatusPage() {
             <span>Official Kashmir Travel Status & Road Condition Engine</span>
           </div>
 
-          <h1 className="dds-editorial-title text-4xl sm:text-5xl text-[var(--dds-ink-primary)]">
+          <h1 className="dds-os-display text-4xl sm:text-5xl text-[var(--dds-ink-primary)]">
             Verified Transit & Destination Status
           </h1>
           <p className="text-[var(--dds-ink-muted)] max-w-2xl mx-auto text-sm md:text-base">
@@ -285,7 +285,7 @@ export default function TravelStatusPage() {
                       {advisory.category === 'FLIGHT_AIRPORT' ? <Plane className="w-5 h-5 text-blue-400" /> :
                        advisory.category === 'DESTINATION_RESTRICTION' ? <Mountain className="w-5 h-5 text-purple-400" /> :
                        advisory.category === 'WEATHER_SNOW' ? <Snowflake className="w-5 h-5 text-cyan-400" /> :
-                       <Car className="w-5 h-5 text-amber-400" />}
+                       <Car className="w-5 h-5 text-[#E4B169]" />}
                     </div>
                     <div>
                       <h4 className="text-base font-bold text-white flex items-center gap-1.5">
@@ -308,7 +308,7 @@ export default function TravelStatusPage() {
 
               <CardContent className="pt-4 space-y-3 text-xs">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block mb-1">Ground Conditions:</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Ground Conditions:</span>
                   <p className="text-white/80 leading-relaxed bg-black/20 p-3 rounded-xl border border-white/5">
                     {advisory.message}
                   </p>
@@ -316,7 +316,7 @@ export default function TravelStatusPage() {
 
                 {advisory.recommendedAction && (
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-kashmir-gold block mb-1">Recommended Action:</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-kashmir-gold block mb-1">Recommended Action:</span>
                     <p className="text-white/70 italic bg-kashmir-gold/[0.03] border border-kashmir-gold/20 p-2.5 rounded-xl">
                       👉 {advisory.recommendedAction}
                     </p>
@@ -330,7 +330,7 @@ export default function TravelStatusPage() {
         {/* 24/7 Official Emergency & Assistance Directory */}
         <div className="bg-gradient-to-br from-white/[0.04] to-black border border-white/10 rounded-3xl p-8 mb-12">
           <div className="text-center max-w-xl mx-auto mb-8">
-            <span className="text-xs font-black uppercase tracking-widest text-kashmir-gold">24/7 Emergency Dispatch</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-kashmir-gold">24/7 Emergency Dispatch</span>
             <h3 className="text-2xl font-bold text-white mt-1">Official Kashmir Tourist Helplines</h3>
             <p className="text-white/50 text-xs mt-1">
               Direct emergency assistance lines for immediate on-ground rescue, medical response, and police liaison.
@@ -339,7 +339,7 @@ export default function TravelStatusPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <a href="tel:112" className="flex items-center gap-4 p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition group">
-              <div className="w-12 h-12 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center text-lg font-black group-hover:scale-110 transition">
+              <div className="w-12 h-12 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center text-lg font-bold group-hover:scale-110 transition">
                 112
               </div>
               <div>
@@ -403,7 +403,7 @@ export default function TravelStatusPage() {
         {/* Kashmir Flex Guarantee Assurance */}
         <div className="p-8 rounded-3xl bg-gradient-to-r from-amber-500/10 via-kashmir-gold/5 to-transparent border border-kashmir-gold/20 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-left">
-            <span className="text-[10px] font-black uppercase tracking-widest text-kashmir-gold">Booking Protection</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-kashmir-gold">Booking Protection</span>
             <h4 className="text-xl font-bold text-white">Kashmir Flex Protection Guaranteed</h4>
             <p className="text-white/60 text-xs max-w-xl">
               All eligible bookings enjoy zero-penalty date rescheduling, safe alternative destination routing, or 100% platform credit vouchers in the event of verified road blockages, extreme snowfall, or travel advisories.

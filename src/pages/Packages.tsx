@@ -142,37 +142,37 @@ export default function Packages() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <Navbar />
       
-      {/* Editorial Hero Header */}
-      <div className="relative pt-28 pb-14 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      {/* Destination OS Catalog Hero */}
+      <div className="relative pt-24 pb-12 md:pt-28 md:pb-14 overflow-hidden border-b border-white/10 bg-[#090F0D] text-[#FAF9F6] dds-os-grid-bg">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4 text-left">
-            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Curated Itinerary Registry · All-Inclusive</span>
+              <span>01 / Itinerary Registry · All-Inclusive</span>
             </p>
-            <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+            <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[#FAF9F6] uppercase leading-[0.95]">
               {heroTitle}
             </h1>
-            <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl leading-relaxed">
+            <p className="text-white/75 text-sm sm:text-base max-w-2xl leading-relaxed">
               {heroSubtitle}
             </p>
-            <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[var(--dds-ink-muted)]">
+            <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono text-white/70">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[var(--dds-brand-primary)]" aria-hidden="true" />
+                <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                 Dedicated 4x4 Chauffeur
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[var(--dds-status-success)]" aria-hidden="true" />
-                Heated Stays & Dining
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                Heated Stays &amp; Dining
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Star className="w-4 h-4 text-[#C68B3C]" aria-hidden="true" />
+                <Star className="w-4 h-4 text-[#E4B169]" aria-hidden="true" />
                 Verified Local Operators
               </span>
             </div>
           </div>
           <div className="lg:col-span-5">
-            <div className="rounded-2xl overflow-hidden border dds-hairline aspect-[16/10] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
+            <div className="rounded-xl overflow-hidden border border-white/15 aspect-[16/10] bg-[#101916]">
               <img
                 src={heroImage}
                 alt="Kashmir Expeditions"
@@ -185,11 +185,11 @@ export default function Packages() {
 
       <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
         {/* Mobile Filter Toggle Header */}
-        <div className="lg:hidden flex items-center justify-between p-4 rounded-2xl bg-white dark:bg-[#0a0f12] border border-slate-200 dark:border-white/10 mb-6 shadow-sm">
+        <div className="lg:hidden flex items-center justify-between p-4 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] mb-6 shadow-sm">
           <button 
             type="button"
             onClick={() => setShowMobileFilters(!showMobileFilters)}
-            className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400"
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]"
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>{showMobileFilters ? "Hide Filters" : "Filter & Search Expeditions"}</span>
@@ -207,9 +207,9 @@ export default function Packages() {
           
           {/* Left Column: Filters Sidebar */}
           <div className={cn("lg:col-span-1", !showMobileFilters && "hidden lg:block")}>
-            <div className="sticky top-28 p-6 md:p-8 rounded-[2.5rem] bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-xl space-y-7">
-              <div className="flex items-center justify-between pb-5 border-b border-slate-200 dark:border-white/5">
-                <span className="text-xs font-black uppercase tracking-[0.2em] text-amber-600 dark:text-amber-400 flex items-center gap-2">
+            <div className="sticky top-28 p-6 md:p-8 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] shadow-[var(--dds-shadow-flat)] backdrop-blur-xl space-y-7">
+              <div className="flex items-center justify-between pb-5 border-b border-[var(--dds-border-subtle)]">
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] flex items-center gap-2">
                   <SlidersHorizontal className="w-3.5 h-3.5" /> Filter Curation
                 </span>
                 <button 
@@ -222,15 +222,15 @@ export default function Packages() {
 
               {/* Keyword Search */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                  <Search className="w-3 h-3 text-amber-500" /> Search Expedition
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                  <Search className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Search Expedition
                 </label>
                 <div className="relative">
                   <Input 
                     placeholder="Search valley, activity..." 
                     value={filters.search}
                     onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                    className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/20 font-medium text-sm focus-visible:ring-amber-500/50"
+                    className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] placeholder:text-slate-400 dark:placeholder:text-white/20 font-medium text-sm focus-visible:ring-[#C68B3C]/50"
                   />
                   {filters.search && (
                     <button 
@@ -245,17 +245,17 @@ export default function Packages() {
 
               {/* Destination Filter */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                  <MapPin className="w-3 h-3 text-amber-500" /> Primary Territory
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                  <MapPin className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Primary Territory
                 </label>
                 <Select 
                   value={filters.destination || "all"} 
                   onValueChange={(val) => setFilters(prev => ({ ...prev, destination: val === 'all' ? '' : val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white font-medium text-sm">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] font-medium text-sm">
                     <SelectValue placeholder="All Territories" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     <SelectItem value="all">All Territories</SelectItem>
                     <SelectItem value="srinagar">Srinagar Central & Dal Lake</SelectItem>
                     <SelectItem value="gulmarg">Gulmarg Slopes & Gondola</SelectItem>
@@ -267,17 +267,17 @@ export default function Packages() {
 
               {/* Duration Filter */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                  <Clock className="w-3 h-3 text-amber-500" /> Duration
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                  <Clock className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Duration
                 </label>
                 <Select 
                   value={filters.duration || "all"} 
                   onValueChange={(val) => setFilters(prev => ({ ...prev, duration: val === 'all' ? '' : val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white font-medium text-sm">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] font-medium text-sm">
                     <SelectValue placeholder="Any Duration" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     <SelectItem value="all">Any Duration</SelectItem>
                     <SelectItem value="short">Quick Getaway (3–4 Days)</SelectItem>
                     <SelectItem value="medium">Classic Valley Tour (5–7 Days)</SelectItem>
@@ -289,8 +289,8 @@ export default function Packages() {
               {/* Budget Slider */}
               <div className="space-y-4 pt-2">
                 <div className="flex justify-between items-end">
-                  <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40">Budget Ceiling</label>
-                  <span className="text-xs font-black text-amber-600 dark:text-amber-400">
+                  <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)]">Budget Ceiling</label>
+                  <span className="text-xs font-bold text-[var(--dds-accent-saffron-ink)]">
                     {filters.budget[1] >= 500000 ? 'Any Budget' : `Up to ₹${filters.budget[1].toLocaleString()}`}
                   </span>
                 </div>
@@ -302,7 +302,7 @@ export default function Packages() {
                   step={10000}
                   className="py-1"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400 dark:text-white/30 font-semibold">
+                <div className="flex justify-between text-[10px] text-[var(--dds-ink-muted)] font-semibold">
                   <span>₹20K</span>
                   <span>₹250K</span>
                   <span>₹500K+</span>
@@ -310,18 +310,18 @@ export default function Packages() {
               </div>
 
               {/* Sort Order */}
-              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-white/5">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40">
+              <div className="space-y-2 pt-2 border-t border-[var(--dds-border-subtle)]">
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)]">
                   Arrangement
                 </label>
                 <Select 
                   value={filters.sortBy} 
                   onValueChange={(val) => setFilters(prev => ({ ...prev, sortBy: val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white font-medium text-sm">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] font-medium text-sm">
                     <SelectValue placeholder="Curator's Choice" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     <SelectItem value="popularity">Curator's Choice</SelectItem>
                     <SelectItem value="price-low">Value: Low to High</SelectItem>
                     <SelectItem value="price-high">Value: High to Low</SelectItem>
@@ -331,30 +331,30 @@ export default function Packages() {
               </div>
 
               {/* Bespoke Curator Callback Card */}
-              <div className="pt-4 border-t border-slate-200 dark:border-white/5">
-                <div className="p-5 rounded-2xl bg-amber-500/10 dark:bg-amber-400/5 border border-amber-500/20 dark:border-amber-400/10 space-y-3">
+              <div className="pt-4 border-t border-[var(--dds-border-subtle)]">
+                <div className="p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] space-y-3">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950">
                       <Phone className="w-3.5 h-3.5" />
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Custom Itinerary?</p>
-                      <p className="text-[10px] text-slate-500 dark:text-white/50">Direct Srinagar Travel Desk</p>
+                      <p className="text-xs font-bold text-[var(--dds-ink-primary)] uppercase tracking-wider">Custom Itinerary?</p>
+                      <p className="text-[10px] text-[var(--dds-ink-muted)]">Direct Srinagar Travel Desk</p>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-white/60 leading-relaxed">
+                  <p className="text-xs text-[var(--dds-ink-secondary)] leading-relaxed">
                     Traveling with family or planning a luxury honeymoon? Our curators craft private bespoke routes tailored to your schedule.
                   </p>
                   <div className="pt-1 flex flex-col gap-2">
                     <Button 
                       onClick={() => openCallbackModal({ sourceCta: 'PACKAGES_SIDEBAR_EXPERT' })}
-                      className="w-full h-10 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-slate-100 font-black text-xs uppercase tracking-wider"
+                      className="w-full h-10 rounded-xl bg-[#090F0D] dark:bg-[#C68B3C] text-[#FAF9F6] dark:text-[#090F0D] hover:bg-[#163D32] dark:hover:bg-[#D59A49] font-bold text-xs uppercase tracking-wider"
                     >
                       Request Curator Call
                     </Button>
                     <button 
                       onClick={() => openWhatsAppLead({ packageTitle: 'Custom Kashmir Expedition', destination: filters.destination || 'Kashmir' })}
-                      className="text-[11px] font-bold text-amber-700 dark:text-amber-400 hover:underline flex items-center justify-center gap-1.5 py-1"
+                      className="text-[11px] font-bold text-[var(--dds-accent-saffron-ink)] hover:underline flex items-center justify-center gap-1.5 py-1"
                     >
                       <MessageCircle className="w-3.5 h-3.5" /> Chat via WhatsApp
                     </button>
@@ -394,14 +394,14 @@ export default function Packages() {
             </div>
 
             {/* Results Count Bar */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/5 text-xs font-bold">
-              <span className="text-slate-500 dark:text-white/40 tracking-wider uppercase">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--dds-border-subtle)] text-xs font-bold">
+              <span className="text-[var(--dds-ink-muted)] tracking-wider uppercase">
                 {isLoading ? 'Scanning Archive...' : `${filteredPackages.length} Verified Itineraries Ready`}
               </span>
               {(filters.destination || filters.search || filters.duration || selectedCategory !== 'all') && (
                 <button
                   onClick={clearFilters}
-                  className="text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                  className="text-[var(--dds-accent-saffron-ink)] hover:underline flex items-center gap-1"
                 >
                   <RefreshCw className="w-3 h-3" /> Clear Active Filters
                 </button>
@@ -412,14 +412,14 @@ export default function Packages() {
             {isLoading && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 rounded-[2.5rem] p-5 space-y-5">
-                    <Skeleton className="h-64 w-full rounded-3xl bg-slate-200 dark:bg-white/5" />
+                  <div key={i} className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] rounded-2xl p-5 space-y-5">
+                    <Skeleton className="h-64 w-full rounded-3xl bg-[var(--dds-bg-subtle)]" />
                     <div className="space-y-3">
-                      <Skeleton className="h-7 w-3/4 bg-slate-200 dark:bg-white/5" />
-                      <Skeleton className="h-4 w-1/2 bg-slate-200 dark:bg-white/5" />
+                      <Skeleton className="h-7 w-3/4 bg-[var(--dds-bg-subtle)]" />
+                      <Skeleton className="h-4 w-1/2 bg-[var(--dds-bg-subtle)]" />
                       <div className="flex gap-2 pt-2">
-                        <Skeleton className="h-8 w-20 bg-slate-200 dark:bg-white/5 rounded-xl" />
-                        <Skeleton className="h-8 w-20 bg-slate-200 dark:bg-white/5 rounded-xl" />
+                        <Skeleton className="h-8 w-20 bg-[var(--dds-bg-subtle)] rounded-xl" />
+                        <Skeleton className="h-8 w-20 bg-[var(--dds-bg-subtle)] rounded-xl" />
                       </div>
                     </div>
                   </div>
@@ -429,17 +429,17 @@ export default function Packages() {
 
             {/* Empty State */}
             {!isLoading && filteredPackages.length === 0 && (
-              <div className="text-center py-24 px-6 rounded-[3rem] bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 space-y-5">
-                <div className="w-16 h-16 rounded-3xl bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
+              <div className="text-center py-24 px-6 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] space-y-5">
+                <div className="w-16 h-16 rounded-3xl bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] mx-auto flex items-center justify-center">
                   <Compass className="w-8 h-8" />
                 </div>
-                <h3 className="font-display text-2xl font-black text-slate-900 dark:text-white">No Itineraries Found</h3>
-                <p className="text-sm text-slate-500 dark:text-white/50 max-w-md mx-auto">
+                <h3 className="font-display text-2xl font-bold text-[var(--dds-ink-primary)]">No Itineraries Found</h3>
+                <p className="text-sm text-[var(--dds-ink-muted)] max-w-md mx-auto">
                   No packages matched your active filter criteria. Try adjusting your duration or clearing search keywords.
                 </p>
                 <Button 
                   onClick={clearFilters}
-                  className="rounded-xl bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider px-6"
+                  className="rounded-xl bg-[#C68B3C] text-[#090F0D] font-bold text-xs uppercase tracking-wider px-6"
                 >
                   Reset Curation
                 </Button>
@@ -454,14 +454,14 @@ export default function Packages() {
                   return (
                     <div 
                       key={pkg.id} 
-                      className="group flex flex-col justify-between bg-white dark:bg-white/[0.02] border border-slate-200/90 dark:border-white/5 rounded-[2.5rem] overflow-hidden hover:border-amber-400/50 dark:hover:border-amber-400/30 hover:shadow-2xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 transition-all duration-500 hover:-translate-y-1.5 p-4"
+                      className="group flex flex-col justify-between bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl overflow-hidden hover:border-[#C68B3C] hover:shadow-2xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 transition-all duration-500 hover:-translate-y-1.5 p-4"
                       style={{ animationDelay: `${index * 50}ms` }}
                     >
                       {/* Image Area */}
                       <div>
                         <div 
                           onClick={() => setQuickPeekPackage(pkg)}
-                          className="relative h-64 sm:h-72 rounded-[2rem] overflow-hidden bg-slate-100 dark:bg-slate-900 cursor-pointer"
+                          className="relative h-64 sm:h-72 rounded-xl overflow-hidden bg-[var(--dds-bg-subtle)] cursor-pointer"
                         >
                           <img
                             src={pkg.image}
@@ -473,14 +473,14 @@ export default function Packages() {
                           
                           {/* Status Badge */}
                           <div className="absolute top-4 left-4 flex items-center gap-2">
-                            <div className="px-3.5 py-1.5 bg-slate-950/70 backdrop-blur-md border border-white/10 text-amber-400 text-[10px] font-black uppercase tracking-[0.2em] rounded-full">
+                            <div className="px-3.5 py-1.5 bg-slate-950/70 backdrop-blur-md border border-white/10 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.2em] rounded-full">
                               Curated Masterpiece
                             </div>
                           </div>
 
                           {/* Quick Peek Pill on Hover */}
                           <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <div className="px-3 py-1.5 bg-amber-500 text-slate-950 text-[10px] font-black uppercase tracking-wider rounded-xl shadow-lg flex items-center gap-1.5">
+                            <div className="px-3 py-1.5 bg-[#C68B3C] text-[#090F0D] text-[10px] font-bold uppercase tracking-wider rounded-xl shadow-lg flex items-center gap-1.5">
                               <Eye className="w-3.5 h-3.5" />
                               <span>Quick Peek</span>
                             </div>
@@ -490,9 +490,9 @@ export default function Packages() {
                           <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between">
                             <div className="flex items-center gap-2 text-white">
                               <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20">
-                                <MapPin className="h-4 w-4 text-amber-400" />
+                                <MapPin className="h-4 w-4 text-[#E4B169]" />
                               </div>
-                              <span className="text-xs font-black uppercase tracking-wider drop-shadow-md">
+                              <span className="text-xs font-bold uppercase tracking-wider drop-shadow-md">
                                 {pkg.destination}
                               </span>
                             </div>
@@ -521,7 +521,7 @@ export default function Packages() {
 
                           <h3 
                             onClick={() => setQuickPeekPackage(pkg)}
-                            className="dds-editorial-title text-2xl text-[var(--dds-ink-primary)] mb-3 hover:text-[var(--dds-brand-primary)] cursor-pointer dds-transition leading-snug line-clamp-2"
+                            className="dds-os-display text-2xl text-[var(--dds-ink-primary)] mb-3 hover:text-[var(--dds-brand-primary)] cursor-pointer dds-transition leading-snug line-clamp-2"
                           >
                             {pkg.name}
                           </h3>
@@ -602,7 +602,7 @@ export default function Packages() {
 
       {/* QUICK PEEK SLIDE-OVER DRAWER (Daylight & Night View Adaptive) */}
       <Sheet open={!!quickPeekPackage} onOpenChange={(open) => !open && setQuickPeekPackage(null)}>
-        <SheetContent side="right" className="w-full sm:max-w-xl bg-white dark:bg-[#070b0e] text-slate-900 dark:text-white border-l border-slate-200 dark:border-white/10 p-0 overflow-y-auto">
+        <SheetContent side="right" className="w-full sm:max-w-xl bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] border-l border-[var(--dds-border-strong)] p-0 overflow-y-auto">
           {quickPeekPackage && (
             <div className="flex flex-col min-h-full">
               {/* Drawer Hero Image */}
@@ -615,7 +615,7 @@ export default function Packages() {
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-black/30 to-transparent" />
                 
                 <div className="absolute top-4 left-4 flex gap-2">
-                  <Badge className="bg-amber-500 text-slate-950 font-black text-[10px] uppercase">
+                  <Badge className="bg-[#C68B3C] text-[#090F0D] font-bold text-[10px] uppercase">
                     {quickPeekPackage.destination}
                   </Badge>
                   <Badge variant="outline" className="bg-slate-950/70 border-white/20 text-white text-[10px] font-bold">
@@ -638,7 +638,7 @@ export default function Packages() {
                       </span>
                     )}
                   </div>
-                  <h3 className="font-display text-2xl md:text-3xl font-black text-white leading-tight">
+                  <h3 className="font-display text-2xl md:text-3xl font-bold text-white leading-tight">
                     {quickPeekPackage.name}
                   </h3>
                 </div>
@@ -647,22 +647,22 @@ export default function Packages() {
               {/* Drawer Body */}
               <div className="p-6 md:p-8 space-y-6 flex-1">
                 {/* Transparent Pricing Card */}
-                <div className="p-5 rounded-2xl bg-amber-500/10 dark:bg-white/[0.04] border border-amber-500/20 dark:border-white/10 flex items-center justify-between">
+                <div className="p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] flex items-center justify-between">
                   <div>
-                    <span className="text-[10px] font-mono tracking-widest uppercase text-amber-600 dark:text-amber-400 block font-bold">
+                    <span className="text-[10px] font-mono tracking-widest uppercase text-[var(--dds-accent-saffron-ink)] block font-bold">
                       All-Inclusive Curated Tariff
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
-                      <span className="text-3xl font-black text-slate-900 dark:text-white font-mono">
+                      <span className="text-3xl font-bold text-[var(--dds-ink-primary)] font-mono">
                         ₹{(quickPeekPackage.price || 24500).toLocaleString()}
                       </span>
-                      <span className="text-xs text-slate-500 dark:text-white/50">/ couple</span>
+                      <span className="text-xs text-[var(--dds-ink-muted)]">/ couple</span>
                     </div>
-                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold block mt-1">
+                    <span className="text-xs text-[var(--dds-status-success)] font-bold block mt-1">
                       ✓ Includes Heated Stay, Shikara & 4x4 Chauffeur
                     </span>
                   </div>
-                  <Badge className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-xs py-1 px-3 font-bold">
+                  <Badge className="bg-emerald-500/20 text-[var(--dds-status-success)] border-emerald-500/30 text-xs py-1 px-3 font-bold">
                     Instant Lock
                   </Badge>
                 </div>
@@ -673,21 +673,21 @@ export default function Packages() {
                     Seasonal Rate Estimate
                   </h4>
                   <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5">
-                      <span className="text-[10px] text-slate-500 dark:text-white/40 block">❄️ Winter Snow</span>
-                      <span className="font-bold text-slate-900 dark:text-white font-mono mt-1 block">
+                    <div className="p-3 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)]">
+                      <span className="text-[10px] text-[var(--dds-ink-muted)] block">❄️ Winter Snow</span>
+                      <span className="font-bold text-[var(--dds-ink-primary)] font-mono mt-1 block">
                         ₹{(quickPeekPackage.price || 24500).toLocaleString()}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5">
-                      <span className="text-[10px] text-slate-500 dark:text-white/40 block">🌷 Tulip Spring</span>
-                      <span className="font-bold text-amber-600 dark:text-amber-400 font-mono mt-1 block">
+                    <div className="p-3 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)]">
+                      <span className="text-[10px] text-[var(--dds-ink-muted)] block">🌷 Tulip Spring</span>
+                      <span className="font-bold text-[var(--dds-accent-saffron-ink)] font-mono mt-1 block">
                         ₹{Math.round((quickPeekPackage.price || 24500) * 1.15).toLocaleString()}
                       </span>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5">
-                      <span className="text-[10px] text-slate-500 dark:text-white/40 block">☀️ Summer Valley</span>
-                      <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono mt-1 block">
+                    <div className="p-3 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)]">
+                      <span className="text-[10px] text-[var(--dds-ink-muted)] block">☀️ Summer Valley</span>
+                      <span className="font-bold text-[var(--dds-status-success)] font-mono mt-1 block">
                         ₹{Math.round((quickPeekPackage.price || 24500) * 0.95).toLocaleString()}
                       </span>
                     </div>
@@ -700,20 +700,20 @@ export default function Packages() {
                     Curated Inclusions
                   </h4>
                   <div className="space-y-3">
-                    <div className="flex items-start gap-3 text-xs text-slate-700 dark:text-white/80">
+                    <div className="flex items-start gap-3 text-xs text-[var(--dds-ink-secondary)]">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                       <span>Dedicated Toyota Innova Crysta / 4x4 vehicle with snow chains and verified driver.</span>
                     </div>
-                    <div className="flex items-start gap-3 text-xs text-slate-700 dark:text-white/80">
+                    <div className="flex items-start gap-3 text-xs text-[var(--dds-ink-secondary)]">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                       <span>Private heated Shikara sunset cruise on Nigeen or Dal Lake with hot Kashmiri Kahwa.</span>
                     </div>
-                    <div className="flex items-start gap-3 text-xs text-slate-700 dark:text-white/80">
+                    <div className="flex items-start gap-3 text-xs text-[var(--dds-ink-secondary)]">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                       <span>Daily morning breakfast and authentic multi-course Kashmiri Wazwan dinners (MAP plan).</span>
                     </div>
-                    <div className="flex items-start gap-3 text-xs text-slate-700 dark:text-white/80">
-                      <ShieldCheck className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <div className="flex items-start gap-3 text-xs text-[var(--dds-ink-secondary)]">
+                      <ShieldCheck className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
                       <span>24/7 Kashmir Corridor Disruption Shield — instant rerouting if roads get weather-delayed.</span>
                     </div>
                   </div>
@@ -721,7 +721,7 @@ export default function Packages() {
               </div>
 
               {/* Drawer Footer Actions */}
-              <div className="p-6 bg-slate-50 dark:bg-black/60 border-t border-slate-200 dark:border-white/10 space-y-3 sticky bottom-0 backdrop-blur-xl">
+              <div className="p-6 bg-slate-50 dark:bg-black/60 border-t border-[var(--dds-border-strong)] space-y-3 sticky bottom-0 backdrop-blur-xl">
                 <Button 
                   onClick={() => {
                     const selected = quickPeekPackage;
@@ -732,7 +732,7 @@ export default function Packages() {
                       sourceCta: 'PACKAGES_DRAWER_CUSTOMIZE'
                     });
                   }}
-                  className="w-full h-12 bg-amber-500 hover:bg-amber-600 text-slate-950 font-black uppercase text-xs rounded-xl shadow-lg shadow-amber-500/20"
+                  className="w-full h-12 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold uppercase text-xs rounded-xl shadow-lg "
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
                   <span>Personalize This Itinerary (Free Quote)</span>
@@ -749,7 +749,7 @@ export default function Packages() {
                         destination: selected.destination 
                       });
                     }}
-                    className="flex-1 h-11 border-slate-300 dark:border-white/20 text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-white/10 text-xs rounded-xl font-bold"
+                    className="flex-1 h-11 border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] hover:bg-slate-100 dark:hover:bg-white/10 text-xs rounded-xl font-bold"
                   >
                     <MessageCircle className="w-4 h-4 mr-1.5 text-emerald-500" />
                     <span>WhatsApp Curator</span>
@@ -762,7 +762,7 @@ export default function Packages() {
                       setQuickPeekPackage(null);
                       navigate(`/packages/${targetId}`);
                     }}
-                    className="flex-1 h-11 text-slate-600 dark:text-white/70 hover:text-slate-900 dark:hover:text-white text-xs rounded-xl font-bold"
+                    className="flex-1 h-11 text-[var(--dds-ink-secondary)] hover:text-slate-900 dark:hover:text-white text-xs rounded-xl font-bold"
                   >
                     <span>Full Page View</span>
                     <ArrowRight className="w-3.5 h-3.5 ml-1" />

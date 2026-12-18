@@ -286,23 +286,23 @@ export default function Hotels() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <Navbar />
 
-      {/* Editorial Hero Banner */}
-      <div className="relative pt-28 pb-14 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
-        <div className="container mx-auto px-4 sm:px-6 max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      {/* Destination OS Stays Hero */}
+      <div className="relative pt-24 pb-12 md:pt-28 md:pb-14 overflow-hidden border-b border-white/10 bg-[#090F0D] text-[#FAF9F6] dds-os-grid-bg">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4 text-left">
-            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Sanctuary Registry · Verified Stays</span>
+              <span>02 / Sanctuary Registry · Verified Stays</span>
             </p>
-            <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] leading-[1.05]">
+            <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[#FAF9F6] uppercase leading-[0.95]">
               {heroTitle}
             </h1>
-            <p className="text-[var(--dds-ink-secondary)] text-sm sm:text-base max-w-2xl leading-relaxed">
+            <p className="text-white/75 text-sm sm:text-base max-w-2xl leading-relaxed">
               {heroSubtitle}
             </p>
           </div>
           <div className="lg:col-span-5">
-            <div className="rounded-2xl overflow-hidden border dds-hairline aspect-[16/10] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
+            <div className="rounded-xl overflow-hidden border border-white/15 aspect-[16/10] bg-[#101916]">
               <img
                 src={heroImage}
                 alt="Kashmir Luxury Stays & Houseboats"
@@ -316,11 +316,11 @@ export default function Hotels() {
       {/* Main Workspace Layout */}
       <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
         {/* Mobile Filter Toggle Header */}
-        <div className="lg:hidden flex items-center justify-between p-4 rounded-2xl bg-white dark:bg-[#0a0f12] border border-slate-200 dark:border-white/10 mb-6 shadow-sm">
+        <div className="lg:hidden flex items-center justify-between p-4 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] mb-6 shadow-sm">
           <button 
             type="button"
             onClick={() => setShowMobileFilters(!showMobileFilters)}
-            className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400"
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]"
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>{showMobileFilters ? "Hide Filters" : "Filter & Search Stays"}</span>
@@ -338,9 +338,9 @@ export default function Hotels() {
           
           {/* Left Column: Filter Sidebar */}
           <div className={cn("lg:col-span-1", !showMobileFilters && "hidden lg:block")}>
-            <div className="sticky top-28 p-6 md:p-8 rounded-[2.5rem] bg-white dark:bg-white/[0.02] border border-slate-200/80 dark:border-white/5 shadow-xl shadow-slate-200/40 dark:shadow-none backdrop-blur-xl space-y-7">
-              <div className="flex items-center justify-between pb-5 border-b border-slate-200 dark:border-white/5">
-                <span className="text-xs font-black uppercase tracking-[0.2em] text-amber-600 dark:text-amber-400 flex items-center gap-2">
+            <div className="sticky top-28 p-6 md:p-8 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] shadow-[var(--dds-shadow-flat)] backdrop-blur-xl space-y-7">
+              <div className="flex items-center justify-between pb-5 border-b border-[var(--dds-border-subtle)]">
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--dds-accent-saffron-ink)] flex items-center gap-2">
                   <SlidersHorizontal className="w-3.5 h-3.5" /> Filter Stays
                 </span>
                 <button 
@@ -353,15 +353,15 @@ export default function Hotels() {
 
               {/* Search by Name */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                  <Search className="w-3 h-3 text-amber-500" /> Search Property
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                  <Search className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Search Property
                 </label>
                 <div className="relative">
                   <Input
                     placeholder="Search houseboat, chalet, villa..."
                     value={filters.search}
                     onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                    className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-white/20 font-medium text-sm focus-visible:ring-amber-500/50"
+                    className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] placeholder:text-slate-400 dark:placeholder:text-white/20 font-medium text-sm focus-visible:ring-[#C68B3C]/50"
                   />
                   {filters.search && (
                     <button 
@@ -376,17 +376,17 @@ export default function Hotels() {
 
               {/* Territory / Region */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                  <MapPin className="w-3 h-3 text-amber-500" /> Region / Valley
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                  <MapPin className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Region / Valley
                 </label>
                 <Select 
                   value={filters.location || "all"} 
                   onValueChange={(val) => setFilters(prev => ({ ...prev, location: val === "all" ? "" : val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white font-medium text-sm">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] font-medium text-sm">
                     <SelectValue placeholder="All Kashmir Regions" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     <SelectItem value="all">All Kashmir Regions</SelectItem>
                     {locations?.map((loc) => (
                       <SelectItem key={loc} value={loc}>{loc}</SelectItem>
@@ -397,17 +397,17 @@ export default function Hotels() {
 
               {/* Star Classification */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 flex items-center gap-1.5">
-                  <Star className="w-3 h-3 text-amber-500" /> Classification
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                  <Star className="w-3 h-3 text-[var(--dds-accent-saffron-ink)]" /> Classification
                 </label>
                 <Select 
                   value={filters.starRating || "any"} 
                   onValueChange={(val) => setFilters(prev => ({ ...prev, starRating: val === "any" ? "" : val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white font-medium text-sm">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] font-medium text-sm">
                     <SelectValue placeholder="All Star Ratings" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     <SelectItem value="any">All Star Ratings</SelectItem>
                     <SelectItem value="5">⭐⭐⭐⭐⭐ Palatial (5 Star)</SelectItem>
                     <SelectItem value="4">⭐⭐⭐⭐ Grand Heritage (4+ Star)</SelectItem>
@@ -419,8 +419,8 @@ export default function Hotels() {
               {/* Price Range Slider */}
               <div className="space-y-4 pt-2">
                 <div className="flex justify-between items-end">
-                  <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40">Nightly Budget</label>
-                  <span className="text-xs font-black text-amber-600 dark:text-amber-400">
+                  <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)]">Nightly Budget</label>
+                  <span className="text-xs font-bold text-[var(--dds-accent-saffron-ink)]">
                     Up to ₹{filters.priceRange[1].toLocaleString()}
                   </span>
                 </div>
@@ -432,7 +432,7 @@ export default function Hotels() {
                   step={2000}
                   className="py-1"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400 dark:text-white/30 font-semibold">
+                <div className="flex justify-between text-[10px] text-[var(--dds-ink-muted)] font-semibold">
                   <span>₹0</span>
                   <span>₹50,000</span>
                   <span>₹100,000+</span>
@@ -440,18 +440,18 @@ export default function Hotels() {
               </div>
 
               {/* Sort By */}
-              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-white/5">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40">
+              <div className="space-y-2 pt-2 border-t border-[var(--dds-border-subtle)]">
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)]">
                   Sort Properties
                 </label>
                 <Select 
                   value={filters.sortBy} 
                   onValueChange={(val) => setFilters(prev => ({ ...prev, sortBy: val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white font-medium text-sm">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] font-medium text-sm">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     <SelectItem value="recommended">Curator Recommended</SelectItem>
                     <SelectItem value="rating">Highest Guest Rating</SelectItem>
                     <SelectItem value="price-low">Nightly Rate: Low to High</SelectItem>
@@ -461,30 +461,30 @@ export default function Hotels() {
               </div>
 
               {/* Concierge Assistance Card */}
-              <div className="pt-4 border-t border-slate-200 dark:border-white/5">
-                <div className="p-5 rounded-2xl bg-amber-500/10 dark:bg-amber-400/5 border border-amber-500/20 dark:border-amber-400/10 space-y-3">
+              <div className="pt-4 border-t border-[var(--dds-border-subtle)]">
+                <div className="p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] space-y-3">
                   <div className="flex items-center gap-2">
                     <div className="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950">
                       <Phone className="w-3.5 h-3.5" />
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Bespoke Curation?</p>
-                      <p className="text-[10px] text-slate-500 dark:text-white/50">24/7 Srinagar Concierge Desk</p>
+                      <p className="text-xs font-bold text-[var(--dds-ink-primary)] uppercase tracking-wider">Bespoke Curation?</p>
+                      <p className="text-[10px] text-[var(--dds-ink-muted)]">24/7 Srinagar Concierge Desk</p>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-white/60 leading-relaxed">
+                  <p className="text-xs text-[var(--dds-ink-secondary)] leading-relaxed">
                     Looking for a private houseboat wing or an entire ski chalet for family? We provide direct estate access with complimentary Shikara rides.
                   </p>
                   <div className="pt-1 flex flex-col gap-2">
                     <Button 
                       onClick={() => openCallbackModal({ destination: filters.location || 'Kashmir', sourceCta: 'Hotels Sidebar' })}
-                      className="w-full h-10 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-slate-100 font-black text-xs uppercase tracking-wider"
+                      className="w-full h-10 rounded-xl bg-[#090F0D] dark:bg-[#C68B3C] text-[#FAF9F6] dark:text-[#090F0D] hover:bg-[#163D32] dark:hover:bg-[#D59A49] font-bold text-xs uppercase tracking-wider"
                     >
                       Request Callback
                     </Button>
                     <button 
                       onClick={() => openWhatsAppLead({ destination: filters.location || 'Kashmir', packageTitle: 'Hotels Curation' })}
-                      className="text-[11px] font-bold text-amber-700 dark:text-amber-400 hover:underline flex items-center justify-center gap-1.5 py-1"
+                      className="text-[11px] font-bold text-[var(--dds-accent-saffron-ink)] hover:underline flex items-center justify-center gap-1.5 py-1"
                     >
                       <MessageCircle className="w-3.5 h-3.5" /> Chat via WhatsApp
                     </button>
@@ -493,11 +493,11 @@ export default function Hotels() {
 
                 {/* AI Concierge WhatsApp & Email Hold Alert */}
                 <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/25 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-black text-amber-600 dark:text-amber-400">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--dds-accent-saffron-ink)]">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>AI Concierge Room Hold</span>
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-white/60 leading-relaxed font-medium">
+                  <p className="text-[11px] text-[var(--dds-ink-secondary)] leading-relaxed font-medium">
                     Get instant WhatsApp availability alerts & secret winter wholesale rates for your selected dates.
                   </p>
                   <div className="space-y-1.5">
@@ -506,13 +506,13 @@ export default function Hotels() {
                       placeholder="Your WhatsApp (+91...)"
                       value={whatsappNudgePhone}
                       onChange={(e) => setWhatsappNudgePhone(e.target.value)}
-                      className="h-9 text-xs bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10 rounded-xl"
+                      className="h-9 text-xs bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-xl"
                     />
                     <Button
                       size="sm"
                       disabled={isSubmittingNudge || !whatsappNudgePhone.trim()}
                       onClick={handleNudgeSubscription}
-                      className="w-full h-8 text-[11px] font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center gap-1"
+                      className="w-full h-8 text-[11px] font-bold rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] flex items-center justify-center gap-1"
                     >
                       <MessageCircle className="w-3 h-3" />
                       <span>{isSubmittingNudge ? "Enqueuing..." : "Send Rates to WhatsApp"}</span>
@@ -552,14 +552,14 @@ export default function Hotels() {
             </div>
 
             {/* Results Count Bar */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/5 text-xs font-bold">
-              <span className="text-slate-500 dark:text-white/40 tracking-wider uppercase">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--dds-border-subtle)] text-xs font-bold">
+              <span className="text-[var(--dds-ink-muted)] tracking-wider uppercase">
                 {isLoading ? 'Scanning Sanctuaries...' : `${filteredHotels.length} Verified Properties Ready`}
               </span>
               {(filters.location || filters.search || filters.starRating || selectedCategory !== 'all') && (
                 <button
                   onClick={clearFilters}
-                  className="text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+                  className="text-[var(--dds-accent-saffron-ink)] hover:underline flex items-center gap-1"
                 >
                   <RefreshCw className="w-3 h-3" /> Clear Active Filters
                 </button>
@@ -570,14 +570,14 @@ export default function Hotels() {
             {isLoading && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {[...Array(4)].map((_, i) => (
-                  <div key={i} className="bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 rounded-[2.5rem] p-5 space-y-5">
-                    <Skeleton className="h-64 w-full rounded-3xl bg-slate-200 dark:bg-white/5" />
+                  <div key={i} className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] rounded-2xl p-5 space-y-5">
+                    <Skeleton className="h-64 w-full rounded-3xl bg-[var(--dds-bg-subtle)]" />
                     <div className="space-y-3">
-                      <Skeleton className="h-7 w-3/4 bg-slate-200 dark:bg-white/5" />
-                      <Skeleton className="h-4 w-1/2 bg-slate-200 dark:bg-white/5" />
+                      <Skeleton className="h-7 w-3/4 bg-[var(--dds-bg-subtle)]" />
+                      <Skeleton className="h-4 w-1/2 bg-[var(--dds-bg-subtle)]" />
                       <div className="flex gap-2 pt-2">
-                        <Skeleton className="h-8 w-20 bg-slate-200 dark:bg-white/5 rounded-xl" />
-                        <Skeleton className="h-8 w-20 bg-slate-200 dark:bg-white/5 rounded-xl" />
+                        <Skeleton className="h-8 w-20 bg-[var(--dds-bg-subtle)] rounded-xl" />
+                        <Skeleton className="h-8 w-20 bg-[var(--dds-bg-subtle)] rounded-xl" />
                       </div>
                     </div>
                   </div>
@@ -587,17 +587,17 @@ export default function Hotels() {
 
             {/* Empty State */}
             {!isLoading && filteredHotels.length === 0 && (
-              <div className="text-center py-24 px-6 rounded-[3rem] bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 space-y-5">
-                <div className="w-16 h-16 rounded-3xl bg-amber-500/10 text-amber-500 mx-auto flex items-center justify-center">
+              <div className="text-center py-24 px-6 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] space-y-5">
+                <div className="w-16 h-16 rounded-3xl bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] mx-auto flex items-center justify-center">
                   <Compass className="w-8 h-8" />
                 </div>
-                <h3 className="font-display text-2xl font-black text-slate-900 dark:text-white">No Stays Found</h3>
-                <p className="text-sm text-slate-500 dark:text-white/50 max-w-md mx-auto">
+                <h3 className="font-display text-2xl font-bold text-[var(--dds-ink-primary)]">No Stays Found</h3>
+                <p className="text-sm text-[var(--dds-ink-muted)] max-w-md mx-auto">
                   No properties matched your current filter criteria. Try adjusting your price range or selecting another region.
                 </p>
                 <Button 
                   onClick={clearFilters}
-                  className="rounded-xl bg-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider px-6"
+                  className="rounded-xl bg-[#C68B3C] text-[#090F0D] font-bold text-xs uppercase tracking-wider px-6"
                 >
                   Reset Filters
                 </Button>
@@ -614,12 +614,12 @@ export default function Hotels() {
                   return (
                     <div
                       key={hotel.id}
-                      className="bg-white dark:bg-white/[0.02] border border-slate-200/90 dark:border-white/5 rounded-[2.5rem] overflow-hidden hover:border-amber-400/50 dark:hover:border-amber-400/30 hover:shadow-2xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 transition-all duration-500 hover:-translate-y-1.5 flex flex-col justify-between group p-4"
+                      className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl overflow-hidden hover:border-[#C68B3C] hover:shadow-2xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 transition-all duration-500 hover:-translate-y-1.5 flex flex-col justify-between group p-4"
                       style={{ animationDelay: `${index * 50}ms` }}
                     >
                       {/* Image Box */}
                       <div>
-                        <div className="relative h-64 sm:h-72 rounded-[2rem] overflow-hidden bg-slate-100 dark:bg-slate-900">
+                        <div className="relative h-64 sm:h-72 rounded-xl overflow-hidden bg-[var(--dds-bg-subtle)]">
                           <img
                             src={hotel.image}
                             alt={hotel.name}
@@ -629,7 +629,7 @@ export default function Hotels() {
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
                           
                           {/* Category Badge */}
-                          <div className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 text-[10px] font-black uppercase tracking-wider text-white flex items-center gap-1.5">
+                          <div className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
                             <span>{category.icon}</span>
                             <span>{category.label}</span>
                           </div>
@@ -637,23 +637,23 @@ export default function Hotels() {
                           {/* Star Rating Badge */}
                           <div className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 flex items-center gap-1">
                             {[...Array(hotel.starRating || 4)].map((_, i) => (
-                              <Star key={i} className="h-3 w-3 fill-amber-400 text-amber-400" />
+                              <Star key={i} className="h-3 w-3 fill-amber-400 text-[#E4B169]" />
                             ))}
                           </div>
 
                           {/* Location Tag */}
                           <div className="absolute bottom-4 left-4 flex items-center gap-2">
                             <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 text-white">
-                              <MapPin className="h-4 w-4 text-amber-400" />
+                              <MapPin className="h-4 w-4 text-[#E4B169]" />
                             </div>
-                            <span className="text-xs font-black text-white uppercase tracking-wider drop-shadow-md">
+                            <span className="text-xs font-bold text-white uppercase tracking-wider drop-shadow-md">
                               {hotel.location}
                             </span>
                           </div>
 
                           {/* Verified Pill */}
                           <div className="absolute bottom-4 right-4">
-                            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/90 text-white text-[10px] font-black tracking-wider uppercase backdrop-blur-md flex items-center gap-1">
+                            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/90 text-white text-[10px] font-bold tracking-wider uppercase backdrop-blur-md flex items-center gap-1">
                               <ShieldCheck className="w-3 h-3" /> Verified
                             </span>
                           </div>
@@ -662,12 +662,12 @@ export default function Hotels() {
                         {/* Card Content */}
                         <div className="p-4 sm:p-5">
                           <div className="flex items-start justify-between gap-2 mb-3">
-                            <h3 className="font-display text-2xl font-black text-slate-900 dark:text-white leading-snug group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors line-clamp-1">
+                            <h3 className="font-display text-2xl font-bold text-[var(--dds-ink-primary)] leading-snug group-hover:text-amber-600 dark:group-hover:text-[#E4B169] transition-colors line-clamp-1">
                               {hotel.name}
                             </h3>
                           </div>
 
-                          <p className="text-xs text-slate-600 dark:text-white/60 line-clamp-2 leading-relaxed mb-4">
+                          <p className="text-xs text-[var(--dds-ink-secondary)] line-clamp-2 leading-relaxed mb-4">
                             {hotel.description || "An exclusive luxury retreat offering authentic Kashmiri hospitality, bespoke dining, and panoramic vistas."}
                           </p>
 
@@ -678,9 +678,9 @@ export default function Hotels() {
                               return (
                                 <div 
                                   key={amenity} 
-                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/5 text-[10px] font-bold text-slate-700 dark:text-white/70"
+                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-[10px] font-bold text-[var(--dds-ink-secondary)]"
                                 >
-                                  <Icon className="h-3 w-3 text-amber-500" />
+                                  <Icon className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" />
                                   <span>{amenity}</span>
                                 </div>
                               );
@@ -690,19 +690,19 @@ export default function Hotels() {
                       </div>
 
                       {/* Card Footer */}
-                      <div className="p-4 sm:p-5 pt-0 border-t border-slate-100 dark:border-white/5 mt-auto">
+                      <div className="p-4 sm:p-5 pt-0 border-t border-[var(--dds-border-subtle)] mt-auto">
                         <div className="flex items-center justify-between py-4">
                           <div>
-                            <span className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400 dark:text-white/40 block">
+                            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] block">
                               Starting from
                             </span>
                             <div className="flex items-baseline gap-1">
-                              <span className="text-xl font-black text-slate-900 dark:text-white">
+                              <span className="text-xl font-bold text-[var(--dds-ink-primary)]">
                                 ₹{startingPrice.toLocaleString()}
                               </span>
-                              <span className="text-[11px] font-semibold text-slate-500 dark:text-white/50">/ night</span>
+                              <span className="text-[11px] font-semibold text-[var(--dds-ink-muted)]">/ night</span>
                             </div>
-                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold block">
+                            <span className="text-[10px] text-[var(--dds-status-success)] font-bold block">
                               ✓ Breakfast Included
                             </span>
                           </div>
@@ -764,7 +764,7 @@ export default function Hotels() {
 
       {/* Quick Peek Drawer (Sheet) */}
       <Sheet open={!!previewHotel} onOpenChange={(open) => !open && setPreviewHotel(null)}>
-        <SheetContent className="w-full sm:max-w-xl bg-white dark:bg-[#070b0e] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white p-0 overflow-y-auto">
+        <SheetContent className="w-full sm:max-w-xl bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] p-0 overflow-y-auto">
           {previewHotel && (
             <div className="p-6 md:p-8 space-y-6">
               <div className="relative h-64 rounded-3xl overflow-hidden">
@@ -775,19 +775,19 @@ export default function Hotels() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                 <div className="absolute bottom-4 left-4 text-white">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 block mb-1">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] block mb-1">
                     {previewHotel.location}
                   </span>
-                  <h3 className="font-display text-2xl font-black">{previewHotel.name}</h3>
+                  <h3 className="font-display text-2xl font-bold">{previewHotel.name}</h3>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/5">
+                <div className="flex items-center justify-between pb-4 border-b border-[var(--dds-border-subtle)]">
                   <div className="flex items-center gap-2">
                     <div className="flex items-center">
                       {[...Array(previewHotel.starRating || 4)].map((_, i) => (
-                        <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                        <Star key={i} className="w-4 h-4 fill-amber-400 text-[#E4B169]" />
                       ))}
                     </div>
                     <span className="text-xs font-semibold text-[var(--dds-ink-muted)]">
@@ -796,36 +796,36 @@ export default function Hotels() {
                         : 'Verified Partner Sanctuary'}
                     </span>
                   </div>
-                  <Badge className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-bold">
+                  <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25 font-bold">
                     Official Partner Stay
                   </Badge>
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-white/40 mb-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--dds-ink-muted)] mb-2">
                     Sanctuary Description
                   </h4>
-                  <p className="text-sm text-slate-700 dark:text-white/70 leading-relaxed">
+                  <p className="text-sm text-[var(--dds-ink-secondary)] leading-relaxed">
                     {previewHotel.description || "A premier Kashmiri estate designed for discerning travelers. Immerse yourself in authentic cedar architecture, panoramic views of snow-clad peaks, and personalized hospitality."}
                   </p>
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-white/40 mb-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--dds-ink-muted)] mb-2">
                     Featured Amenities & Inclusions
                   </h4>
                   <div className="grid grid-cols-2 gap-2">
                     {(previewHotel.amenities || ['WiFi', 'Restaurant', 'Heating', 'Shikara Dock']).map((amenity) => (
-                      <div key={amenity} className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/5 text-xs font-bold text-slate-800 dark:text-white/80">
+                      <div key={amenity} className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-xs font-bold text-[var(--dds-ink-primary)]">
                         <Check className="w-3.5 h-3.5 text-emerald-500" />
                         <span>{amenity}</span>
                       </div>
                     ))}
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/5 text-xs font-bold text-slate-800 dark:text-white/80">
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-xs font-bold text-[var(--dds-ink-primary)]">
                       <Check className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Complimentary Shikara</span>
                     </div>
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/5 text-xs font-bold text-slate-800 dark:text-white/80">
+                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-xs font-bold text-[var(--dds-ink-primary)]">
                       <Check className="w-3.5 h-3.5 text-emerald-500" />
                       <span>24/7 Power Backup</span>
                     </div>
@@ -835,19 +835,19 @@ export default function Hotels() {
                 {/* Room Types Overview */}
                 {previewHotel.roomTypes && previewHotel.roomTypes.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-white/40 mb-3">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--dds-ink-muted)] mb-3">
                       Available Chamber Categories
                     </h4>
                     <div className="space-y-2">
                       {previewHotel.roomTypes.map(room => (
-                        <div key={room.id} className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5">
+                        <div key={room.id} className="flex items-center justify-between p-3 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)]">
                           <div>
-                            <p className="text-xs font-bold text-slate-900 dark:text-white">{room.name}</p>
-                            <p className="text-[10px] text-slate-500 dark:text-white/40">Max Capacity: {room.capacity || 2} Adults</p>
+                            <p className="text-xs font-bold text-[var(--dds-ink-primary)]">{room.name}</p>
+                            <p className="text-[10px] text-[var(--dds-ink-muted)]">Max Capacity: {room.capacity || 2} Adults</p>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm font-black text-amber-600 dark:text-amber-400">₹{room.price ? room.price.toLocaleString() : (previewHotel.pricePerNight || 6500).toLocaleString()}</p>
-                            <span className="text-[10px] text-slate-400 dark:text-white/30">per night</span>
+                            <p className="text-sm font-bold text-[var(--dds-accent-saffron-ink)]">₹{room.price ? room.price.toLocaleString() : (previewHotel.pricePerNight || 6500).toLocaleString()}</p>
+                            <span className="text-[10px] text-[var(--dds-ink-muted)]">per night</span>
                           </div>
                         </div>
                       ))}
@@ -867,7 +867,7 @@ export default function Hotels() {
                         roomType: h.roomTypes?.[0]?.id || 'std',
                       }));
                     }}
-                    className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs uppercase tracking-wider shadow-xl shadow-amber-500/20"
+                    className="w-full h-14 rounded-2xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-wider shadow-xl "
                   >
                     Proceed to Reserve This Sanctuary
                   </Button>
@@ -879,7 +879,7 @@ export default function Hotels() {
                         packageTitle: previewHotel.name 
                       });
                     }}
-                    className="w-full h-12 rounded-2xl border-slate-300 dark:border-white/10 text-slate-800 dark:text-white font-bold text-xs"
+                    className="w-full h-12 rounded-2xl border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] font-bold text-xs"
                   >
                     <MessageCircle className="w-4 h-4 mr-2 text-emerald-500" /> Inquire via WhatsApp Concierge
                   </Button>
@@ -892,15 +892,15 @@ export default function Hotels() {
 
       {/* Reservation & Quote Dialog */}
       <Dialog open={!!bookingHotel} onOpenChange={(open) => !open && setBookingHotel(null)}>
-        <DialogContent className="max-w-xl bg-white dark:bg-[#070b0e] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white rounded-[2.5rem] p-6 sm:p-8">
+        <DialogContent className="max-w-xl bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] rounded-2xl p-6 sm:p-8">
           <DialogHeader className="mb-4">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-black uppercase tracking-wider w-fit mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] text-[10px] font-bold uppercase tracking-wider w-fit mb-2">
               <Sparkles className="w-3 h-3" /> Guaranteed Estate Reservation
             </div>
-            <DialogTitle className="font-display text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
-              RESERVE <span className="text-amber-600 dark:text-amber-400">{bookingHotel?.name}</span>
+            <DialogTitle className="font-display text-2xl sm:text-3xl font-bold text-[var(--dds-ink-primary)] leading-tight">
+              RESERVE <span className="text-[var(--dds-accent-saffron-ink)]">{bookingHotel?.name}</span>
             </DialogTitle>
-            <DialogDescription className="text-xs text-slate-500 dark:text-white/50">
+            <DialogDescription className="text-xs text-[var(--dds-ink-muted)]">
               Select your travel dates and room preference to secure your booking quote.
             </DialogDescription>
           </DialogHeader>
@@ -909,7 +909,7 @@ export default function Hotels() {
             {/* Check-in / Check-out Dates */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-1">
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-1">
                   Check-in Date
                 </label>
                 <Popover>
@@ -917,15 +917,15 @@ export default function Hotels() {
                     <Button
                       variant="outline"
                       className={cn(
-                        "w-full h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-left font-bold text-slate-900 dark:text-white px-4 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08]",
-                        !bookingData.checkIn && "text-slate-400 dark:text-white/40"
+                        "w-full h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-left font-bold text-[var(--dds-ink-primary)] px-4 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08]",
+                        !bookingData.checkIn && "text-[var(--dds-ink-muted)]"
                       )}
                     >
                       <span className="text-xs">{formatDisplayDate(bookingData.checkIn)}</span>
-                      <CalendarIcon className="h-4 w-4 text-amber-500" />
+                      <CalendarIcon className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl" align="start">
+                  <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] rounded-2xl shadow-2xl" align="start">
                     <Calendar
                       mode="single"
                       selected={parseDateString(bookingData.checkIn)}
@@ -952,7 +952,7 @@ export default function Hotels() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-1">
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-1">
                   Check-out Date
                 </label>
                 <Popover>
@@ -960,15 +960,15 @@ export default function Hotels() {
                     <Button
                       variant="outline"
                       className={cn(
-                        "w-full h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-left font-bold text-slate-900 dark:text-white px-4 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08]",
-                        !bookingData.checkOut && "text-slate-400 dark:text-white/40"
+                        "w-full h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-left font-bold text-[var(--dds-ink-primary)] px-4 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08]",
+                        !bookingData.checkOut && "text-[var(--dds-ink-muted)]"
                       )}
                     >
                       <span className="text-xs">{formatDisplayDate(bookingData.checkOut)}</span>
-                      <CalendarIcon className="h-4 w-4 text-amber-500" />
+                      <CalendarIcon className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0 bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl" align="start">
+                  <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] rounded-2xl shadow-2xl" align="start">
                     <Calendar
                       mode="single"
                       selected={parseDateString(bookingData.checkOut)}
@@ -989,17 +989,17 @@ export default function Hotels() {
             {/* Guests & Chamber Selection */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-1">
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-1">
                   Guest Count
                 </label>
                 <Select 
                   value={bookingData.guests} 
                   onValueChange={(val) => setBookingData(prev => ({ ...prev, guests: val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white px-4 font-bold text-xs">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-4 font-bold text-xs">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     {[1, 2, 3, 4, 5, 6].map(n => (
                       <SelectItem key={n} value={n.toString()}>{n} Guest{n > 1 ? 's' : ''}</SelectItem>
                     ))}
@@ -1008,17 +1008,17 @@ export default function Hotels() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-white/40 ml-1">
+                <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-1">
                   Chamber Category
                 </label>
                 <Select 
                   value={bookingData.roomType} 
                   onValueChange={(val) => setBookingData(prev => ({ ...prev, roomType: val }))}
                 >
-                  <SelectTrigger className="h-12 bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 rounded-2xl text-slate-900 dark:text-white px-4 font-bold text-xs">
+                  <SelectTrigger className="h-12 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-4 font-bold text-xs">
                     <SelectValue placeholder="Select Chamber" />
                   </SelectTrigger>
-                  <SelectContent className="bg-white dark:bg-[#0a0f12] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white">
+                  <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
                     {bookingHotel?.roomTypes && bookingHotel.roomTypes.length > 0 ? (
                       bookingHotel.roomTypes.map(room => (
                         <SelectItem key={room.id} value={room.id}>
@@ -1037,30 +1037,30 @@ export default function Hotels() {
 
             {/* Price Breakdown Calculation */}
             {calculateNights() > 0 ? (
-              <div className="p-5 rounded-2xl bg-amber-500/10 dark:bg-white/[0.03] border border-amber-500/20 dark:border-white/10 space-y-3">
-                <div className="flex justify-between items-center text-xs text-slate-600 dark:text-white/60">
+              <div className="p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] space-y-3">
+                <div className="flex justify-between items-center text-xs text-[var(--dds-ink-secondary)]">
                   <span>Stay Duration</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{calculateNights()} Nights</span>
+                  <span className="font-bold text-[var(--dds-ink-primary)]">{calculateNights()} Nights</span>
                 </div>
-                <div className="flex justify-between items-center text-xs text-slate-600 dark:text-white/60">
+                <div className="flex justify-between items-center text-xs text-[var(--dds-ink-secondary)]">
                   <span>Estimated Rate</span>
-                  <span className="font-bold text-slate-900 dark:text-white">
+                  <span className="font-bold text-[var(--dds-ink-primary)]">
                     ₹{((calculateTotal() / calculateNights()) || 0).toLocaleString()} / night
                   </span>
                 </div>
-                <div className="pt-2 border-t border-slate-200 dark:border-white/10 flex justify-between items-center">
-                  <span className="text-sm font-black text-slate-900 dark:text-white">Total Curation Estimate</span>
-                  <span className="text-lg font-black text-amber-600 dark:text-amber-400">
+                <div className="pt-2 border-t border-[var(--dds-border-strong)] flex justify-between items-center">
+                  <span className="text-sm font-bold text-[var(--dds-ink-primary)]">Total Curation Estimate</span>
+                  <span className="text-lg font-bold text-[var(--dds-accent-saffron-ink)]">
                     ₹{calculateTotal().toLocaleString()}
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-white/40 leading-normal">
+                <p className="text-[10px] text-[var(--dds-ink-muted)] leading-normal">
                   *Includes complimentary breakfast, all applicable luxury taxes, and direct Shikara lake transit.
                 </p>
               </div>
             ) : (
-              <div className="p-4 rounded-2xl bg-slate-100 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 text-center">
-                <p className="text-xs text-slate-500 dark:text-white/40">
+              <div className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-center">
+                <p className="text-xs text-[var(--dds-ink-muted)]">
                   Please pick Check-in and Check-out dates above to calculate estimated cost.
                 </p>
               </div>
@@ -1068,7 +1068,7 @@ export default function Hotels() {
 
             {/* Submission Button */}
             <Button
-              className="w-full h-14 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs uppercase tracking-[0.25em] shadow-xl shadow-amber-500/20 transition-all duration-300"
+              className="w-full h-14 rounded-2xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-[0.25em] shadow-xl  transition-all duration-300"
               onClick={handleBooking}
               disabled={calculateNights() <= 0}
             >

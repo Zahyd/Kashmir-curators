@@ -121,7 +121,7 @@ export default function PackageDetail() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-slate-900 dark:text-white transition-colors">
+      <div className="min-h-screen bg-[#F8F8F9] dark:bg-[#05080a] text-[var(--dds-ink-primary)] transition-colors">
         <Navbar />
         <div className="container mx-auto px-4 pt-24 pb-12">
           <Skeleton className="h-8 w-24 mb-4 bg-white/5" />
@@ -314,7 +314,7 @@ export default function PackageDetail() {
             <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-6 sm:p-8 text-[var(--dds-ink-primary)] space-y-7 shadow-[var(--dds-shadow-raised)]">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h1 className="dds-editorial-title text-3xl sm:text-4xl lg:text-5xl text-[var(--dds-ink-primary)] mb-3 leading-tight">{pkg.name}</h1>
+                  <h1 className="dds-os-display text-3xl sm:text-4xl lg:text-5xl text-[var(--dds-ink-primary)] mb-3 leading-tight">{pkg.name}</h1>
                   <div className="flex flex-wrap items-center gap-5 text-[var(--dds-ink-muted)] text-xs font-medium">
                     <span className="flex items-center gap-1.5">
                       <MapPin className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" /> {pkg.destination}
@@ -565,7 +565,7 @@ export default function PackageDetail() {
         {/* Recommendations */}
         {recommendations.length > 0 && (
           <div className="mt-16 border-t dds-hairline pt-12">
-            <h2 className="dds-editorial-title text-3xl text-[var(--dds-ink-primary)] mb-6">
+            <h2 className="dds-os-display text-3xl text-[var(--dds-ink-primary)] mb-6">
               Similar Curated Journeys
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

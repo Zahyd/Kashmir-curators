@@ -57,7 +57,7 @@ export default function Experiences() {
               <Compass className="w-4 h-4" aria-hidden="true" />
               <span>Curated Valley Experiences</span>
             </p>
-            <h1 className="dds-editorial-title text-3xl sm:text-4xl lg:text-5xl leading-tight">
+            <h1 className="dds-os-display text-3xl sm:text-4xl lg:text-5xl leading-tight">
               Experiences Across the Kashmir Valley
             </h1>
             <p className="text-sm text-white/75 leading-relaxed">
