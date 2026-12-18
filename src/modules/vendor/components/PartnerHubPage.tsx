@@ -409,21 +409,46 @@ export function PartnerHubPage() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] font-sans text-[var(--dds-ink-primary)] flex flex-col dds-transition">
       <Navbar />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 pt-24 pb-12 sm:px-6 sm:pt-28 sm:pb-16">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-[var(--dds-ink-muted)] dds-transition hover:text-[var(--dds-ink-primary)] dds-focus-ring"
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Back to traveler site</span>
-          </Link>
-          <span className="inline-flex items-center rounded-md border dds-hairline bg-[var(--dds-bg-subtle)] px-3 py-1 text-xs font-semibold text-[var(--dds-accent-saffron-ink)]">
-            Kashmir Curators · Partner Hub
-          </span>
+      <main className="flex flex-1 flex-col pt-14">
+        {/* Destination OS Onboarding Header Strip */}
+        <div className="border-b border-white/10 bg-[#090F0D] dds-os-grid-bg text-white">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="space-y-1">
+              <Link
+                to="/"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 text-sm font-semibold text-white/85 dds-transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E4B169]"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0 text-[#E4B169]" aria-hidden="true" />
+                <span>Back to traveler site</span>
+              </Link>
+              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#E4B169]">
+                04 / Partner Onboarding · Verified Supply Registry
+              </p>
+            </div>
+
+            <ol
+              aria-label="Partner onboarding steps"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-white/85"
+            >
+              <li className="inline-flex items-center gap-1.5 rounded-md border border-[#E4B169]/40 bg-[#C68B3C]/15 px-2.5 py-1 text-white">
+                <span className="font-bold text-[#E4B169]">01</span>
+                <span>Apply / Sign In</span>
+              </li>
+              <span className="text-white/60" aria-hidden="true">→</span>
+              <li className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1">
+                <span className="font-bold text-[#E4B169]">02</span>
+                <span>Local KYC Review</span>
+              </li>
+              <span className="text-white/60" aria-hidden="true">→</span>
+              <li className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1">
+                <span className="font-bold text-emerald-300">03</span>
+                <span>Storefront Live</span>
+              </li>
+            </ol>
+          </div>
         </div>
 
-        <div className="grid w-full grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+        <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-6 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:items-start lg:gap-8">
           <div className="order-1 lg:col-span-7">{renderPrimaryColumn()}</div>
           <PartnerVisualPanel />
         </div>

@@ -154,7 +154,7 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     await page.getByRole('button', { name: /Review application/i }).click();
     await expect(page.getByRole('heading', { name: /Step 3: Review and submit/i })).toBeVisible();
     await expect(page.getByText('Zabarwan 4x4 Transfers')).toBeVisible();
-    await expect(page.getByText('Chauffeurs & taxis', { exact: true })).toBeVisible();
+    await expect(page.locator('section').getByText('Chauffeurs & taxis', { exact: true })).toBeVisible();
     await expect(page.getByText('Toyota Innova Crysta')).toBeVisible();
     await expect(page.getByText('6 seats')).toBeVisible();
 

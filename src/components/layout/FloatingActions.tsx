@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MessageCircle, Phone, X, Sparkles, Headphones, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -32,11 +33,15 @@ const formatRelativeTime = (dateString: string) => {
 };
 
 export default function FloatingActions() {
+  const { pathname } = useLocation();
   const { openLeadModal, openCallbackModal, openWhatsAppLead } = useLeadCapture();
   const [isOpen, setIsOpen] = useState(false);
   const [bookings, setBookings] = useState<RecentCurationBooking[]>([]);
   const [socialIdx, setSocialIdx] = useState(0);
   const [showSocial, setShowSocial] = useState(false);
+  const hideSocialToast = ['/hotels', '/cabs', '/packages', '/vendor', '/auth', '/sales'].some((p) =>
+    pathname.startsWith(p)
+  );
 
   useEffect(() => {
     // 1. Fetch initial recent real-time bookings/inquiries
@@ -113,24 +118,28 @@ export default function FloatingActions() {
 
   return (
     <>
-      {/* Live Social Proof Widget - Bottom Left (Desktop and Tablets only to prevent mobile clutter/overlap) */}
-      {bookings.length > 0 && bookings[socialIdx] && (
-        <div 
+      {/* Live Social Proof Widget — Hidden on catalog/form routes so it never overlaps filters or inputs */}
+      {!hideSocialToast && bookings.length > 0 && bookings[socialIdx] && (
+        <div
           className={cn(
-            "hidden sm:flex fixed bottom-6 left-6 z-40 max-w-xs md:max-w-sm transition-all duration-700 transform items-center gap-3.5 p-4 rounded-2xl bg-[#080d10]/95 border border-white/10 backdrop-blur-md shadow-2xl pointer-events-none select-none",
-            showSocial ? "translate-y-0 opacity-100 scale-100" : "translate-y-8 opacity-0 scale-95"
+            'hidden sm:flex fixed bottom-6 left-6 z-40 max-w-xs transition-all duration-500 items-center gap-3 p-3.5 rounded-xl bg-[#090F0D] border border-white/15 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.55)] pointer-events-none select-none',
+            showSocial ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'
           )}
         >
-          <div className="w-10 h-10 rounded-full bg-kashmir-gold/15 border border-kashmir-gold/20 flex items-center justify-center flex-shrink-0 animate-pulse">
-            <Sparkles className="w-4 h-4 text-kashmir-gold" />
+          <div className="w-9 h-9 rounded-lg bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center flex-shrink-0">
+            <Sparkles className="w-4 h-4 text-[#E4B169]" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-kashmir-gold leading-none mb-1">Live Curation</p>
-            <p className="text-white text-xs font-semibold truncate leading-snug">{bookings[socialIdx].message}</p>
-            <div className="flex items-center gap-2 mt-0.5 text-[10px] text-white/40">
+            <p className="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-[#E4B169] leading-none mb-1">
+              Live Curation
+            </p>
+            <p className="text-[#FAF9F6] text-xs font-semibold truncate leading-snug">
+              {bookings[socialIdx].message}
+            </p>
+            <div className="flex items-center gap-2 mt-0.5 text-[10px] font-mono text-white/60">
               <span className="truncate">{bookings[socialIdx].details}</span>
-              <span className="w-1 h-1 rounded-full bg-white/20" />
-              <span className="flex-shrink-0 text-kashmir-gold/70">{formatRelativeTime(bookings[socialIdx].createdAt)}</span>
+              <span className="w-1 h-1 rounded-full bg-white/30" />
+              <span className="flex-shrink-0 text-[#E4B169]">{formatRelativeTime(bookings[socialIdx].createdAt)}</span>
             </div>
           </div>
         </div>
@@ -146,7 +155,7 @@ export default function FloatingActions() {
                 setIsOpen(false);
                 openLeadModal({ sourceCta: 'FLOATING_PLAN_TRIP' });
               }}
-              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-xl hover:scale-105 transition-all text-xs font-bold uppercase tracking-wider"
+              className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-lg transition-colors text-xs font-bold uppercase tracking-wider"
             >
               <Sparkles className="w-4 h-4" />
               <span>Plan My Kashmir Trip</span>
@@ -157,7 +166,7 @@ export default function FloatingActions() {
                 setIsOpen(false);
                 openCallbackModal({ sourceCta: 'FLOATING_CALLBACK' });
               }}
-              className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#111439] text-white border border-white/20 shadow-xl hover:scale-105 transition-all text-xs font-bold uppercase tracking-wider"
+              className="flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-[#090F0D] hover:bg-[#163D32] text-[#FAF9F6] border border-white/20 shadow-lg transition-colors text-xs font-bold uppercase tracking-wider"
             >
               <Phone className="w-4 h-4 text-[#E4B169]" />
               <span>Request a Callback</span>

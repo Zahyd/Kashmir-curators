@@ -159,14 +159,14 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
         type="button"
         onClick={onReopen}
         data-testid="reopen-cab-popup-btn"
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-24 sm:right-6 z-40 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#0B1017]/95 hover:bg-[#131B26] border border-amber-500/50 text-white shadow-[0_12px_40px_rgba(245,158,11,0.3)] backdrop-blur-xl transition-all active:scale-95"
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-6 sm:left-6 sm:right-auto z-40 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#090F0D] hover:bg-[#101916] border border-[#C68B3C]/60 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-all active:scale-95"
       >
         <span className="relative flex h-2.5 w-2.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
           <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
         </span>
-        <Car className="w-4 h-4 text-amber-400" />
-        <span className="text-xs font-black tracking-wide">
+        <Car className="w-4 h-4 text-[#E4B169]" />
+        <span className="text-xs font-bold tracking-wide">
           {onlineDriversCount > 0 ? `${onlineDriversCount} Live Cabs Nearby` : `${matches.length} Verified Cabs`}
         </span>
       </button>
@@ -176,24 +176,24 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
   return (
     <div
       data-testid="auto-cab-popup-cards"
-      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:right-6 sm:bottom-24 z-40 sm:w-[460px] max-h-[72dvh] flex flex-col rounded-2xl bg-[#090F0D] backdrop-blur-2xl border border-[#C68B3C]/50 shadow-[0_24px_90px_rgba(0,0,0,0.65)] text-[#FAF9F6] overflow-hidden animate-in slide-in-from-bottom-6 duration-300"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:left-6 sm:bottom-6 z-40 sm:w-[410px] max-h-[60dvh] lg:max-h-[460px] flex flex-col rounded-xl bg-[#090F0D] backdrop-blur-2xl border border-[#C68B3C]/50 shadow-[0_24px_70px_rgba(0,0,0,0.65)] text-[#FAF9F6] overflow-hidden animate-in slide-in-from-bottom-6 duration-300"
     >
       {/* Header */}
-      <div className="p-4 sm:p-5 bg-[#0F1915] border-b border-white/15 flex items-start justify-between gap-3">
+      <div className="p-3.5 sm:p-4 bg-[#0F1915] border-b border-white/15 flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-black uppercase tracking-wider gap-1">
+            <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold uppercase tracking-wider gap-1">
               <Radio className="w-3 h-3 animate-pulse" />
               {onlineDriversCount > 0 ? `${onlineDriversCount} Chauffeurs Live` : 'Instant Match Grid'}
             </Badge>
-            <span className="text-[10px] text-white/50 font-mono">~{estimatedKm} km</span>
+            <span className="text-[10px] text-white/75 font-mono">~{estimatedKm} km</span>
           </div>
-          <h3 className="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+          <h3 className="text-sm sm:text-base font-bold text-white leading-tight flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-[#E4B169] shrink-0" />
             Quick Cab Match for Kashmir
           </h3>
-          <p className="text-[11px] text-white/60 truncate max-w-[330px] mt-0.5 flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
+          <p className="text-[11px] text-white/80 truncate max-w-[300px] mt-0.5 flex items-center gap-1">
+            <MapPin className="w-3 h-3 text-[#E4B169] shrink-0" />
             {pickupLabel || 'Srinagar Airport (SXR)'} <ArrowRight className="w-3 h-3 shrink-0" />{' '}
             {dropLabel || 'Dal Lake / Gulmarg'}
           </p>
@@ -203,7 +203,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
           type="button"
           onClick={onDismiss}
           aria-label="Minimize cab cards"
-          className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-colors"
+          className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/75 hover:text-white transition-colors"
         >
           <X className="w-4 h-4" />
         </button>

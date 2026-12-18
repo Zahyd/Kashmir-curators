@@ -247,112 +247,195 @@ const AgentLandingContent: React.FC = () => {
       <Navbar />
 
       <main>
-      {/* 1. Hero Section — Clean DDS Commerce Exchange */}
-      <section className="relative pt-28 pb-16 md:pt-36 md:pb-20 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-surface)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+      {/* 1. Hero Section — Asymmetric 12-Col Destination OS Exchange */}
+      <section className="relative pt-14 bg-[#090F0D] dds-os-grid-bg text-white border-b border-white/10 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16 relative z-10">
           {user && !agentPortalResolution.allowed && (
             <div
               data-testid="agent-landing-status-banner"
-              className="max-w-3xl mx-auto mb-6 rounded-xl border border-[#C68B3C]/40 bg-[var(--dds-accent-saffron-soft)] px-4 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="mb-6 rounded-xl border border-[#C68B3C]/50 bg-[#C68B3C]/15 px-4 py-3 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
-              <div className="flex items-start sm:items-center gap-2.5 text-xs text-[var(--dds-ink-primary)]">
-                <Lock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5 sm:mt-0" />
+              <div className="flex items-start sm:items-center gap-2.5 text-xs text-white/90">
+                <Lock className="w-4 h-4 text-[#E4B169] shrink-0 mt-0.5 sm:mt-0" />
                 <span>
-                  Signed in as <strong>{user.name}</strong> ({agentRouting.badgeLabel}).{' '}
+                  Signed in as <strong className="text-white">{user.name}</strong> ({agentRouting.badgeLabel}).{' '}
                   {agentProfile?.status && agentProfile.status !== 'NONE'
                     ? `Your agency application status is ${agentProfile.status}${agentProfile.applicationRef ? ` (${agentProfile.applicationRef})` : ''}.`
                     : 'Submit an agency application for J&K Tourism / GSTIN verification to unlock wholesale net B2B rates.'}
                 </span>
               </div>
               <Link to="/agent/apply" className="shrink-0">
-                <Button size="sm" className="h-9 rounded-lg bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs">
+                <Button size="sm" className="h-9 rounded-lg bg-[#C68B3C] hover:bg-[#D49A4D] text-[#090F0D] font-bold text-xs">
                   {agentProfile?.status && agentProfile.status !== 'NONE' ? 'Update Application' : 'Apply Now'}
                 </Button>
               </Link>
             </div>
           )}
 
-          <div className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 min-h-[36px] rounded-md bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] text-[11px] font-semibold uppercase tracking-[0.14em] mb-5">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] shrink-0" />
-            <span>Jammu &amp; Kashmir B2B Travel Commerce Exchange</span>
-          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+            {/* Left 8 Cols: Command Masthead */}
+            <div className="lg:col-span-8 flex flex-col justify-between rounded-xl border border-white/10 bg-[#0D1613] p-6 sm:p-8 lg:p-10">
+              <div>
+                <div className="flex flex-wrap items-center gap-3 mb-5">
+                  <span className="inline-flex items-center gap-2 rounded-md border border-[#E4B169]/40 bg-[#C68B3C]/15 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#E4B169]">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    01 / B2B Commerce Exchange · J&amp;K
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-300">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    Live Wholesale Inventory
+                  </span>
+                </div>
 
-          <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] tracking-tight max-w-5xl mx-auto leading-[1.08] min-h-[160px] sm:min-h-[112px] lg:min-h-[136px] flex flex-col justify-center">
-            <span>
-              Empower Your Travel Agency with{' '}
-              <span className="italic text-[var(--dds-brand-primary)]">
-                Direct Kashmir Net Tariffs &amp; AI CRM
-              </span>
-            </span>
-          </h1>
+                <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl uppercase tracking-[-0.03em] text-white leading-[0.98] min-h-[150px] sm:min-h-[118px] lg:min-h-[128px]">
+                  Direct Kashmir Net Tariffs{' '}
+                  <span className="text-[#E4B169]">&amp; AI Agency CRM</span>
+                </h1>
 
-          <p className="text-base sm:text-lg text-[var(--dds-ink-muted)] max-w-3xl mx-auto mt-5 leading-relaxed min-h-[104px] sm:min-h-[58px]">
-            Connect directly to{' '}
-            <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
-            <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}
-            <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.packagesCount || 'curated'} tour collections</strong>. Quote clients in 60 seconds with your own agency branding.
-          </p>
+                <p className="text-sm sm:text-base text-white/75 max-w-2xl mt-4 leading-relaxed min-h-[84px] sm:min-h-[52px]">
+                  Connect directly to{' '}
+                  <strong className="text-white tabular-nums">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
+                  <strong className="text-white tabular-nums">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}
+                  <strong className="text-white tabular-nums">{liveSummary?.packagesCount || 'curated'} tour collections</strong>. Quote clients in 60 seconds with your own agency branding.
+                </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mt-8">
-            <Button
-              asChild
-              size="lg"
-              className="w-full sm:w-auto h-12 px-7 text-xs sm:text-sm font-semibold bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] rounded-xl group"
-            >
-              <Link to="/agent/apply">
-                <span>Apply for B2B Access</span>
-                <ArrowRight className="w-4 h-4 ml-2 text-[#E4B169] group-hover:translate-x-1 dds-transition" />
-              </Link>
-            </Button>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 mt-7">
+                  <Button
+                    asChild
+                    size="lg"
+                    className="w-full sm:w-auto h-11 px-6 text-xs sm:text-sm font-bold bg-[#C68B3C] hover:bg-[#D49A4D] text-[#090F0D] rounded-lg group"
+                  >
+                    <Link to="/agent/apply">
+                      <span>Apply for B2B Access</span>
+                      <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 dds-transition" />
+                    </Link>
+                  </Button>
 
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="w-full sm:w-auto h-12 px-6 text-xs sm:text-sm font-semibold dds-hairline bg-[var(--dds-bg-canvas)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] rounded-xl"
-            >
-              <Link to="/auth?mode=login&redirect=/agent">
-                <span>Partner Agent Sign In</span>
-              </Link>
-            </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="lg"
+                    className="w-full sm:w-auto h-11 px-5 text-xs sm:text-sm font-semibold border-white/25 bg-white/5 hover:bg-white/10 text-white rounded-lg"
+                  >
+                    <Link to="/auth?mode=login&redirect=/agent">
+                      <span>Partner Agent Sign In</span>
+                    </Link>
+                  </Button>
 
-            <a
-              href="#status-tracker"
-              className="px-4 py-2.5 text-xs font-semibold text-[var(--dds-ink-muted)] hover:text-[var(--dds-brand-primary)] dds-transition"
-            >
-              Track Application Status →
-            </a>
-          </div>
+                  <a
+                    href="#status-tracker"
+                    className="px-3 py-2 text-xs font-mono font-semibold text-[#E4B169] hover:text-white dds-transition"
+                  >
+                    Track Application Status →
+                  </a>
+                </div>
+              </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto mt-12 pt-7 border-t dds-hairline text-[var(--dds-ink-secondary)] text-xs sm:text-sm font-medium">
-            <div className="flex items-center justify-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[var(--dds-status-success)] shrink-0" />
-              <span>J&amp;K Tourism Compliant</span>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-6 border-t border-white/10 text-white/80 text-xs font-medium">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>J&amp;K Tourism Compliant</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-4 h-4 text-[#E4B169] shrink-0" />
+                  <span>60s White-Label PDFs</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Car className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span className="tabular-nums">{liveSummary?.cabsCount || '4x4'} Snow Cabs</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-[#E4B169] shrink-0" />
+                  <span className="tabular-nums">{liveSummary?.approvedAgentsCount || 0} Active Agencies</span>
+                </div>
+              </div>
             </div>
-            <div className="flex items-center justify-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" />
-              <span>60s White-Label PDFs</span>
-            </div>
-            <div className="flex items-center justify-center gap-2">
-              <Car className="w-4 h-4 text-[var(--dds-brand-primary)] shrink-0" />
-              <span>{liveSummary?.cabsCount || '4x4'} Verified Snow Cabs</span>
-            </div>
-            <div className="flex items-center justify-center gap-2">
-              <Lock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" />
-              <span>{liveSummary?.approvedAgentsCount || 0} Active Agencies</span>
+
+            {/* Right 4 Cols: Live Wholesale Margin Snapshot */}
+            <div className="lg:col-span-4 flex flex-col gap-4">
+              <div className="flex-1 rounded-xl border border-white/15 bg-[#101916] p-5 sm:p-6 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                    <div>
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#E4B169]">
+                        Wholesale Ledger
+                      </p>
+                      <h2 className="dds-os-display text-lg text-white mt-0.5">
+                        Live Margin Snapshot
+                      </h2>
+                    </div>
+                    <SlidersHorizontal className="w-4 h-4 text-emerald-400 shrink-0" />
+                  </div>
+
+                  <div className="space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+                      <span className="text-white/70">Active Retail Floor</span>
+                      <span className="font-mono font-bold text-white tabular-nums">
+                        {formatPrice(retailFloorInr)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+                      <span className="text-white/70">Agency Net Wholesale (-15%)</span>
+                      <span className="font-mono font-bold text-emerald-300 tabular-nums">
+                        {formatPrice(netWholesaleInr)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border border-[#C68B3C]/40 bg-[#C68B3C]/10 px-3 py-2.5">
+                      <span className="text-[#E4B169]">Your Markup ({markupPct}%)</span>
+                      <span className="font-mono font-bold text-[#E4B169] tabular-nums">
+                        +{formatPrice(marginGainInr)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-white/10 space-y-3">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-white/70">
+                      Client Quote Total
+                    </span>
+                    <span className="dds-os-display text-2xl text-white tabular-nums">
+                      {formatPrice(finalQuoteInr)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveProductTab('quotes');
+                      document.getElementById('crm-workbench')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="w-full h-10 rounded-lg border border-white/20 bg-white/10 hover:bg-white/15 text-white font-mono text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 dds-transition"
+                  >
+                    <span>Open Quote Simulator</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#E4B169]" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[#163D32] bg-[#163D32] p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[#E4B169]">
+                    Live Registry
+                  </p>
+                  <p className="text-sm font-semibold text-white mt-0.5 tabular-nums">
+                    {liveSummary?.packagesCount || '—'} Packages · {liveSummary?.hotelsCount || '—'} Stays
+                  </p>
+                </div>
+                <Building2 className="w-5 h-5 text-[#E4B169] shrink-0" />
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* 2. Interactive CRM Workbench (Real Data + Live AI Copilot + Live Advisories — Replaces Duplicate Sections) */}
-      <section className="py-16 md:py-24 bg-white dark:bg-[#070b0f] border-b border-border/50">
+      <section id="crm-workbench" className="py-16 md:py-24 bg-[var(--dds-bg-canvas)] border-b dds-hairline">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <Badge variant="outline" className="text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/40 uppercase tracking-widest text-[11px] font-bold px-3 py-1">
+            <Badge variant="outline" className="rounded-md text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/40 font-mono uppercase tracking-widest text-[11px] font-bold px-3 py-1">
               Live Operating System Workbench
             </Badge>
-            <h2 className="text-2xl sm:text-4xl font-display font-bold text-[var(--dds-ink-primary)] mt-3 tracking-tight">
+            <h2 className="dds-os-display text-2xl sm:text-4xl text-[var(--dds-ink-primary)] mt-3 tracking-tight">
               Run Every Kashmir Departure From One Workspace
             </h2>
             <p className="text-sm sm:text-base text-muted-foreground mt-2">
@@ -360,7 +443,7 @@ const AgentLandingContent: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8">
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-8">
             {CRM_WORKBENCH_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeProductTab === tab.id;
@@ -369,20 +452,20 @@ const AgentLandingContent: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveProductTab(tab.id)}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold transition-all ${
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold border transition-all ${
                     isActive
-                      ? 'bg-[#111439] text-white dark:bg-amber-500 dark:text-slate-950 shadow-lg'
-                      : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted'
+                      ? 'bg-[#090F0D] text-white border-[#090F0D] dark:bg-[#C68B3C] dark:text-[#090F0D] dark:border-[#C68B3C]'
+                      : 'bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#E4B169] dark:text-[#090F0D]' : ''}`} />
                   <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="rounded-3xl border border-border bg-card shadow-2xl p-6 sm:p-8 min-h-[410px]">
+          <div className="rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] shadow-sm p-6 sm:p-8 min-h-[410px]">
             {activeProductTab === 'kanban' && (
               <div className="space-y-6 animate-fade-in">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70">

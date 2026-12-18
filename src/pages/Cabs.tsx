@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { 
   Car, MapPin, Calendar, Clock, Users, Plane, MapIcon, Navigation, 
   Loader2, CheckCircle, CheckCircle2, Shield, AlertCircle, ArrowRight, Smartphone, Sparkles, Send, IndianRupee, Sliders,
@@ -1263,32 +1263,130 @@ export default function Cabs() {
 
       {!isTracking ? (
         <>
-          {/* Destination OS Transport Hero */}
-          <div className="relative pt-24 pb-12 md:pt-28 md:pb-14 overflow-hidden border-b border-white/10 bg-[#090F0D] text-[#FAF9F6] dds-os-grid-bg">
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-7 space-y-4 text-left">
-                <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>03 / VIP Chauffeurs &amp; 4x4 Winter Fleet</span>
-                </p>
-                <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[#FAF9F6] uppercase leading-[0.95]">
-                  {heroTitle}
-                </h1>
-                <p className="text-white/75 text-sm sm:text-base max-w-2xl leading-relaxed">
-                  {heroSubtitle}
-                </p>
+          {/* Destination OS Asymmetric Fleet Dispatch Hero */}
+          <section className="bg-[#090F0D] text-[#FAF9F6] pt-14 border-b border-white/10 dds-os-grid-bg">
+            <div className="max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+              {/* Primary Full-Bleed Fleet Stage (8 Cols) */}
+              <div className="lg:col-span-8 relative rounded-2xl overflow-hidden border border-white/15 bg-[#0D1613] flex flex-col justify-between min-h-[390px] sm:min-h-[430px]">
+                <img
+                  src={heroImage}
+                  alt="Kashmir 4x4 & Luxury Cabs"
+                  className="absolute inset-0 w-full h-full object-cover object-center"
+                />
+                <div aria-hidden="true" className="absolute inset-0 dds-hero-scrim pointer-events-none" />
+
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-7 pt-5">
+                  <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                    03 / VIP Chauffeurs &amp; 4x4 Winter Fleet
+                  </span>
+                  <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.16em] text-white/80">
+                    PIN-VERIFIED PICKUP · SNOW CHAINS READY
+                  </span>
+                </div>
+
+                <div className="relative z-10 px-5 sm:px-7 pt-10 pb-6 space-y-3">
+                  <h1
+                    className="dds-os-display text-[#FAF9F6] uppercase leading-[0.92] tracking-[-0.04em] drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)]"
+                    style={{ fontSize: 'clamp(2.3rem, 4.4vw + 0.5rem, 4.5rem)' }}
+                  >
+                    {heroTitle}
+                  </h1>
+                  <p className="text-sm sm:text-[15px] text-[#FAF9F6]/90 max-w-2xl leading-relaxed">
+                    {heroSubtitle}
+                  </p>
+                </div>
+
+                {/* Integrated Dark OS Instant Route Corridor Strip */}
+                <div className="relative z-10 dds-search-os border-t border-white/15 px-3 sm:px-5 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/60 shrink-0 mr-1">
+                    Quick Routes
+                  </span>
+                  {[
+                    { label: 'SXR → Dal Lake', type: 'airport', pickup: 'Srinagar Airport (SXR)', drop: 'Dal Lake / Boulevard' },
+                    { label: 'Srinagar → Gulmarg 4x4', type: 'outstation', pickup: 'Srinagar', drop: 'Gulmarg' },
+                    { label: 'Srinagar → Pahalgam', type: 'outstation', pickup: 'Srinagar', drop: 'Pahalgam' },
+                    { label: 'Srinagar → Sonamarg', type: 'outstation', pickup: 'Srinagar', drop: 'Sonamarg' },
+                  ].map((rt) => (
+                    <button
+                      key={rt.label}
+                      type="button"
+                      onClick={() => {
+                        setTripType(rt.type);
+                        setPickupInput(rt.pickup);
+                        setDropInput(rt.drop);
+                      }}
+                      className="h-9 px-3 rounded-lg border border-white/15 bg-white/10 hover:bg-[#C68B3C] hover:text-[#090F0D] hover:border-[#C68B3C] text-[#FAF9F6] text-xs font-semibold whitespace-nowrap transition-colors shrink-0"
+                    >
+                      {rt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="lg:col-span-5">
-                <div className="rounded-xl overflow-hidden border border-white/15 aspect-[16/10] bg-[#101916]">
-                  <img
-                    src={heroImage}
-                    alt="Kashmir 4x4 & Luxury Cabs"
-                    className="w-full h-full object-cover"
-                  />
+
+              {/* Right Live OS Dispatch Rail (4 Cols) */}
+              <div className="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
+                <div className="flex-1 rounded-2xl border border-white/15 bg-[#101916] p-5 flex flex-col justify-between gap-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
+                      Dispatch Mode Selector
+                    </span>
+                    <span className="text-[10px] font-mono text-emerald-300 uppercase">AKTF Union</span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {[
+                      { id: 'airport', label: 'Airport Transfer (SXR)', sub: 'Meet-and-greet arrival or departure drop', icon: Plane },
+                      { id: 'local', label: 'Local Sightseeing', sub: 'Mughal gardens, Nigeen & heritage circuit', icon: MapIcon },
+                      { id: 'outstation', label: 'Outstation 4x4 Ride', sub: 'Gulmarg, Pahalgam, Sonamarg & passes', icon: Navigation },
+                    ].map((m) => {
+                      const Icon = m.icon;
+                      const active = tripType === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            setTripType(m.id);
+                            setPickupInput('');
+                            setDropInput('');
+                          }}
+                          className={cn(
+                            'p-3 rounded-xl border text-left flex items-center gap-3 transition-colors',
+                            active
+                              ? 'bg-[#C68B3C] border-[#C68B3C] text-[#090F0D]'
+                              : 'bg-[#090F0D] border-white/15 text-[#FAF9F6] hover:border-[#C68B3C]/60'
+                          )}
+                        >
+                          <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-[#090F0D]' : 'text-[#E4B169]')} aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="dds-os-display text-sm leading-tight">{m.label}</p>
+                            <p className={cn('text-[11px] truncate', active ? 'text-[#090F0D]/80' : 'text-white/60')}>{m.sub}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#2A6B57]/60 bg-[#163D32] p-5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
+                      Pass &amp; Chain Guidance
+                    </p>
+                    <p className="text-xs text-[#FAF9F6]/85 mt-1 leading-relaxed">
+                      Check NH44 &amp; Tangmarg snow-chain clearance before departure.
+                    </p>
+                  </div>
+                  <Link
+                    to="/travel-status"
+                    className="h-10 px-3.5 rounded-lg bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold whitespace-nowrap inline-flex items-center shrink-0"
+                  >
+                    Road Radar →
+                  </Link>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
           <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">

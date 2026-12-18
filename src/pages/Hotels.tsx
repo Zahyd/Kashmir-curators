@@ -286,32 +286,153 @@ export default function Hotels() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <Navbar />
 
-      {/* Destination OS Stays Hero */}
-      <div className="relative pt-24 pb-12 md:pt-28 md:pb-14 overflow-hidden border-b border-white/10 bg-[#090F0D] text-[#FAF9F6] dds-os-grid-bg">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4 text-left">
-            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>02 / Sanctuary Registry · Verified Stays</span>
-            </p>
-            <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[#FAF9F6] uppercase leading-[0.95]">
-              {heroTitle}
-            </h1>
-            <p className="text-white/75 text-sm sm:text-base max-w-2xl leading-relaxed">
-              {heroSubtitle}
-            </p>
+      {/* Destination OS Asymmetric Stays Atlas Hero */}
+      <section className="bg-[#090F0D] text-[#FAF9F6] pt-14 border-b border-white/10 dds-os-grid-bg">
+        <div className="max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+          {/* Primary Full-Bleed Stays Viewport (8 Cols) */}
+          <div className="lg:col-span-8 relative rounded-2xl overflow-hidden border border-white/15 bg-[#0D1613] flex flex-col justify-between min-h-[390px] sm:min-h-[430px]">
+            <img
+              src={heroImage}
+              alt="Kashmir Luxury Stays & Houseboats"
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            <div aria-hidden="true" className="absolute inset-0 dds-hero-scrim pointer-events-none" />
+
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-7 pt-5">
+              <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169]">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                02 / Sanctuary Registry · Valley Stays
+              </span>
+              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.16em] text-white/80 tabular-nums">
+                {isLoading ? 'SYNCING' : `${filteredHotels.length} LISTED PROPERTIES`}
+              </span>
+            </div>
+
+            <div className="relative z-10 px-5 sm:px-7 pt-10 pb-6 space-y-3">
+              <h1
+                className="dds-os-display text-[#FAF9F6] uppercase leading-[0.92] tracking-[-0.04em] drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)]"
+                style={{ fontSize: 'clamp(2.3rem, 4.4vw + 0.5rem, 4.5rem)' }}
+              >
+                {heroTitle}
+              </h1>
+              <p className="text-sm sm:text-[15px] text-[#FAF9F6]/90 max-w-2xl leading-relaxed">
+                {heroSubtitle}
+              </p>
+            </div>
+
+            {/* Integrated Dark OS Quick Stay Bar */}
+            <div className="relative z-10 dds-search-os border-t border-white/15 px-3 sm:px-5 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex-1 relative">
+                <Search className="w-4 h-4 text-[#E4B169] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <input
+                  type="text"
+                  aria-label="Search stays in hero"
+                  placeholder="Search Dal houseboat, Gulmarg chalet, Pahalgam villa…"
+                  value={filters.search}
+                  onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+                  className="w-full h-10 pl-9 pr-3 rounded-lg bg-white/10 border border-white/15 text-xs sm:text-sm text-[#FAF9F6] placeholder:text-white/55 focus:outline-none focus:border-[#E4B169]"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'houseboat', label: 'Houseboats' },
+                  { id: 'chalet', label: 'Chalets' },
+                  { id: 'cottage', label: 'Cottages' },
+                  { id: 'palatial', label: '5-Star' },
+                ].map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={cn(
+                      'h-10 px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
+                      selectedCategory === cat.id
+                        ? 'bg-[#C68B3C] text-[#090F0D]'
+                        : 'bg-white/10 text-white/85 hover:bg-white/20 border border-white/15'
+                    )}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="lg:col-span-5">
-            <div className="rounded-xl overflow-hidden border border-white/15 aspect-[16/10] bg-[#101916]">
-              <img
-                src={heroImage}
-                alt="Kashmir Luxury Stays & Houseboats"
-                className="w-full h-full object-cover"
-              />
+
+          {/* Right Live OS Stay Stack (4 Cols) */}
+          <div className="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
+            <div className="flex-1 rounded-2xl border border-white/15 bg-[#101916] p-5 flex flex-col justify-between gap-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
+                  Corridor Jump Rail
+                </span>
+                <span className="text-[10px] font-mono text-emerald-300 uppercase">KYC Checked</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {['Srinagar', 'Gulmarg', 'Pahalgam', 'Sonamarg'].map((valley) => {
+                  const active = filters.location.toLowerCase().includes(valley.toLowerCase());
+                  return (
+                    <button
+                      key={valley}
+                      type="button"
+                      onClick={() =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          location: active ? '' : valley,
+                        }))
+                      }
+                      className={cn(
+                        'p-3 rounded-xl border text-left transition-colors',
+                        active
+                          ? 'bg-[#C68B3C] border-[#C68B3C] text-[#090F0D]'
+                          : 'bg-[#090F0D] border-white/15 text-[#FAF9F6] hover:border-[#C68B3C]/60'
+                      )}
+                    >
+                      <p className="dds-os-display text-sm">{valley}</p>
+                      <p className={cn('text-[10px] font-mono mt-0.5', active ? 'text-[#090F0D]/80' : 'text-white/60')}>
+                        {active ? 'Selected' : 'Filter →'}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-between pt-3 border-t border-white/10 text-[11px] font-mono text-white/70">
+                <span>Active Matches</span>
+                <span className="text-[#E4B169] font-bold tabular-nums">
+                  {isLoading ? '…' : `${filteredHotels.length} Properties`}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#2A6B57]/60 bg-[#163D32] p-5 flex flex-col justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
+                  Private Estate Desk
+                </p>
+                <p className="dds-os-display text-xl text-[#FAF9F6] mt-1">
+                  Need a Full Houseboat Wing or Heated Chalet?
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openCallbackModal({ destination: filters.location || 'Kashmir', sourceCta: 'Hotels Hero Desk' })}
+                  className="flex-1 h-10 px-4 rounded-lg bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold"
+                >
+                  Request Hold
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openWhatsAppLead({ destination: filters.location || 'Kashmir', packageTitle: 'Hotels Curation' })}
+                  className="h-10 px-3.5 rounded-lg border border-white/25 hover:bg-white/10 text-[#FAF9F6] text-xs font-semibold"
+                >
+                  WhatsApp
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Main Workspace Layout */}
       <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">

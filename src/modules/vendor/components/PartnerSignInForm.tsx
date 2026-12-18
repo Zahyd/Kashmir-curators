@@ -56,19 +56,19 @@ export function PartnerSignInForm({
   return (
     <section
       aria-labelledby="partner-signin-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0c1218] sm:p-8"
+      className="rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] p-5 shadow-sm sm:p-8"
     >
-      <div className="mb-6 border-b border-slate-200 pb-5 dark:border-white/10">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
+      <div className="mb-6 border-b border-[var(--dds-border-strong)] pb-5">
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--dds-accent-saffron-ink)]">
           Partner access
         </p>
         <h1
           id="partner-signin-heading"
-          className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--dds-ink-primary)] sm:text-3xl"
+          className="mt-1.5 dds-os-display text-2xl tracking-tight text-[var(--dds-ink-primary)] sm:text-3xl"
         >
           Sign in to Partner Hub
         </h1>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+        <p className="mt-1.5 text-sm text-[var(--dds-ink-muted)]">
           Access your partner console, manage listings, or check the status of your application.
         </p>
       </div>
@@ -187,13 +187,13 @@ export function PartnerSignInForm({
       </form>
 
       {/* Distinct onboarding callout for new businesses */}
-      <div className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03] sm:p-5">
+      <div className="mt-7 rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] p-4 sm:p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-[var(--dds-ink-primary)]">
+            <h2 className="dds-os-display text-base text-[var(--dds-ink-primary)]">
               New to Kashmir Curators?
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-[var(--dds-ink-muted)]">
               Apply in three steps for stays, houseboats, taxis, guides, activities, or dining.
             </p>
           </div>
@@ -201,7 +201,7 @@ export function PartnerSignInForm({
             type="button"
             variant="outline"
             onClick={onStartApplication}
-            className="min-h-[44px] shrink-0 rounded-xl border-2 border-[#111439] bg-white px-5 text-sm font-semibold text-[#111439] hover:bg-[#111439] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:border-amber-400/70 dark:bg-transparent dark:text-amber-300 dark:hover:bg-amber-500 dark:hover:text-slate-950"
+            className="min-h-[44px] shrink-0 rounded-lg border-2 border-[#090F0D] bg-[var(--dds-bg-surface)] px-5 text-sm font-semibold text-[#090F0D] hover:bg-[#090F0D] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C68B3C] dark:border-[#E4B169] dark:text-[#E4B169] dark:hover:bg-[#C68B3C] dark:hover:text-[#090F0D]"
           >
             <span>Become a partner</span>
             <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
