@@ -272,19 +272,21 @@ const AgentLandingContent: React.FC = () => {
             </div>
           )}
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] text-xs font-mono font-semibold uppercase tracking-wider mb-5">
-            <Sparkles className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />
+          <div className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 min-h-[36px] rounded-md bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] text-[11px] font-semibold uppercase tracking-[0.14em] mb-5">
+            <Sparkles className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] shrink-0" />
             <span>Jammu &amp; Kashmir B2B Travel Commerce Exchange</span>
           </div>
 
-          <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] tracking-tight max-w-5xl mx-auto leading-[1.08]">
-            Empower Your Travel Agency with{' '}
-            <span className="italic text-[var(--dds-brand-primary)]">
-              Direct Kashmir Net Tariffs &amp; AI CRM
+          <h1 className="dds-editorial-title text-4xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] tracking-tight max-w-5xl mx-auto leading-[1.08] min-h-[160px] sm:min-h-[112px] lg:min-h-[136px] flex flex-col justify-center">
+            <span>
+              Empower Your Travel Agency with{' '}
+              <span className="italic text-[var(--dds-brand-primary)]">
+                Direct Kashmir Net Tariffs &amp; AI CRM
+              </span>
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-[var(--dds-ink-muted)] max-w-3xl mx-auto mt-5 leading-relaxed">
+          <p className="text-base sm:text-lg text-[var(--dds-ink-muted)] max-w-3xl mx-auto mt-5 leading-relaxed min-h-[104px] sm:min-h-[58px]">
             Connect directly to{' '}
             <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.hotelsCount || 'verified'} audited estates</strong>,{' '}
             <strong className="text-[var(--dds-ink-primary)] tabular-nums">{liveSummary?.cabsCount || 'commercial'} 4x4 fleet units</strong>, and{' '}

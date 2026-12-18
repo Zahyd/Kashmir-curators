@@ -134,7 +134,16 @@
   border-color: var(--dds-border-subtle);
 }
 
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 80%;
+  ascent-override: 112%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
 .dds-editorial-title {
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Instrument Serif", "Instrument Serif Fallback", Georgia, serif;
   letter-spacing: -0.02em;
 }
