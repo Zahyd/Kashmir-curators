@@ -28,9 +28,9 @@ const SEARCH_TABS: Array<{
   travellerLabel: string;
 }> = [
   { id: 'packages', label: 'Packages', icon: Package, destinationHint: 'Srinagar, Gulmarg, Pahalgam…', travellerLabel: 'Travellers' },
-  { id: 'stays', label: 'Stays & Houseboats', icon: BedDouble, destinationHint: 'Dal Lake, Nigeen, Gulmarg…', travellerLabel: 'Guests' },
+  { id: 'stays', label: 'Stays', icon: BedDouble, destinationHint: 'Dal Lake, Nigeen, Gulmarg…', travellerLabel: 'Guests' },
   { id: 'experiences', label: 'Experiences', icon: Compass, destinationHint: 'Gondola, Shikara, Treks…', travellerLabel: 'Participants' },
-  { id: 'transport', label: '4x4 & Chauffeurs', icon: Car, destinationHint: 'SXR Airport, Gulmarg route…', travellerLabel: 'Seats needed' },
+  { id: 'transport', label: 'Transport', icon: Car, destinationHint: 'SXR Airport, Gulmarg route…', travellerLabel: 'Seats needed' },
 ];
 
 const DESTINATIONS = [
@@ -124,7 +124,7 @@ export const SearchDock: React.FC<SearchDockProps> = ({
   return (
     <div
       className={cn(
-        'w-full rounded-2xl bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] border dds-hairline shadow-[var(--dds-shadow-floating)] overflow-hidden',
+        'w-full rounded-2xl dds-search-glass text-[var(--dds-ink-primary)] overflow-hidden',
         className
       )}
     >
@@ -133,7 +133,7 @@ export const SearchDock: React.FC<SearchDockProps> = ({
         <div
           role="tablist"
           aria-label="Marketplace search category"
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-1 sm:gap-1.5"
         >
           {SEARCH_TABS.map((tab) => {
             const Icon = tab.icon;
@@ -146,13 +146,13 @@ export const SearchDock: React.FC<SearchDockProps> = ({
                 aria-selected={selected}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'h-10 px-3.5 rounded-lg text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap dds-transition dds-focus-ring',
+                  'h-10 px-2.5 sm:px-3.5 rounded-lg text-[11.5px] sm:text-[13px] font-semibold inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap dds-transition dds-focus-ring',
                   selected
                     ? 'bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)] shadow-sm'
                     : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)] hover:text-[var(--dds-ink-primary)]'
                 )}
               >
-                <Icon className={cn('w-4 h-4 shrink-0', selected && 'text-[#E4B169]')} aria-hidden="true" />
+                <Icon className={cn('w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0', selected && 'text-[#E4B169]')} aria-hidden="true" />
                 <span>{tab.label}</span>
               </button>
             );

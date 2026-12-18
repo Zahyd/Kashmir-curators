@@ -56,75 +56,75 @@ export const SeasonalCollection: React.FC<{ campaigns?: SeasonalCampaignSummary[
   });
 
   return (
-    <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-        <div>
-          <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-            Four Distinct Valleys Every Year
-          </p>
-          <h2 className="dds-editorial-title text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
-            Explore Kashmir by Season
-          </h2>
+    <section className="w-full bg-[#0E1613] text-[#FAF9F6] py-16 sm:py-24">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
+              <span className="w-5 h-px bg-[#E4B169]" aria-hidden="true" />
+              <span>Four Distinct Valleys Every Year</span>
+            </p>
+            <h2 className="dds-editorial-title text-4xl sm:text-5xl text-[#FAF9F6] mt-2 leading-tight">
+              Explore Kashmir by Season
+            </h2>
+          </div>
+          <Link
+            to="/explore?tab=packages"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#E4B169] hover:text-[#FAF9F6] transition-colors shrink-0"
+          >
+            <span>View seasonal departures</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
         </div>
-        <Link
-          to="/explore?tab=packages"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--dds-brand-primary)] hover:opacity-80 dds-transition shrink-0"
-        >
-          <span>View seasonal departures</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </Link>
-      </div>
 
-      {/* Asymmetric Bento Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
-        {cards.map((card, idx) => {
-          const isLead = idx === 0;
-          const isWide = idx === 3;
-          return (
-            <Link
-              key={card.season}
-              to={card.href}
-              className={cn(
-                'group relative rounded-2xl overflow-hidden border dds-hairline bg-[#101714] dds-focus-ring block',
-                isLead
-                  ? 'md:col-span-6 lg:col-span-6 min-h-[260px] sm:min-h-[320px]'
-                  : isWide
-                    ? 'md:col-span-6 lg:col-span-6 min-h-[220px] sm:min-h-[240px]'
-                    : 'md:col-span-6 lg:col-span-3 min-h-[220px] sm:min-h-[320px]'
-              )}
-            >
-              <img
-                src={card.image}
-                alt={card.title}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#101714]/90 via-[#101714]/35 to-transparent"
-              />
-
-              <span className="absolute top-4 left-4 px-2.5 py-1 rounded-md bg-[#101714]/75 backdrop-blur-sm text-[#E4B169] font-mono text-[10px] uppercase tracking-[0.16em] border border-white/15">
-                {card.season}
-              </span>
-
-              <span
-                aria-hidden="true"
-                className="absolute top-4 right-4 w-9 h-9 rounded-lg bg-[#FAF9F6]/15 backdrop-blur-sm text-[#FAF9F6] flex items-center justify-center group-hover:bg-[#C68B3C] group-hover:text-[#101714] dds-transition"
+        {/* Asymmetric Balanced 7+5 / 5+7 Editorial Bento */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
+          {cards.map((card, idx) => {
+            const isWide = idx === 0 || idx === 3;
+            const isTopRow = idx < 2;
+            return (
+              <Link
+                key={card.season}
+                to={card.href}
+                className={cn(
+                  'group relative rounded-2xl overflow-hidden bg-[#16211D] dds-focus-ring block',
+                  isWide ? 'md:col-span-6 lg:col-span-7' : 'md:col-span-6 lg:col-span-5',
+                  isTopRow ? 'min-h-[280px] sm:min-h-[360px]' : 'min-h-[260px] sm:min-h-[320px]'
+                )}
               >
-                <ArrowUpRight className="w-4 h-4" />
-              </span>
+                <img
+                  src={card.image}
+                  alt={card.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#0A110E]/90 via-[#0A110E]/45 to-transparent"
+                />
 
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 text-[#FAF9F6]">
-                <h3 className="dds-editorial-title text-2xl sm:text-[28px] leading-tight">{card.title}</h3>
-                <p className="mt-1.5 text-xs sm:text-sm text-white/80 line-clamp-2 max-w-md leading-relaxed">
-                  {card.subtitle}
-                </p>
-              </div>
-            </Link>
-          );
-        })}
+                <span className="absolute top-4 left-4 px-2.5 py-1 rounded-full bg-[#0A110E]/70 backdrop-blur-md text-[#E4B169] font-mono text-[10px] uppercase tracking-[0.18em] border border-white/20">
+                  {card.season}
+                </span>
+
+                <span
+                  aria-hidden="true"
+                  className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#0A110E]/60 border border-white/25 backdrop-blur-md text-[#FAF9F6] flex items-center justify-center group-hover:bg-[#E4B169] group-hover:text-[#101714] group-hover:border-[#E4B169] transition-colors duration-200"
+                >
+                  <ArrowUpRight className="w-4 h-4" />
+                </span>
+
+                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-7 text-[#FAF9F6]">
+                  <h3 className="dds-editorial-title text-3xl sm:text-[34px] leading-[1.05] drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]">{card.title}</h3>
+                  <p className="mt-2 text-xs sm:text-sm text-[#FAF9F6]/85 line-clamp-2 max-w-md leading-relaxed">
+                    {card.subtitle}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

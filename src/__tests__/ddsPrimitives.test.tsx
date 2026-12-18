@@ -69,7 +69,7 @@ describe('Destination Design System (DDS) Core Primitives', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('tab', { name: /Stays & Houseboats/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Stays$/i }));
     fireEvent.change(screen.getByLabelText('Destination'), { target: { value: 'Gulmarg' } });
     fireEvent.click(screen.getByRole('button', { name: /Explore/i }));
 

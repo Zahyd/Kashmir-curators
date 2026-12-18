@@ -135,15 +135,48 @@
 }
 
 @font-face {
-  font-family: "Instrument Serif Fallback";
+  font-family: "Cormorant Fallback";
   src: local("Georgia"), local("Times New Roman");
-  size-adjust: 80%;
-  ascent-override: 112%;
-  descent-override: 26%;
+  size-adjust: 92%;
+  ascent-override: 98%;
+  descent-override: 24%;
   line-gap-override: 0%;
 }
 
 .dds-editorial-title {
-  font-family: "Instrument Serif", "Instrument Serif Fallback", Georgia, serif;
-  letter-spacing: -0.02em;
+  font-family: "Cormorant Garamond", "Cormorant Fallback", Georgia, serif;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+}
+
+.dds-glass-bar {
+  background-color: rgba(250, 249, 246, 0.95);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+.dark .dds-glass-bar {
+  background-color: rgba(16, 23, 20, 0.94);
+}
+
+.dds-glass-hero-nav {
+  background: linear-gradient(180deg, rgba(10, 18, 15, 0.62) 0%, rgba(10, 18, 15, 0.18) 70%, rgba(10, 18, 15, 0) 100%);
+}
+
+.dds-hero-scrim {
+  background:
+    linear-gradient(180deg, rgba(9, 15, 13, 0.56) 0%, rgba(9, 15, 13, 0.24) 38%, rgba(9, 15, 13, 0.66) 76%, rgba(9, 15, 13, 0.9) 100%),
+    linear-gradient(90deg, rgba(9, 15, 13, 0.72) 0%, rgba(9, 15, 13, 0.34) 48%, rgba(9, 15, 13, 0.16) 100%);
+}
+
+.dds-search-glass {
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 24px 60px -16px rgba(10, 18, 15, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.dark .dds-search-glass {
+  background-color: rgba(19, 28, 24, 0.92);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(250, 249, 246, 0.14);
 }

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BedDouble, Building2, Compass, Sparkles } from 'lucide-react';
 import heroImg from '@/assets/kashmir-hero-new.webp';
-import gulmargImg from '@/assets/gulmarg.webp';
 import SeoMeta from '@/components/SeoMeta';
 import { BRAND_CONFIG } from '@/config/brand';
 import { CategoryNavigation } from '@/components/marketplace/CategoryNavigation';
@@ -69,64 +68,81 @@ const Index = () => {
         }}
       />
 
-      {/* 1. Asymmetric Luxury Editorial Hero + Multimodal SearchDock */}
-      <section className="relative pt-24 pb-10 sm:pt-28 sm:pb-14 border-b dds-hairline bg-[var(--dds-bg-canvas)] overflow-hidden">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Editorial Copy Column */}
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-                <span className="w-6 h-px bg-[#C68B3C]" aria-hidden="true" />
-                <span>{BRAND_CONFIG.marketplaceSubtitle}</span>
+      {/* 1. Full-Bleed Cinematic Kashmir Valley Hero + Floating Glass SearchDock */}
+      <section className="relative min-h-[86svh] flex flex-col justify-end overflow-hidden bg-[#0D1613]">
+        {/* Full-bleed edge-to-edge background photography */}
+        <img
+          src={heroImg}
+          alt="Dal Lake wooden shikara drifting beneath snow-capped Zabarwan peaks in Kashmir"
+          fetchPriority="high"
+          decoding="sync"
+          width={1920}
+          height={1080}
+          className="absolute inset-0 w-full h-full object-cover object-[center_42%]"
+        />
+        {/* Calibrated multi-stop obsidian vignette scrim for crisp WCAG AAA legibility */}
+        <div aria-hidden="true" className="absolute inset-0 dds-hero-scrim pointer-events-none" />
+
+        <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-8 sm:pb-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-7 sm:mb-9">
+            {/* Editorial Display Headline */}
+            <div className="lg:col-span-8 space-y-4">
+              <div className="inline-flex items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.22em] text-[#E4B169] font-semibold">
+                <span className="w-7 h-px bg-[#E4B169]" aria-hidden="true" />
+                <span>34.08° N · 74.79° E · {BRAND_CONFIG.marketplaceSubtitle}</span>
               </div>
 
               <h1
-                className="dds-editorial-title text-[var(--dds-ink-primary)] tracking-tight leading-[1.03]"
-                style={{ fontSize: 'var(--dds-text-hero)' }}
+                className="dds-editorial-title text-[#FAF9F6] tracking-[-0.03em] leading-[0.98] drop-shadow-[0_4px_24px_rgba(0,0,0,0.35)]"
+                style={{ fontSize: 'clamp(2.85rem, 5.4vw + 0.85rem, 5.5rem)' }}
               >
-                Kashmir. A World of Experiences.
+                Kashmir.{' '}
+                <span className="italic font-normal text-[#F5E9D6] block sm:inline">
+                  A World of Experiences.
+                </span>
               </h1>
 
-              <p className="text-sm sm:text-base lg:text-lg text-[var(--dds-ink-secondary)] max-w-2xl leading-relaxed">
-                Discover, compare, and book extraordinary journeys directly with KYC-verified Srinagar operators, Nigeen heritage houseboats, and mountain 4x4 fleets.
+              <p className="text-sm sm:text-base lg:text-[17px] text-[#FAF9F6]/90 max-w-2xl leading-relaxed font-normal">
+                Handpicked heritage houseboats on Nigeen, alpine ski chalets in Gulmarg, and private mountain 4x4 journeys booked directly with verified local curators.
               </p>
-
-              <MarketplaceTrustBar variant="hero" />
             </div>
 
-            {/* Asymmetric Visual Frame */}
-            <div className="lg:col-span-5 relative">
-              <div className="grid grid-cols-12 gap-3 items-end">
-                <div className="col-span-8 rounded-2xl overflow-hidden border dds-hairline aspect-[4/3] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
-                  <img
-                    src={heroImg}
-                    alt="Dal Lake wooden shikara and Himalayan ridgeline in Kashmir"
-                    fetchPriority="high"
-                    decoding="sync"
-                    width={960}
-                    height={720}
-                    className="w-full h-full object-cover"
-                  />
+            {/* Right Quiet Corridor Status Strip (live DB data only — zero fake metrics) */}
+            <div className="hidden lg:flex lg:col-span-4 justify-end">
+              <div className="w-full max-w-xs rounded-2xl border border-white/20 bg-[#0D1613]/60 backdrop-blur-xl p-4 text-[#FAF9F6] space-y-2.5">
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169]">
+                  <span>Valley Dispatch</span>
+                  <span className="text-emerald-300">Live Desk</span>
                 </div>
-                <div className="col-span-4 rounded-2xl overflow-hidden border dds-hairline aspect-[3/4] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
-                  <img
-                    src={gulmargImg}
-                    alt="Gulmarg snow slopes and alpine gondola corridor"
-                    loading="eager"
-                    decoding="async"
-                    width={480}
-                    height={640}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                {data?.advisories && data.advisories.length > 0 ? (
+                  <>
+                    <p className="text-sm font-semibold leading-snug">{data.advisories[0].location}</p>
+                    <p className="text-xs text-[#FAF9F6]/75 line-clamp-2">{data.advisories[0].message}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm font-semibold leading-snug">Srinagar · Gulmarg · Pahalgam</p>
+                    <p className="text-xs text-[#FAF9F6]/75">
+                      Direct concierge verification &amp; seasonal corridor guidance.
+                    </p>
+                  </>
+                )}
+                <Link
+                  to="/travel-status"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E4B169] hover:text-[#FAF9F6] transition-colors pt-1"
+                >
+                  <span>Open Road Radar</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
               </div>
             </div>
           </div>
 
-          {/* Integrated Multimodal SearchDock */}
-          <div className="mt-8 sm:mt-10">
-            <SearchDock />
-          </div>
+          {/* Floating Glass Multimodal SearchDock */}
+          <SearchDock />
+
+          {/* Single-row non-wrapping Trust Horizon */}
+          <MarketplaceTrustBar variant="cinema" />
         </div>
       </section>
 

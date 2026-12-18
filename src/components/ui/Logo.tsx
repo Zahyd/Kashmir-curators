@@ -56,9 +56,9 @@ export function Logo({ className, isHero: _isHero, isDarkBg = false, compact = f
           <text
             x="0"
             y="58"
-            fontFamily="'Instrument Serif', Georgia, serif"
-            fontSize="42"
-            fontWeight="400"
+            fontFamily="'Cormorant Garamond', 'Cormorant Fallback', Georgia, serif"
+            fontSize="46"
+            fontWeight="600"
             letterSpacing="-0.5"
             fill={titleFill}
           >
@@ -67,10 +67,10 @@ export function Logo({ className, isHero: _isHero, isDarkBg = false, compact = f
           <text
             x="2"
             y="82"
-            fontFamily="'Manrope', -apple-system, sans-serif"
-            fontSize="11.5"
+            fontFamily="'Plus Jakarta Sans', -apple-system, sans-serif"
+            fontSize="11"
             fontWeight="700"
-            letterSpacing="3.4"
+            letterSpacing="3.2"
             fill={subtitleFill}
           >
             {BRAND_CONFIG.marketplaceSubtitle.toUpperCase()}

@@ -72,10 +72,10 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
   return (
     <section
       aria-label="Curated category discovery rail"
-      className="bg-[var(--dds-bg-subtle)] border-b dds-hairline py-4"
+      className="bg-[var(--dds-bg-surface)] border-b dds-hairline py-3.5"
     >
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-start xl:justify-between gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 relative">
+        <div className="flex items-center justify-start lg:justify-between gap-1 overflow-x-auto no-scrollbar py-0.5 pr-4 lg:pr-0">
           {items.map((tile) => {
             const Icon = CATEGORY_ICON_MAP[tile.slug] || Compass;
             const isSelected = activeSlug === tile.slug;
@@ -85,23 +85,23 @@ export const CategoryNavigation: React.FC<CategoryNavigationProps> = ({
                 type="button"
                 onClick={() => handleClick(tile)}
                 className={cn(
-                  'group relative min-h-[44px] px-2.5 py-2 rounded-xl flex items-center gap-2 text-left whitespace-nowrap shrink-0 dds-transition dds-focus-ring',
+                  'group relative min-h-[42px] px-2 lg:px-1.5 xl:px-2 py-1.5 rounded-xl flex items-center gap-1.5 text-left whitespace-nowrap shrink-0 transition-colors duration-150 dds-focus-ring',
                   isSelected
-                    ? 'bg-[var(--dds-bg-surface)] text-[var(--dds-brand-primary)] font-semibold shadow-xs border dds-hairline'
-                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-surface)]'
+                    ? 'bg-[var(--dds-bg-subtle)] text-[#163D32] dark:text-[#FAF9F6] font-semibold'
+                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
                 )}
               >
                 <span
                   className={cn(
-                    'w-7 h-7 rounded-lg flex items-center justify-center shrink-0 dds-transition',
+                    'w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-150',
                     isSelected
-                      ? 'bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
-                      : 'bg-[var(--dds-bg-surface)] text-[var(--dds-accent-saffron-ink)] group-hover:bg-[var(--dds-brand-primary-soft)] group-hover:text-[var(--dds-brand-primary)]'
+                      ? 'bg-[#163D32] text-[#FAF9F6]'
+                      : 'text-[var(--dds-accent-saffron-ink)] group-hover:text-[#163D32] dark:group-hover:text-[#E4B169]'
                   )}
                 >
                   <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
-                <span className="text-xs font-medium">{tile.label}</span>
+                <span className="text-[11.5px] xl:text-[12px] font-medium">{tile.label}</span>
                 {isSelected && (
                   <span
                     aria-hidden="true"
