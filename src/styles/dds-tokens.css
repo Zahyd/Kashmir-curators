@@ -1,0 +1,140 @@
+/* ==========================================================================
+   Destination Design System (DDS) — Core Tokens
+   Palette: Obsidian #101714, Alpine Forest #163D32, Porcelain #FAF9F6,
+            Warm Ivory #F3F0E9, Heritage Saffron #C68B3C, Muted Stone #737B76
+   ========================================================================== */
+
+:root {
+  /* Light Mode (Porcelain Editorial Default) */
+  --dds-bg-canvas: #FAF9F6;
+  --dds-bg-surface: #FFFFFF;
+  --dds-bg-subtle: #F3F0E9;
+  --dds-bg-elevated: #FFFFFF;
+  --dds-bg-dark-band: #101714;
+
+  --dds-ink-primary: #101714;
+  --dds-ink-secondary: #34403A;
+  --dds-ink-muted: #5B635E;
+  --dds-ink-stone: #737B76;
+  --dds-ink-inverse: #FAF9F6;
+
+  --dds-brand-primary: #163D32;
+  --dds-brand-primary-hover: #0F2B23;
+  --dds-brand-primary-soft: rgba(22, 61, 50, 0.08);
+  --dds-brand-on-primary: #FAF9F6;
+
+  --dds-accent-saffron: #C68B3C;
+  --dds-accent-saffron-ink: #8F5D1B;
+  --dds-accent-saffron-soft: rgba(198, 139, 60, 0.12);
+  --dds-accent-on-saffron: #101714;
+
+  --dds-border-subtle: rgba(16, 23, 20, 0.09);
+  --dds-border-strong: rgba(16, 23, 20, 0.18);
+  --dds-border-focus: #163D32;
+
+  --dds-status-success: #166534;
+  --dds-status-success-bg: #ECFDF5;
+  --dds-status-warning: #9A5B13;
+  --dds-status-warning-bg: #FEF6E7;
+  --dds-status-danger: #B91C1C;
+  --dds-status-danger-bg: #FEF2F2;
+  --dds-status-info: #163D32;
+  --dds-status-info-bg: #EDF4F1;
+
+  /* Fluid Typography Scale */
+  --dds-text-hero: clamp(2.25rem, 4.2vw + 0.9rem, 4.5rem);
+  --dds-text-h1: clamp(1.75rem, 2.4vw + 0.8rem, 3rem);
+  --dds-text-h2: clamp(1.375rem, 1.5vw + 0.7rem, 2rem);
+  --dds-text-h3: clamp(1.125rem, 0.8vw + 0.75rem, 1.375rem);
+
+  /* Radii & Elevations */
+  --dds-radius-sm: 0.375rem;
+  --dds-radius-md: 0.75rem;
+  --dds-radius-lg: 1rem;
+  --dds-shadow-flat: none;
+  --dds-shadow-raised: 0 1px 2px rgba(16, 23, 20, 0.04), 0 8px 24px -8px rgba(16, 23, 20, 0.08);
+  --dds-shadow-floating: 0 16px 40px -12px rgba(16, 23, 20, 0.16), 0 0 0 1px rgba(16, 23, 20, 0.06);
+
+  /* Motion */
+  --dds-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --dds-duration-fast: 150ms;
+  --dds-duration-normal: 220ms;
+}
+
+.dark {
+  /* Dark Mode (Obsidian Atelier) */
+  --dds-bg-canvas: #101714;
+  --dds-bg-surface: #151F1B;
+  --dds-bg-subtle: #1B2823;
+  --dds-bg-elevated: #1E2C26;
+  --dds-bg-dark-band: #0B100E;
+
+  --dds-ink-primary: #FAF9F6;
+  --dds-ink-secondary: #D4DBD7;
+  --dds-ink-muted: #A5AEA9;
+  --dds-ink-stone: #8C9590;
+  --dds-ink-inverse: #101714;
+
+  --dds-brand-primary: #2A6B57;
+  --dds-brand-primary-hover: #35836B;
+  --dds-brand-primary-soft: rgba(42, 107, 87, 0.18);
+  --dds-brand-on-primary: #FAF9F6;
+
+  --dds-accent-saffron: #C68B3C;
+  --dds-accent-saffron-ink: #E4B169;
+  --dds-accent-saffron-soft: rgba(198, 139, 60, 0.18);
+  --dds-accent-on-saffron: #101714;
+
+  --dds-border-subtle: rgba(250, 249, 246, 0.11);
+  --dds-border-strong: rgba(250, 249, 246, 0.22);
+  --dds-border-focus: #E4B169;
+
+  --dds-status-success: #4ADE80;
+  --dds-status-success-bg: rgba(22, 101, 52, 0.22);
+  --dds-status-warning: #FBBF24;
+  --dds-status-warning-bg: rgba(154, 91, 19, 0.24);
+  --dds-status-danger: #F87171;
+  --dds-status-danger-bg: rgba(185, 28, 28, 0.24);
+  --dds-status-info: #6EE7B7;
+  --dds-status-info-bg: rgba(22, 61, 50, 0.35);
+
+  --dds-shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 28px -8px rgba(0, 0, 0, 0.45);
+  --dds-shadow-floating: 0 20px 44px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(250, 249, 246, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .dark {
+    --dds-duration-fast: 0ms;
+    --dds-duration-normal: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.dds-transition {
+  transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+  transition-duration: var(--dds-duration-normal);
+  transition-timing-function: var(--dds-ease-standard);
+}
+
+.dds-focus-ring:focus-visible {
+  outline: 2px solid var(--dds-border-focus);
+  outline-offset: 2px;
+}
+
+.dds-hairline {
+  border-color: var(--dds-border-subtle);
+}
+
+.dds-editorial-title {
+  font-family: "Instrument Serif", Georgia, serif;
+  letter-spacing: -0.02em;
+}

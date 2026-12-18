@@ -12,11 +12,12 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>('dark');
+  const [theme, setThemeState] = useState<Theme>('light');
 
   useEffect(() => {
-    // Read saved theme from localStorage, default to 'dark' for Kashmir Curators aesthetic
-    const savedTheme = (localStorage.getItem('KC_THEME') as Theme) || 'dark';
+    // Default public experience to DDS Porcelain ('light') unless explicitly saved by user
+    const rawSaved = localStorage.getItem('KC_THEME');
+    const savedTheme: Theme = rawSaved === 'dark' ? 'dark' : 'light';
     applyTheme(savedTheme);
   }, []);
 

@@ -72,6 +72,11 @@ export default defineConfig(({ mode }) => ({
               priority: 25,
             },
             {
+              name: 'vendor-motion',
+              test: /[\\/]node_modules[\\/](motion|framer-motion)[\\/]/,
+              priority: 26,
+            },
+            {
               name: 'vendor-ui',
               test: /[\\/]node_modules[\\/](@radix-ui|cmdk|vaul)[\\/]/,
               priority: 25,

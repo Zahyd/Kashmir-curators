@@ -1,0 +1,69 @@
+export interface BrandThemeOverrides {
+  obsidianHex: string;
+  forestHex: string;
+  porcelainHex: string;
+  warmIvoryHex: string;
+  saffronHex: string;
+  mutedStoneHex: string;
+}
+
+export interface BrandConfig {
+  slug: string;
+  name: string;
+  legalName: string;
+  tagline: string;
+  marketplaceSubtitle: string;
+  shortMark: string;
+  domainUrl: string;
+  supportEmail: string;
+  supportPhoneDisplay: string;
+  supportPhoneE164: string;
+  headquartersAddress: string;
+  partnerNetworkName: string;
+  defaultSeoKeywords: string;
+  defaultOgImageUrl: string;
+  foundedYear: number;
+  tokens: BrandThemeOverrides;
+}
+
+/**
+ * Centralized Destination Operating System Brand Configuration.
+ * Preserves "Kashmir Curators" across live production surfaces while isolating
+ * copy, domains, support contacts, and signature tokens for clean white-labeling.
+ */
+export const BRAND_CONFIG: BrandConfig = {
+  slug: 'kashmir-curators',
+  name: 'Kashmir Curators',
+  legalName: 'The Kashmir Curators',
+  tagline: 'The Tourism Operating System & Marketplace of Kashmir',
+  marketplaceSubtitle: 'Tourism Marketplace of Kashmir',
+  shortMark: 'KC',
+  domainUrl: 'https://kashmir-curators.vercel.app',
+  supportEmail: 'concierge@thekashmircurators.com',
+  supportPhoneDisplay: '+91 194 245 0000',
+  supportPhoneE164: '+911942450000',
+  headquartersAddress: 'Residency Road, Lal Chowk, Srinagar, Jammu & Kashmir 190001',
+  partnerNetworkName: 'Kashmir Curators Partner Network',
+  defaultSeoKeywords:
+    'kashmir curators, kashmir tourism marketplace, srinagar houseboats, gulmarg ski packages, pahalgam stays, verified kashmir tour operators',
+  defaultOgImageUrl:
+    'https://res.cloudinary.com/dqc0a76q0/image/upload/f_auto,q_auto,w_1200/v1740000000/kashmir-hero-og.jpg',
+  foundedYear: 2012,
+  tokens: {
+    obsidianHex: '#101714',
+    forestHex: '#163D32',
+    porcelainHex: '#FAF9F6',
+    warmIvoryHex: '#F3F0E9',
+    saffronHex: '#C68B3C',
+    mutedStoneHex: '#737B76',
+  },
+};
+
+export function formatBrandTitle(pageTitle: string): string {
+  const clean = String(pageTitle || '').trim();
+  if (!clean) return `${BRAND_CONFIG.name} — ${BRAND_CONFIG.tagline}`;
+  if (clean.toLowerCase().includes(BRAND_CONFIG.name.toLowerCase())) {
+    return clean;
+  }
+  return `${clean} | ${BRAND_CONFIG.name}`;
+}

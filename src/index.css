@@ -1,58 +1,59 @@
+@import "./styles/dds-tokens.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 240 7% 97.5%;
-    --foreground: 236 54% 14.5%;
+    --background: 45 29% 97%;
+    --foreground: 154 18% 8%;
     --card: 0 0% 100%;
-    --card-foreground: 236 54% 14.5%;
+    --card-foreground: 154 18% 8%;
     --popover: 0 0% 100%;
-    --popover-foreground: 236 54% 14.5%;
-    --primary: 236 54% 14.5%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 5% 93%;
-    --secondary-foreground: 236 54% 14.5%;
-    --muted: 240 5% 94%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 38 70% 55%;
-    --accent-foreground: 236 54% 14.5%;
-    --destructive: 0 84% 60%;
+    --popover-foreground: 154 18% 8%;
+    --primary: 163 47% 16%;
+    --primary-foreground: 45 29% 97%;
+    --secondary: 42 30% 93%;
+    --secondary-foreground: 154 18% 8%;
+    --muted: 42 30% 93%;
+    --muted-foreground: 144 4% 37%;
+    --accent: 34 55% 51%;
+    --accent-foreground: 154 18% 8%;
+    --destructive: 0 72% 42%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 236 54% 14.5%;
-    --radius: 1.5rem;
+    --border: 42 18% 86%;
+    --input: 42 18% 86%;
+    --ring: 163 47% 16%;
+    --radius: 0.75rem;
     
-    --kashmir-gold: 38 70% 55%;
-    --kashmir-teal: 175 45% 28%;
-    --kc-ivory: #FAF7F2;
-    --kc-pine: #14362B;
-    --kc-saffron: #D9822B;
-    --kc-border: #E7E2D8;
+    --kashmir-gold: 34 55% 51%;
+    --kashmir-teal: 163 47% 16%;
+    --kc-ivory: #FAF9F6;
+    --kc-pine: #163D32;
+    --kc-saffron: #C68B3C;
+    --kc-border: rgba(16, 23, 20, 0.09);
   }
 
   .dark {
-    --background: 210 20% 4%;
-    --foreground: 210 20% 98%;
-    --card: 210 20% 6%;
-    --card-foreground: 210 20% 98%;
-    --popover: 210 20% 6%;
-    --popover-foreground: 210 20% 98%;
-    --primary: 38 70% 55%;
-    --primary-foreground: 210 20% 4%;
-    --secondary: 215 25% 15%;
-    --secondary-foreground: 210 20% 98%;
-    --muted: 215 25% 13%;
-    --muted-foreground: 215 18% 70%;
-    --accent: 38 70% 55%;
-    --accent-foreground: 210 20% 98%;
+    --background: 154 18% 8%;
+    --foreground: 45 29% 97%;
+    --card: 157 19% 10%;
+    --card-foreground: 45 29% 97%;
+    --popover: 157 19% 10%;
+    --popover-foreground: 45 29% 97%;
+    --primary: 162 44% 29%;
+    --primary-foreground: 45 29% 97%;
+    --secondary: 158 19% 13%;
+    --secondary-foreground: 45 29% 97%;
+    --muted: 158 19% 13%;
+    --muted-foreground: 147 6% 67%;
+    --accent: 34 55% 51%;
+    --accent-foreground: 154 18% 8%;
     --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 215 20% 18%;
-    --input: 215 20% 18%;
-    --ring: 38 70% 55%;
+    --border: 156 14% 20%;
+    --input: 156 14% 20%;
+    --ring: 34 55% 51%;
   }
 }
 
@@ -144,16 +145,21 @@ html {
 }
 
 * {
-  @apply selection:bg-kashmir-gold/30 selection:text-[#111439];
+  selection-background-color: rgba(198, 139, 60, 0.25);
   scroll-behavior: smooth;
 }
 
 body {
-  @apply bg-[#F8F8F9] text-[#111439] antialiased font-sans overflow-x-hidden;
+  background-color: var(--dds-bg-canvas);
+  color: var(--dds-ink-primary);
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
 .font-display {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -211,11 +217,11 @@ body {
 
 @layer utilities {
   .font-display {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
   .font-sans {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
   .text-gradient {

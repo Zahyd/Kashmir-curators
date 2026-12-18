@@ -16,6 +16,7 @@ import EmergencyBanner from "./components/layout/EmergencyBanner";
 import PageLoading from "./components/layout/PageLoading";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import PortalRouteGuard from "./components/auth/PortalRouteGuard";
+import { DDSMotionProvider } from "./components/dds/MotionPrimitives";
 
 const LeadCaptureModal = lazy(() => import("@/components/leads/LeadCaptureModal"));
 const CallbackRequestModal = lazy(() => import("@/components/leads/CallbackRequestModal"));
@@ -78,6 +79,7 @@ const App = () => {
             <LeadCaptureProvider>
               <ThemeProvider>
                 <TooltipProvider>
+                  <DDSMotionProvider>
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
@@ -219,6 +221,7 @@ const App = () => {
                       <MarketplaceConsentBanner />
                     </Suspense>
                   </BrowserRouter>
+                  </DDSMotionProvider>
                 </TooltipProvider>
               </ThemeProvider>
             </LeadCaptureProvider>

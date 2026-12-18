@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { BRAND_CONFIG, formatBrandTitle } from '@/config/brand';
 
 export interface SeoMetaProps {
   title: string;
@@ -13,7 +14,7 @@ export interface SeoMetaProps {
 export const SeoMeta = ({
   title,
   description,
-  keywords = 'kashmir connect, kashmir curators, gulmarg tour, pahalgam package, srinagar houseboats',
+  keywords = BRAND_CONFIG.defaultSeoKeywords,
   canonical,
   image,
   ogType = 'website',
@@ -22,7 +23,7 @@ export const SeoMeta = ({
   
   useEffect(() => {
     // 1. Update primary document title
-    const fullTitle = `${title} | Kashmir Curators`;
+    const fullTitle = formatBrandTitle(title);
     document.title = fullTitle;
 
     // Helper to find or create a meta tag
