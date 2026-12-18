@@ -3864,7 +3864,7 @@ export default function CMSCabs() {
         const meta = operationsData.cabsMetadata[dossierCab.id] || defaultMetadata;
         return (
           <Dialog open={!!dossierCab} onOpenChange={() => setDossierCab(null)}>
-            <DialogContent className="max-w-xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+            <DialogContent className="max-w-xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
               <DialogHeader>
                 <DialogTitle className="text-2xl font-display font-bold">Vehicle Logistics Dossier</DialogTitle>
                 <p className="text-white/40 text-xs font-mono">ASSET ID: {dossierCab.id}</p>

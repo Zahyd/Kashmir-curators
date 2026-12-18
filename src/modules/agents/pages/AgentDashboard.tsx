@@ -581,7 +581,7 @@ export const AgentDashboard: React.FC = () => {
                   <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dds-text-muted)] whitespace-nowrap truncate">
                     B2B DMC Workspace
                   </span>
-                  <span className="text-[10px] bg-[#C68B3C]/12 border border-[#C68B3C]/35 text-[#8F5D1B] dark:text-[#E4B169] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                  <span className="text-[10px] bg-[#C68B3C]/15 border border-[#C68B3C]/35 text-[#8F5D1B] dark:text-[#E4B169] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
                     {currentPlan.replace('_', ' ')}
                   </span>
                   <Badge
@@ -681,7 +681,7 @@ export const AgentDashboard: React.FC = () => {
 
                   {leads.length === 0 ? (
                     <div className="p-8 sm:p-12 rounded-2xl border border-dashed border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-center space-y-3">
-                      <div className="w-12 h-12 rounded-xl bg-[#C68B3C]/12 text-[#8F5D1B] dark:text-[#E4B169] flex items-center justify-center mx-auto">
+                      <div className="w-12 h-12 rounded-xl bg-[#C68B3C]/15 text-[#8F5D1B] dark:text-[#E4B169] flex items-center justify-center mx-auto">
                         <Users className="w-6 h-6" />
                       </div>
                       <h4 className="font-semibold text-base text-[var(--dds-text-primary)]">No Inquiries in Pipeline Yet</h4>

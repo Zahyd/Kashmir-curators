@@ -352,7 +352,7 @@ export default function NotificationBell() {
               ))
             ) : (
               <div className="p-8 text-center flex flex-col items-center justify-center space-y-2 text-muted-foreground">
-                <Sparkles className="w-6 h-6 text-[var(--dds-accent-saffron-ink)]/50" />
+                <Sparkles className="w-6 h-6 text-[var(--dds-accent-saffron-ink)]" />
                 <p className="text-xs font-bold">No active intelligence briefs</p>
                 <p className="text-[10px] text-muted-foreground">All operational alerts have been acknowledged.</p>
               </div>

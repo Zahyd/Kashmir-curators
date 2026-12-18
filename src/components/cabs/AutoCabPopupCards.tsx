@@ -176,10 +176,10 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
   return (
     <div
       data-testid="auto-cab-popup-cards"
-      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:right-6 sm:bottom-24 z-40 sm:w-[460px] max-h-[72dvh] flex flex-col rounded-3xl bg-[#0A0F16]/96 backdrop-blur-2xl border border-amber-500/40 shadow-[0_24px_90px_rgba(0,0,0,0.85)] text-white overflow-hidden animate-in slide-in-from-bottom-6 duration-300"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:right-6 sm:bottom-24 z-40 sm:w-[460px] max-h-[72dvh] flex flex-col rounded-2xl bg-[#090F0D] backdrop-blur-2xl border border-[#C68B3C]/50 shadow-[0_24px_90px_rgba(0,0,0,0.65)] text-[#FAF9F6] overflow-hidden animate-in slide-in-from-bottom-6 duration-300"
     >
       {/* Header */}
-      <div className="p-4 sm:p-5 bg-gradient-to-r from-[#111926] via-[#0D131D] to-[#0A0F16] border-b border-white/10 flex items-start justify-between gap-3">
+      <div className="p-4 sm:p-5 bg-[#0F1915] border-b border-white/15 flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-black uppercase tracking-wider gap-1">

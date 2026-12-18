@@ -1357,7 +1357,7 @@ export default function Cabs() {
                                 </button>
                               </div>
                               {showPickupSuggestions && pickupSuggestions.length > 0 && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
                                   {pickupSuggestions.map((loc, i) => (
                                     <button
                                       key={i}
@@ -1379,7 +1379,7 @@ export default function Cabs() {
                                 </div>
                               )}
                               {showPickupSuggestions && searchingPickup && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
                                   <Loader2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-spin" />
                                   <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--dds-ink-muted)]">Searching...</span>
                                 </div>
@@ -1412,7 +1412,7 @@ export default function Cabs() {
                                 placeholder="Type drop-off location / hotel..."
                               />
                               {showDropSuggestions && dropSuggestions.length > 0 && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
                                   {dropSuggestions.map((loc, i) => (
                                     <button
                                       key={i}
@@ -1434,7 +1434,7 @@ export default function Cabs() {
                                 </div>
                               )}
                               {showDropSuggestions && searchingDrop && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)]/95 border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
                                   <Loader2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-spin" />
                                   <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--dds-ink-muted)]">Searching...</span>
                                 </div>
@@ -1485,7 +1485,7 @@ export default function Cabs() {
                                 <Calendar className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
                               </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)]/95 border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
+                            <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
                               <UICalendar
                                 mode="single"
                                 selected={parseDateString(bookingDate)}
@@ -1536,7 +1536,7 @@ export default function Cabs() {
                                   <Calendar className="h-4 w-4 text-purple-500" />
                                 </Button>
                               </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)]/95 border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
+                              <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
                                 <UICalendar
                                   mode="single"
                                   selected={parseDateString(returnDate)}
@@ -1571,7 +1571,7 @@ export default function Cabs() {
                           <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-6 bg-slate-950/20 dark:bg-black/50 backdrop-blur-[1px] z-20 transition-all duration-500">
                             <div className="bg-white/95 dark:bg-[#0a0f12]/95 border border-[var(--dds-border-subtle)] p-6 rounded-3xl flex flex-col items-center gap-2.5 max-w-xs text-center shadow-2xl pointer-events-auto">
                               <MapPin className="w-6 h-6 text-[var(--dds-accent-saffron-ink)] animate-bounce" />
-                              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-primary)]/80">Interactive GPS Routing</span>
+                              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-primary)]">Interactive GPS Routing</span>
                               <span className="text-[10px] font-bold text-[var(--dds-ink-muted)] leading-relaxed">Enter locations or use the GPS button to plot your chauffeur route.</span>
                             </div>
                           </div>
@@ -1606,7 +1606,7 @@ export default function Cabs() {
                           >
                             <div className="space-y-5">
                               {/* Card Image with custom backdrop glow */}
-                              <div className="relative h-44 overflow-hidden rounded-2xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-subtle)]/60 flex items-center justify-center p-2">
+                              <div className="relative h-44 overflow-hidden rounded-2xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-subtle)] flex items-center justify-center p-2">
                                 {/* Floor shadow ellipse */}
                                 <div className="absolute bottom-4 w-4/5 h-6 bg-slate-950/30 dark:bg-black/60 blur-[14px] rounded-[100%]" />
                                 <img
@@ -1676,7 +1676,7 @@ export default function Cabs() {
                                   "h-10 rounded-xl font-bold text-[10px] uppercase tracking-wider px-4 transition-all duration-300",
                                   selectedCab?.id === cab.id 
                                     ? "bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 shadow-md " 
-                                    : "bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)]/70 hover:bg-slate-200 dark:hover:bg-white/10 border border-[var(--dds-border-strong)]"
+                                    : "bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] hover:bg-slate-200 dark:hover:bg-white/10 border border-[var(--dds-border-strong)]"
                                 )}
                               >
                                 {selectedCab?.id === cab.id ? 'Selected' : 'Choose Vehicle'}
@@ -1717,7 +1717,7 @@ export default function Cabs() {
                           </div>
                         </div>
                         <div className="text-center space-y-2">
-                          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-primary)]/70">Pinging Chauffeur Grid...</p>
+                          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-primary)]">Pinging Chauffeur Grid...</p>
                           <p className="text-[11px] text-[var(--dds-ink-muted)] max-w-xs leading-normal font-semibold">Broadcasting your route details to verified local drivers within 5km.</p>
                         </div>
                       </div>
@@ -1761,7 +1761,7 @@ export default function Cabs() {
                                   </div>
                                 </div>
 
-                                <div className="relative w-44 h-24 rounded-2xl bg-[var(--dds-bg-subtle)]/60 flex items-center justify-center p-3 border border-[var(--dds-border-subtle)] shrink-0 self-center md:self-auto shadow-inner">
+                                <div className="relative w-44 h-24 rounded-2xl bg-[var(--dds-bg-subtle)] flex items-center justify-center p-3 border border-[var(--dds-border-subtle)] shrink-0 self-center md:self-auto shadow-inner">
                                   <img 
                                     src={offer.vehicleImage} 
                                     alt={offer.vehicleName} 
@@ -1877,7 +1877,7 @@ export default function Cabs() {
 
               {/* Live Summary Sidebar */}
               <div className="lg:col-span-4">
-                <div className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] rounded-2xl p-6 md:p-8 backdrop-blur-xl sticky top-28 shadow-xl shadow-slate-200/40 dark:shadow-2xl relative overflow-hidden">
+                <div className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl p-6 md:p-8 backdrop-blur-xl sticky top-28 shadow-xl shadow-slate-200/40 dark:shadow-2xl relative overflow-hidden">
                   <div className="absolute top-0 left-0 w-32 h-32 bg-amber-400/[0.03] blur-3xl rounded-full pointer-events-none" />
                   
                   <h3 className="font-display text-xl font-bold text-[var(--dds-ink-primary)] uppercase tracking-wider mb-6 flex items-center gap-2">
@@ -2029,7 +2029,7 @@ export default function Cabs() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
             
             {/* Tracking Map Visual */}
-            <Card className="md:col-span-8 bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] p-6 sm:p-8 rounded-2xl space-y-8 relative overflow-hidden shadow-xl flex flex-col justify-between min-h-[450px]">
+            <Card className="md:col-span-8 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] p-6 sm:p-8 rounded-2xl space-y-8 relative overflow-hidden shadow-xl flex flex-col justify-between min-h-[450px]">
               {/* Heading */}
               <div className="flex justify-between items-center z-10">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-white/30 flex items-center gap-2">
@@ -2118,7 +2118,7 @@ export default function Cabs() {
             <div className="md:col-span-4 space-y-6">
               
               {/* Stepper progress */}
-              <Card className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] p-6 rounded-2xl space-y-6 shadow-xl">
+              <Card className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] p-6 rounded-2xl space-y-6 shadow-xl">
                 <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--dds-ink-muted)]">Trip Progress</h3>
                 
                 <div className="space-y-6 relative pl-6 before:absolute before:left-[10px] before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-200 dark:before:bg-white/5">
@@ -2183,7 +2183,7 @@ export default function Cabs() {
 
               {/* Chauffeur Card */}
               {trackingStep >= 1 ? (
-                <Card className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-strong)] p-6 rounded-2xl space-y-6 shadow-xl animate-in slide-in-from-bottom-5 duration-500">
+                <Card className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] p-6 rounded-2xl space-y-6 shadow-xl animate-in slide-in-from-bottom-5 duration-500">
                   <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--dds-ink-muted)]">Allocated Chauffeur</h3>
                   
                   <div className="flex items-center gap-4">
@@ -2248,7 +2248,7 @@ export default function Cabs() {
                   )}
                 </Card>
               ) : (
-                <Card className="bg-[var(--dds-bg-surface)]/60 border border-[var(--dds-border-subtle)] p-6 rounded-2xl text-center py-12 opacity-50">
+                <Card className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] p-6 rounded-2xl text-center py-12 opacity-50">
                   <Loader2 className="w-8 h-8 mx-auto text-[var(--dds-accent-saffron-ink)] animate-spin mb-3" />
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-white">Locating chauffeur close to you...</p>
                 </Card>

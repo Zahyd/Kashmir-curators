@@ -292,7 +292,7 @@ export default function AdminOverviewDeck({
           className="p-4 rounded-xl bg-[#16201C] border border-white/10 hover:border-[#C68B3C]/45 transition-colors flex items-center justify-between group"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#C68B3C]/12 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169] shrink-0">
               <Building className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -540,7 +540,7 @@ export default function AdminOverviewDeck({
                   key={i}
                   className="p-2.5 rounded-xl bg-[#101714] border border-white/10 hover:border-[#C68B3C]/30 transition-colors flex items-start gap-3"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-[#C68B3C]/12 border border-[#C68B3C]/25 flex items-center justify-center shrink-0 text-[#E4B169] mt-0.5">
+                  <div className="w-7 h-7 rounded-lg bg-[#C68B3C]/15 border border-[#C68B3C]/25 flex items-center justify-center shrink-0 text-[#E4B169] mt-0.5">
                     {event.type === 'CREATE' ? <Package className="w-3.5 h-3.5" /> : <TrendingUp className="w-3.5 h-3.5" />}
                   </div>
                   <div className="flex-1 min-w-0">

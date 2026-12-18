@@ -58,13 +58,13 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
             onClick={onOpenDrawer}
             title="Open Driver Menu"
             aria-label="Open Driver Menu"
-            className="w-12 h-12 rounded-2xl bg-[#101714]/92 hover:bg-[#17211D] border border-white/15 text-[#FAF9F6] flex items-center justify-center shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl active:scale-95 transition-all"
+            className="w-12 h-12 rounded-2xl bg-[#101714]/90 hover:bg-[#17211D] border border-white/15 text-[#FAF9F6] flex items-center justify-center shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl active:scale-95 transition-all"
           >
             <Menu className="w-5 h-5 stroke-[2.2]" />
           </button>
 
           {activeVehicle && (
-            <div className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#101714]/92 border border-white/15 shadow-xl backdrop-blur-xl">
+            <div className="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-[#101714]/90 border border-white/15 shadow-xl backdrop-blur-xl">
               <Car className="w-4 h-4 text-[#E4B169] shrink-0" />
               <div className="text-left">
                 <div className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
@@ -120,7 +120,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
           <button
             type="button"
             onClick={() => setShowAdvisoryModal(true)}
-            className="hidden md:flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-2xl bg-[#101714]/92 hover:bg-[#17211D] border border-sky-400/35 text-sky-200 text-xs font-semibold shadow-xl backdrop-blur-xl transition-all"
+            className="hidden md:flex min-h-[44px] items-center gap-2 px-3 py-2 rounded-2xl bg-[#101714]/90 hover:bg-[#17211D] border border-sky-400/35 text-sky-200 text-xs font-semibold shadow-xl backdrop-blur-xl transition-all"
           >
             <Snowflake className="w-4 h-4 text-sky-400 shrink-0" />
             <span className="truncate max-w-[160px] text-[11px]">

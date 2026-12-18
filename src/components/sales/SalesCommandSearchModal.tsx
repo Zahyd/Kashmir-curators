@@ -92,7 +92,7 @@ export default function SalesCommandSearchModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl bg-[#0B0F17]/98 border border-white/15 text-white p-0 rounded-2xl overflow-hidden shadow-2xl">
+      <DialogContent className="max-w-2xl bg-[#0B0F17]/95 border border-white/15 text-white p-0 rounded-2xl overflow-hidden shadow-2xl">
         <div className="p-3.5 border-b border-white/10 flex items-center gap-3 bg-[#0F141C]">
           <Search className="w-4 h-4 text-[#E4B169] shrink-0" />
           <Input

@@ -40,7 +40,7 @@ export default function TravelStatusWidget() {
               weatherAlerts.slice(0, 3).map((w) => (
                 <div
                   key={w.destination}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8F8F9] dark:bg-white/[0.05] border border-[var(--dds-border-strong)] text-[11px] font-bold text-[var(--dds-ink-primary)]/90"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8F8F9] dark:bg-white/[0.05] border border-[var(--dds-border-strong)] text-[11px] font-bold text-[var(--dds-ink-primary)]"
                   title={w.marketingHook}
                 >
                   {w.isSnowing ? (

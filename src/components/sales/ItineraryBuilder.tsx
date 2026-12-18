@@ -2331,7 +2331,7 @@ ${signoff}`;
                               {formatPDFDate(day.date)}
                             </span>
                           )}
-                          {day.date && day.time && <span className="text-[var(--dds-accent-saffron-ink)]/30">•</span>}
+                          {day.date && day.time && <span className="text-[var(--dds-accent-saffron-ink)]">•</span>}
                           {day.time && (
                             <span className="flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-amber-600" />
@@ -2443,7 +2443,7 @@ ${signoff}`;
                                   {formatPDFDate(day.date)}
                                 </span>
                               )}
-                              {day.date && day.time && <span className="text-[var(--dds-accent-saffron-ink)]/30">•</span>}
+                              {day.date && day.time && <span className="text-[var(--dds-accent-saffron-ink)]">•</span>}
                               {day.time && (
                                 <span className="flex items-center gap-1.5">
                                   <Clock className="w-3.5 h-3.5 text-amber-600" />

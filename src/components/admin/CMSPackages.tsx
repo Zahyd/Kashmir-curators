@@ -1051,7 +1051,7 @@ export default function CMSPackages() {
       {/* PACKAGE DOSSIER INSPECTION MODAL */}
       {dossierPackage && (
         <Dialog open={!!dossierPackage} onOpenChange={() => setDossierPackage(null)}>
-          <DialogContent className="max-w-3xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
+          <DialogContent className="max-w-3xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
             {/* Header Banner */}
             <div className="relative aspect-[21/9] rounded-2xl overflow-hidden mb-6 border border-white/10">
               {dossierPackage.imageUrl ? (
@@ -1176,7 +1176,7 @@ export default function CMSPackages() {
 
       {/* CREATE / EDIT PACKAGE MODAL */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
+        <DialogContent className="max-w-2xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
           <DialogHeader>
             <DialogTitle className="text-2xl font-display font-bold">
               {editingPackage ? 'Modify Experience Node' : 'Deploy Signature Package'}
@@ -1416,7 +1416,7 @@ export default function CMSPackages() {
 
       {/* PACKAGES HERO CONFIGURATION MODAL */}
       <Dialog open={heroDialogOpen} onOpenChange={setHeroDialogOpen}>
-        <DialogContent className="max-w-xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <DialogContent className="max-w-xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
             <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
               <ImageIcon className="w-3.5 h-3.5" />
@@ -1486,7 +1486,7 @@ export default function CMSPackages() {
 
       {/* DECOMMISSION ALERT */}
       <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <AlertDialogContent className="bg-[#090e13]/98 border border-rose-500/20 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <AlertDialogContent className="bg-[#090e13]/95 border border-rose-500/20 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-5 mx-auto text-rose-400">
             <Trash2 className="w-6 h-6" />
           </div>

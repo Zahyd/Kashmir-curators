@@ -1546,7 +1546,7 @@ export default function CMSHotels() {
       {/* HOTEL DOSSIER MODAL */}
       {dossierHotel && (
         <Dialog open={!!dossierHotel} onOpenChange={() => setDossierHotel(null)}>
-          <DialogContent className="max-w-2xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
+          <DialogContent className="max-w-2xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
             <div className="relative aspect-[21/9] rounded-2xl overflow-hidden mb-6 border border-white/10">
               {dossierHotel.imageUrl ? (
                 <img src={dossierHotel.imageUrl} alt={dossierHotel.name} className="w-full h-full object-cover" />
@@ -1646,7 +1646,7 @@ export default function CMSHotels() {
 
       {/* COMMISSION NEW PROPERTY DIALOG */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-2xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
+        <DialogContent className="max-w-2xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
           <DialogHeader>
             <DialogTitle className="text-2xl font-display font-bold">
               {editingHotel ? 'Reconfigure Hospitality Node' : 'Commission New Property'}
@@ -1849,7 +1849,7 @@ export default function CMSHotels() {
 
       {/* ADD ROOM CATEGORY DIALOG */}
       <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
-        <DialogContent className="max-w-md bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <DialogContent className="max-w-md bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold">Add Room Category</DialogTitle>
           </DialogHeader>
@@ -1883,7 +1883,7 @@ export default function CMSHotels() {
 
       {/* ADD PHYSICAL ROOM DIALOG */}
       <Dialog open={roomDialogOpen} onOpenChange={setRoomDialogOpen}>
-        <DialogContent className="max-w-md bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <DialogContent className="max-w-md bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold">Register Physical Room</DialogTitle>
           </DialogHeader>
@@ -1922,7 +1922,7 @@ export default function CMSHotels() {
 
       {/* LOG MAINTENANCE DIALOG */}
       <Dialog open={maintenanceDialogOpen} onOpenChange={setMaintenanceDialogOpen}>
-        <DialogContent className="max-w-md bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <DialogContent className="max-w-md bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold">Log Maintenance Ticket</DialogTitle>
           </DialogHeader>
@@ -1973,7 +1973,7 @@ export default function CMSHotels() {
 
       {/* PARTNER SETTLEMENT DIALOG */}
       <Dialog open={settlementDialogOpen} onOpenChange={setSettlementDialogOpen}>
-        <DialogContent className="max-w-md bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <DialogContent className="max-w-md bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
             <DialogTitle className="text-xl font-display font-bold">Log Partner Settlement</DialogTitle>
           </DialogHeader>
@@ -2007,7 +2007,7 @@ export default function CMSHotels() {
 
       {/* HOTELS HERO CONFIGURATION MODAL */}
       <Dialog open={heroDialogOpen} onOpenChange={setHeroDialogOpen}>
-        <DialogContent className="max-w-xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <DialogContent className="max-w-xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <DialogHeader>
             <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
               <ImageIcon className="w-3.5 h-3.5" />
@@ -2077,7 +2077,7 @@ export default function CMSHotels() {
 
       {/* DECOMMISSION ALERT */}
       <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <AlertDialogContent className="bg-[#090e13]/98 border border-rose-500/20 text-white rounded-3xl p-8 backdrop-blur-2xl">
+        <AlertDialogContent className="bg-[#090e13]/95 border border-rose-500/20 text-white rounded-3xl p-8 backdrop-blur-2xl">
           <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-5 mx-auto text-rose-400">
             <Trash2 className="w-6 h-6" />
           </div>

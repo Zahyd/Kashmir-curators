@@ -435,7 +435,7 @@ export default function HeroSection() {
 
             <form
               onSubmit={handleSearch}
-              className="bg-white/95 dark:bg-[#0a0f14]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 rounded-xl md:rounded-full p-2.5 md:p-3.5 shadow-2xl shadow-slate-900/8 flex flex-col md:flex-row gap-2 md:gap-0 relative group transition-all duration-500 hover:border-slate-300 dark:hover:border-white/20"
+              className="bg-white/95 dark:bg-[#0a0f14]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-white/10 rounded-xl md:rounded-full p-2.5 md:p-3.5 shadow-2xl shadow-slate-900/10 flex flex-col md:flex-row gap-2 md:gap-0 relative group transition-all duration-500 hover:border-slate-300 dark:hover:border-white/20"
             >
               {searchTab === 'packages' && (
                 <div className="flex-1 flex flex-col md:flex-row gap-2 md:gap-0">

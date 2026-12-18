@@ -581,7 +581,7 @@ export default function SalesPortal() {
               isSidebarCollapsed ? 'lg:justify-center' : 'justify-between',
               isOnline
                 ? 'bg-[#163D32]/40 border-[#163D32] text-emerald-200 hover:bg-[#163D32]/60'
-                : 'bg-[#C68B3C]/12 border-[#C68B3C]/35 text-[#E4B169] hover:bg-[#C68B3C]/20'
+                : 'bg-[#C68B3C]/15 border-[#C68B3C]/35 text-[#E4B169] hover:bg-[#C68B3C]/20'
             )}
           >
             <div className="flex items-center gap-2">
@@ -643,7 +643,7 @@ export default function SalesPortal() {
                     connectionStatus === 'connected'
                       ? 'bg-[#163D32]/30 border-[#163D32] text-emerald-300'
                       : connectionStatus === 'reconnecting'
-                        ? 'bg-[#C68B3C]/12 border-[#C68B3C]/35 text-[#E4B169]'
+                        ? 'bg-[#C68B3C]/15 border-[#C68B3C]/35 text-[#E4B169]'
                         : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
                   )}
                 >

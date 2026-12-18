@@ -376,7 +376,7 @@ export const HospitalityDashboard: React.FC = () => {
                     connectionStatus === 'connected'
                       ? 'bg-[#163D32]/10 text-[#163D32] dark:text-emerald-300 border-[#163D32]/25 text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
                       : connectionStatus === 'reconnecting'
-                        ? 'bg-[#C68B3C]/12 text-[#8F5D1B] dark:text-[#E4B169] border-[#C68B3C]/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
+                        ? 'bg-[#C68B3C]/15 text-[#8F5D1B] dark:text-[#E4B169] border-[#C68B3C]/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
                         : 'bg-[var(--dds-bg-elevated)] text-[var(--dds-text-muted)] text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
                   }
                 >
@@ -460,7 +460,7 @@ export const HospitalityDashboard: React.FC = () => {
                 <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
               </Button>
 
-              <Badge className="hidden md:inline-flex bg-[#163D32]/12 text-[#163D32] dark:text-emerald-300 border border-[#163D32]/25 uppercase text-[11px] gap-1 rounded-md">
+              <Badge className="hidden md:inline-flex bg-[#163D32]/15 text-[#163D32] dark:text-emerald-300 border border-[#163D32]/25 uppercase text-[11px] gap-1 rounded-md">
                 <ShieldCheck className="h-3 w-3" /> {activeRole}
               </Badge>
 

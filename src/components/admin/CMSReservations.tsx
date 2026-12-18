@@ -1527,7 +1527,7 @@ Kashmir Curators`;
             <SelectTrigger className="bg-[#0a0f14]/60 border-white/5 rounded-xl h-12 text-white/60">
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
-            <SelectContent className="bg-[#0a0f14]/98 border-white/10 text-white rounded-xl">
+            <SelectContent className="bg-[#0a0f14]/95 border-white/10 text-white rounded-xl">
               <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="Pending">Pending</SelectItem>
               <SelectItem value="Sent">Sent</SelectItem>
@@ -1542,7 +1542,7 @@ Kashmir Curators`;
             <SelectTrigger className="bg-[#0a0f14]/60 border-white/5 rounded-xl h-12 text-white/60">
               <SelectValue placeholder="Filter by hotel" />
             </SelectTrigger>
-            <SelectContent className="bg-[#0a0f14]/98 border-white/10 text-white rounded-xl">
+            <SelectContent className="bg-[#0a0f14]/95 border-white/10 text-white rounded-xl">
               <SelectItem value="all">All Hotels</SelectItem>
               {hotels.map(h => (
                 <SelectItem key={h.id} value={h.id}>{h.name}</SelectItem>
@@ -1788,7 +1788,7 @@ Kashmir Curators`;
 
       {/* Creation / Editing Modal Form */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-w-4xl bg-[#0a0f14]/98 border-white/10 text-white rounded-2xl backdrop-blur-3xl overflow-y-auto max-h-[90vh] custom-scrollbar p-10">
+        <DialogContent className="max-w-4xl bg-[#0a0f14]/95 border-white/10 text-white rounded-2xl backdrop-blur-3xl overflow-y-auto max-h-[90vh] custom-scrollbar p-10">
           <DialogHeader className="mb-6">
             <DialogTitle className="text-2xl font-display font-bold text-white flex items-center gap-3">
               <CalendarCheck className="w-6 h-6 text-kashmir-gold" />
@@ -1878,7 +1878,7 @@ Kashmir Curators`;
                         <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white">
                           <SelectValue placeholder="Select Inquiry to Link" />
                         </SelectTrigger>
-                        <SelectContent className="bg-[#0a0f14]/98 border-white/10 text-white rounded-xl max-h-56">
+                        <SelectContent className="bg-[#0a0f14]/95 border-white/10 text-white rounded-xl max-h-56">
                           <SelectItem value="none">No Linked Inquiry</SelectItem>
                           {inquiries.map(inq => (
                             <SelectItem key={inq.id} value={inq.id}>{inq.customerName} ({inq.destination})</SelectItem>
@@ -1931,7 +1931,7 @@ Kashmir Curators`;
                         <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white">
                           <SelectValue placeholder="Payment status" />
                         </SelectTrigger>
-                        <SelectContent className="bg-[#0a0f14]/98 border-white/10 text-white rounded-xl">
+                        <SelectContent className="bg-[#0a0f14]/95 border-white/10 text-white rounded-xl">
                           <SelectItem value="Unpaid">Unpaid</SelectItem>
                           <SelectItem value="Partially Paid">Partially Paid</SelectItem>
                           <SelectItem value="Paid">Paid</SelectItem>
@@ -2031,7 +2031,7 @@ Kashmir Curators`;
                                     className="fixed inset-0 z-40" 
                                     onClick={() => updateStay(index, { showSuggestions: false })} 
                                   />
-                                  <Card className="absolute left-0 right-0 mt-2 z-50 bg-[#0a0f14]/98 border border-white/10 rounded-2xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-xl">
+                                  <Card className="absolute left-0 right-0 mt-2 z-50 bg-[#0a0f14]/95 border border-white/10 rounded-2xl shadow-2xl max-h-60 overflow-y-auto custom-scrollbar backdrop-blur-xl">
                                     <div className="p-2 space-y-1">
                                       {hotels
                                         .filter(h => h.name.toLowerCase().includes(stay.hotelSearchQuery.toLowerCase()))
@@ -2113,7 +2113,7 @@ Kashmir Curators`;
                                   <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white text-xs">
                                     <SelectValue placeholder="Select Room Type" />
                                   </SelectTrigger>
-                                  <SelectContent className="bg-[#0a0f14]/98 border-white/10 text-white rounded-xl">
+                                  <SelectContent className="bg-[#0a0f14]/95 border-white/10 text-white rounded-xl">
                                     {roomTypes.map((r: any) => (
                                       <SelectItem key={r.id || r.name} value={r.name}>{r.name} (₹{r.price.toLocaleString()})</SelectItem>
                                     ))}
@@ -2135,7 +2135,7 @@ Kashmir Curators`;
                                 <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white">
                                   <SelectValue placeholder="Meal Plan" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-[#0a0f14]/98 border-white/10 text-white rounded-xl">
+                                <SelectContent className="bg-[#0a0f14]/95 border-white/10 text-white rounded-xl">
                                   <SelectItem value="EP">EP (Room Only)</SelectItem>
                                   <SelectItem value="CP">CP (Room + Breakfast)</SelectItem>
                                   <SelectItem value="MAP">MAP (Room + Breakfast + Dinner)</SelectItem>
@@ -2168,7 +2168,7 @@ Kashmir Curators`;
                                 <SelectTrigger className="bg-[#0a0f14]/80 border-white/10 rounded-xl h-11 text-white">
                                   <SelectValue placeholder="Select Status" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-[#0a0f14]/98 border-white/10 text-white rounded-xl">
+                                <SelectContent className="bg-[#0a0f14]/95 border-white/10 text-white rounded-xl">
                                   <SelectItem value="Pending">Pending</SelectItem>
                                   <SelectItem value="Sent">Sent</SelectItem>
                                   <SelectItem value="Confirmed">Confirmed</SelectItem>
@@ -2352,7 +2352,7 @@ Kashmir Curators`;
 
       {/* Confirmation Modal */}
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="max-w-md bg-[#0a0f14]/98 border-white/10 text-white rounded-3xl p-8 backdrop-blur-3xl">
+        <DialogContent className="max-w-md bg-[#0a0f14]/95 border-white/10 text-white rounded-3xl p-8 backdrop-blur-3xl">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-bold flex items-center gap-3">
               <UserCheck className="w-5 h-5 text-emerald-400" />
@@ -2391,7 +2391,7 @@ Kashmir Curators`;
 
       {/* Audit timeline full dialog */}
       <Dialog open={timelineOpen} onOpenChange={setTimelineOpen}>
-        <DialogContent className="max-w-2xl bg-[#0a0f14]/98 border-white/10 text-white rounded-3xl p-8 backdrop-blur-3xl overflow-y-auto max-h-[80vh] custom-scrollbar">
+        <DialogContent className="max-w-2xl bg-[#0a0f14]/95 border-white/10 text-white rounded-3xl p-8 backdrop-blur-3xl overflow-y-auto max-h-[80vh] custom-scrollbar">
           <DialogHeader className="mb-6">
             <DialogTitle className="text-xl font-bold flex items-center gap-3">
               <FileSpreadsheet className="w-5 h-5 text-kashmir-gold" />
@@ -2441,7 +2441,7 @@ Kashmir Curators`;
 
       {/* Delete Confirmation Modal */}
       <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <DialogContent className="max-w-md bg-[#0a0f14]/98 border-white/10 text-white rounded-3xl p-8 backdrop-blur-3xl">
+        <DialogContent className="max-w-md bg-[#0a0f14]/95 border-white/10 text-white rounded-3xl p-8 backdrop-blur-3xl">
           <DialogHeader className="mb-4">
             <DialogTitle className="text-xl font-bold flex items-center gap-3 text-red-400">
               <Trash2 className="w-5 h-5 text-red-400" />

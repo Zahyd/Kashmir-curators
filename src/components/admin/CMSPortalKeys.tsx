@@ -439,7 +439,7 @@ Open the link above and enter your Unique Access Key to access your operational 
               <Hotel className="w-4 h-4 text-[#E4B169]" />
             </div>
             <div className="text-2xl font-bold text-amber-300 mt-2 font-mono">{stats.hospitality}</div>
-            <p className="text-[10px] text-[var(--dds-accent-saffron-ink)]/80 mt-1">Reservation team passes</p>
+            <p className="text-[10px] text-[var(--dds-accent-saffron-ink)] mt-1">Reservation team passes</p>
           </CardContent>
         </Card>
 

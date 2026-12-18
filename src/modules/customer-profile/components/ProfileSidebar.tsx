@@ -185,7 +185,7 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
                       <div className="flex items-center gap-3 min-w-0">
                         <Icon className={cn(
                           "w-4 h-4 shrink-0 transition-transform group-hover:scale-110",
-                          isActive ? "text-slate-950 stroke-[2.5]" : item.highlight ? "text-[#E4B169] animate-pulse" : "text-[var(--dds-accent-saffron-ink)]/80"
+                          isActive ? "text-slate-950 stroke-[2.5]" : item.highlight ? "text-[#E4B169] animate-pulse" : "text-[var(--dds-accent-saffron-ink)]"
                         )} />
                         <span className="truncate">{item.label}</span>
                       </div>

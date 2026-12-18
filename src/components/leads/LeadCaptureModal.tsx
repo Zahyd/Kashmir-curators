@@ -210,7 +210,7 @@ export default function LeadCaptureModal() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="lead-modal-title"
-        className="relative w-full max-w-[96vw] sm:max-w-2xl bg-white dark:bg-[#0B1016] border border-slate-200/90 dark:border-white/12 rounded-2xl sm:rounded-3xl shadow-[0_24px_80px_-16px_rgba(0,0,0,0.65)] z-10 overflow-hidden text-[#111439] dark:text-slate-100 max-h-[92dvh] sm:max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200"
+        className="relative w-full max-w-[96vw] sm:max-w-2xl bg-white dark:bg-[#0B1016] border border-slate-200/90 dark:border-white/15 rounded-2xl sm:rounded-3xl shadow-[0_24px_80px_-16px_rgba(0,0,0,0.65)] z-10 overflow-hidden text-[#111439] dark:text-slate-100 max-h-[92dvh] sm:max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200"
       >
         {/* Subtle Top Gold Accent Line & Ambient Glow */}
         <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-amber-500/80 to-transparent shrink-0" />
@@ -218,11 +218,11 @@ export default function LeadCaptureModal() {
         <div className="absolute bottom-0 left-0 w-56 h-56 bg-sky-500/[0.06] rounded-full blur-3xl pointer-events-none" />
 
         {/* Progress Tracker Header */}
-        <div className="px-4 sm:px-7 pt-4 sm:pt-6 pb-3.5 sm:pb-4 border-b border-slate-100 dark:border-white/8 bg-slate-50/60 dark:bg-white/[0.015] relative z-10 shrink-0">
+        <div className="px-4 sm:px-7 pt-4 sm:pt-6 pb-3.5 sm:pb-4 border-b border-slate-100 dark:border-white/10 bg-slate-50/60 dark:bg-white/[0.015] relative z-10 shrink-0">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/12 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase tracking-[0.14em]">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/25 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase tracking-[0.14em]">
                   <Sparkles className="w-3 h-3 shrink-0" />
                   <span>{step === 4 ? 'VIP Concierge Confirmed' : `Stage ${step} of 3 • Progressive Curation`}</span>
                 </div>

@@ -183,7 +183,7 @@ export default function FleetSection() {
                 <div className="absolute top-0 right-0 w-44 h-44 bg-amber-500/5 rounded-full blur-3xl pointer-events-none group-hover:bg-[var(--dds-accent-saffron-soft)] transition-colors" />
 
                 <div>
-                  <div className="relative h-48 sm:h-52 overflow-hidden rounded-2xl border border-slate-200/70 dark:border-white/10 bg-[var(--dds-bg-subtle)]/60 flex items-center justify-center p-3 mb-5">
+                  <div className="relative h-48 sm:h-52 overflow-hidden rounded-2xl border border-slate-200/70 dark:border-white/10 bg-[var(--dds-bg-subtle)] flex items-center justify-center p-3 mb-5">
                     <div className="absolute bottom-3 w-4/5 h-6 bg-slate-950/20 dark:bg-black/60 blur-[14px] rounded-[100%]" />
                     <img
                       src={optimizeImageUrl(cab.image, 560)}

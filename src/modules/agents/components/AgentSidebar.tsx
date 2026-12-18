@@ -75,14 +75,14 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = ({
     switch (verificationStatus) {
       case 'APPROVED':
         return (
-          <Badge className="bg-[#163D32]/12 text-[#163D32] dark:text-emerald-300 border-[#163D32]/25 flex items-center gap-1 rounded-md">
+          <Badge className="bg-[#163D32]/15 text-[#163D32] dark:text-emerald-300 border-[#163D32]/25 flex items-center gap-1 rounded-md">
             <ShieldCheck className="w-3.5 h-3.5 text-[#163D32] dark:text-emerald-400" />
             Verified Partner
           </Badge>
         );
       case 'PENDING':
         return (
-          <Badge className="bg-[#C68B3C]/12 text-[#8F5D1B] dark:text-[#E4B169] border-[#C68B3C]/30 rounded-md">
+          <Badge className="bg-[#C68B3C]/15 text-[#8F5D1B] dark:text-[#E4B169] border-[#C68B3C]/30 rounded-md">
             Verification Pending
           </Badge>
         );
@@ -150,7 +150,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = ({
               <div className="flex items-center gap-1.5 shrink-0">
                 {item.badge && (
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${
-                    isActive ? 'bg-white/15 text-[#FAF9F6]' : 'bg-[#C68B3C]/12 text-[#8F5D1B] dark:text-[#E4B169]'
+                    isActive ? 'bg-white/15 text-[#FAF9F6]' : 'bg-[#C68B3C]/15 text-[#8F5D1B] dark:text-[#E4B169]'
                   }`}>
                     {item.badge}
                   </span>

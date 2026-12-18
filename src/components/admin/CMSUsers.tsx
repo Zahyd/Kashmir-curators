@@ -1445,7 +1445,7 @@ export default function CMSUsers() {
 
         return (
           <Dialog open={!!selectedUserForDossier} onOpenChange={() => setSelectedUserForDossier(null)}>
-            <DialogContent className="max-w-3xl bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
+            <DialogContent className="max-w-3xl bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 max-h-[90vh] overflow-y-auto custom-scrollbar backdrop-blur-2xl">
               
               {/* Dossier Header */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/5 pb-6">
@@ -1817,7 +1817,7 @@ export default function CMSUsers() {
       {/* QUICK EDIT USER MODAL */}
       {userToEdit && (
         <Dialog open={!!userToEdit} onOpenChange={() => setUserToEdit(null)}>
-          <DialogContent className="max-w-md bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+          <DialogContent className="max-w-md bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
             <DialogHeader>
               <DialogTitle className="text-xl font-display font-bold">Edit Profile & Credentials</DialogTitle>
               <p className="text-white/40 text-xs">Update account contact details and operational access roles.</p>
@@ -1898,7 +1898,7 @@ export default function CMSUsers() {
       {/* RECRUIT TEAM MEMBER MODAL */}
       {showAddTeamModal && (
         <Dialog open={showAddTeamModal} onOpenChange={setShowAddTeamModal}>
-          <DialogContent className="max-w-md bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+          <DialogContent className="max-w-md bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
             <DialogHeader>
               <div className="flex items-center gap-2 text-[#E4B169] text-[10px] font-bold uppercase tracking-[0.25em] mb-1">
                 <Briefcase className="w-3.5 h-3.5" />
@@ -2007,7 +2007,7 @@ export default function CMSUsers() {
       {/* DELETE CONFIRMATION MODAL */}
       {userToDelete && (
         <Dialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
-          <DialogContent className="max-w-md bg-[#090e13]/98 border border-rose-500/20 text-white rounded-3xl p-8 backdrop-blur-2xl">
+          <DialogContent className="max-w-md bg-[#090e13]/95 border border-rose-500/20 text-white rounded-3xl p-8 backdrop-blur-2xl">
             <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mb-5 mx-auto text-rose-400">
               <Trash2 className="w-6 h-6" />
             </div>
@@ -2044,7 +2044,7 @@ export default function CMSUsers() {
       {/* BOOKING DETAILS DIALOG */}
       {selectedBookingForView && (
         <Dialog open={!!selectedBookingForView} onOpenChange={() => setSelectedBookingForView(null)}>
-          <DialogContent className="max-w-lg bg-[#090e13]/98 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
+          <DialogContent className="max-w-lg bg-[#090e13]/95 border border-white/10 text-white rounded-3xl p-8 backdrop-blur-2xl">
             <DialogHeader>
               <DialogTitle className="text-2xl font-display font-bold">Booking Intelligence</DialogTitle>
               <p className="text-white/40 text-xs font-mono mt-1">REF: {selectedBookingForView.id}</p>

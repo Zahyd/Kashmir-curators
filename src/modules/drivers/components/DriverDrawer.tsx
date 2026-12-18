@@ -1466,7 +1466,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     </button>
 
                     {isModelDropdownOpen && (
-                      <div className="absolute top-full left-0 mt-1.5 w-[calc(100vw-4rem)] sm:w-[460px] max-w-[460px] rounded-2xl bg-[#0B0F17]/98 backdrop-blur-2xl border border-[#C68B3C]/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-72 overflow-y-auto">
+                      <div className="absolute top-full left-0 mt-1.5 w-[calc(100vw-4rem)] sm:w-[460px] max-w-[460px] rounded-2xl bg-[#0B0F17]/95 backdrop-blur-2xl border border-[#C68B3C]/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-72 overflow-y-auto">
                         <div className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#E4B169]/80 border-b border-white/5 pb-1.5 flex items-center justify-between">
                           <span>Select Commercial Vehicle Model</span>
                           <span className="text-white/40">7 Fleet Options</span>
@@ -1804,7 +1804,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     </button>
 
                     {isUnionDropdownOpen && (
-                      <div className="absolute top-full left-0 right-0 mt-1.5 rounded-2xl bg-[#0B0F17]/98 backdrop-blur-2xl border border-[#C68B3C]/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-64 overflow-y-auto">
+                      <div className="absolute top-full left-0 right-0 mt-1.5 rounded-2xl bg-[#0B0F17]/95 backdrop-blur-2xl border border-[#C68B3C]/40 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.95)] z-50 space-y-1 animate-in fade-in zoom-in-95 duration-150 max-h-64 overflow-y-auto">
                         <div className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-[#E4B169]/80 border-b border-white/5 pb-1.5 flex items-center justify-between">
                           <span>Authorized Kashmir Taxi Unions</span>
                           <span className="text-white/40">7 Recognized Stands</span>

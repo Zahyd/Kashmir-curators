@@ -245,7 +245,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
         {dutyState === 'ONLINE_SEARCHING' && (
           <div className="space-y-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200">
             {openRequests.length > 0 && (
-              <div className="rounded-2xl bg-[#0F141C]/96 backdrop-blur-2xl border border-[#C68B3C]/40 p-3 space-y-2 max-h-52 overflow-y-auto shadow-2xl">
+              <div className="rounded-2xl bg-[#0F141C]/95 backdrop-blur-2xl border border-[#C68B3C]/40 p-3 space-y-2 max-h-52 overflow-y-auto shadow-2xl">
                 <div className="flex items-center justify-between px-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#E4B169] flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" /> {openRequests.length} Live Tourist Ride Request
@@ -322,7 +322,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
         {/* STATE 3: INCOMING RIDE OFFER (15s Shrinking Timer Bar)             */}
         {/* ================================================================== */}
         {dutyState === 'INCOMING_RIDE_OFFER' && activeTrip && (
-          <div className="rounded-3xl bg-[#0F141C]/98 backdrop-blur-2xl border-2 border-amber-500/80 shadow-[0_24px_100px_rgba(245,158,11,0.4)] overflow-hidden animate-in zoom-in-95 duration-200 text-white">
+          <div className="rounded-3xl bg-[#0F141C]/95 backdrop-blur-2xl border-2 border-amber-500/80 shadow-[0_24px_100px_rgba(245,158,11,0.4)] overflow-hidden animate-in zoom-in-95 duration-200 text-white">
             {/* 30-Second Shrinking Progress Bar */}
             <div className="h-2 w-full bg-black/60 relative">
               <div

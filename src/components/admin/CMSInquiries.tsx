@@ -362,7 +362,7 @@ export default function CMSInquiries() {
                 <ChevronDown className="w-3.5 h-3.5 opacity-40 ml-1" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-72 bg-[#0a0f14]/98 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl" align="end">
+            <DropdownMenuContent className="w-72 bg-[#0a0f14]/95 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl" align="end">
               <DropdownMenuItem onClick={() => fetchInquiries()} className="cursor-pointer p-3 rounded-xl gap-3 text-amber-300 font-bold hover:bg-[var(--dds-accent-saffron-soft)]">
                 <ArrowUpDown className="w-4 h-4 text-[#E4B169]" /> Refresh Intelligence Queue
               </DropdownMenuItem>
@@ -559,7 +559,7 @@ export default function CMSInquiries() {
                               <span>Assign</span>
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="w-56 bg-[#0a0f14]/98 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl">
+                          <DropdownMenuContent align="start" className="w-56 bg-[#0a0f14]/95 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl">
                             <DropdownMenuLabel className="px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Select Agent</DropdownMenuLabel>
                             <DropdownMenuSeparator className="bg-white/10 mx-2" />
                             {SALES_AGENTS.map(agent => (
@@ -614,7 +614,7 @@ export default function CMSInquiries() {
                             <MoreVertical className="w-4 h-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-64 bg-[#0a0f14]/98 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl">
+                        <DropdownMenuContent align="end" className="w-64 bg-[#0a0f14]/95 backdrop-blur-2xl border-[#C68B3C]/25 text-white p-2 rounded-2xl shadow-2xl">
                           <DropdownMenuLabel className="px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">Node Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator className="bg-white/10 mx-2" />
                           <DropdownMenuItem onClick={() => handleStatusChange(inq.id, 'New')} className="cursor-pointer p-2.5 rounded-xl gap-3 hover:bg-white/5">
@@ -762,7 +762,7 @@ export default function CMSInquiries() {
       {/* Details Intelligence Modal */}
       {selectedInquiry && !isUploadModalOpen && (
         <Dialog open={!!selectedInquiry} onOpenChange={() => setSelectedInquiry(null)}>
-          <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-0 overflow-hidden rounded-3xl sm:rounded-2xl shadow-2xl flex flex-col my-auto">
+          <DialogContent className="w-[95vw] max-w-4xl max-h-[90vh] bg-[#0a0f12]/95 backdrop-blur-3xl border border-white/10 text-white p-0 overflow-hidden rounded-3xl sm:rounded-2xl shadow-2xl flex flex-col my-auto">
             <div className="absolute top-0 right-0 w-96 h-96 bg-kashmir-gold/5 blur-[120px] -mr-48 -mt-48 pointer-events-none" />
             
             <div className="p-6 sm:p-8 lg:p-10 relative z-10 overflow-y-auto max-h-[calc(90vh-1rem)] custom-scrollbar">
@@ -1023,7 +1023,7 @@ export default function CMSInquiries() {
       {/* Deployment Modal (Proposal Upload) */}
       {isUploadModalOpen && (
         <Dialog open={isUploadModalOpen} onOpenChange={(o) => !o && setIsUploadModalOpen(false)}>
-          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-2xl shadow-2xl custom-scrollbar my-auto">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/95 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-2xl shadow-2xl custom-scrollbar my-auto">
             <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 blur-[100px] -mr-32 -mt-32 pointer-events-none" />
             
             <div className="text-center mb-8">
@@ -1104,7 +1104,7 @@ export default function CMSInquiries() {
       {/* Manual Entry Modal */}
       {isManualModalOpen && (
         <Dialog open={isManualModalOpen} onOpenChange={setIsManualModalOpen}>
-          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/98 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-2xl shadow-2xl custom-scrollbar my-auto">
+          <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] bg-[#0a0f12]/95 backdrop-blur-3xl border border-white/10 text-white p-6 sm:p-10 overflow-y-auto rounded-3xl sm:rounded-2xl shadow-2xl custom-scrollbar my-auto">
             <div className="absolute top-0 right-0 w-64 h-64 bg-kashmir-gold/5 blur-[100px] -mr-32 -mt-32 pointer-events-none" />
             
             <div className="text-center mb-8">
