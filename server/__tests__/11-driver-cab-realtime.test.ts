@@ -379,6 +379,16 @@ describe('Real-Time Driver Cockpit, KYC RBAC, Backfill & Tourist Auto-Popup Cab 
     assert.equal(liveRes.body.matches[0].estimatedFare, 4800); // 4200 + 600 snow chains
     assert.equal(liveRes.body.matches[0].driverDisplayName, 'Showkat L.');
     assert.equal(liveRes.body.matches[0].driverPhone, undefined);
+    assert.equal(liveRes.body.matches[0].etaMinutes, null);
+    await inMemoryPrisma.cab.create({ data: {
+      id:'cab-unassigned', name:'Unassigned', type:'Sedan', capacity:4, basePrice:900, pricePerKm:16,
+      isActive:true, verificationStatus:'APPROVED', image:'', features:'[]', unionVerified:false,
+    } });
+    const other = await srv.request('GET','/api/cabs/live-matches?pickup=A&drop=B&cabType=Sedan');
+    assert.equal(other.body.matches[0].driverProfileId, null);
+    assert.equal(other.body.matches[0].estimatedFare, null);
+    assert.equal(other.body.matches[0].unionVerified, false);
+    assert.equal(other.body.onlineDriversCount, 0);
 
     // 2. Tourist submits real ride request -> pushes dispatch offer to online driver
     const reqRes = await srv.request('POST', '/api/cabs/ride-requests', {
@@ -396,6 +406,9 @@ describe('Real-Time Driver Cockpit, KYC RBAC, Backfill & Tourist Auto-Popup Cab 
     const reservationId = reqRes.body.rideRequest.id;
     assert.equal(reqRes.body.offers.length, 1);
     const offerId = reqRes.body.offers[0].id;
+    assert.equal((await srv.request('POST', `/api/cabs/ride-requests/${reservationId}/offers/${offerId}/confirm`, {
+      token:touristToken,
+    })).status, 400);
     assert.equal(reqRes.body.offers[0].driverPhone, null); // Hidden pre-confirm
     assert.ok(ioEvents.some((e) => e.room === `driver-${drvUser.id}` && e.event === 'driver-trip-dispatched'));
 
@@ -429,6 +442,9 @@ describe('Real-Time Driver Cockpit, KYC RBAC, Backfill & Tourist Auto-Popup Cab 
     assert.equal(drvAccept.status, 200);
     assert.equal(drvAccept.body.offer.status, 'DRIVER_ACCEPTED');
     assert.equal(drvAccept.body.offer.driverFare, 4550);
+    assert.equal((await srv.request('POST', `/api/cabs/ride-requests/${reservationId}/offers/${offerId}/confirm`, {
+      token:touristToken, body:{expectedFare:4400},
+    })).status, 409);
 
     const confirmRes = await srv.request(
       'POST',

@@ -1179,22 +1179,14 @@ export const updateMaintenanceRecords = async (req: any, res: Response) => {
 
 // --- Real-Time Tourist Cab Matching, Auto Pop-Up Cards & Ride Requests ---
 
-function inferCorridorDistanceKm(pickup: string, drop: string, providedKm?: unknown): number {
+function suppliedDistanceKm(providedKm?: unknown): number {
   const num = Number(providedKm);
   if (Number.isFinite(num) && num > 0) return Math.round(num * 10) / 10;
-  const combined = `${pickup} ${drop}`.toLowerCase();
-  if (/gulmarg|apharwat|tangmarg/.test(combined)) return 52;
-  if (/pahalgam|betaab|aru|chandanwari/.test(combined)) return 92;
-  if (/sonamarg|thajiwas|zojila/.test(combined)) return 82;
-  if (/doodhpathri/.test(combined)) return 46;
-  if (/yusmarg/.test(combined)) return 49;
-  if (/gurez|tulail/.test(combined)) return 126;
-  if (/sxr|airport/.test(combined)) return 14;
-  return 28;
+  return 0; // CabReservation stores unknown distance as zero.
 }
 
 function maskChauffeurPublicName(fullName?: string | null): string {
-  if (!fullName) return 'Verified Pilot';
+  if (!fullName) return 'Driver to be assigned';
   const parts = fullName.trim().split(/\s+/);
   if (parts.length === 1) return parts[0];
   return `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.`;
@@ -1210,12 +1202,12 @@ function computeCorridorFare(
   const rc = safeParseObject(cab?.rateCard) || {};
   const combined = `${pickup} ${drop}`.toLowerCase();
   const requiresSnowChains = /gulmarg|tangmarg|sonamarg|doodhpathri|sinthan|zojila|apharwat/.test(combined);
-  const perKmRate = Number(rc.perKmRate) || Number(cab?.pricePerKm) || 20;
+  const perKmRate = Number(rc.perKmRate) || Number(cab?.pricePerKm) || 0;
   const surge = Number(rc.surgeMultiplier) || 1.0;
-  const snowActive = rc.snowChainActive !== undefined ? Boolean(rc.snowChainActive) : true;
+  const snowActive = rc.snowChainActive !== false;
   const snowSurcharge =
-    requiresSnowChains && snowActive ? Number(rc.snowChainSurcharge ?? 650) : 0;
-  const heaterSurcharge = rc.heaterActive ? Number(rc.heaterSurcharge ?? 300) : 0;
+    requiresSnowChains && snowActive ? Number(rc.snowChainSurcharge ?? 0) : 0;
+  const heaterSurcharge = rc.heaterActive ? Number(rc.heaterSurcharge ?? 0) : 0;
 
   const gulmargRate = Number(rc.gulmargTransfer ?? rc.gulmargChainedRate ?? 0);
   const pahalgamRate = Number(rc.pahalgamTransfer ?? rc.pahalgamRate ?? 0);
@@ -1237,7 +1229,7 @@ function computeCorridorFare(
   } else if (/nowgam|railway|vande bharat/.test(combined) && railwayRate > 0) {
     baseCorridor = railwayRate;
   } else if (
-    (tripType === 'airport' || /sxr|airport/.test(combined)) &&
+    /sxr|airport/.test(combined) &&
     !/gulmarg|pahalgam|sonamarg/.test(combined) &&
     airportRate > 0
   ) {
@@ -1245,13 +1237,13 @@ function computeCorridorFare(
   } else if (tripType === 'local' && localRate > 0) {
     baseCorridor = localRate;
   } else {
-    const cabBase = Number(cab?.basePrice) || 1200;
-    baseCorridor = Math.round(cabBase + distanceKm * perKmRate);
+    const cabBase = Number(cab?.basePrice) || 0;
+    if (distanceKm > 0 || perKmRate === 0) baseCorridor = Math.round(cabBase + distanceKm * perKmRate);
   }
 
   const total = Math.round((baseCorridor + snowSurcharge + heaterSurcharge) * surge);
   return {
-    fare: Math.max(850, total),
+    fare: pickup.trim() && drop.trim() && baseCorridor > 0 && Number.isFinite(total) && total > 0 ? total : 0,
     breakdown: {
       corridorBase: baseCorridor,
       snowChainSurcharge: snowSurcharge,
@@ -1264,7 +1256,7 @@ function computeCorridorFare(
 
 function sanitizeOfferForTourist(offer: any, reservationStatus?: string) {
   const isConfirmed =
-    offer.status === 'ACCEPTED' ||
+    offer.status === 'ACCEPTED' &&
     ['DISPATCHED', 'AT_PICKUP', 'ON_TRIP', 'COMPLETED'].includes(String(reservationStatus || '').toUpperCase());
   return {
     id: offer.id,
@@ -1273,12 +1265,12 @@ function sanitizeOfferForTourist(offer: any, reservationStatus?: string) {
     driverProfileId: offer.driverProfileId,
     driverName: isConfirmed ? offer.driverName : maskChauffeurPublicName(offer.driverName),
     driverPhone: isConfirmed ? offer.driverPhone || null : null,
-    driverRating: offer.driverRating,
+    driverRating: offer.driverTrips > 0 && offer.driverRating > 0 ? offer.driverRating : null,
     driverTrips: offer.driverTrips,
     vehicleName: offer.vehicleName,
     vehicleType: offer.vehicleType,
     vehicleImage: offer.vehicleImage,
-    vehicleRegNo: offer.vehicleRegNo,
+    vehicleRegNo: isConfirmed ? offer.vehicleRegNo : null,
     capacity: offer.capacity,
     luggageCapacity: offer.luggageCapacity,
     snowChains: offer.snowChains,
@@ -1298,13 +1290,13 @@ function sanitizeOfferForTourist(offer: any, reservationStatus?: string) {
 
 export const getLiveCabMatches = async (req: any, res: Response) => {
   try {
-    const pickup = String(req.query.pickup || 'Sheikh ul-Alam Airport (SXR)');
-    const drop = String(req.query.drop || 'Dal Lake / Srinagar Boulevard');
+    const pickup = String(req.query.pickup || '');
+    const drop = String(req.query.drop || '');
     const tripType = String(req.query.tripType || 'airport');
     const pax = Math.max(1, Number(req.query.pax || 2));
     const cabTypeFilter = req.query.cabType ? String(req.query.cabType).toLowerCase() : '';
-    const estimatedKm = inferCorridorDistanceKm(pickup, drop, req.query.estimatedKm);
-    const estimatedDurationMin = Math.max(18, Math.round(estimatedKm * 1.9));
+    const estimatedKm = suppliedDistanceKm(req.query.estimatedKm);
+    const estimatedDurationMin = null;
 
     const [cabs, onlineDrivers, advisories] = await Promise.all([
       p.cab.findMany({
@@ -1355,17 +1347,16 @@ export const getLiveCabMatches = async (req: any, res: Response) => {
         }
         return true;
       })
-      .map((cab: any, index: number) => {
+      .map((cab: any) => {
         const dp =
           (cab.driverProfileId ? onlineMap.get(cab.driverProfileId) : null) ||
           (cab.driverProfile && cab.driverProfile.approvalStatus === 'APPROVED' ? cab.driverProfile : null) ||
-          onlineDrivers[index % Math.max(1, onlineDrivers.length)] ||
+          (!cab.driverProfileId && onlineDrivers.find((driver:any) => driver.activeVehicleId === cab.id)) ||
           null;
 
         const isDriverOnline = Boolean(dp && dp.approvalStatus === 'APPROVED' && dp.status === 'AVAILABLE');
         const fareData = computeCorridorFare(cab, pickup, drop, tripType, estimatedKm);
         const features = parseCabFeaturesArray(cab.features, cab.type);
-        const etaMinutes = isDriverOnline ? Math.max(4, 7 + index * 3) : 18 + index * 4;
 
         return {
           cabId: cab.id,
@@ -1373,18 +1364,17 @@ export const getLiveCabMatches = async (req: any, res: Response) => {
           type: cab.type,
           image: cab.image,
           capacity: cab.capacity,
-          luggageCapacity: cab.luggageCapacity ?? 4,
-          plateNumber: cab.plateNumber || dp?.vehicleRegNo || 'JK01-TOURIST',
+          luggageCapacity: cab.luggageCapacity ?? null,
           snowChains: Boolean(cab.snowChains),
           fourWheelDrive: Boolean(cab.fourWheelDrive),
           skiRack: Boolean(cab.skiRack),
           multiDayAvailable: cab.multiDayAvailable !== false,
-          unionVerified: Boolean(cab.unionVerified || cab.verificationStatus === 'APPROVED'),
-          unionName: cab.unionName || dp?.unionName || 'Kashmir Curators Verified Union',
+          unionVerified: Boolean(cab.unionVerified),
+          unionName: cab.unionName || dp?.unionName || null,
           features,
-          estimatedKm,
+          estimatedKm: estimatedKm || null,
           estimatedDurationMin,
-          estimatedFare: fareData.fare,
+          estimatedFare: fareData.fare || null,
           fareBreakdown: fareData.breakdown,
           requiresSnowChains: fareData.requiresSnowChains,
           rateCard: safeParseObject(cab.rateCard),
@@ -1392,10 +1382,10 @@ export const getLiveCabMatches = async (req: any, res: Response) => {
           isDriverOnline,
           driverStatus: dp?.status || 'STANDBY',
           driverDisplayName: maskChauffeurPublicName(dp?.user?.name),
-          driverRating: dp?.rating ? Number(dp.rating) : 4.9,
-          driverTripsCompleted: dp?.tripsCompleted ? Number(dp.tripsCompleted) : 42,
-          currentSector: dp?.currentSector || 'Srinagar Central Hub',
-          etaMinutes,
+          driverRating: dp?.tripsCompleted > 0 && dp?.rating > 0 ? Number(dp.rating) : null,
+          driverTripsCompleted: dp?.tripsCompleted ?? null,
+          currentSector: dp?.currentSector || null,
+          etaMinutes: null,
         };
       })
       .sort((a: any, b: any) => {
@@ -1403,7 +1393,7 @@ export const getLiveCabMatches = async (req: any, res: Response) => {
         if (a.requiresSnowChains) {
           if (a.snowChains !== b.snowChains) return a.snowChains ? -1 : 1;
         }
-        return a.estimatedFare - b.estimatedFare;
+        return (a.estimatedFare ?? Infinity) - (b.estimatedFare ?? Infinity);
       });
 
     const rawChainAdvisory =
@@ -1420,9 +1410,9 @@ export const getLiveCabMatches = async (req: any, res: Response) => {
 
     res.json({
       matches,
-      onlineDriversCount: onlineDrivers.length,
+      onlineDriversCount: new Set(matches.filter((m:any) => m.isDriverOnline).map((m:any) => m.driverProfileId)).size,
       totalFleetCount: cabs.length,
-      estimatedKm,
+      estimatedKm: estimatedKm || null,
       estimatedDurationMin,
       corridorAdvisory: chainAdvisory,
       advisories,
@@ -1455,6 +1445,7 @@ export const getMyRideRequests = async (req: any, res: Response) => {
       const confirmed = ['DISPATCHED', 'AT_PICKUP', 'ON_TRIP', 'COMPLETED'].includes(String(r.status).toUpperCase());
       return {
         ...r,
+        driverProfile: isStaff ? r.driverProfile : undefined,
         driverName: confirmed ? r.driverName || r.driverProfile?.user?.name : maskChauffeurPublicName(r.driverName),
         driverPhone: confirmed ? r.driverPhone || r.driverProfile?.user?.phone || null : null,
         securityPin: confirmed ? r.securityPin : undefined,
@@ -1494,7 +1485,6 @@ export const createRideRequest = async (req: any, res: Response) => {
       passengerEmail,
       specialNotes,
       arrivalTelemetry,
-      instantConfirm = false,
     } = req.body || {};
 
     if (!pickupLocation || !dropLocation) {
@@ -1503,8 +1493,13 @@ export const createRideRequest = async (req: any, res: Response) => {
 
     const parsedStart = startDate ? new Date(startDate) : new Date();
     const parsedEnd = endDate ? new Date(endDate) : new Date(parsedStart.getTime() + 4 * 3600 * 1000);
-    const distanceKm = inferCorridorDistanceKm(pickupLocation, dropLocation, estimatedDistanceKm);
-    const durationMin = Math.max(18, Math.round(distanceKm * 1.9));
+    if (!Number.isFinite(parsedStart.getTime()) || !(parsedEnd > parsedStart) || (startDate && parsedStart.getTime() < Date.now() - 60000)) {
+      return res.status(400).json({ error: 'Choose a future pickup time and a later return.' });
+    }
+    if (!Number.isInteger(Number(travelersCount)) || Number(travelersCount) < 1) {
+      return res.status(400).json({error:'Invalid passenger count.'});
+    }
+    const distanceKm = suppliedDistanceKm(estimatedDistanceKm);
     const voucherReference = `KC-CAB-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const securityPin = String(Math.floor(1000 + Math.random() * 9000));
 
@@ -1529,23 +1524,25 @@ export const createRideRequest = async (req: any, res: Response) => {
       p.user.findUnique({ where: { id: req.user.id } }).catch(() => null),
     ]);
 
-    const preferredCab =
-      (preferredCabId ? activeCabs.find((c: any) => c.id === preferredCabId) : null) ||
-      activeCabs.find((c: any) =>
-        requestedCabType ? String(c.type).toLowerCase().includes(String(requestedCabType).toLowerCase()) : true
-      ) ||
-      activeCabs[0] ||
-      null;
+    const eligibleCabs = activeCabs.filter((c:any) =>
+      c.capacity >= Number(travelersCount) && (!preferredCabId || c.id === preferredCabId) &&
+      (!requestedCabType || String(c.type).toLowerCase().includes(String(requestedCabType).toLowerCase()))
+    );
+    const preferredCab = eligibleCabs[0];
+    if (!preferredCab) return res.status(409).json({error:'No matching vehicle is available for your group.'});
 
     const baselineFareData = computeCorridorFare(
-      preferredCab || { basePrice: 1200, pricePerKm: 22 },
+      preferredCab,
       pickupLocation,
       dropLocation,
       tripType,
       distanceKm
     );
 
-    const parsedOfferedFare = Number(offeredFare) > 0 ? Number(offeredFare) : baselineFareData.fare;
+    if (offeredFare != null && (!Number.isFinite(Number(offeredFare)) || Number(offeredFare) <= 0)) {
+      return res.status(400).json({error:'Invalid fare.'});
+    }
+    const parsedOfferedFare = offeredFare != null ? Number(offeredFare) : baselineFareData.fare;
 
     const reservation = await p.cabReservation.create({
       data: {
@@ -1557,7 +1554,7 @@ export const createRideRequest = async (req: any, res: Response) => {
         travelersCount: Math.max(1, Number(travelersCount) || 2),
         luggageCount: Math.max(0, Number(luggageCount) || 2),
         tripType: String(tripType || 'airport'),
-        requestedCabType: requestedCabType || preferredCab?.type || 'SUV_SNOW_CHAINS',
+        requestedCabType: requestedCabType || preferredCab.type,
         pickupLocation: String(pickupLocation),
         dropLocation: String(dropLocation),
         pickupLat: pickupLat !== undefined ? Number(pickupLat) : null,
@@ -1565,7 +1562,7 @@ export const createRideRequest = async (req: any, res: Response) => {
         dropLat: dropLat !== undefined ? Number(dropLat) : null,
         dropLng: dropLng !== undefined ? Number(dropLng) : null,
         estimatedDistanceKm: distanceKm,
-        estimatedDurationMin: durationMin,
+        estimatedDurationMin: 0,
         startDate: parsedStart,
         endDate: parsedEnd,
         status: 'SEARCHING',
@@ -1595,18 +1592,17 @@ export const createRideRequest = async (req: any, res: Response) => {
         if (a.id === preferredCab.driverProfileId) return -1;
         if (b.id === preferredCab.driverProfileId) return 1;
       }
-      return Number(b.rating || 4.8) - Number(a.rating || 4.8);
+      return Number(b.rating || 0) - Number(a.rating || 0);
     });
 
     const createdOffers: any[] = [];
     const dispatchedDrivers: Array<{ userId: string; driverProfileId: string; offerId: string }> = [];
 
-    for (let i = 0; i < Math.min(5, orderedDrivers.length); i++) {
-      const dp = orderedDrivers[i];
+    for (const dp of orderedDrivers) {
+      if (createdOffers.length >= 5) break;
       const driverCab =
-        activeCabs.find((c: any) => c.driverProfileId === dp.id) ||
-        (dp.activeVehicleId ? activeCabs.find((c: any) => c.id === dp.activeVehicleId) : null) ||
-        preferredCab;
+        eligibleCabs.find((c: any) => c.driverProfileId === dp.id) ||
+        eligibleCabs.find((c: any) => !c.driverProfileId && c.id === dp.activeVehicleId);
 
       if (!driverCab) continue;
 
@@ -1620,22 +1616,22 @@ export const createRideRequest = async (req: any, res: Response) => {
           cabId: driverCab.id,
           driverName: dp.user?.name || 'Kashmir Chauffeur',
           driverPhone: dp.user?.phone || null,
-          driverRating: Number(dp.rating || 4.9),
+          driverRating: Number(dp.rating || 0),
           driverTrips: Number(dp.tripsCompleted || 0),
           vehicleName: driverCab.name,
           vehicleType: driverCab.type,
           vehicleImage: driverCab.image || '',
-          vehicleRegNo: driverCab.plateNumber || dp.vehicleRegNo || 'JK01-TOURIST',
-          capacity: driverCab.capacity || 6,
-          luggageCapacity: driverCab.luggageCapacity ?? 4,
+          vehicleRegNo: driverCab.plateNumber || dp.vehicleRegNo || '',
+          capacity: driverCab.capacity,
+          luggageCapacity: driverCab.luggageCapacity ?? 0,
           snowChains: Boolean(driverCab.snowChains),
           fourWheelDrive: Boolean(driverCab.fourWheelDrive),
-          unionVerified: Boolean(driverCab.unionVerified || driverCab.verificationStatus === 'APPROVED'),
-          unionName: driverCab.unionName || dp.unionName || 'Kashmir Curators Verified Union',
+          unionVerified: Boolean(driverCab.unionVerified),
+          unionName: driverCab.unionName || dp.unionName || null,
           initialFare: parsedOfferedFare,
           driverFare: publishedFare,
           status: 'OFFERED',
-          etaMinutes: 6 + i * 3,
+          etaMinutes: 0,
           expiresAt: new Date(Date.now() + 15 * 60 * 1000),
         },
       });
@@ -1667,7 +1663,6 @@ export const createRideRequest = async (req: any, res: Response) => {
       estimatedDistanceKm: reservation.estimatedDistanceKm,
       estimatedDurationMin: reservation.estimatedDurationMin,
       passengerName: reservation.passengerName,
-      securityPin: reservation.securityPin,
       arrivalTelemetry: safeParseObject(reservation.arrivalTelemetry),
     };
 
@@ -1682,7 +1677,6 @@ export const createRideRequest = async (req: any, res: Response) => {
           offerId: target.offerId,
         });
       }
-      req.io.to('driver-room').emit('driver-trip-dispatched', dispatchPayload);
       req.io.to('admin-room').emit('cab-request-created', {
         reservation,
         offersCount: createdOffers.length,
@@ -1696,26 +1690,14 @@ export const createRideRequest = async (req: any, res: Response) => {
     broadcastDriverEvent(
       'TRIP_DISPATCHED',
       dispatchPayload,
-      dispatchedDrivers.length > 0
-        ? {
+      {
             targetUserIds: dispatchedDrivers.map((d) => d.userId),
             targetDriverProfileIds: dispatchedDrivers.map((d) => d.driverProfileId),
             includeStaff: true,
-          }
-        : undefined
+      }
     );
 
     const sanitizedOffers = createdOffers.map((o) => sanitizeOfferForTourist(o, reservation.status));
-
-    // Optional single-click instant confirm when requested at published fare & matching online offer exists
-    if (instantConfirm && createdOffers.length > 0) {
-      const topOffer = createdOffers[0];
-      if (parsedOfferedFare >= topOffer.driverFare) {
-        req.params.id = reservation.id;
-        req.params.offerId = topOffer.id;
-        return confirmRideOffer(req, res);
-      }
-    }
 
     res.status(201).json({
       success: true,
@@ -1767,13 +1749,14 @@ export const getRideRequestById = async (req: any, res: Response) => {
 
     res.json({
       ...reservation,
+      driverProfile: isStaff ? reservation.driverProfile : undefined,
       driverName: isConfirmed
         ? reservation.driverName || reservation.driverProfile?.user?.name
         : maskChauffeurPublicName(reservation.driverName),
       driverPhone: isConfirmed
         ? reservation.driverPhone || reservation.driverProfile?.user?.phone || null
         : null,
-      securityPin: isConfirmed || isStaff || isParticipatingDriver ? reservation.securityPin : undefined,
+      securityPin: isStaff || (isConfirmed && isOwner) ? reservation.securityPin : undefined,
       arrivalTelemetry: safeParseObject(reservation.arrivalTelemetry),
       offers: (reservation.offers || []).map((o: any) =>
         isStaff ? o : sanitizeOfferForTourist(o, reservation.status)
@@ -1895,7 +1878,7 @@ export const confirmRideOffer = async (req: any, res: Response) => {
     if (!offer || offer.reservationId !== id) {
       return res.status(404).json({ error: 'Dispatch offer not found' });
     }
-    if (!['OFFERED', 'DRIVER_ACCEPTED', 'COUNTERED_BY_DRIVER'].includes(offer.status)) {
+    if (!['DRIVER_ACCEPTED', 'COUNTERED_BY_DRIVER'].includes(offer.status)) {
       return res.status(400).json({
         error:
           offer.status === 'COUNTERED_BY_TOURIST'
@@ -1904,12 +1887,24 @@ export const confirmRideOffer = async (req: any, res: Response) => {
       });
     }
 
-    const agreedFare = Number(offer.driverFare) || Number(reservation.offeredFare) || 1500;
+    const agreedFare = Number(offer.driverFare);
+    if (!Number.isFinite(agreedFare) || agreedFare <= 0 || (offer.expiresAt && new Date(offer.expiresAt) <= new Date()) ||
+        (req.body?.expectedFare != null && Number(req.body.expectedFare) !== agreedFare)) {
+      return res.status(409).json({error:'This fare has changed or expired. Review the latest driver offer.'});
+    }
     const securityPin = reservation.securityPin || String(Math.floor(1000 + Math.random() * 9000));
-    const driverPhone = offer.driverPhone || offer.driverProfile?.user?.phone || '+919906778801';
-    const driverName = offer.driverName || offer.driverProfile?.user?.name || 'Verified Chauffeur';
+    const driverPhone = offer.driverPhone || offer.driverProfile?.user?.phone || null;
+    const driverName = offer.driverName || offer.driverProfile?.user?.name || 'Driver';
 
     const result = await p.$transaction(async (tx: any) => {
+      const claim = await tx.cabReservation.updateMany({
+        where:{id,status:{in:['SEARCHING','OFFERED']}},data:{status:'DISPATCHED'},
+      });
+      if (!claim.count) return null;
+      const accepted = await tx.cabDispatchOffer.updateMany({
+        where:{id:offer.id,status:offer.status,driverFare:agreedFare},data:{status:'ACCEPTED'},
+      });
+      if (!accepted.count) throw new Error('FARE_CHANGED');
       const booking = await tx.booking.create({
         data: {
           userId: reservation.userId || req.user.id,
@@ -1955,10 +1950,7 @@ export const confirmRideOffer = async (req: any, res: Response) => {
         },
       });
 
-      const confirmedOffer = await tx.cabDispatchOffer.update({
-        where: { id: offer.id },
-        data: { status: 'ACCEPTED' },
-      });
+      const confirmedOffer = await tx.cabDispatchOffer.findUnique({where:{id:offer.id}});
 
       await tx.cabDispatchOffer.updateMany({
         where: {
@@ -1980,6 +1972,7 @@ export const confirmRideOffer = async (req: any, res: Response) => {
       return { booking, updatedReservation, confirmedOffer };
     });
 
+    if (!result) return res.status(409).json({error:'This ride has already been processed.'});
     const driverUserId = offer.driverProfile?.userId;
     if (req.io) {
       if (driverUserId) {
@@ -2032,6 +2025,7 @@ export const confirmRideOffer = async (req: any, res: Response) => {
       confirmedOffer: sanitizeOfferForTourist(result.confirmedOffer, 'DISPATCHED'),
     });
   } catch (error: any) {
+    if (error.message === 'FARE_CHANGED') return res.status(409).json({error:'Please review the latest driver offer.'});
     console.error('[Cabs] confirmRideOffer error:', error);
     res.status(500).json({ error: error.message || 'Failed to confirm chauffeur offer' });
   }

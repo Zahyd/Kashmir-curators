@@ -662,7 +662,7 @@ router.get('/cockpit-state', authenticateToken, driverOrOps, async (req: any, re
                 dropLocation: r.dropLocation,
                 distanceKm: r.estimatedDistanceKm || 28,
                 estimatedDuration: `${Math.max(20, Number(r.estimatedDurationMin) || 45)} mins`,
-                fareAmount: Number(matchedOffer?.driverFare || r.offeredFare || r.totalCost || 1800),
+                fareAmount: Number(matchedOffer?.driverFare || r.offeredFare || r.totalCost || 0),
                 touristCounter: matchedOffer?.touristCounter || null,
                 passengerName: r.passengerName || 'Valued Guest',
                 passengerPhone: r.passengerPhone || null,
@@ -1504,6 +1504,17 @@ router.post('/vehicles/:id/authenticate', authenticateToken, adminOrOps, async (
 // ---------------------------------------------------------------------------
 // 8. Dispatch Negotiation: Counter-Offer, Accept, Decline, PIN & Transitions
 // ---------------------------------------------------------------------------
+async function driverVehicle(dp: any, reservation: any) {
+  const cab = await p.cab.findFirst({
+    where: {
+      isActive: true, verificationStatus: 'APPROVED',
+      ...(reservation.cabId ? { id: reservation.cabId } : {}),
+      OR: [{ driverProfileId: dp.id }, ...(dp.activeVehicleId ? [{ id: dp.activeVehicleId, driverProfileId: null }] : [])],
+    },
+  });
+  return cab && cab.capacity >= (reservation.travelersCount || 1) ? cab : null;
+}
+
 router.post('/bookings/:id/counter-offer', authenticateToken, driverOrOps, async (req: any, res: Response) => {
   try {
     const id = String(req.params.id);
@@ -1525,11 +1536,23 @@ router.post('/bookings/:id/counter-offer', authenticateToken, driverOrOps, async
       return res.status(404).json({ error: 'Ride reservation not found' });
     }
 
+    if (!canAccessTenantRecord(req, reservation.organizationId) || (!dp && req.user.role === 'driver')) {
+      return res.status(403).json({error:'This ride is unavailable.'});
+    }
+    if (!['SEARCHING','OFFERED'].includes(reservation.status)) {
+      return res.status(409).json({error:'This request is no longer open for offers.'});
+    }
+    const existingOffer = dp && await p.cabDispatchOffer.findFirst({where:{reservationId:id,driverProfileId:dp.id}});
+    const driverCab = dp && await driverVehicle(dp, existingOffer ? {...reservation, cabId:existingOffer.cabId} : reservation);
+    if (dp && !driverCab) return res.status(409).json({error:'An approved matching vehicle is required.'});
+    if (existingOffer?.expiresAt && new Date(existingOffer.expiresAt) <= new Date()) {
+      return res.status(409).json({error:'This offer has expired.'});
+    }
     const updatedReservation = await p.cabReservation.update({
       where: { id },
       data: {
         contractRate: fare,
-        totalCost: Math.round(fare * 1.15),
+        totalCost: fare,
         counterOfferFare: fare,
         counterOfferReason: reason || null,
         status: reservation.status === 'SEARCHING' ? 'OFFERED' : reservation.status,
@@ -1538,23 +1561,17 @@ router.post('/bookings/:id/counter-offer', authenticateToken, driverOrOps, async
 
     let updatedOffer: any = null;
     if (dp) {
-      const existingOffer = await p.cabDispatchOffer
-        .findFirst({ where: { reservationId: id, driverProfileId: dp.id } })
-        .catch(() => null);
-
       if (existingOffer) {
         updatedOffer = await p.cabDispatchOffer.update({
           where: { id: existingOffer.id },
           data: {
             driverFare: fare,
             status: 'COUNTERED_BY_DRIVER',
+            touristCounter: null,
             driverMessage: reason || null,
           },
         });
       } else {
-        const driverCab =
-          (await p.cab.findFirst({ where: { driverProfileId: dp.id, isActive: true } })) ||
-          (await p.cab.findFirst({ where: { isActive: true } }));
         if (driverCab) {
           updatedOffer = await p.cabDispatchOffer.create({
             data: {
@@ -1563,23 +1580,23 @@ router.post('/bookings/:id/counter-offer', authenticateToken, driverOrOps, async
               cabId: driverCab.id,
               driverName: identity?.user?.name || req.user.name || 'Kashmir Chauffeur',
               driverPhone: identity?.user?.phone || null,
-              driverRating: Number(dp.rating || 4.9),
+              driverRating: Number(dp.rating || 0),
               driverTrips: Number(dp.tripsCompleted || 0),
               vehicleName: driverCab.name,
               vehicleType: driverCab.type,
               vehicleImage: driverCab.image || '',
-              vehicleRegNo: driverCab.plateNumber || dp.vehicleRegNo || 'JK01-TOURIST',
-              capacity: driverCab.capacity || 6,
-              luggageCapacity: driverCab.luggageCapacity ?? 4,
+              vehicleRegNo: driverCab.plateNumber || dp.vehicleRegNo || '',
+              capacity: driverCab.capacity,
+              luggageCapacity: driverCab.luggageCapacity ?? 0,
               snowChains: Boolean(driverCab.snowChains),
               fourWheelDrive: Boolean(driverCab.fourWheelDrive),
-              unionVerified: Boolean(driverCab.unionVerified || driverCab.verificationStatus === 'APPROVED'),
+              unionVerified: Boolean(driverCab.unionVerified),
               unionName: driverCab.unionName || dp.unionName || null,
               initialFare: Number(reservation.offeredFare || reservation.totalCost || fare),
               driverFare: fare,
               status: 'COUNTERED_BY_DRIVER',
               driverMessage: reason || null,
-              etaMinutes: 10,
+              etaMinutes: 0,
             },
           });
         }
@@ -1640,8 +1657,8 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
     }
 
     const driverName = req.body?.driverName || identity?.user?.name || req.user?.name || 'Kashmir Chauffeur';
-    const driverPhone = req.body?.driverPhone || identity?.user?.phone || req.user?.phone || '+919906778801';
-    const vehiclePlate = req.body?.vehiclePlate || dp?.vehicleRegNo || 'JK01C-4099';
+    const driverPhone = req.body?.driverPhone || identity?.user?.phone || req.user?.phone || null;
+    const vehiclePlate = req.body?.vehiclePlate || dp?.vehicleRegNo || null;
 
     // Tourist-initiated live search request (`SEARCHING` / `OFFERED`): driver accepts -> mark offer DRIVER_ACCEPTED
     // so tourist sees instant live popup card on `/cabs` & confirms (unless directly ALLOCATED by Ops).
@@ -1651,7 +1668,15 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
         .findFirst({ where: { reservationId: id, driverProfileId: dp.id } })
         .catch(() => null);
 
-      const agreedPrice = Number(offer?.touristCounter || offer?.driverFare || reservation.offeredFare || reservation.totalCost || 1800);
+      const agreedPrice = Number(offer?.touristCounter || offer?.driverFare || reservation.offeredFare);
+      if (!(agreedPrice > 0) || !Number.isFinite(agreedPrice)) {
+        return res.status(409).json({error:'Propose a fare for this ride first.'});
+      }
+      if (offer?.expiresAt && new Date(offer.expiresAt) <= new Date()) {
+        return res.status(409).json({error:'This offer has expired.'});
+      }
+      const driverCab = await driverVehicle(dp, offer ? {...reservation,cabId:offer.cabId} : reservation);
+      if (!driverCab) return res.status(409).json({error:'An approved matching vehicle is required.'});
 
       if (offer) {
         offer = await p.cabDispatchOffer.update({
@@ -1663,10 +1688,6 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
           },
         });
       } else {
-        const scopedTenant = reservation.organizationId || dp.organizationId || req.tenantId || null;
-        const driverCab =
-          (await p.cab.findFirst({ where: { driverProfileId: dp.id, isActive: true } })) ||
-          (await p.cab.findFirst({ where: withTenantScope({ isActive: true }, scopedTenant) }));
         if (driverCab) {
           offer = await p.cabDispatchOffer.create({
             data: {
@@ -1675,22 +1696,22 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
               cabId: driverCab.id,
               driverName,
               driverPhone,
-              driverRating: Number(dp.rating || 4.9),
+              driverRating: Number(dp.rating || 0),
               driverTrips: Number(dp.tripsCompleted || 0),
               vehicleName: driverCab.name,
               vehicleType: driverCab.type,
               vehicleImage: driverCab.image || '',
-              vehicleRegNo: driverCab.plateNumber || vehiclePlate,
-              capacity: driverCab.capacity || 6,
-              luggageCapacity: driverCab.luggageCapacity ?? 4,
+              vehicleRegNo: driverCab.plateNumber || vehiclePlate || '',
+              capacity: driverCab.capacity,
+              luggageCapacity: driverCab.luggageCapacity ?? 0,
               snowChains: Boolean(driverCab.snowChains),
               fourWheelDrive: Boolean(driverCab.fourWheelDrive),
-              unionVerified: true,
+              unionVerified: Boolean(driverCab.unionVerified),
               unionName: driverCab.unionName || dp.unionName || null,
               initialFare: Number(reservation.offeredFare || agreedPrice),
               driverFare: agreedPrice,
               status: 'DRIVER_ACCEPTED',
-              etaMinutes: 9,
+              etaMinutes: 0,
             },
           });
         }

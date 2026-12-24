@@ -175,9 +175,17 @@ describe('Cab Registry, Union Verification & Chauffeur Dispatch Lifecycle', () =
   it('runs end-to-end cab dispatch, PIN check, counter-offer, and trip stage transitions', async () => {
     const driverToken = makeToken('driver', 'drv-001');
     const touristToken = makeToken('user', 'tourist-1');
+    await inMemoryPrisma.user.create({
+      data: { id: 'drv-001', name: 'Imran Wani', email: 'drv-001@kashmircurators.com', role: 'driver' },
+    });
+    const driver = await inMemoryPrisma.driverProfile.create({
+      data: { userId: 'drv-001', approvalStatus: 'APPROVED', vehicleRegNo: 'JK-01-DX-9001' },
+    });
     const cab = await inMemoryPrisma.cab.create({
       data: {
         name: 'Force Urbania',
+        driverProfileId: driver.id,
+        verificationStatus: 'APPROVED',
         type: 'COACH',
         capacity: 12,
         pricePerKm: 35,
@@ -190,6 +198,7 @@ describe('Cab Registry, Union Verification & Chauffeur Dispatch Lifecycle', () =
     const reservation = await inMemoryPrisma.cabReservation.create({
       data: {
         cabId: cab.id,
+        driverProfileId: driver.id,
         pickupLocation: 'Srinagar Airport (SXR)',
         dropLocation: 'Gulmarg Gondola Base',
         startDate: new Date('2026-12-15T09:00:00Z'),
@@ -228,15 +237,25 @@ describe('Cab Registry, Union Verification & Chauffeur Dispatch Lifecycle', () =
     assert.equal(activeRes.body.activeTrip.securityPin, '4921');
     assert.equal(activeRes.body.activeTrip.arrivalTelemetry.type, 'FLIGHT');
 
-    // 3. Driver counter-offer updates contractRate and totalCost (+15% platform markup)
+    // 3. Dispatch locks the allocated fare. Only open requests can be negotiated.
     const counterRes = await srv.request('POST', `/api/driver/bookings/${reservation.id}/counter-offer`, {
       token: driverToken,
       body: { proposedFare: 3000, reason: 'Tangmarg snow chains mandatory' },
     });
-    assert.equal(counterRes.status, 200);
+    assert.equal(counterRes.status, 409);
     const afterCounter = await inMemoryPrisma.cabReservation.findUnique({ where: { id: reservation.id } });
-    assert.equal(afterCounter.contractRate, 3000);
-    assert.equal(afterCounter.totalCost, 3450);
+    assert.equal(afterCounter.contractRate, 2800);
+    assert.equal(afterCounter.totalCost, 3200);
+    const open = await inMemoryPrisma.cabReservation.create({
+      data: { cabId: cab.id, status: 'SEARCHING', offeredFare: 2800, pickupLocation: 'Srinagar', dropLocation: 'Tangmarg' },
+    });
+    const bid = await srv.request('POST', `/api/driver/bookings/${open.id}/counter-offer`, {
+      token: driverToken, body: { proposedFare: 3000, reason: 'Snow chains mandatory' },
+    });
+    assert.equal(bid.status, 200);
+    assert.equal(bid.body.offer.driverProfileId, driver.id);
+    assert.equal(bid.body.reservation.contractRate, 3000);
+    assert.equal(bid.body.reservation.totalCost, 3000);
 
     // 4. Atomic ride acceptance locks driver & transitions to DISPATCHED
     const acceptRes = await srv.request('POST', `/api/driver/bookings/${reservation.id}/accept`, {
