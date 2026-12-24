@@ -116,6 +116,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
   // Check-In Form
   const [checkInForm, setCheckInForm] = useState({
     assignedRoomNumber: '',
+    additionalRooms: [] as string[],
     guestIdType: 'Passport / Aadhaar',
     guestIdNumber: '',
   });
@@ -157,7 +158,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
           confirmationStage: stageFilter,
           search: searchTerm.trim() || undefined,
         }),
-        hospitalityApi.getRooms(selectedHotelId).catch(() => []),
+        hospitalityApi.getRooms(selectedHotelId),
       ]);
       setKpis(kpiData);
       setOpsDash(dashData);
@@ -175,23 +176,26 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
   }, [loadWorkspaceData, refreshSignal]);
 
   // Load room categories for the hotel currently selected in New Reservation modal
+  const targetHotel = newForm.hotelId || (selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '');
   useEffect(() => {
-    const targetHotel = newForm.hotelId || (selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '');
     if (!targetHotel) return;
+    let current = true;
+    setCategories([]);
     hospitalityApi
       .getCategories(targetHotel)
       .then((cats) => {
         const list = Array.isArray(cats) ? cats : [];
-        setCategories(list);
+        if (current) setCategories(list);
       })
-      .catch(() => setCategories([]));
-  }, [newForm.hotelId, selectedHotelId, hotels]);
+      .catch(() => { /* The free-text field remains available. */ });
+    return () => { current = false; };
+  }, [targetHotel]);
 
   const openCreateModal = () => {
     const defaultHotelId = selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '';
     setNewForm((prev) => ({
       ...prev,
-      hotelId: prev.hotelId || defaultHotelId,
+      hotelId: defaultHotelId,
       guestName: '',
       guestEmail: '',
       guestPhone: '',
@@ -218,7 +222,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         guestPhone: newForm.guestPhone.trim() || undefined,
         checkIn: newForm.checkIn,
         checkOut: newForm.checkOut,
-        roomType: newForm.roomType || 'Standard Room',
+        roomType: newForm.roomType.trim() || 'Standard',
         roomsCount: Number(newForm.roomsCount) || 1,
         adults: Number(newForm.adults) || 2,
         children: Number(newForm.children) || 0,
@@ -290,6 +294,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
     try {
       await hospitalityApi.checkInGuest(checkInTarget.id, {
         assignedRoomNumber: checkInForm.assignedRoomNumber.trim() || undefined,
+        assignedRoomNumbers: checkInForm.additionalRooms.length
+          ? [checkInForm.assignedRoomNumber, ...checkInForm.additionalRooms] : undefined,
         guestIdType: checkInForm.guestIdType.trim() || undefined,
         guestIdNumber: checkInForm.guestIdNumber.trim() || undefined,
       });
@@ -334,8 +340,13 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
   const handleConfirm = async (res: ReservationRecord) => {
     try {
-      await hospitalityApi.confirmReservation(res.id, res.bookingReference || undefined);
-      toast.success(`Confirmed ${res.guestName}'s reservation.`);
+      if (res.idempotencyKey?.startsWith('marketplace:')) {
+        onNavigateTab?.('reception');
+        toast.info(`Enter the hotel reference and room details for ${res.guestName} in reception.`);
+        return;
+      }
+      const result = await hospitalityApi.confirmReservation(res.id, res.bookingReference || undefined);
+      if (result.status === 'Confirmed') toast.success(`Confirmed ${res.guestName}'s reservation.`);
       await loadWorkspaceData();
       onRefreshParent?.();
     } catch (err: any) {
@@ -402,8 +413,20 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
     return 'bg-[#C68B3C]/15 text-amber-700 dark:text-amber-300 border-[#C68B3C]/30';
   };
 
-  const targetHotelRooms = (hotelId?: string) =>
-    rooms.filter((r) => (!hotelId || r.hotelId === hotelId) && r.status !== 'MAINTENANCE');
+  const targetHotelRooms = (stay: ReservationRecord, checkIn = false) => {
+    const category = (name?: string) => name?.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'STANDARD';
+    const needed = category(stay.roomType);
+    return rooms.filter(room =>
+      room.hotelId === stay.hotelId && room.status === 'AVAILABLE' &&
+      !['UNDER_MAINTENANCE', 'OUT_OF_SERVICE', 'OCCUPIED'].includes(room.operationalStatus || '') &&
+      (room.currentReservationId === stay.id || (!room.currentReservationId && room.operationalStatus !== 'RESERVED')) &&
+      (!(checkIn || stay.status === 'Checked-In') || (['CLEAN', 'INSPECTED'].includes(room.housekeeping) && room.operationalStatus !== 'AVAILABLE_DIRTY')) &&
+      (!stay.idempotencyKey?.startsWith('marketplace:') || needed === 'STANDARD' || category(room.category?.name) === needed)
+    );
+  };
+  const cleanRooms = checkInTarget ? targetHotelRooms(checkInTarget, true) : [];
+  const assignableRooms = assignRoomTarget ? targetHotelRooms(assignRoomTarget) : [];
+  const trackingRooms = checkInTarget && rooms.some(room => room.hotelId === checkInTarget.hotelId);
 
   return (
     <div className="space-y-6">
@@ -616,7 +639,9 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                       </p>
                       {res.assignedRoomNumber && (
                         <Badge variant="outline" className="mt-1 text-[10px]">
-                          Room {res.assignedRoomNumber}
+                          {res.status === 'Checked-In' && res.roomsCount > 1
+                            ? `Rooms ${rooms.filter(room => room.currentReservationId === res.id).map(room => room.roomNumber).join(', ') || res.assignedRoomNumber}`
+                            : `Room ${res.assignedRoomNumber}`}
                         </Badge>
                       )}
                     </td>
@@ -665,7 +690,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                               <Pencil className="h-3 w-3" /> Edit
                             </Button>
 
-                            {res.status !== 'Confirmed' && res.status !== 'Checked-In' && res.status !== 'Checked-Out' && (
+                            {['Pending', 'Sent', 'Hold'].includes(res.status) && (
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -679,23 +704,29 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                             <Button
                               size="sm"
                               variant="outline"
+                              disabled={!['Pending', 'Sent', 'Hold', 'Confirmed', 'Checked-In'].includes(res.status) ||
+                                (res.idempotencyKey?.startsWith('marketplace:') && !['Confirmed', 'Checked-In'].includes(res.status))}
                               onClick={() => {
                                 setAssignRoomTarget(res);
-                                setAssignRoomNumber(res.assignedRoomNumber || '');
+                                setAssignRoomNumber(res.status === 'Checked-In' ? '' : res.assignedRoomNumber || '');
                               }}
                               className="h-7 px-2 text-xs gap-1"
                             >
                               <DoorOpen className="h-3 w-3" /> Room
                             </Button>
 
-                            {res.status !== 'Checked-In' && res.status !== 'Checked-Out' && res.status !== 'Cancelled' && (
+                            {(res.status === 'Confirmed' || (!res.idempotencyKey?.startsWith('marketplace:') && ['Pending', 'Sent', 'Hold'].includes(res.status))) && (
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => {
+                                  const available = targetHotelRooms(res, true);
+                                  const primary = available.find(room => room.roomNumber === res.assignedRoomNumber) || available[0];
                                   setCheckInTarget(res);
                                   setCheckInForm({
-                                    assignedRoomNumber: res.assignedRoomNumber || targetHotelRooms(res.hotelId)[0]?.roomNumber || '',
+                                    assignedRoomNumber: primary?.roomNumber || '',
+                                    additionalRooms: rooms.some(room => room.hotelId === res.hotelId)
+                                      ? Array.from({ length: Math.max(0, res.roomsCount - 1) }, () => '') : [],
                                     guestIdType: res.guestIdType || 'Passport / Aadhaar',
                                     guestIdNumber: res.guestIdNumber || '',
                                   });
@@ -721,6 +752,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                               size="sm"
                               variant="outline"
                               onClick={() => handleDispatchVoucher(res)}
+                              disabled={res.idempotencyKey?.startsWith('marketplace:') && !['Confirmed', 'Checked-In', 'Checked-Out'].includes(res.status)}
                               title="Dispatch Guest Voucher"
                               className="h-7 px-2 text-xs gap-1"
                             >
@@ -731,7 +763,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
                         {res.secureToken && (
                           <a
-                            href={`/hotel/confirm/${res.secureToken}`}
+                            href={`/hospitality?tab=reception&token=${encodeURIComponent(res.secureToken)}`}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input text-xs hover:bg-muted"
@@ -741,15 +773,15 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                           </a>
                         )}
 
-                        {canOverride && (
+                        {canOverride && ['Pending', 'Sent', 'Hold', 'Confirmed'].includes(res.status) && (
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => {
                               setOverrideTarget(res);
                               setOverrideForm({
-                                newStatus: res.status || 'Confirmed',
-                                newConfirmationStage: res.confirmationStage || 'HOTEL_CONFIRMED',
+                                newStatus: res.idempotencyKey?.startsWith('marketplace:') ? 'Cancelled' : res.status,
+                                newConfirmationStage: res.idempotencyKey?.startsWith('marketplace:') ? 'CANCELLED' : res.confirmationStage || 'PENDING_RESPONSE',
                                 reason: '',
                               });
                             }}
@@ -760,7 +792,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                           </Button>
                         )}
 
-                        {canDelete && (
+                        {canDelete && res.status !== 'Checked-In' && !res.idempotencyKey?.startsWith('marketplace:') && (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -794,7 +826,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 <select
                   required
                   value={newForm.hotelId}
-                  onChange={(e) => setNewForm((f) => ({ ...f, hotelId: e.target.value }))}
+                  onChange={(e) => setNewForm((f) => ({ ...f, hotelId: e.target.value, roomType: '', contractRate: '', totalAmount: '' }))}
                   className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
                 >
                   <option value="">Select Hotel / Houseboat</option>
@@ -806,7 +838,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-medium">Room Category *</label>
+                <label className="text-xs font-medium">Room Category</label>
                 {categories.length > 0 ? (
                   <select
                     value={newForm.roomType}
@@ -815,12 +847,12 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                       setNewForm((f) => ({
                         ...f,
                         roomType: e.target.value,
-                        contractRate: chosen ? String(chosen.basePrice) : f.contractRate,
+                        contractRate: chosen ? String(chosen.basePrice) : '',
                       }));
                     }}
                     className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
                   >
-                    <option value="">Select Category</option>
+                    <option value="">Standard (no preference)</option>
                     {categories.map((c) => (
                       <option key={c.id} value={c.name}>
                         {c.name} ({formatInr(c.basePrice)}/night)
@@ -829,7 +861,6 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                   </select>
                 ) : (
                   <Input
-                    required
                     value={newForm.roomType}
                     onChange={(e) => setNewForm((f) => ({ ...f, roomType: e.target.value }))}
                     placeholder="e.g. Deluxe Room"
@@ -1059,32 +1090,46 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
       {/* Check-In Dialog */}
       <Dialog open={Boolean(checkInTarget)} onOpenChange={(o) => !o && setCheckInTarget(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Check-In Guest: {checkInTarget?.guestName}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCheckInSubmit} className="space-y-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium">Assign Physical Room</label>
-              {targetHotelRooms(checkInTarget?.hotelId).length > 0 ? (
-                <select
-                  value={checkInForm.assignedRoomNumber}
-                  onChange={(e) => setCheckInForm((f) => ({ ...f, assignedRoomNumber: e.target.value }))}
-                  className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-                >
-                  <option value="">Select clean available room...</option>
-                  {targetHotelRooms(checkInTarget?.hotelId).map((r) => (
-                    <option key={r.id} value={r.roomNumber}>
-                      Room {r.roomNumber} ({r.housekeeping} • {r.status})
-                    </option>
-                  ))}
-                </select>
+              <p className="text-xs font-medium">Assign Physical Rooms · {checkInTarget?.roomType}</p>
+              {trackingRooms ? (
+                [checkInForm.assignedRoomNumber, ...checkInForm.additionalRooms].map((number, index, selection) => (
+                  <label className="block text-xs" key={index}>
+                    Room {index + 1} of {selection.length}
+                    <select
+                      required
+                      value={number}
+                      onChange={e => {
+                        const chosen = e.target.value;
+                        setCheckInForm(f => index === 0 ? { ...f, assignedRoomNumber: chosen } : {
+                          ...f, additionalRooms: f.additionalRooms.map((n, i) => i === index - 1 ? chosen : n),
+                        });
+                      }}
+                      className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
+                    >
+                      <option value="">Choose a clean room</option>
+                      {cleanRooms.map(room => (
+                        <option key={room.id} value={room.roomNumber} disabled={number !== room.roomNumber && selection.includes(room.roomNumber)}>
+                          Room {room.roomNumber} ({room.category?.name || room.housekeeping})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))
               ) : (
                 <Input
                   value={checkInForm.assignedRoomNumber}
                   onChange={(e) => setCheckInForm((f) => ({ ...f, assignedRoomNumber: e.target.value }))}
                   placeholder="Room number (e.g. 101)"
                 />
+              )}
+              {trackingRooms && cleanRooms.length < checkInTarget.roomsCount && (
+                <p role="alert" className="text-sm text-destructive">Only {cleanRooms.length} of {checkInTarget.roomsCount} rooms ready. Check housekeeping and assignments.</p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -1108,7 +1153,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
               <Button type="button" variant="outline" onClick={() => setCheckInTarget(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" disabled={submitting || Boolean(trackingRooms && cleanRooms.length < checkInTarget.roomsCount)}>
                 Complete Check-In
               </Button>
             </DialogFooter>
@@ -1120,10 +1165,10 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       <Dialog open={Boolean(assignRoomTarget)} onOpenChange={(o) => !o && setAssignRoomTarget(null)}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Assign Room for {assignRoomTarget?.guestName}</DialogTitle>
+            <DialogTitle>Assign {assignRoomTarget && assignRoomTarget.roomsCount > 1 ? 'Primary ' : ''}Room for {assignRoomTarget?.guestName}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAssignRoomSubmit} className="space-y-3">
-            {targetHotelRooms(assignRoomTarget?.hotelId).length > 0 ? (
+            {assignableRooms.length > 0 ? (
               <select
                 required
                 value={assignRoomNumber}
@@ -1131,25 +1176,20 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
               >
                 <option value="">Choose Room...</option>
-                {targetHotelRooms(assignRoomTarget?.hotelId).map((r) => (
+                {assignableRooms.map((r) => (
                   <option key={r.id} value={r.roomNumber}>
                     Room {r.roomNumber} ({r.status} • {r.housekeeping})
                   </option>
                 ))}
               </select>
             ) : (
-              <Input
-                required
-                value={assignRoomNumber}
-                onChange={(e) => setAssignRoomNumber(e.target.value)}
-                placeholder="Room number"
-              />
+              <p role="status" className="text-sm">No eligible rooms are available. Check housekeeping and property inventory.</p>
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setAssignRoomTarget(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" disabled={submitting || !assignableRooms.some(room => room.roomNumber === assignRoomNumber)}>
                 Assign Room
               </Button>
             </DialogFooter>
@@ -1164,6 +1204,9 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
             <DialogTitle>Managerial Status Override</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleOverrideSubmit} className="space-y-3">
+            {overrideTarget?.idempotencyKey?.startsWith('marketplace:') ? (
+              <p className="text-sm">Cancel the hotel reservation and release its rooms. The traveller’s payment and booking will remain with operations for review.</p>
+            ) : (
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label className="text-xs font-medium">New Status</label>
@@ -1173,9 +1216,9 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                   className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
                 >
                   <option value="Pending">Pending</option>
+                  <option value="Sent">Sent</option>
+                  <option value="Hold">Hold</option>
                   <option value="Confirmed">Confirmed</option>
-                  <option value="Checked-In">Checked-In</option>
-                  <option value="Checked-Out">Checked-Out</option>
                   <option value="Cancelled">Cancelled</option>
                 </select>
               </div>
@@ -1190,10 +1233,10 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                   <option value="AVAILABILITY_CONFIRMED">AVAILABILITY_CONFIRMED</option>
                   <option value="ALTERNATIVE_OFFERED">ALTERNATIVE_OFFERED</option>
                   <option value="HOTEL_CONFIRMED">HOTEL_CONFIRMED</option>
-                  <option value="CANCELLED">CANCELLED</option>
                 </select>
               </div>
             </div>
+            )}
             <div className="space-y-1">
               <label className="text-xs font-medium">Mandatory Justification Reason *</label>
               <Input
@@ -1208,7 +1251,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
-                Apply Override
+                {overrideTarget?.idempotencyKey?.startsWith('marketplace:') ? 'Cancel hotel reservation' : 'Apply Override'}
               </Button>
             </DialogFooter>
           </form>

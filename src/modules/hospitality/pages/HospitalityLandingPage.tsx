@@ -117,7 +117,7 @@ const HospitalityLandingContent: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition">
       <Navbar />
 
-      <main className="flex-1 pt-14 pb-20">
+      <main className="flex-1 pb-20">
         {/* Hero Section — Asymmetric 12-Col Destination OS CRS Desk */}
         <section className="relative overflow-hidden border-b border-white/10 bg-[#090F0D] dds-os-grid-bg text-white py-10 sm:py-14 lg:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">

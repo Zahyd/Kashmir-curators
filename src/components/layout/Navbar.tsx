@@ -2,6 +2,8 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
+  Globe2,
+  ArrowUpRight,
   X,
   User,
   LogOut,
@@ -28,7 +30,8 @@ import {
   Layers,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Logo } from '@/components/ui/Logo';
+import { ValleyMark } from './ValleyMark';
+import { market, useLocale, withTrip, type Locale } from '@/lib/storefront';
 import { BRAND_CONFIG } from '@/config/brand';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
@@ -60,12 +63,6 @@ import { getHospitalitySession } from '@/modules/hospitality/utils/hospitalityAu
 import { getDriverPortalToken } from '@/lib/authSession';
 
 const AiTripCuratorModal = lazy(() => import('@/components/planner/AiTripCuratorModal'));
-
-const OS_RAIL_LINKS = [
-  { href: '/explore', label: 'Discover' },
-  { href: '/travel-status', label: 'Radar' },
-  { href: '/planner', label: 'Trips' },
-];
 
 const MARKETPLACE_LINKS = [
   { href: '/explore', label: 'Explore' },
@@ -128,7 +125,6 @@ const PORTAL_META: Record<
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -160,23 +156,26 @@ export default function Navbar() {
     }
   };
 
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const isHomeHero = location.pathname === '/' && !scrolled;
-
+  const { locale, t, setLocale } = useLocale();
+  const home = location.pathname === '/';
+  const [compact, setCompact] = useState(false);
+  const isHomeHero = home && !compact && !isOpen;
   useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY;
-      setScrolled(y > 36);
-      const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      setScrollProgress(Math.min(1, Math.max(0, y / docHeight)));
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const update = () => setCompact(window.scrollY > 58);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
   }, []);
+  const planHref = withTrip('/planner', new URLSearchParams(location.search));
+  const COMMERCE_NAV_LINKS = [
+    { href: '/explore', label: t('Explore', 'खोजें') },
+    { href: '/explore?tab=experiences', label: t('Experiences', 'अनुभव') },
+    { href: '/blog', label: t('Travel guides', 'यात्रा गाइड') },
+  ];
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCmdOpen((open) => !open);
@@ -193,68 +192,92 @@ export default function Navbar() {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header
-      className={cn(
-        'fixed top-0 inset-x-0 z-50 border-b transition-[background-color,border-color,box-shadow] duration-150',
-        isHomeHero
-          ? 'dds-glass-hero-nav border-white/10 text-[#FAF9F6]'
-          : 'dds-glass-bar border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] shadow-[0_6px_24px_-16px_rgba(16,23,20,0.2)]'
-      )}
-    >
-      {/* Precision scroll-progress telemetry rail */}
-      <div
-        aria-hidden="true"
-        className={cn(
-          'absolute bottom-0 left-0 right-0 h-[2px] origin-left bg-[#C68B3C] transition-opacity duration-200 pointer-events-none',
-          scrolled ? 'opacity-100' : 'opacity-0'
-        )}
-        style={{ transform: `scaleX(${scrollProgress})` }}
-      />
+    <header className={cn('kc-header z-40', home && 'kc-header-home', isHomeHero && 'kc-floating')}>
 
-      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-14 flex items-center justify-between gap-2.5 sm:gap-4">
-        {/* ZONE 1: OS Identity + Workspace Mode Switcher */}
-        <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+      <div className="kc-nav kc-wrap">
+        {/* ZONE 1: Brand Identity + Destinations Discovery */}
+        <div className="flex items-center gap-3 shrink-0 min-w-0">
           <Link
             to="/"
             className="flex items-center shrink-0 dds-focus-ring rounded-md"
           >
             <span className="sr-only">{BRAND_CONFIG.name} Home</span>
-            <Logo className="h-8 sm:h-9 w-auto" isDarkBg={isDark || isHomeHero} />
+            <ValleyMark />
           </Link>
 
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className={cn(
-                  'hidden xl:inline-flex h-7 px-2.5 rounded-md border text-[10.5px] font-mono uppercase tracking-[0.12em] font-semibold items-center gap-1.5 whitespace-nowrap dds-focus-ring',
-                  isHomeHero
-                    ? 'border-white/20 bg-white/5 hover:bg-white/10 text-[#E4B169]'
-                    : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]'
-                )}
+                className="kc-nav-dest hidden lg:inline-flex items-center gap-1"
               >
-                <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>Traveler OS</span>
+                <span>{t('Destinations','गंतव्य')}</span>
                 <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="start"
+              className="w-72 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-xl p-2 shadow-[var(--dds-shadow-floating)]"
+            >
+              <p className="px-2 py-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--dds-ink-muted)]">
+                Explore Kashmir
+              </p>
+              {DESTINATION_CORRIDORS.map((d) => (
+                <DropdownMenuItem key={d.name} asChild className="rounded-lg cursor-pointer py-2">
+                  <Link to={d.href} className="flex items-center gap-3">
+                    <MapPin size={18} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[var(--dds-ink-primary)]">{d.name}</p>
+                      <p className="text-[11px] text-[var(--dds-ink-muted)] truncate">{d.region}</p>
+                    </div>
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* ZONE 2: Conversion-Oriented Commerce Navigation */}
+        <nav
+          aria-label="Primary marketplace navigation"
+          className="hidden lg:flex items-center gap-1 flex-1 justify-center min-w-0"
+        >
+          {COMMERCE_NAV_LINKS.map((link) => {
+            const active =
+              link.href === '/explore'
+                ? location.pathname === '/explore' && !location.search
+                : `${location.pathname}${location.search}` === link.href;
+            return (
+              <Link
+                key={link.href}
+                to={link.href}
+                aria-current={active ? 'page' : undefined}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* ZONE 3: Discreet Partner Network + Utility Tray */}
+        <div className="kc-nav-tools">
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="hidden xl:inline-flex items-center gap-1 mr-5"
+              >
+                <span>{t('Partners','साझेदार')}</span>
+                <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
               className="w-64 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-xl p-1.5 shadow-[var(--dds-shadow-floating)]"
             >
-              <p className="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-[0.16em] text-[var(--dds-ink-muted)]">
-                Switch Operating Workspace
+              <p className="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-[0.14em] text-[var(--dds-ink-muted)]">
+                Partner Portals &amp; Onboarding
               </p>
-              <DropdownMenuItem asChild className="rounded-lg cursor-pointer py-2">
-                <Link to="/" className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-2 text-xs font-semibold">
-                    <Compass className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
-                    <span>Traveler OS</span>
-                  </span>
-                  <span className="text-[10px] font-mono uppercase text-[var(--dds-status-success)]">Active</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="my-1" />
               {portalRouting.navbarEcosystemLinks.map((portal) => {
                 const meta = PORTAL_META[portal.portal];
                 const Icon = meta.icon;
@@ -274,101 +297,39 @@ export default function Navbar() {
               })}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-
-        {/* ZONE 2: Unified OS Command Omnibar + Recessed 3-Mode Rail */}
-        <div className="hidden lg:flex items-center gap-2.5 flex-1 justify-center max-w-2xl min-w-0">
-          <nav
-            aria-label="Primary operating system navigation"
-            className={cn(
-              'flex items-center p-0.5 rounded-lg border shrink-0',
-              isHomeHero
-                ? 'border-white/15 bg-black/30'
-                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)]'
-            )}
-          >
-            {OS_RAIL_LINKS.map((link) => {
-              const active = isActive(link.href);
-              return (
-                <Link
-                  key={link.href}
-                  to={link.href}
-                  className={cn(
-                    'h-7 px-3 rounded-md text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap dds-focus-ring',
-                    isHomeHero
-                      ? active
-                        ? 'bg-[#FAF9F6] text-[#090F0D]'
-                        : 'text-white/75 hover:text-[#FAF9F6]'
-                      : active
-                        ? 'bg-[#090F0D] text-[#FAF9F6] dark:bg-[#FAF9F6] dark:text-[#090F0D]'
-                        : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)]'
-                  )}
-                >
-                  {link.href === '/travel-status' && (
-                    <Radio className={cn('w-3 h-3', active ? 'text-emerald-600' : 'text-emerald-400')} aria-hidden="true" />
-                  )}
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
 
           <button
             type="button"
             onClick={() => setCmdOpen(true)}
-            className={cn(
-              'flex-1 min-w-[200px] max-w-[340px] h-8 px-3 rounded-lg border text-xs flex items-center justify-between gap-2 dds-focus-ring',
-              isHomeHero
-                ? 'border-white/15 bg-white/5 hover:bg-white/10 text-white/65'
-                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-bg-surface)] text-[var(--dds-ink-muted)]'
-            )}
+            aria-label="Open quick search"
+            className="sr-only focus:not-sr-only"
           >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 shrink-0 text-[#E4B169]" aria-hidden="true" />
-              <span className="sr-only">Search marketplace</span>
-              <span className="truncate font-normal">Search valleys, stays, routes…</span>
-            </span>
-            <kbd
-              className={cn(
-                'font-mono text-[10px] px-1.5 py-0.5 rounded shrink-0',
-                isHomeHero
-                  ? 'bg-white/10 text-[#FAF9F6]'
-                  : 'bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] text-[var(--dds-ink-primary)]'
-              )}
-            >
-              ⌘K
-            </kbd>
+            <Search className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-        </div>
 
-        {/* ZONE 3: Compact System Tray + Primary Identity Action */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Unified System Tray */}
-          <div
-            className={cn(
-              'hidden sm:flex items-center h-8 rounded-lg border divide-x shrink-0',
-              isHomeHero
-                ? 'border-white/15 bg-white/5 divide-white/10'
-                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] divide-[var(--dds-border-subtle)]'
-            )}
-          >
+          <div className="hidden sm:flex items-center">
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className={cn(
-                    'hidden md:inline-flex h-full px-2.5 text-[11px] font-mono font-semibold items-center gap-1 dds-focus-ring rounded-l-lg',
-                    isHomeHero
-                      ? 'text-white/85 hover:bg-white/10'
-                      : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)]'
-                  )}
+                  className="inline-flex items-center gap-2 px-2 h-11"
                 >
-                  <span className="sr-only">Display currency </span>
+                  <Globe2 size={18} /><span className="sr-only">Language &amp; display currency </span>
                   <span>{config.code}</span>
                   <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-xl p-1">
+              <DropdownMenuContent align="end" className="w-56 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-xl p-2">
+                {Object.entries(market.languages).map(([code, label]) => (
+                  <DropdownMenuItem key={code} onSelect={() => setLocale(code as Locale)}>
+                    {label} {locale === code && '✓'}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={toggleTheme}>{isDark ? 'Light' : 'Dark'} theme</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <p className="p-2 text-xs">Display currency · Payments in INR</p>
                 {(Object.keys(SUPPORTED_CURRENCIES) as CurrencyCode[]).map((code) => {
                   const item = SUPPORTED_CURRENCIES[code];
                   return (
@@ -398,43 +359,15 @@ export default function Navbar() {
                   : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)]'
               )}
             >
-              <Heart className="w-3.5 h-3.5 text-[#E4B169]" aria-hidden="true" />
+              <Heart size={20} aria-hidden="true" />
               <span className="sr-only">Saved</span>
               {wishlist.length > 0 && (
                 <span className="font-mono text-[10px] font-bold">{wishlist.length}</span>
               )}
             </Link>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={isDark ? 'Switch to Porcelain Light Mode' : 'Switch to Obsidian Dark Mode'}
-              aria-label="Toggle theme"
-              className={cn(
-                'h-full w-8 inline-flex items-center justify-center dds-focus-ring rounded-r-lg',
-                isHomeHero
-                  ? 'text-[#E4B169] hover:bg-white/10'
-                  : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)]'
-              )}
-            >
-              {isDark || isHomeHero ? <Sun className="w-3.5 h-3.5 text-[#E4B169]" /> : <Moon className="w-3.5 h-3.5" />}
-            </button>
           </div>
 
-          {/* Mobile Quick Search */}
-          <button
-            type="button"
-            onClick={() => setCmdOpen(true)}
-            aria-label="Open command search"
-            className={cn(
-              'lg:hidden w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors',
-              isHomeHero
-                ? 'border-white/20 bg-white/5 text-[#FAF9F6]'
-                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)]'
-            )}
-          >
-            <Search className="w-4 h-4" aria-hidden="true" />
-          </button>
 
           {/* Auth / RBAC Profile Menu (All E2E & unit test-ids preserved) */}
           {isAuthenticated || teamUser ? (
@@ -626,32 +559,14 @@ export default function Navbar() {
             </DropdownMenu>
           ) : (
             <Link
-              to="/auth"
-              className={cn(
-                'hidden sm:inline-flex h-8 px-3 rounded-lg border text-xs font-semibold items-center dds-focus-ring',
-                isHomeHero
-                  ? 'border-white/25 bg-white/5 hover:bg-white/15 text-[#FAF9F6]'
-                  : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)]'
-              )}
+              to={home ? '/auth' : `/auth?redirect=${encodeURIComponent(location.pathname + location.search)}`}
+              className="hidden sm:inline-flex h-11 px-3 items-center"
             >
-              Sign In
+              {t('Sign in','साइन इन')}
             </Link>
           )}
 
-          {/* Single Sharp Primary Action */}
-          <Button
-            type="button"
-            onClick={() => openLeadModal({ sourceCta: 'PLAN_MY_TRIP_NAVBAR' })}
-            className={cn(
-              'hidden sm:inline-flex h-8 px-3.5 rounded-lg text-xs font-bold items-center gap-1.5 shrink-0',
-              isHomeHero
-                ? 'bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]'
-                : 'bg-[#090F0D] hover:bg-[#163D32] text-[#FAF9F6] dark:bg-[#C68B3C] dark:text-[#090F0D]'
-            )}
-          >
-            <span>Curate</span>
-            <ArrowRight className={cn('w-3.5 h-3.5', isHomeHero ? 'text-[#090F0D]' : 'text-[#E4B169] dark:text-[#090F0D]')} aria-hidden="true" />
-          </Button>
+          <Link className="kc-plan" to={planHref}>{t('Plan My Trip','यात्रा बनाएं')} <ArrowUpRight size={17} /></Link>
 
           {/* Mobile Drawer Trigger (>= 44px touch target) */}
           <button
@@ -659,12 +574,7 @@ export default function Navbar() {
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Toggle menu"
             aria-expanded={isOpen}
-            className={cn(
-              'lg:hidden w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 transition-colors',
-              isHomeHero
-                ? 'border-white/20 bg-white/5 text-[#FAF9F6]'
-                : 'border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]'
-            )}
+            className="lg:hidden w-11 h-11 flex items-center justify-center shrink-0"
           >
             {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -673,7 +583,9 @@ export default function Navbar() {
 
       {/* Responsive Mobile Navigation Drawer */}
       {isOpen && (
-        <div className="lg:hidden border-t dds-hairline bg-[var(--dds-bg-surface)] px-4 py-4 max-h-[82dvh] overflow-y-auto space-y-4">
+        <div data-lenis-prevent className="lg:hidden border-t dds-hairline bg-[var(--dds-bg-surface)] px-4 py-4 max-h-[78dvh] overflow-y-auto space-y-4">
+          <button className="h-11 flex items-center gap-2" onClick={() => { setIsOpen(false); setCmdOpen(true); }}><Search size={18}/>Quick search</button>
+          <button className="h-11" onClick={() => setLocale(locale === 'en-IN' ? 'hi-IN' : 'en-IN')}>English / हिन्दी</button>
           <Button
             type="button"
             onClick={() => {
@@ -682,7 +594,7 @@ export default function Navbar() {
             }}
             className="w-full h-11 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-sm flex items-center justify-center gap-2"
           >
-            <span>Curate My Kashmir Trip</span>
+            <span>Request a custom trip</span>
             <ArrowRight className="w-4 h-4 text-[#E4B169]" aria-hidden="true" />
           </Button>
 

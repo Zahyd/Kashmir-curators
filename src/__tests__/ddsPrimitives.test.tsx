@@ -71,13 +71,14 @@ describe('Destination Design System (DDS) Core Primitives', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /^Stays$/i }));
     fireEvent.change(screen.getByLabelText('Destination'), { target: { value: 'Gulmarg' } });
-    fireEvent.click(screen.getByRole('button', { name: /Explore/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Search$/i }));
 
     expect(mockNavigate).toHaveBeenCalledWith(expect.stringContaining('/explore?'));
     const targetUrl = mockNavigate.mock.calls[0][0] as string;
     expect(targetUrl).toContain('tab=stays');
     expect(targetUrl).toContain('destination=Gulmarg');
     expect(targetUrl).toContain('adults=2');
+    expect(targetUrl).toContain('rooms=1');
   });
 
   it('synchronizes MapExplorer sector selection callbacks cleanly', () => {

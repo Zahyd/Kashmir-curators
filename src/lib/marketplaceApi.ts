@@ -2,7 +2,97 @@ import { API_BASE_URL } from '@/lib/api';
 import { getPrimaryAuthToken, getTeamAuthToken } from '@/lib/authSession';
 
 export type MarketplaceItemType = 'PACKAGE' | 'HOTEL' | 'CAB' | 'LISTING';
-export type MarketplaceTab = 'all' | 'packages' | 'stays' | 'experiences' | 'transport';
+export type MarketplaceTab =
+  | 'all'
+  | 'packages'
+  | 'stays'
+  | 'experiences'
+  | 'adventures'
+  | 'transport'
+  | 'dining';
+
+export type BookingEligibility =
+  | 'INSTANT_BOOK'
+  | 'REQUEST_TO_BOOK'
+  | 'PARTNER_OFFER'
+  | 'ASSISTED';
+
+export interface PublicSupplierOffer {
+  offerId: string;
+  providerType: 'HOSPITALITY_CRS' | 'B2B_AGENT' | 'LOCAL_OPERATOR' | 'CHAUFFEUR_FLEET' | 'EXTERNAL_AFFILIATE';
+  sourceItemType: 'HOTEL' | 'LISTING' | 'PACKAGE' | 'CAB';
+  sourceItemId: string;
+  supplierName: string;
+  supplierSlug: string | null;
+  organizationId: string | null;
+  verifiedSupplier: boolean;
+  ratePlanLabel: string;
+  priceInr: number;
+  originalPriceInr: number;
+  priceUnitLabel: string;
+  taxRatePct: number;
+  cancellationPolicy: string | null;
+  availableUnits: number | null;
+  availabilityStatus: 'AVAILABLE' | 'LIMITED' | 'ON_REQUEST' | 'SOLD_OUT';
+  availabilityUpdatedAt: string;
+  bookingEligibility: BookingEligibility;
+  externalUrl: string | null;
+  detailHref: string;
+}
+
+export interface PartnerContactCard {
+  orgId: string;
+  name: string;
+  slug: string;
+  type: string;
+  city: string;
+  phone: string | null;
+  email: string | null;
+  whatsapp: string | null;
+  licenseNumber: string | null;
+  operatingSince: string | null;
+  cancellationSummary: string | null;
+  isMarketplaceVerified: boolean;
+  source: 'PARTNER_DIRECT' | 'CONCIERGE_DESK';
+}
+
+export interface CustomAffiliatedCard {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  badge: string;
+  category: string;
+  destination: string;
+  imageUrl: string | null;
+  priceInr: number | null;
+  priceUnitLabel: string;
+  ctaLabel: string;
+  ctaHref: string;
+  externalUrl: string | null;
+  organizationId: string | null;
+  operatorSlug: string | null;
+  operatorName: string | null;
+  verified: boolean;
+}
+
+export interface DestinationGuideSummary {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  author: string;
+  imageUrl: string | null;
+  publishedAt: string;
+}
+
+export interface MarketplaceSuggestion {
+  type: 'destination' | 'stay' | 'package' | 'listing';
+  label: string;
+  sublabel: string;
+  value: string;
+  href?: string;
+}
 
 export interface MarketplaceOrganization {
   id: string;
@@ -14,12 +104,14 @@ export interface MarketplaceOrganization {
   isMarketplaceVerified: boolean;
   domain?: string | null;
   domainVerified?: boolean;
+  hasDirectContact?: boolean;
   branding?: {
     agencyName?: string | null;
     tagline?: string | null;
     primaryColor?: string | null;
     supportPhone?: string | null;
     supportEmail?: string | null;
+    hasDirectContact?: boolean;
     logoUrl?: string | null;
     licenseNumber?: string | null;
     operatingSince?: string | null;
@@ -29,6 +121,7 @@ export interface MarketplaceOrganization {
 
 export interface MarketplaceProduct {
   id: string;
+  canonicalEntityId?: string;
   itemType: MarketplaceItemType;
   listingCategory?: string;
   title: string;
@@ -50,6 +143,12 @@ export interface MarketplaceProduct {
   inclusions: string[];
   cancellationPolicy: string | null;
   verifiedOperator: boolean;
+  bookingEligibility?: BookingEligibility;
+  availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'ON_REQUEST' | 'SOLD_OUT';
+  availableUnits?: number | null;
+  availabilityUpdatedAt?: string;
+  offerCount?: number;
+  offers?: PublicSupplierOffer[];
   organization: MarketplaceOrganization | null;
   detailHref: string;
   isFeatured: boolean;
@@ -110,12 +209,19 @@ export interface MarketplaceOperatorSummary extends MarketplaceOrganization {
 }
 
 export interface MarketplaceHomeResponse {
+  reviews?: { id:string; packageId:string; userName:string; text:string; rating:number; date:string }[];
   categories: MarketplaceCategoryTile[];
   collections: HomepageCollectionItem[];
   trendingPackages: MarketplaceProduct[];
   stays: MarketplaceProduct[];
+  houseboats?: MarketplaceProduct[];
   experiences: MarketplaceProduct[];
+  adventures?: MarketplaceProduct[];
+  dining?: MarketplaceProduct[];
   transport: MarketplaceProduct[];
+  agents?: MarketplaceOperatorSummary[];
+  affiliatedCustomCards?: CustomAffiliatedCard[];
+  guides?: DestinationGuideSummary[];
   seasonalCampaigns: SeasonalCampaignSummary[];
   destinations: MarketplaceDestinationSummary[];
   operators: MarketplaceOperatorSummary[];
@@ -137,6 +243,7 @@ export interface MarketplaceHomeResponse {
 }
 
 export interface MarketplaceCatalogParams {
+  listingId?: string;
   tab?: MarketplaceTab;
   category?: string;
   destination?: string;
@@ -144,6 +251,16 @@ export interface MarketplaceCatalogParams {
   minPrice?: number;
   maxPrice?: number;
   duration?: string;
+  difficulty?: string;
+  pickup?: string;
+  drop?: string;
+  checkIn?: string;
+  checkOut?: string;
+  rooms?: number;
+  adults?: number;
+  children?: number;
+  scheduleTime?: string;
+  diningTime?: string;
   verifiedOnly?: boolean;
   operatorSlug?: string;
   sort?: 'recommended' | 'price_asc' | 'price_desc' | 'rating';
@@ -160,6 +277,7 @@ export interface MarketplaceCatalogResponse {
   facets: {
     destinations: string[];
     categories: MarketplaceCategoryTile[];
+    styles?: string[];
   };
 }
 
@@ -213,6 +331,8 @@ export interface MarketplaceInquiryQuote {
 
 export interface TravelerTripRequest {
   id: string;
+  paymentUnderReview?: boolean;
+  sourceCta?: string | null;
   leadId?: string | null;
   customerName: string;
   destination: string;
@@ -248,12 +368,23 @@ export async function fetchMarketplaceCatalog(
 ): Promise<MarketplaceCatalogResponse> {
   const qs = new URLSearchParams();
   if (params.tab) qs.set('tab', params.tab);
+  if (params.listingId) qs.set('listingId',params.listingId);
   if (params.category) qs.set('category', params.category);
   if (params.destination) qs.set('destination', params.destination);
   if (params.search) qs.set('search', params.search);
   if (params.minPrice !== undefined) qs.set('minPrice', String(params.minPrice));
   if (params.maxPrice !== undefined) qs.set('maxPrice', String(params.maxPrice));
   if (params.duration) qs.set('duration', params.duration);
+  if (params.difficulty) qs.set('difficulty', params.difficulty);
+  if (params.pickup) qs.set('pickup', params.pickup);
+  if (params.drop) qs.set('drop', params.drop);
+  if (params.checkIn) qs.set('checkIn', params.checkIn);
+  if (params.checkOut) qs.set('checkOut', params.checkOut);
+  if (params.rooms) qs.set('rooms', String(params.rooms));
+  if (params.adults) qs.set('adults', String(params.adults));
+  if (params.children) qs.set('children', String(params.children));
+  if (params.scheduleTime) qs.set('scheduleTime', params.scheduleTime);
+  if (params.diningTime) qs.set('diningTime', params.diningTime);
   if (params.verifiedOnly) qs.set('verifiedOnly', 'true');
   if (params.operatorSlug) qs.set('operatorSlug', params.operatorSlug);
   if (params.sort) qs.set('sort', params.sort);
@@ -267,6 +398,67 @@ export async function fetchMarketplaceCatalog(
     throw new Error(`Marketplace search failed (${res.status})`);
   }
   return (await res.json()) as MarketplaceCatalogResponse;
+}
+
+export async function fetchMarketplaceSuggestions(
+  query: string,
+  tab: MarketplaceTab | 'houseboats',
+  signal?: AbortSignal
+): Promise<MarketplaceSuggestion[]> {
+  const qs = new URLSearchParams({ q: query, tab });
+  const res = await fetch(`${API_BASE_URL}/marketplace/suggest?${qs.toString()}`, {
+    headers: buildAuthHeaders(),
+    signal,
+  });
+  if (!res.ok) return [];
+  const data = (await res.json()) as { suggestions?: MarketplaceSuggestion[] };
+  return data.suggestions || [];
+}
+
+/** Authenticated-only: returns direct partner contact details stripped of private bank/commission data */
+export async function fetchAuthenticatedPartnerContacts(
+  orgIds: string[]
+): Promise<Record<string, PartnerContactCard>> {
+  if (!orgIds.length) return {};
+  const qs = new URLSearchParams({ orgIds: Array.from(new Set(orgIds)).slice(0, 40).join(',') });
+  const res = await fetch(`${API_BASE_URL}/marketplace/contacts?${qs.toString()}`, {
+    headers: buildAuthHeaders(),
+    cache: 'no-store',
+  });
+  if (!res.ok) return {};
+  const data = (await res.json()) as { contacts?: Record<string, PartnerContactCard> };
+  return data.contacts || {};
+}
+
+export async function revalidateMarketplaceOfferApi(payload: {
+  offerId: string;
+  sourceItemType: 'HOTEL' | 'LISTING' | 'PACKAGE' | 'CAB';
+  sourceItemId: string;
+  quantity?: number;
+  roomCategory?: string;
+  checkIn?: string;
+  checkOut?: string;
+}) {
+  const res = await fetch(`${API_BASE_URL}/marketplace/offers/revalidate`, {
+    method: 'POST',
+    headers: buildAuthHeaders(),
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || 'Offer is no longer available');
+  }
+  return data as {
+    valid: boolean;
+    offerId: string;
+    priceInr: number;
+    taxRatePct: number;
+    cancellationPolicy: string | null;
+    availableUnits: number | null;
+    bookingEligibility: BookingEligibility;
+    checkedAt: string;
+  };
 }
 
 export async function fetchOperatorStorefront(slug: string): Promise<OperatorStorefrontResponse> {
@@ -283,7 +475,7 @@ export async function fetchWishlistApi(): Promise<WishlistRecord[]> {
   const res = await fetch(`${API_BASE_URL}/marketplace/wishlist`, {
     headers: buildAuthHeaders(),
   });
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error('Could not load saved trips');
   const data = (await res.json()) as { items?: WishlistRecord[] };
   return data.items || [];
 }
@@ -305,9 +497,10 @@ export async function mergeWishlistApi(items: WishlistRecord[]): Promise<Wishlis
     headers: buildAuthHeaders(),
     body: JSON.stringify({ items }),
   });
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error('Could not sync saved trips');
   const data = (await res.json()) as { items?: WishlistRecord[] };
-  return data.items || [];
+  if (!Array.isArray(data.items)) throw new Error('Missing wishlist response');
+  return data.items;
 }
 
 export async function removeWishlistApi(itemType: MarketplaceItemType, itemId: string): Promise<boolean> {
@@ -322,6 +515,15 @@ export async function removeWishlistApi(itemType: MarketplaceItemType, itemId: s
 }
 
 export interface QuoteRequestPayload {
+  pickup?:string;
+  drop?:string;
+  time?:string;
+  sourceItemId?: string;
+  sourceItemType?: MarketplaceItemType;
+  checkIn?: string;
+  checkOut?: string;
+  rooms?: number;
+  roomCategory?: string;
   customerName: string;
   phone: string;
   email?: string;
@@ -356,7 +558,7 @@ export async function fetchMyTripQuoteRequests(): Promise<TravelerTripRequest[]>
   const res = await fetch(`${API_BASE_URL}/marketplace/my-requests`, {
     headers: buildAuthHeaders(),
   });
-  if (!res.ok) return [];
+  if (!res.ok) throw new Error('Could not load your proposals.');
   const body = (await res.json()) as { requests?: TravelerTripRequest[] };
   return body.requests || [];
 }

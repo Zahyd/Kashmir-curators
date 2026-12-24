@@ -103,17 +103,22 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
   }, [loadReservations, refreshSignal]);
 
   useEffect(() => {
-    const activeHotelId = dispatchForm.hotelId || (selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '');
-    if (activeHotelId && !dispatchForm.hotelId) {
-      setDispatchForm((f) => ({ ...f, hotelId: activeHotelId }));
+    const hotelId = selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id;
+    if (!hotelId) return;
+    setDispatchForm(f => f.hotelId && (selectedHotelId === 'ALL' || f.hotelId === hotelId)
+      ? f : { ...f, hotelId, roomType: '', ratePerNight: '', totalAmount: '' });
+  }, [selectedHotelId, hotels]);
+
+  useEffect(() => {
+    let current = true;
+    setCategories([]);
+    if (dispatchForm.hotelId) {
+      hospitalityApi.getCategories(dispatchForm.hotelId)
+        .then(cats => { if (current && Array.isArray(cats)) setCategories(cats); })
+        .catch(() => { /* The free-text field remains available. */ });
     }
-    if (activeHotelId) {
-      hospitalityApi
-        .getCategories(activeHotelId)
-        .then((cats) => setCategories(Array.isArray(cats) ? cats : []))
-        .catch(() => setCategories([]));
-    }
-  }, [dispatchForm.hotelId, selectedHotelId, hotels]);
+    return () => { current = false; };
+  }, [dispatchForm.hotelId]);
 
   const handleDispatchCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,7 +147,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
         guestPhone: dispatchForm.guestPhone.trim() || undefined,
         checkIn: dispatchForm.checkIn,
         checkOut: dispatchForm.checkOut,
-        roomType: dispatchForm.roomType || 'Standard Room',
+        roomType: dispatchForm.roomType.trim() || 'Standard',
         roomsCount: rooms,
         mealPlan: dispatchForm.mealPlan,
         paymentStatus: dispatchForm.paymentStatus,
@@ -216,12 +221,27 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
   };
 
   const handleOpenLogs = async (res: ReservationRecord) => {
+    setEmailLogs([]);
     setEmailLogsTarget(res);
     try {
       const logs = await hospitalityApi.getReservationEmailLogs(res.id);
       setEmailLogs(Array.isArray(logs) ? logs : []);
     } catch {
       setEmailLogs([]);
+    }
+  };
+
+  const clearInterruptedEmail = async (log: EmailDispatchRecord) => {
+    if (!emailLogsTarget || !window.confirm(`Have you checked the provider history and verified this email to ${log.recipientEmail} was never sent?`)) return;
+    setSubmitting(true);
+    try {
+      await hospitalityApi.releaseInterruptedEmail(emailLogsTarget.id, log.id, log.attempts);
+      setEmailLogs(current => current.map(entry => entry.id === log.id ? { ...entry, status: 'FAILED' } : entry));
+      toast.success('Review recorded. You can now resend the email from the reservation.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Could not record the delivery review.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -341,7 +361,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                   {hotels.map((h) => (
                     <DropdownMenuItem
                       key={h.id}
-                      onClick={() => setDispatchForm((f) => ({ ...f, hotelId: h.id }))}
+                      onClick={() => setDispatchForm(f => ({ ...f, hotelId: h.id, roomType: '', ratePerNight: '', totalAmount: '' }))}
                     >
                       {h.name}
                     </DropdownMenuItem>
@@ -359,12 +379,12 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                     setDispatchForm((f) => ({
                       ...f,
                       roomType: e.target.value,
-                      ratePerNight: cat ? String(cat.basePrice) : f.ratePerNight,
+                      ratePerNight: cat ? String(cat.basePrice) : '',
                     }));
                   }}
                   className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
                 >
-                  <option value="">Select Category</option>
+                  <option value="">Standard (no preference)</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.name}>
                       {c.name} (₹{c.basePrice.toLocaleString('en-IN')})
@@ -511,7 +531,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                     </td>
                     <td className="py-3.5 px-4 space-y-1">
                       <Badge variant={res.guestVoucherDispatched ? 'default' : 'outline'} className="text-[11px]">
-                        {res.guestVoucherDispatched ? 'Voucher Dispatched' : res.status}
+                        {res.guestVoucherDispatched && res.status === 'Confirmed' ? 'Voucher Dispatched' : res.status}
                       </Badge>
                       <p className="text-[11px] text-muted-foreground">{res.paymentStatus || 'Unpaid'}</p>
                     </td>
@@ -548,6 +568,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                             <Button
                               size="sm"
                               variant="outline"
+                              disabled={res.idempotencyKey?.startsWith('marketplace:') && !['Confirmed', 'Checked-In', 'Checked-Out'].includes(res.status)}
                               onClick={() => {
                                 setVoucherTarget(res);
                                 setVoucherForm({ recipientEmail: res.guestEmail || '', customNotes: '' });
@@ -559,15 +580,20 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => handleResendEmail(res, 'REMINDER')}
+                              disabled={!['Pending', 'Sent', 'Hold'].includes(res.status)}
+                              onClick={() => handleResendEmail(res, res.status === 'Pending' ? 'CONFIRMATION_REQUEST' : 'REMINDER')}
                               className="h-7 px-2 text-xs"
                             >
-                              Remind Hotel
+                              {res.status === 'Pending' ? 'Send to Hotel' : 'Remind Hotel'}
                             </Button>
-                            {res.status !== 'Checked-In' && res.status !== 'Checked-Out' && (
+                            {(res.status === 'Confirmed' || (!res.idempotencyKey?.startsWith('marketplace:') && ['Pending', 'Sent', 'Hold'].includes(res.status))) && (
+                              res.roomsCount > 1 || !res.assignedRoomNumber ? (
+                                <a className="text-xs underline" href="/hospitality?tab=overview">Assign rooms at check-in</a>
+                              ) : (
                               <Button size="sm" variant="outline" onClick={() => handleCheckIn(res)} className="h-7 px-2 text-xs gap-1">
                                 <LogIn className="h-3 w-3" /> In
                               </Button>
+                              )
                             )}
                             {res.status === 'Checked-In' && (
                               <Button size="sm" variant="outline" onClick={() => handleCheckOut(res)} className="h-7 px-2 text-xs gap-1">
@@ -576,7 +602,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                             )}
                           </>
                         )}
-                        {canDelete && (
+                        {canDelete && !res.idempotencyKey?.startsWith('marketplace:') && res.status !== 'Checked-In' && (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -713,6 +739,13 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                   <p className="text-muted-foreground">
                     To: {log.recipientEmail} • Provider: {log.provider}
                   </p>
+                  {log.lastAttemptAt && <p>Last attempt: {new Date(log.lastAttemptAt).toLocaleString()}</p>}
+                  {log.status === 'DELIVERY_UNKNOWN' && <>
+                    <p>Delivery was interrupted. Check the provider’s sent messages before trying again.</p>
+                    {canMutate && <Button size="sm" variant="outline" disabled={submitting} onClick={() => clearInterruptedEmail(log)}>
+                      I verified this email was not sent
+                    </Button>}
+                  </>}
                 </div>
               ))
             )}

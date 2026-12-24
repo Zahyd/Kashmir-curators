@@ -40,17 +40,6 @@ const DEFAULT_DESTINATIONS = [
   'Gurez Valley',
 ];
 
-const DEFAULT_CATEGORIES = [
-  'Heritage Houseboat',
-  'Skiing & Gondola',
-  'Luxury Retreat',
-  'Honeymoon',
-  'Family Tour',
-  'Alpine Trek',
-  'Shikara & Cultural',
-  '4x4 SUV',
-];
-
 const BUDGET_CAPS = [
   { label: 'Any budget', value: '' },
   { label: 'Under ₹15,000', value: '15000' },
@@ -64,7 +53,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   onChange,
   onReset,
   destinations = DEFAULT_DESTINATIONS,
-  categories = DEFAULT_CATEGORIES,
+  categories = [],
   resultCount,
   className,
 }) => {
@@ -91,7 +80,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           <option value="featured">Recommended curation</option>
           <option value="price_asc">Price: Low to high</option>
           <option value="price_desc">Price: High to low</option>
-          <option value="newest">Newly verified</option>
+          <option value="rating">Highest rated</option>
         </select>
       </div>
 
@@ -114,7 +103,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       {/* Destination */}
       <div className="space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">
-          Valley / Corridor
+          Destination
         </p>
         <div className="flex flex-wrap gap-1.5">
           <button
@@ -132,6 +121,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           {destinations.map((dest) => (
             <button
               key={dest}
+              aria-pressed={filters.destination === dest}
               type="button"
               onClick={() => onChange({ destination: filters.destination === dest ? '' : dest })}
               className={cn(
@@ -148,28 +138,32 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Category */}
-      <div className="space-y-2">
+      {categories.length > 0 && <div className="space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">
-          Experience / Stay style
+          Category
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {categories.map((cat) => (
+          {categories.map((cat) => {
+            const value = cat === 'Houseboats' ? 'houseboat' : cat;
+            const selected = filters.category.toLowerCase() === value.toLowerCase();
+            return (
             <button
               key={cat}
               type="button"
-              onClick={() => onChange({ category: filters.category === cat ? '' : cat })}
+              aria-pressed={selected}
+              onClick={() => onChange({ category: selected ? '' : value })}
               className={cn(
                 'px-3 py-1.5 rounded-lg text-xs font-medium border dds-transition dds-focus-ring',
-                filters.category === cat
+                selected
                   ? 'bg-[#C68B3C]/20 text-[var(--dds-ink-primary)] border-[#C68B3C]'
                   : 'bg-[var(--dds-bg-surface)] text-[var(--dds-ink-secondary)] dds-hairline hover:bg-[var(--dds-bg-subtle)]'
               )}
             >
               {cat}
             </button>
-          ))}
+          );})}
         </div>
-      </div>
+      </div>}
 
       {/* Max Budget */}
       <div className="space-y-2">

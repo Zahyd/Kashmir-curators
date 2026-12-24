@@ -332,7 +332,10 @@ export default function CMSHotels() {
 
   const fetchHotels = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/hotels?all=true`);
+      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/hotels?all=true`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (!response.ok) {
         throw new Error(`Server returned ${response.status}`);
       }

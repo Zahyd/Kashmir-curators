@@ -409,7 +409,7 @@ export function PartnerHubPage() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] font-sans text-[var(--dds-ink-primary)] flex flex-col dds-transition">
       <Navbar />
 
-      <main className="flex flex-1 flex-col pt-14">
+      <main className="flex flex-1 flex-col">
         {/* Destination OS Onboarding Header Strip */}
         <div className="border-b border-white/10 bg-[#090F0D] dds-os-grid-bg text-white">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">

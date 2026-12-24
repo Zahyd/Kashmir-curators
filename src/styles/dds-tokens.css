@@ -135,23 +135,37 @@
 }
 
 @font-face {
-  font-family: "Bricolage Fallback";
-  src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans");
-  size-adjust: 97%;
-  ascent-override: 96%;
-  descent-override: 24%;
+  font-family: "Archivo Fallback";
+  src: local("Arial Black"), local("Arial Bold"), local("Liberation Sans");
+  size-adjust: 98%;
+  ascent-override: 92%;
+  descent-override: 22%;
   line-gap-override: 0%;
 }
 
-.dds-editorial-title {
-  font-family: "Bricolage Grotesque", "Bricolage Fallback", Arial, sans-serif;
+.dds-serif-display {
+  font-family: "Archivo", "Archivo Fallback", "Manrope", Arial, sans-serif;
+  font-weight: 800;
   letter-spacing: -0.04em;
-  font-weight: 700;
+  text-transform: none;
+}
+
+.dds-commerce-display {
+  font-family: "Archivo", "Archivo Fallback", "Manrope", Arial, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.045em;
+  line-height: 0.94;
+}
+
+.dds-editorial-title {
+  font-family: "Archivo", "Archivo Fallback", "Manrope", Arial, sans-serif;
+  letter-spacing: -0.035em;
+  font-weight: 800;
 }
 
 .dds-os-display {
-  font-family: "Bricolage Grotesque", "Bricolage Fallback", Arial, sans-serif;
-  letter-spacing: -0.045em;
+  font-family: "Archivo", "Archivo Fallback", "Manrope", Arial, sans-serif;
+  letter-spacing: -0.04em;
   font-weight: 800;
   font-optical-sizing: auto;
 }

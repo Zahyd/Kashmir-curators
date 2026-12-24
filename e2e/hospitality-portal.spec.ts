@@ -384,6 +384,7 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
     expect(createRes.status()).toBe(201);
     const createdBooking = await createRes.json();
     expect(createdBooking.guestName).toBe('Tariq Lone');
+    expect(createdBooking.roomType).toBe('Standard');
 
     // Reload persistence check
     await page.reload();
@@ -471,6 +472,42 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
 
     errors.assertZeroErrors();
     await ctx.close();
+  });
+
+  test('checks in a two-room party together and sends both rooms to housekeeping', async ({ page, request }) => {
+    const { token } = await seedTeamHospitalitySession(page.context(), request, 'OPS001');
+    const headers = { Authorization: `Bearer ${token}` };
+    const hotelId = 'h-hotel-gulmarg-1';
+    const created = await request.post(`${API_ORIGIN}/api/hospitality/reservations`, {
+      headers, data: {
+        hotelId, guestName: 'Two Room Party', roomType: 'Alpine Luxury Room', roomsCount: 2,
+        checkIn: futureDateStr(10), checkOut: futureDateStr(12), dispatchEmailImmediately: false,
+      },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    const confirmed = await request.post(`${API_ORIGIN}/api/hospitality/reservations/${id}/confirm`, {
+      headers, data: { hotelConfirmationNumber: 'CRS-TWO', confirmedRoomsCount: 2 },
+    });
+    expect(confirmed.status()).toBe(200);
+    await page.goto(`${PORTAL_URL}?tab=overview`);
+    const row = page.getByRole('row').filter({ hasText: 'Two Room Party' });
+    await row.getByRole('button', { name: 'Check-In', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Room 1 of 2').selectOption('201');
+    await expect(dialog.getByLabel('Room 2 of 2').locator('option[value="201"]')).toBeDisabled();
+    await dialog.getByLabel('Room 2 of 2').selectOption('203');
+    await dialog.getByRole('button', { name: 'Complete Check-In' }).click();
+    await expect(row).toContainText('Rooms 201, 203');
+    await page.reload();
+    await expect(row).toContainText('Rooms 201, 203');
+    await row.getByRole('button', { name: 'Check-Out', exact: true }).click();
+    await expect(row).toContainText('Checked-Out');
+    const tasks = await request.get(`${API_ORIGIN}/api/hotels/operations/housekeeping?hotelId=${hotelId}`, { headers });
+    expect(tasks.ok()).toBe(true);
+    const turnovers = (await tasks.json()).filter((task: { taskType: string; notes: string }) =>
+      task.taskType === 'TURNOVER' && task.notes?.includes('Two Room Party'));
+    expect(turnovers.map((task: { roomNumber: string }) => task.roomNumber).sort()).toEqual(['201', '203']);
   });
 
   test('T2.2: completes Employee Attendance cycle (Clock In -> Take Break -> Resume Work -> Clock Out) with reload persistence', async ({

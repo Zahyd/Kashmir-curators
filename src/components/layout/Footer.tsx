@@ -15,7 +15,8 @@ import {
   BedDouble,
 } from 'lucide-react';
 import { BRAND_CONFIG } from '@/config/brand';
-import { Logo } from '@/components/ui/Logo';
+import { ValleyMark } from './ValleyMark';
+import { MarketplaceConsentBanner } from '@/components/marketplace/MarketplaceConsentBanner';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { useCurrency, SUPPORTED_CURRENCIES, CurrencyCode } from '@/contexts/CurrencyContext';
 import { useLandingPageContent } from '@/hooks/useLandingPageContent';
@@ -26,7 +27,7 @@ const DEFAULT_COLLECTIONS = [
   { label: 'Hotels & Houseboats', href: '/hotels' },
   { label: 'Experiences & Activities', href: '/experiences' },
   { label: '4x4 Mountain Transport', href: '/cabs' },
-  { label: 'Road Radar & Passes', href: '/travel-status', isLive: true },
+  { label: 'Road conditions', href: '/travel-status', isLive: false },
   { label: 'Saved Wishlist', href: '/wishlist' },
   { label: `About ${BRAND_CONFIG.name}`, href: '/about' },
 ];
@@ -54,13 +55,13 @@ export default function Footer() {
   const { footer: footerInfo, socialMedia: socialLinks } = useLandingPageContent();
 
   return (
-    <footer className="bg-[#090F0D] text-[#FAF9F6] border-t border-white/10 dds-os-grid-bg">
+    <footer className="kc-footer bg-[#0B3028] text-[#F8F7F4]">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
           {/* Col 1: Brand Atelier Identity */}
           <div className="sm:col-span-2 lg:col-span-4 space-y-5">
             <Link to="/" className="inline-block dds-focus-ring rounded">
-              <Logo className="h-11 sm:h-12 w-auto" isDarkBg />
+              <ValleyMark />
               <span className="sr-only">{BRAND_CONFIG.name} Home</span>
             </Link>
             <p className="text-white/70 leading-relaxed max-w-sm text-xs sm:text-sm">
@@ -153,7 +154,7 @@ export default function Footer() {
           {/* Col 3: Corridors */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
-              Valley Corridors
+              Destinations
             </h3>
             <ul className="space-y-2.5">
               {DEFAULT_GEOGRAPHY.map((geo) => (
@@ -172,7 +173,7 @@ export default function Footer() {
           {/* Col 4: Partner OS */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#6EE7B7] font-semibold">
-              Partner Ecosystem
+              Partners
             </h3>
             <ul className="space-y-2.5">
               {B2B_ECOSYSTEM.map((item) => {
@@ -262,12 +263,10 @@ export default function Footer() {
               ))}
             </div>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-[#6EE7B7] text-[11px] font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>J&K Tourism Registered</span>
-            </span>
+            <a className="text-xs underline" href="/images/kashmir/credits.txt">Photo credits</a>
           </div>
         </div>
+        <MarketplaceConsentBanner />
       </div>
     </footer>
   );

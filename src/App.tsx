@@ -10,7 +10,6 @@ import { LeadCaptureProvider } from "@/contexts/LeadCaptureContext";
 import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { ProductComparisonDrawer } from "@/components/marketplace/ProductComparisonDrawer";
-import { MarketplaceConsentBanner } from "@/components/marketplace/MarketplaceConsentBanner";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import EmergencyBanner from "./components/layout/EmergencyBanner";
 import PageLoading from "./components/layout/PageLoading";
@@ -218,7 +217,6 @@ const App = () => {
                     </ErrorBoundary>
                     <Suspense fallback={null}>
                       <ProductComparisonDrawer />
-                      <MarketplaceConsentBanner />
                     </Suspense>
                   </BrowserRouter>
                   </DDSMotionProvider>

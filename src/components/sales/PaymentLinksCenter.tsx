@@ -27,7 +27,7 @@ interface PaymentLinksCenterProps {
 }
 
 type EnrichedLedgerItem = PaymentLedgerItem & {
-  derivedStatus: 'VERIFIED' | 'PENDING' | 'FAILED';
+  derivedStatus: 'VERIFIED' | 'PENDING' | 'FAILED' | 'REFUNDED';
   inquiry?: SalesInquiry | null;
   booking?: { id: string; itemName: string; totalAmount: number; status: string } | null;
 };
@@ -44,7 +44,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'VERIFIED' | 'PENDING' | 'FAILED'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'VERIFIED' | 'PENDING' | 'FAILED' | 'REFUNDED'>('ALL');
   const [search, setSearch] = useState('');
   const [leadPickerQuery, setLeadPickerQuery] = useState('');
   const [page, setPage] = useState(1);
@@ -136,7 +136,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="bg-[#0B0F17] border-emerald-500/25 p-5 rounded-2xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Verified Collections</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Collections after refunds</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="text-2xl font-bold text-white flex items-center gap-1">
@@ -204,7 +204,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
               </div>
 
               <div className="flex items-center bg-white/5 border border-white/10 rounded-xl p-0.5">
-                {(['ALL', 'VERIFIED', 'PENDING', 'FAILED'] as const).map((st) => (
+                {(['ALL', 'VERIFIED', 'PENDING', 'FAILED', 'REFUNDED'] as const).map((st) => (
                   <button
                     key={st}
                     onClick={() => {
@@ -290,7 +290,7 @@ export default function PaymentLinksCenter({ inquiries, onSelectInquiry }: Payme
                     <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                       <div className="text-right">
                         <div className="text-base font-bold text-white">
-                          ₹{Number(tx.amount || 0).toLocaleString('en-IN')}
+                          {tx.derivedStatus === 'REFUNDED' ? '−' : ''}₹{Number(tx.amount || 0).toLocaleString('en-IN')}
                         </div>
                         <div className="text-[10px] text-white/40 uppercase">{tx.type}</div>
                       </div>

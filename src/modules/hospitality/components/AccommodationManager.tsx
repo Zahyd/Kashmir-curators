@@ -271,11 +271,13 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
     try {
       await hospitalityApi.updateRoom(room.id, {
         status: nextStatus,
-        operationalStatus: nextStatus === 'AVAILABLE' ? 'AVAILABLE_CLEAN' : 'UNDER_MAINTENANCE',
+        operationalStatus: nextStatus === 'AVAILABLE'
+          ? (['CLEAN', 'INSPECTED'].includes(room.housekeeping) ? 'AVAILABLE_CLEAN' : 'AVAILABLE_DIRTY')
+          : 'UNDER_MAINTENANCE',
       });
       toast.success(`Room ${room.roomNumber} marked ${nextStatus === 'AVAILABLE' ? 'Available' : 'Blocked / Sold Out'}`);
-    } catch {
-      toast.error('Failed to update status');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update status');
       await fetchData();
     }
   };

@@ -7,19 +7,9 @@ import { clearPrimaryAuthToken, getPrimaryAuthToken, setPrimaryAuthToken } from 
 import { neonAuth } from '@/lib/neonAuth';
 import type { ServerPortalAccessContext } from '@/lib/portalRoutingEngine';
 import { setSentryUserContext } from '@/lib/sentry';
+import type { CustomerBooking as Booking } from '@/modules/customer-profile/types';
 
 const API_URL = API_BASE_URL;
-
-interface Booking {
-  id: string;
-  type: 'package' | 'hotel' | 'cab';
-  itemName: string;
-  bookingDate: string;
-  status: 'confirmed' | 'pending' | 'cancelled' | 'completed';
-  totalAmount: number;
-  details: Record<string, any>;
-  createdAt: string;
-}
 
 interface Profile {
   id: string;
@@ -332,8 +322,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const addBooking = async (booking: any) => {
-    if (!token) return;
-    try {
+    if (!token) throw new Error('Please sign in to make a booking.');
       const response = await fetch(`${API_URL}/bookings`, {
         method: 'POST',
         headers: { 
@@ -345,24 +334,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           itemName: booking.item_name,
           bookingDate: booking.booking_date,
           totalAmount: booking.total_amount,
+          hotelId: booking.hotelId,
+          packageId: booking.packageId,
+          cabId: booking.cabId,
           details: booking.details
         })
       });
       
-      if (response.ok) {
-        fetchBookings(token);
-      } else {
-        toast.error('Failed to save booking');
-      }
-    } catch (error) {
-      toast.error('Network error saving booking');
-    }
+      if (!response.ok) throw new Error('Failed to save booking');
+      void fetchBookings(token);
   };
 
   const cancelBooking = async (bookingId: string) => {
-    if (!token) return;
-    try {
-      const response = await fetch(`${API_URL}/bookings/${bookingId}`, {
+    if (!token) throw new Error('Sign in again to cancel your booking.');
+    const response = await fetch(`${API_URL}/bookings/${bookingId}`, {
         method: 'PATCH',
         headers: { 
           'Content-Type': 'application/json',
@@ -371,14 +356,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ status: 'cancelled' })
       });
       
-      if (response.ok) {
-        fetchBookings(token);
-      } else {
-        toast.error('Failed to cancel booking');
-      }
-    } catch (error) {
-      toast.error('Network error cancelling booking');
+    if (!response.ok) {
+      const result = await response.json().catch(() => null);
+      throw new Error(result?.error || 'Failed to cancel booking');
     }
+    await fetchBookings(token);
   };
 
   const refreshBookings = async () => {

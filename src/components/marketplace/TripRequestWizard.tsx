@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { dateKey, isStay, localDay, todayInMarket } from '@/lib/storefront';
+import { addDays, differenceInCalendarDays } from 'date-fns';
 import { Loader2, CheckCircle2, Sparkles, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -16,7 +18,22 @@ import {
   type MarketplaceProduct,
 } from '@/lib/marketplaceApi';
 
+export interface TripDraft {
+  destination:string;
+  duration?:string;
+  checkIn?:string;
+  checkOut?:string;
+  rooms?:number;
+  adults?:number;
+  children?:number;
+  notes?:string;
+  accommodation?:string;
+  sourceItemId?:string;
+  sourceItemType?:MarketplaceProduct['itemType'];
+  roomCategory?:string;
+}
 interface TripRequestWizardProps {
+  draft?:TripDraft;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   prefillProduct?: MarketplaceProduct | null;
@@ -30,21 +47,34 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
   prefillProduct = null,
   prefillOperatorSlug = null,
   prefillOperatorName = null,
+  draft,
 }) => {
+  const [params] = useSearchParams();
   const { user, isAuthenticated } = useAuth();
   const { trackEvent } = useMarketplace();
 
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [destination, setDestination] = useState('Srinagar & Gulmarg');
-  const [duration, setDuration] = useState('5 Nights / 6 Days');
+  const [destination, setDestination] = useState('');
+  const [duration, setDuration] = useState('');
   const [adultsCount, setAdultsCount] = useState(2);
   const [childrenCount, setChildrenCount] = useState(0);
-  const [budget, setBudget] = useState('₹40,000 – ₹75,000');
-  const [accommodation, setAccommodation] = useState('4-Star Boutique / Houseboat');
+  const [budget, setBudget] = useState('');
+  const [checkIn,setCheckIn] = useState('');
+  const [checkOut,setCheckOut] = useState('');
+  const [rooms,setRooms] = useState(1);
+  const arrival = localDay(checkIn);
+  const departure = localDay(checkOut);
+  const customStay = !draft && !prefillProduct && params.get('tab') === 'stays';
+  const hotel = (draft?.sourceItemType || prefillProduct?.itemType) === 'HOTEL';
+  const stay = customStay || hotel || (!!prefillProduct && isStay(prefillProduct));
+  const nights = stay && arrival && departure ? differenceInCalendarDays(departure, arrival) : null;
+  const tripDuration = nights === null ? duration : `${nights} ${nights === 1 ? 'night' : 'nights'}`;
+  const accommodation = draft?.accommodation || (stay ? prefillProduct?.title : undefined)
+    || (customStay && params.get('category') === 'houseboat' ? 'Houseboat' : undefined);
   const [notes, setNotes] = useState('');
-  const [consentAccepted, setConsentAccepted] = useState(true);
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedLeadId, setSubmittedLeadId] = useState<string | null>(null);
   const [wasDeduplicated, setWasDeduplicated] = useState(false);
@@ -53,16 +83,22 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
     if (open) {
       setSubmittedLeadId(null);
       setWasDeduplicated(false);
-      if (user?.name && !customerName) setCustomerName(user.name);
-      if (user?.email && !email) setEmail(user.email);
-      if (user?.phone && !phone) setPhone(user.phone);
-      if (prefillProduct) {
-        setDestination(prefillProduct.destination || 'Kashmir');
-        setDuration(prefillProduct.durationLabel || '5 Nights / 6 Days');
-        setNotes(`Interested in: ${prefillProduct.title}`);
-      }
+      setCustomerName(user?.name || '');
+      setEmail(user?.email || '');
+      setPhone(user?.phone || '');
+      setConsentAccepted(false);
+      setBudget('');
+      setDestination(draft?.destination || params.get('drop') || prefillProduct?.destination || params.get('destination') || 'Kashmir');
+      setDuration(draft?.duration || (prefillProduct?.itemType === 'PACKAGE' ? prefillProduct.durationLabel : '') || 'Flexible');
+      setAdultsCount(draft?.adults || Number(params.get('adults') || 2));
+      setChildrenCount(draft?.children ?? Number(params.get('children') || 0));
+      setRooms(draft?.rooms || Number(params.get('rooms') || 1));
+      setCheckIn(draft?.checkIn || params.get('checkIn') || '');
+      setCheckOut(draft?.checkOut || params.get('checkOut') || '');
+      const time = params.get('scheduleTime') || params.get('diningTime');
+      setNotes([draft?.notes, prefillProduct?.title, params.get('pickup') && `Pickup: ${params.get('pickup')}`, time && `Requested time: ${time} IST`].filter(Boolean).join('\n'));
     }
-  }, [open, user, prefillProduct, customerName, email, phone]);
+  }, [open, user, prefillProduct, params, draft]);
 
   const resolvedOperatorSlug =
     prefillOperatorSlug || prefillProduct?.organization?.slug || undefined;
@@ -84,11 +120,20 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
         phone: phone.trim(),
         email: email.trim() || undefined,
         destination: destination.trim(),
-        duration: duration.trim(),
+        duration: tripDuration.trim(),
         adultsCount,
         childrenCount,
         budget,
         accommodation,
+        sourceItemId:draft?.sourceItemId || prefillProduct?.id,
+        sourceItemType:draft?.sourceItemType || prefillProduct?.itemType,
+        roomCategory:draft?.roomCategory,
+        pickup:params.get('pickup') || undefined,
+        drop:params.has('drop') ? destination.trim() : undefined,
+        time:params.get('scheduleTime') || params.get('diningTime') || undefined,
+        checkIn:checkIn || undefined,
+        checkOut:stay && checkIn && checkOut ? checkOut : undefined,
+        rooms:stay ? rooms : undefined,
         notes: notes.trim() || undefined,
         targetOperatorSlug: resolvedOperatorSlug,
         consentAccepted: true,
@@ -107,8 +152,8 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
       });
       toast.success(
         res.deduplicated
-          ? 'Updated your recent quotation request cleanly.'
-          : 'Trip quotation request dispatched!'
+          ? 'You already have a recent request for this trip.'
+          : 'Quote requested. Your booking is awaiting a proposal.'
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Unable to submit trip request';
@@ -120,7 +165,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg bg-[#FAF7F2] text-[#111827] border border-[#E7E2D8]">
+      <DialogContent data-lenis-prevent className="kc-sheet kc-quote sm:max-w-xl max-h-[90dvh] overflow-y-auto bg-[#F8F7F4] text-[#121513] border border-[#E7E2D8]">
         <DialogHeader>
           <DialogTitle className="font-editorial text-2xl font-bold text-[#14362B]">
             {resolvedOperatorName
@@ -128,7 +173,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
               : 'Request Tailored Kashmir Quotes'}
           </DialogTitle>
           <DialogDescription className="text-xs sm:text-sm text-[#4B5563]">
-            Submit one structured brief. Receive itemized quotations from verified operators and compare them side-by-side.
+            Review your trip details. You can compare offers before making a payment. No rooms or services are reserved yet.
           </DialogDescription>
         </DialogHeader>
 
@@ -139,11 +184,12 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
             </span>
             <div>
               <h3 className="font-editorial text-xl font-bold text-[#111827]">
-                {wasDeduplicated ? 'Existing Request Matched' : 'Quotation Brief Dispatched'}
+                {wasDeduplicated ? 'We already have this request' : 'Quote request sent'}
               </h3>
-              <p className="text-xs text-[#4B5563] mt-1">
+              {submittedLeadId !== 'SUBMITTED' && <p className="text-sm text-[#4B5563] mt-1">
                 Reference ID: <strong className="font-mono text-[#14362B]">{submittedLeadId}</strong>
-              </p>
+              </p>}
+              {!isAuthenticated && <p className="text-sm mt-3">Your planner can reach you by phone.{email && ' Sign in with the email you provided to review your quotes.'}</p>}
             </div>
             <div className="flex flex-col sm:flex-row gap-2 justify-center pt-2">
               {isAuthenticated && (
@@ -155,6 +201,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                   Compare Quotes in My Trips
                 </Link>
               )}
+              {!isAuthenticated && email && <Link className="kc-pill" to="/auth?redirect=%2Fprofile%3Ftab%3Dproposals">Sign in to track</Link>}
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
@@ -173,6 +220,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 </label>
                 <input
                   required
+                  aria-label="Full name" minLength={2} maxLength={120} autoComplete="name"
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   placeholder="e.g. Aarav Sharma"
@@ -185,6 +233,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 </label>
                 <input
                   required
+                  aria-label="Phone" minLength={6} maxLength={32} autoComplete="tel" type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"
@@ -198,6 +247,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 <label className="block text-xs font-semibold text-[#374151] mb-1">Email</label>
                 <input
                   type="email"
+                  aria-label="Email" autoComplete="email" readOnly={!!user?.email}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="traveler@example.com"
@@ -210,6 +260,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 </label>
                 <input
                   required
+                  aria-label="Destinations" minLength={2} maxLength={120}
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg bg-white border border-[#E7E2D8] text-sm focus:outline-none focus:border-[#D9822B]"
@@ -217,11 +268,28 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <label>{stay ? 'Check-in' : 'Travel date'}{hotel && ' *'}
+                <input type="date" required={hotel} min={todayInMarket()} value={checkIn} onChange={e=>{
+                  setCheckIn(e.target.value);
+                  if (!e.target.value || e.target.value >= checkOut) setCheckOut('');
+                }} className="block w-full rounded-lg p-2 h-10 mt-1"/>
+              </label>
+              {stay && <label>Check-out{hotel && ' *'}
+                <input type="date" min={arrival ? dateKey(addDays(arrival,1)) : undefined} max={arrival ? dateKey(addDays(arrival,60)) : undefined} disabled={!arrival} required={!!arrival} value={checkOut} onChange={e=>setCheckOut(e.target.value)} className="block w-full rounded-lg p-2 h-10 mt-1"/>
+              </label>}
+              {stay && <label>Rooms
+                <input type="number" min={1} max={20} value={rooms} onChange={e=>setRooms(Number(e.target.value))} className="block w-full rounded-lg p-2 h-10 mt-1"/>
+              </label>}
+              <label>Children
+                <input type="number" min={0} max={20} value={childrenCount} onChange={e=>setChildrenCount(Number(e.target.value))} className="block w-full rounded-lg p-2 h-10 mt-1"/>
+              </label>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#374151] mb-1">Duration</label>
                 <input
-                  value={duration}
+                  aria-label="Duration" readOnly={nights !== null} value={tripDuration} maxLength={60}
                   onChange={(e) => setDuration(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg bg-white border border-[#E7E2D8] text-sm focus:outline-none focus:border-[#D9822B]"
                 />
@@ -232,7 +300,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                   type="number"
                   min={1}
                   max={40}
-                  value={adultsCount}
+                  aria-label="Adults" value={adultsCount}
                   onChange={(e) => setAdultsCount(Math.max(1, Number(e.target.value) || 2))}
                   className="w-full h-10 px-3 rounded-lg bg-white border border-[#E7E2D8] text-sm focus:outline-none focus:border-[#D9822B]"
                 />
@@ -240,11 +308,12 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
               <div className="col-span-2 sm:col-span-1">
                 <label className="block text-xs font-semibold text-[#374151] mb-1">Budget</label>
                 <select
-                  value={budget}
+                  aria-label="Budget" value={budget}
                   onChange={(e) => setBudget(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg bg-white border border-[#E7E2D8] text-sm focus:outline-none focus:border-[#D9822B]"
                 >
-                  <option value="Under ₹30,000">Under ₹30,000</option>
+                  <option value="">Flexible</option>
+                  <option value="Under ₹40,000">Under ₹40,000</option>
                   <option value="₹40,000 – ₹75,000">₹40k – ₹75k</option>
                   <option value="₹75,000 – ₹1,50,000">₹75k – ₹1.5L</option>
                   <option value="Luxury ₹1,50,000+">₹1.5L+</option>
@@ -257,7 +326,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 Notes & Stay Preferences
               </label>
               <textarea
-                rows={2}
+                aria-label="Trip notes" rows={2} maxLength={2000}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Houseboat preference, Gulmarg Gondola, 4x4 snow vehicle, dietary notes..."
@@ -273,19 +342,19 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 className="mt-0.5 rounded border-[#E7E2D8]"
               />
               <span>
-                I consent to receive verified quotations for this Kashmir trip via Kashmir Curators and its verified operators.
+                I consent to receive quotations for this trip from Kashmir Curators and its partners.
               </span>
             </label>
 
-            <div className="flex items-center justify-between pt-2 gap-3">
+            <div className="kc-quote-actions flex items-center justify-between pt-2 gap-3">
               <span className="inline-flex items-center gap-1.5 text-[11px] text-[#0F5132] font-medium">
                 <ShieldCheck className="w-4 h-4" />
-                Verified Partner Routing
+                Quote request
               </span>
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-11 px-5 rounded-xl bg-[#B45309] hover:bg-[#92400E] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors disabled:opacity-60"
+                className="kc-pill disabled:opacity-60"
               >
                 {submitting ? (
                   <>
@@ -295,7 +364,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />
-                    Send Quotation Brief
+                    Send request
                   </>
                 )}
               </button>

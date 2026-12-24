@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 import { ItineraryTimeline, TransactionCheckoutShell } from '@/components/dds';
 
 interface ItineraryDay {
@@ -40,6 +41,14 @@ interface PublicItineraryData {
   status: string;
   leadStage?: string;
   netPrice?: number;
+  bookingStatus?: string | null;
+  bookingNeedsReview?: boolean;
+  paymentUnderReview?: boolean;
+  depositInr?: number | null;
+  canPay?: boolean;
+  travelStartDate?:string;
+  travelEndDate?:string;
+  acceptedQuote?:{title:string;summary?:string;inclusionsJson?:string[];cancellationPolicy?:string};
   createdAt: string;
 }
 
@@ -55,6 +64,9 @@ interface AgencyBrandingConfig {
 
 export default function PublicItinerary() {
   const { inquiryId } = useParams<{ inquiryId: string }>();
+  const {token} = useAuth();
+  const [refresh,setRefresh] = useState(0);
+  const returned = new URLSearchParams(window.location.search).get('payment') === 'success';
   const [itinerary, setItinerary] = useState<PublicItineraryData | null>(null);
   const [days, setDays] = useState<ItineraryDay[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,28 +76,29 @@ export default function PublicItinerary() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('payment') === 'success') {
-      toast.success('Advance payment successfully processed! Your reservations are locked in.', {
-        duration: 10000
-      });
-      window.history.replaceState({}, document.title, window.location.pathname);
-    } else if (params.get('payment') === 'cancelled') {
+    if (params.get('payment') === 'cancelled') {
       toast.warning('Payment cancelled. You can complete the deposit at any time to hold reservations.');
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
 
   const handlePayAdvance = async (payFull = false) => {
+    if (!token) {
+      window.location.assign(`/auth?mode=login&redirect=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
     setIsPaying(true);
-    const toastId = toast.loading('Redirecting to secure Razorpay gateway...');
+    const toastId = toast.loading('Opening secure checkout…');
     try {
-      const totalAmount = itinerary?.netPrice || 20000;
-      const depositAmount = payFull ? totalAmount : Math.max(5000, Math.round(totalAmount * 0.25));
+      const depositAmount = payFull ? itinerary?.netPrice : itinerary?.depositInr;
+      if (!depositAmount || depositAmount <= 0) throw new Error('Please request an updated quote.');
 
-      const response = await fetch(`${API_BASE_URL}/payments/razorpay/create-payment-link`, {
+      const provider = import.meta.env.VITE_CHECKOUT_PROVIDER === 'stripe' ? 'stripe/create-checkout-session' : 'razorpay/create-payment-link';
+      const response = await fetch(`${API_BASE_URL}/payments/${provider}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          Authorization:`Bearer ${token}`,
         },
         body: JSON.stringify({
           inquiryId: itinerary?.id,
@@ -96,13 +109,12 @@ export default function PublicItinerary() {
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to initialize Razorpay payment');
+        throw new Error(data.error || 'Failed to initialize payment');
       }
-      if (data.sessionUrl) {
+      if (data.sessionUrl && !data.isMock) {
         try {
           const parsedCheckout = new URL(data.sessionUrl, window.location.origin);
           const allowedPaymentHost =
-            parsedCheckout.origin === window.location.origin ||
             /(^|\.)(razorpay\.com|rzp\.io|stripe\.com)$/i.test(parsedCheckout.hostname);
           if (parsedCheckout.protocol === 'https:' && allowedPaymentHost) {
             window.location.href = parsedCheckout.toString();
@@ -125,10 +137,14 @@ export default function PublicItinerary() {
   };
 
   useEffect(() => {
+    const ctrl = new AbortController();
     const fetchItinerary = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`${API_BASE_URL}/inquiries/public/${inquiryId}`);
+        setItinerary(null);
+        setDays([]);
+        setAgencyBranding(null);
+        const response = await fetch(`${API_BASE_URL}/inquiries/public/${inquiryId}`,{cache:'no-store',signal:ctrl.signal});
         if (!response.ok) {
           throw new Error('Itinerary not found or expired');
         }
@@ -139,23 +155,26 @@ export default function PublicItinerary() {
         }
         
         if (data.quoteData) {
-          const parsedDays = JSON.parse(data.quoteData);
+          const parsed = typeof data.quoteData === 'string' ? JSON.parse(data.quoteData) : data.quoteData;
+          const parsedDays = parsed?.days || parsed;
           if (Array.isArray(parsedDays)) {
             setDays(parsedDays);
           }
         }
       } catch (err: unknown) {
+        if (ctrl.signal.aborted) return;
         console.error(err);
         toast.error('Failed to load itinerary. Please verify link.');
       } finally {
-        setLoading(false);
+        if (!ctrl.signal.aborted) setLoading(false);
       }
     };
 
     if (inquiryId) {
       fetchItinerary();
     }
-  }, [inquiryId]);
+    return () => ctrl.abort();
+  }, [inquiryId,refresh]);
 
   if (loading) {
     return (
@@ -193,6 +212,13 @@ export default function PublicItinerary() {
   }
 
   const destinationMain = itinerary.destination.split(',')[0].trim();
+  const stage = itinerary.leadStage;
+  const closed = ['cancelled','refunded'].includes(itinerary.bookingStatus || '') || ['LOST','CANCELLED'].includes(stage || '');
+  const confirmed = !closed && !itinerary.paymentUnderReview && (itinerary.bookingStatus
+    ? itinerary.bookingStatus === 'confirmed'
+    : !itinerary.acceptedQuote && (stage === 'CONFIRMED' || stage === 'COMPLETED'));
+  const payable = !returned && !itinerary.paymentUnderReview && !itinerary.bookingStatus && !confirmed && !closed && itinerary.canPay && Number(itinerary.netPrice)>0;
+  const offer = itinerary.acceptedQuote;
 
   return (
     <TransactionCheckoutShell
@@ -240,11 +266,14 @@ export default function PublicItinerary() {
           Custom Proposal · {itinerary.customerName}
         </span>
         <h1 className="dds-editorial-title text-3xl sm:text-5xl text-[#FAF9F6]">
-          Your Kashmir Experience
+          {offer?.title || 'Your Kashmir experience'}
         </h1>
         <p className="text-sm text-white/75 max-w-xl">
-          Tailored ground routing prepared exclusively for {itinerary.customerName}.
+          {offer?.summary || itinerary.destination}
         </p>
+        {itinerary.travelStartDate && <p>{itinerary.travelStartDate.slice(0,10)}{itinerary.travelEndDate && ` – ${itinerary.travelEndDate.slice(0,10)}`} · Kashmir local time</p>}
+        {!!offer?.inclusionsJson?.length && <p>Includes: {offer.inclusionsJson.join(' · ')}</p>}
+        {offer?.cancellationPolicy && <p>Cancellation: {offer.cancellationPolicy}</p>}
       </div>
 
       {/* Meta Stats Panel */}
@@ -276,39 +305,49 @@ export default function PublicItinerary() {
       </Card>
 
       {/* Advance Payment Action Banner */}
-      {(itinerary.leadStage === 'PAYMENT_PENDING' || itinerary.leadStage === 'QUOTED' || itinerary.leadStage === 'NEGOTIATION' || (itinerary.netPrice && itinerary.netPrice > 0)) && itinerary.leadStage !== 'CONFIRMED' && itinerary.leadStage !== 'LOST' && (
+      <div role="status" className="mb-6 p-5 rounded-xl border">
+        {itinerary.bookingStatus === 'refunded' ? 'This booking is closed. Your payment has been refunded.' :
+          closed ? 'This proposal is closed.' : itinerary.paymentUnderReview ? 'Your operator is checking a payment for this trip. Please contact them before paying again.' :
+          confirmed ? 'Booking confirmed.' :
+          itinerary.bookingNeedsReview ? 'Payment received. Your operator is reviewing availability. Please contact them before making another payment.' :
+          (itinerary.acceptedQuote ? itinerary.bookingStatus === 'pending' : stage === 'PAYMENT_RECEIVED') ? 'Payment received. Booking confirmation is pending.' :
+          returned ? 'Waiting for payment verification. Please check the status before paying again.' :
+          payable ? 'Payment pending.' : stage === 'PAYMENT_PENDING' ? 'Contact your operator for an updated proposal.' : 'Awaiting a final proposal.'}
+        {!confirmed && !closed && <button className="kc-link ml-3" onClick={()=>setRefresh(n=>n+1)}>Check status</button>}
+      </div>
+      {payable && (
         <Card className="bg-[var(--dds-bg-surface)] border dds-hairline p-6 sm:p-8 rounded-2xl mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shadow-[var(--dds-shadow-raised)]">
           <div className="space-y-2 max-w-lg">
             <Badge className="bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] border-none text-[11px] font-semibold">
-              Lock Hotel & Fleet Allotments
+              Secure checkout
             </Badge>
             <h2 className="dds-editorial-title text-2xl sm:text-3xl text-[var(--dds-ink-primary)]">
-              Lock in Your Kashmir Holiday
+              Review your payment
             </h2>
             <p className="text-xs sm:text-sm text-[var(--dds-ink-muted)] leading-relaxed">
-              Submit a 25% booking advance to confirm property vouchers, dedicated 4x4 cab, and Gondola slots. Remaining balance settles on arrival.
+              Your operator’s proposal lists the services included. Check the booking status here after payment.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row md:flex-col items-start md:items-end gap-3 w-full md:w-auto">
             <div className="md:text-right">
-              <p className="text-[10px] font-mono text-[var(--dds-ink-muted)] uppercase">25% Booking Advance</p>
+              <p className="text-[10px] font-mono text-[var(--dds-ink-muted)] uppercase">Amount due now</p>
               <p className="font-mono text-2xl sm:text-3xl font-bold text-[var(--dds-brand-primary)] tabular-nums">
-                ₹{Math.max(5000, Math.round((itinerary.netPrice || 20000) * 0.25)).toLocaleString()}
+                ₹{(itinerary.depositInr || itinerary.netPrice)?.toLocaleString('en-IN')}
               </p>
               <p className="text-xs text-[var(--dds-ink-muted)]">
-                Total Package: ₹{(itinerary.netPrice || 20000).toLocaleString()}
+                Total quote: ₹{itinerary.netPrice?.toLocaleString('en-IN')}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-              <Button
+              {Number(itinerary.depositInr)>0 && itinerary.depositInr !== itinerary.netPrice && <Button
                 onClick={() => handlePayAdvance(false)}
                 disabled={isPaying}
                 className="flex-1 sm:flex-none h-11 px-5 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs"
               >
                 {isPaying ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                Pay 25% Deposit
-              </Button>
+                Pay deposit
+              </Button>}
               <Button
                 onClick={() => handlePayAdvance(true)}
                 disabled={isPaying}
@@ -327,6 +366,7 @@ export default function PublicItinerary() {
         <h2 className="text-sm font-mono uppercase tracking-[0.16em] text-[var(--dds-ink-muted)] font-semibold">
           Detailed Schedule & Accommodations
         </h2>
+        {!days.length && <p>Your operator has not published a daily schedule yet.</p>}
         <ItineraryTimeline
           days={days.map((day) => ({
             day: day.day,

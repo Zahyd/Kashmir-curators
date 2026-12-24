@@ -183,7 +183,7 @@ export default function CMSPortalKeys() {
   // Fetch hotels for property scope dropdown
   const fetchHotels = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/hotels?all=true`);
+      const res = await fetch(`${API_BASE_URL}/hotels?all=true`, { headers: getAuthHeaders() });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data)) {

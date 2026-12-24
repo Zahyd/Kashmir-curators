@@ -1,11 +1,12 @@
 import React from 'react';
 import { Compass, Mountain } from 'lucide-react';
-import type { MarketplaceProduct } from '@/lib/marketplaceApi';
+import type { MarketplaceProduct, PartnerContactCard } from '@/lib/marketplaceApi';
 import { BaseProductCard } from './BaseProductCard';
 
 interface ExperienceCardProps {
   product: MarketplaceProduct;
   onQuickRequest?: (product: MarketplaceProduct) => void;
+  contact?: PartnerContactCard | null;
   variant?: 'default' | 'compact' | 'horizontal';
   className?: string;
 }
@@ -13,6 +14,7 @@ interface ExperienceCardProps {
 export const ExperienceCard: React.FC<ExperienceCardProps> = ({
   product,
   onQuickRequest,
+  contact,
   variant = 'default',
   className,
 }) => {
@@ -20,6 +22,7 @@ export const ExperienceCard: React.FC<ExperienceCardProps> = ({
     <BaseProductCard
       product={product}
       onQuickRequest={onQuickRequest}
+      contact={contact}
       variant={variant}
       ctaLabel="Explore activity"
       className={className}

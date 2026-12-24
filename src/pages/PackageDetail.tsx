@@ -1,7 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Star, Clock, MapPin, Check, X, ChevronLeft, ChevronRight, Calendar, Users, Building, Car, Loader2, ArrowLeft, ZoomIn, Crown, ShieldCheck } from 'lucide-react';
-import { API_BASE_URL } from '@/lib/api';
+import { Star, Clock, MapPin, Check, X, ChevronLeft, ChevronRight, Calendar, Users, Building, Car, Loader2, ArrowLeft, ZoomIn, ShieldCheck } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/layout/FloatingActions';
@@ -12,9 +11,9 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { usePackage, usePackages } from '@/hooks/useCMSData';
-import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
-import PaymentSimulator from '@/components/payment/PaymentSimulator';
+import { TripRequestWizard, type TripDraft } from '@/components/marketplace/TripRequestWizard';
+import { todayInMarket } from '@/lib/storefront';
 import ReviewSection from '@/components/reviews/ReviewSection';
 import SeoMeta from '@/components/SeoMeta';
 import { ItineraryTimeline, ContextualActionBar } from '@/components/dds';
@@ -22,21 +21,20 @@ import { ItineraryTimeline, ContextualActionBar } from '@/components/dds';
 export default function PackageDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated, addBooking } = useAuth();
+  const params = new URLSearchParams(window.location.search);
+  const [draft,setDraft] = useState<TripDraft | null>(null);
   const { data: pkg, isLoading } = usePackage(id || '');
   const { data: allPackages = [] } = usePackages();
   
   const [activeImage, setActiveImage] = useState(0);
-  const [isBooking, setIsBooking] = useState(false);
-  const [showPayment, setShowPayment] = useState(false);
+  const isBooking = !!draft;
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [bookingData, setBookingData] = useState({
-    date: '',
-    travelers: '2',
+    date: params.get('checkIn') || '',
+    travelers: String(Number(params.get('adults') || 2) + Number(params.get('children') || 0)),
     hotelCategory: 'standard',
     cabType: 'sedan',
   });
-  const [curators, setCurators] = useState<any[]>([]);
 
   const recommendations = useMemo(() => {
     if (!pkg || !allPackages) return [];
@@ -60,43 +58,6 @@ export default function PackageDetail() {
       .map((item) => item.pkg)
       .slice(0, 3);
   }, [pkg, allPackages]);
-
-  useEffect(() => {
-    const fetchCurators = async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/curators`);
-        if (res.ok) {
-          const data = await res.json();
-          setCurators(data);
-        }
-      } catch (err) {
-        console.error('Failed to load curators:', err);
-      }
-    };
-    fetchCurators();
-  }, []);
-
-  const curator = useMemo(() => {
-    if (!pkg || curators.length === 0) return null;
-    const dest = (pkg.destination || '').toLowerCase();
-    if (!dest) return curators[0] || null;
-    
-    // 1. Match destination keywords with curator's role/bio
-    const matched = curators.find(c => {
-      if (!c) return false;
-      const role = (c.role || '').toLowerCase();
-      const bio = (c.bio || '').toLowerCase();
-      const keywords = dest.split(/[\s,-]+/g).filter(k => k.length > 2);
-      return keywords.some(kw => role.includes(kw) || bio.includes(kw));
-    });
-    
-    if (matched) return matched;
-    
-    // 2. Hash package ID to assign different curators stably
-    const pkgId = pkg.id || '';
-    const hash = pkgId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return curators[hash % curators.length] || null;
-  }, [pkg, curators]);
 
   const highlights = useMemo(() => {
     return Array.isArray(pkg?.highlights) ? pkg.highlights.filter(Boolean) : [];
@@ -159,58 +120,17 @@ export default function PackageDetail() {
     );
   }
 
-  const hotelPrices = { budget: 0, standard: 3000, luxury: 8000 };
-  const cabPrices = { sedan: 0, suv: 1500, premium: 3000 };
-
-  const calculateTotal = () => {
-    const travelers = parseInt(bookingData.travelers);
-    const base = pkg.price * travelers;
-    const hotelExtra = hotelPrices[bookingData.hotelCategory as keyof typeof hotelPrices] * travelers;
-    const cabExtra = cabPrices[bookingData.cabType as keyof typeof cabPrices];
-    return base + hotelExtra + cabExtra;
-  };
-
-  const handlePaymentSuccess = () => {
-    setShowPayment(false);
-    toast.success("Payment completed successfully!");
-    handleBooking();
-  };
-
-  const handlePaymentFailure = (error?: string) => {
-    setShowPayment(false);
-    toast.error(`Payment failed: ${error}`);
-  };
-
-  const handleBooking = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please login to request a quote');
-      navigate('/auth?redirect=/packages/' + id);
-      return;
-    }
-
-    if (!bookingData.date) {
+  const calculateTotal = () => pkg.price * Number(bookingData.travelers);
+  const handleBooking = () => {
+    if (!bookingData.date || bookingData.date < todayInMarket()) {
       toast.error('Please select a travel date');
       return;
     }
 
-    setIsBooking(true);
-    try {
-      await addBooking({
-        booking_type: 'package',
-        item_name: pkg.name,
-        booking_date: bookingData.date,
-        status: 'pending',
-        total_amount: 0, // Quote-based
-        details: bookingData,
-      });
-
-      toast.success('Bespoke quote request submitted successfully!');
-      navigate('/profile');
-    } catch (err) {
-      toast.error('Failed to submit quote request. Please try again.');
-    } finally {
-      setIsBooking(false);
-    }
+    const children = Math.min(Number(params.get('children') || 0),Number(bookingData.travelers)-1);
+    setDraft({destination:pkg.destination,duration:pkg.duration,checkIn:bookingData.date,
+      adults:Number(bookingData.travelers)-children,children,accommodation:bookingData.hotelCategory,
+      notes:`${pkg.name} · ${bookingData.hotelCategory} stay · ${bookingData.cabType}`,sourceItemType:'PACKAGE',sourceItemId:pkg.id});
   };
 
   return (
@@ -225,15 +145,12 @@ export default function PackageDetail() {
           "name": pkg.name,
           "description": pkg.description || `Bespoke travel package to ${pkg.destination} lasting ${pkg.duration}.`,
           "image": pkg.image,
-          "offers": {
+          "offers": pkg.price > 0 ? {
             "@type": "Offer",
             "priceCurrency": "INR",
             "price": pkg.price,
-            "priceValidUntil": "2027-12-31",
-            "itemCondition": "https://schema.org/NewCondition",
-            "availability": "https://schema.org/InStock",
             "url": window.location.href
-          },
+          } : undefined,
           "aggregateRating": pkg.rating && pkg.reviewCount ? {
             "@type": "AggregateRating",
             "ratingValue": pkg.rating,
@@ -328,7 +245,7 @@ export default function PackageDetail() {
                         {pkg.rating} ({pkg.reviewCount} reviews)
                       </span>
                     ) : (
-                      <span className="text-[var(--dds-brand-primary)] font-semibold">Verified Local Departure</span>
+                      <span className="text-[var(--dds-brand-primary)] font-semibold">Departure on request</span>
                     )}
                   </div>
                 </div>
@@ -352,26 +269,6 @@ export default function PackageDetail() {
                         {highlight}
                       </span>
                     ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Certified Local Curator Section */}
-              {curator && (
-                <div className="bg-[var(--dds-bg-subtle)] border dds-hairline rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row gap-5 items-center">
-                  <div className="w-20 h-20 rounded-xl overflow-hidden shrink-0 border dds-hairline">
-                    <img src={curator.avatar} alt={curator.name} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="text-center md:text-left flex-1">
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[var(--dds-brand-primary-soft)] text-[11px] font-semibold text-[var(--dds-brand-primary)] mb-2">
-                      <Crown className="w-3 h-3" /> Assigned Local Curator
-                    </div>
-                    <h3 className="text-base font-semibold text-[var(--dds-ink-primary)]">{curator.name}</h3>
-                    <p className="text-xs text-[var(--dds-accent-saffron-ink)] font-medium mb-2">{curator.role} · License: {curator.licenseNo}</p>
-                    <p className="text-xs text-[var(--dds-ink-muted)] leading-relaxed max-w-xl">{curator.bio}</p>
-                    <div className="mt-2.5 flex flex-wrap items-center justify-center md:justify-start gap-4 text-[11px] text-[var(--dds-ink-muted)]">
-                      <span>Languages: {curator.languages}</span>
-                    </div>
                   </div>
                 </div>
               )}
@@ -454,7 +351,7 @@ export default function PackageDetail() {
                     type="date"
                     value={bookingData.date}
                     onChange={(e) => setBookingData(prev => ({ ...prev, date: e.target.value }))}
-                    min={new Date().toISOString().split('T')[0]}
+                    min={todayInMarket()}
                     className="bg-[var(--dds-bg-canvas)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl h-11 font-medium px-3.5"
                   />
                 </div>
@@ -468,7 +365,7 @@ export default function PackageDetail() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="bg-[var(--dds-bg-surface)] border dds-hairline text-[var(--dds-ink-primary)] rounded-xl">
-                      {[1, 2, 3, 4, 5, 6].map(n => (
+                      {Array.from({length:40+Math.min(20,Number(params.get('children') || 0))},(_,i)=>i+1).map(n => (
                         <SelectItem key={n} value={n.toString()}>{n} {n === 1 ? 'Traveler' : 'Travelers'}</SelectItem>
                       ))}
                     </SelectContent>
@@ -522,7 +419,7 @@ export default function PackageDetail() {
                   <span className="font-semibold text-[var(--dds-ink-primary)] capitalize">{bookingData.cabType}</span>
                 </div>
                 <div className="flex justify-between font-bold text-sm pt-3 border-t dds-hairline items-center">
-                  <span className="text-[var(--dds-ink-muted)]">Estimated Total</span>
+                  <span className="text-[var(--dds-ink-muted)]">Base estimate before upgrades</span>
                   <span className="font-mono text-[var(--dds-brand-primary)] text-lg tabular-nums">
                     {calculateTotal() > 0 ? `₹${calculateTotal().toLocaleString('en-IN')}` : 'Quote Pending'}
                   </span>
@@ -538,7 +435,7 @@ export default function PackageDetail() {
                 {isBooking ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    Submitting...
+                    Review request
                   </>
                 ) : (
                   'Request Custom Quote'
@@ -546,15 +443,15 @@ export default function PackageDetail() {
               </Button>
 
               <p className="text-[11px] text-[var(--dds-ink-muted)] text-center">
-                Operator cancellation policy disclosed prior to advance deposit
+                Check the cancellation policy before paying a deposit.
               </p>
 
               <div className="p-4 rounded-xl bg-[var(--dds-bg-subtle)] border dds-hairline flex gap-3 items-start text-left">
                 <ShieldCheck className="w-4 h-4 text-[var(--dds-brand-primary)] shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="text-xs font-semibold text-[var(--dds-ink-primary)] mb-0.5">Transparent Tariff Guarantee</h4>
+                  <h4 className="text-xs font-semibold text-[var(--dds-ink-primary)] mb-0.5">What’s included?</h4>
                   <p className="text-[11px] text-[var(--dds-ink-muted)] leading-relaxed">
-                    Includes permit fees, driver allowances, tolls, fuel, and local houseboat levies without hidden markups.
+                    Ask your operator to itemise transport, permits and taxes in the quote.
                   </p>
                 </div>
               </div>
@@ -647,15 +544,7 @@ export default function PackageDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Payment Simulator */}
-      <PaymentSimulator
-        isOpen={showPayment}
-        onClose={() => setShowPayment(false)}
-        amount={calculateTotal()}
-        itemName={pkg.name}
-        onSuccess={handlePaymentSuccess}
-        onFailure={handlePaymentFailure}
-      />
+      <TripRequestWizard draft={draft || undefined} open={!!draft} onOpenChange={open=>!open && setDraft(null)} prefillOperatorSlug={params.get('operatorSlug')}/>
 
       <Footer />
       <FloatingActions />

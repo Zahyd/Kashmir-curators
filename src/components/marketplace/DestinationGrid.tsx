@@ -37,22 +37,22 @@ export const DestinationGrid: React.FC<{ destinations?: MarketplaceDestinationSu
   return (
     <section
       id="destinations"
-      className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20"
+      className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-5 border-b border-[var(--dds-border-strong)]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
           <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-            03 / Geographic Corridors
+            Destinations
           </p>
-          <h2 className="dds-os-display text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
+          <h2 className="dds-serif-display text-3xl sm:text-4xl text-[var(--dds-ink-primary)] mt-1">
             Explore Top Destinations
           </h2>
         </div>
         <Link
           to="/explore"
-          className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.14em] font-semibold text-[var(--dds-brand-primary)] hover:opacity-80 dds-transition shrink-0"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--dds-brand-primary)] hover:underline shrink-0"
         >
-          <span>Topographic explorer</span>
+          <span>View all corridors</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
       </div>

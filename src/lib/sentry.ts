@@ -1,4 +1,5 @@
 import { API_BASE_URL, isSearchBot } from '@/lib/api';
+import { isPrivateBookingPage } from '@/lib/analytics';
 
 type SentryModule = typeof import('@sentry/react');
 
@@ -6,6 +7,7 @@ const REDACTED = '[Filtered]';
 const SENSITIVE_KEY_PATTERN =
   /(pass(word|wd)?|secret|token|jwt|auth(orization)?|cookie|session|portal[_-]?key|api[_-]?key|razorpay|stripe|signature|aadhaar|pan|passport|otp|pin|email|phone|mobile|address|credential)/i;
 
+const PRIVATE_BOOKING_PATH = /(\/(?:hospitality\/(?:reservations\/)?public|(?:hotel|reception)\/confirm|inquiries\/public|itinerary|payment-request)\/)[^/?#\s"'<>]+/gi;
 const JWT_TOKEN_REGEX = /\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}\b/g;
 const BEARER_REGEX = /\bBearer\s+[a-zA-Z0-9._~+/=-]{8,}/gi;
 const PORTAL_KEY_REGEX = /\bKC-[A-Z0-9-]{4,}\b/gi;
@@ -16,6 +18,8 @@ let initialized = false;
 
 export function scrubClientString(value: string): string {
   return value
+    .replace(PRIVATE_BOOKING_PATH, '$1[Filtered]')
+    .replace(/([?&](?:amp;)?(?:token|ticket|portalKey)=)[^\s&"'<>]+/gi, '$1[Filtered]')
     .replace(BEARER_REGEX, 'Bearer [Filtered]')
     .replace(JWT_TOKEN_REGEX, '[Filtered-JWT]')
     .replace(PORTAL_KEY_REGEX, 'KC-[Filtered]')
@@ -26,8 +30,9 @@ export function scrubClientUrl(rawUrl?: string): string | undefined {
   if (!rawUrl) return rawUrl;
   try {
     const parsed = new URL(rawUrl, typeof window !== 'undefined' ? window.location.origin : 'https://kashmircurators.local');
+    parsed.pathname = parsed.pathname.replace(PRIVATE_BOOKING_PATH, '$1[Filtered]');
     for (const key of Array.from(parsed.searchParams.keys())) {
-      if (SENSITIVE_KEY_PATTERN.test(key)) {
+      if (SENSITIVE_KEY_PATTERN.test(key) || key === 'ticket') {
         parsed.searchParams.set(key, REDACTED);
       }
     }
@@ -90,7 +95,7 @@ function parseSampleRate(raw: string | undefined, fallback: number): number {
 }
 
 export async function initSentry(): Promise<void> {
-  if (initialized || isSearchBot) return;
+  if (initialized || isSearchBot || isPrivateBookingPage()) return;
 
   const env = (import.meta as { env?: Record<string, string | undefined> }).env || {};
   const dsn = (env.VITE_SENTRY_DSN || '').trim();
@@ -128,6 +133,7 @@ export async function initSentry(): Promise<void> {
       /^moz-extension:\/\//i,
     ],
     beforeSend(event) {
+      if (isPrivateBookingPage()) return null;
       const next = { ...event };
       if (next.user) {
         next.user = {
@@ -154,6 +160,24 @@ export async function initSentry(): Promise<void> {
         }));
       }
       return next;
+    },
+    beforeSendTransaction(transaction) {
+      if (isPrivateBookingPage()) return null;
+      if (transaction.transaction) transaction.transaction = scrubClientString(transaction.transaction);
+      if (transaction.request?.url) transaction.request.url = scrubClientUrl(transaction.request.url);
+      for (const span of transaction.spans ?? []) {
+        if (span.description) span.description = scrubClientString(span.description);
+        if (span.data) {
+          for (const [key, value] of Object.entries(span.data)) {
+            if (SENSITIVE_KEY_PATTERN.test(key)) span.data[key] = REDACTED;
+            else if (typeof value === 'string') span.data[key] = scrubClientString(value);
+            else if (Array.isArray(value)) {
+              span.data[key] = value.map(item => typeof item === 'string' ? scrubClientString(item) : item);
+            }
+          }
+        }
+      }
+      return transaction;
     },
     beforeBreadcrumb(breadcrumb) {
       if (breadcrumb.category === 'ui.input') {

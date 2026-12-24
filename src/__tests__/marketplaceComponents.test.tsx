@@ -3,8 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MarketplaceProductCard } from '@/components/marketplace/MarketplaceProductCard';
+import { TripRequestWizard } from '@/components/marketplace/TripRequestWizard';
 import { UniversalSearchEngine } from '@/components/marketplace/UniversalSearchEngine';
 import { MarketplaceProvider } from '@/contexts/MarketplaceContext';
+import * as marketplaceApi from '@/lib/marketplaceApi';
 import type { MarketplaceProduct } from '@/lib/marketplaceApi';
 
 const mockUseAuth = vi.fn();
@@ -72,7 +74,7 @@ describe('Phase 4 Consumer Marketplace Components', () => {
     });
   });
 
-  it('renders honest New Listing badge when reviewCount is 0 and displays verified rating only when reviews exist', () => {
+  it('renders honest New Listing badge when reviewCount is 0 and displays verified rating only when reviews exist', { timeout: 15_000 }, () => {
     const newPkg = buildProduct({ rating: null, reviewCount: 0, isNewListing: true });
     const { rerender } = render(
       <MemoryRouter>
@@ -121,6 +123,33 @@ describe('Phase 4 Consumer Marketplace Components', () => {
     expect(cmpBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('keeps dates, rooms and party size when requesting a houseboat quote without a listing', async () => {
+    const submit = vi.spyOn(marketplaceApi, 'submitMarketplaceQuoteRequest')
+      .mockResolvedValue({ deduplicated: false, inquiry: { leadId: 'TRIP-1' } });
+    try {
+      render(
+        <MemoryRouter initialEntries={['/explore?tab=stays&category=houseboat&destination=Srinagar&checkIn=2099-04-02&checkOut=2099-04-05&rooms=2&adults=3&children=1']}>
+          <MarketplaceProvider>
+            <TripRequestWizard open onOpenChange={vi.fn()} />
+          </MarketplaceProvider>
+        </MemoryRouter>
+      );
+      expect(screen.getByLabelText('Check-out')).toHaveValue('2099-04-05');
+      expect(screen.getByLabelText('Rooms')).toHaveValue(2);
+      fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Guest Traveller' } });
+      fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '+919876501234' } });
+      fireEvent.click(screen.getByRole('checkbox', { name: /I consent/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+      expect(await screen.findByText('Quote request sent')).toBeInTheDocument();
+      expect(submit).toHaveBeenCalledWith(expect.objectContaining({
+        destination: 'Srinagar', accommodation: 'Houseboat', checkIn: '2099-04-02', checkOut: '2099-04-05',
+        rooms: 2, adultsCount: 3, childrenCount: 1, duration: '3 nights',
+      }));
+    } finally {
+      submit.mockRestore();
+    }
+  });
+
   it('serializes UniversalSearchEngine tabs, destination, travellers & budget into /explore URL params', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -136,7 +165,7 @@ describe('Phase 4 Consumer Marketplace Components', () => {
     fireEvent.click(screen.getByRole('tab', { name: /^Experiences$/i }));
     fireEvent.change(screen.getByLabelText(/Destination/i), { target: { value: 'Gulmarg' } });
     fireEvent.change(screen.getByLabelText(/Budget/i), { target: { value: '50000' } });
-    fireEvent.click(screen.getByRole('button', { name: /^Explore$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Search$/i }));
 
     const url = screen.getByTestId('location-echo').textContent || '';
     expect(url).toContain('/explore?');

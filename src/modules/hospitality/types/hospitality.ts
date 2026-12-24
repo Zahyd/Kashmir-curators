@@ -285,6 +285,8 @@ export interface SettlementLedgerResponse {
 
 export interface EmailDispatchRecord {
   id: string;
+  attempts: number;
+  lastAttemptAt?: string;
   reservationId?: string;
   emailType: string;
   recipientEmail: string;
@@ -340,6 +342,7 @@ export interface ReservationRecord {
   destination?: string | null;
   travelAgent?: string | null;
   bookingSource?: string | null;
+  idempotencyKey?: string | null;
   bedConfiguration?: string | null;
   requestedTariff?: number | null;
   agreedWholesaleRate?: number | null;

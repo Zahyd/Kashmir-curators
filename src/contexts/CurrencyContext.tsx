@@ -11,7 +11,10 @@ export interface CurrencyConfig {
   locale: string;
 }
 
-export const SUPPORTED_CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
+// Display-only rates per INR supplied at deploy time. Never quote stale
+// example rates or use a converted amount in an order.
+const rates = import.meta.env;
+const currencies: Record<CurrencyCode, CurrencyConfig> = {
   INR: {
     code: 'INR',
     symbol: '₹',
@@ -25,7 +28,7 @@ export const SUPPORTED_CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     symbol: '$',
     label: 'US Dollar',
     flag: '🇺🇸',
-    rateFromInr: 0.0118,
+    rateFromInr: Number(rates.VITE_USD_PER_INR),
     locale: 'en-US',
   },
   EUR: {
@@ -33,7 +36,7 @@ export const SUPPORTED_CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     symbol: '€',
     label: 'Euro',
     flag: '🇪🇺',
-    rateFromInr: 0.0110,
+    rateFromInr: Number(rates.VITE_EUR_PER_INR),
     locale: 'en-IE',
   },
   GBP: {
@@ -41,7 +44,7 @@ export const SUPPORTED_CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     symbol: '£',
     label: 'British Pound',
     flag: '🇬🇧',
-    rateFromInr: 0.0094,
+    rateFromInr: Number(rates.VITE_GBP_PER_INR),
     locale: 'en-GB',
   },
   AED: {
@@ -49,10 +52,13 @@ export const SUPPORTED_CURRENCIES: Record<CurrencyCode, CurrencyConfig> = {
     symbol: 'AED ',
     label: 'UAE Dirham',
     flag: '🇦🇪',
-    rateFromInr: 0.0434,
+    rateFromInr: Number(rates.VITE_AED_PER_INR),
     locale: 'en-AE',
   },
 };
+
+export const SUPPORTED_CURRENCIES = Object.fromEntries(Object.entries(currencies)
+  .filter(([,value]) => Number.isFinite(value.rateFromInr) && value.rateFromInr > 0)) as Record<CurrencyCode,CurrencyConfig>;
 
 interface CurrencyContextValue {
   currency: CurrencyCode;
@@ -70,7 +76,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as CurrencyCode | null;
-      if (saved && SUPPORTED_CURRENCIES[saved]) {
+      if (saved && Object.prototype.hasOwnProperty.call(SUPPORTED_CURRENCIES,saved)) {
         return saved;
       }
     } catch {
@@ -121,7 +127,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         notation: options?.compact ? 'compact' : 'standard',
       }).format(decimals === 0 ? Math.round(converted) : converted);
 
-      return `${config.symbol}${formattedNumber}`;
+      return `${currency === 'INR' ? '' : '≈ '}${config.symbol}${formattedNumber}`;
     },
     [config.locale, config.symbol, convertFromInr, currency]
   );

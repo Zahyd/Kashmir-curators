@@ -11,10 +11,11 @@ export type ProfileTabId =
 
 export interface CustomerBooking {
   id: string;
-  type: 'package' | 'hotel' | 'cab';
+  type: 'package' | 'hotel' | 'cab' | 'listing';
   itemName: string;
   bookingDate: string;
-  status: 'confirmed' | 'pending' | 'cancelled' | 'completed';
+  status: 'confirmed' | 'pending' | 'cancelled' | 'completed' | 'refunded';
+  paymentUnderReview?: boolean;
   totalAmount: number;
   details: Record<string, any>;
   createdAt: string;

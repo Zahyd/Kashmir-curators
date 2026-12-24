@@ -59,6 +59,7 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
   const activeBookings = bookings.filter(b => b.status === 'confirmed' || b.status === 'pending');
   const pendingProposals = inquiries.filter(i => i.status !== 'Booked' && i.status !== 'Lost');
   const featuredBooking = activeBookings[0] || bookings[0];
+  const confirmed = featuredBooking?.status === 'confirmed' && !featuredBooking.paymentUnderReview;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 text-left">
@@ -73,13 +74,14 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
             <div className="space-y-2 max-w-xl">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/40 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5">
-                  Confirmed Journey
+                  {featuredBooking.paymentUnderReview ? 'Payment under review' :
+                    featuredBooking.status === 'pending' ? 'Awaiting confirmation' : featuredBooking.status}
                 </Badge>
                 <span className="font-mono text-xs text-white/50">
                   Ref: #{featuredBooking.id.slice(-6).toUpperCase()}
                 </span>
                 <span className="text-[11px] text-white/40">
-                  • Booked {new Date(featuredBooking.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  • Created {new Date(featuredBooking.createdAt).toLocaleDateString('en-IN', { timeZone:'Asia/Kolkata',day: '2-digit', month: 'short', year: 'numeric' })}
                 </span>
               </div>
 
@@ -102,23 +104,23 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
                 className="h-10 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 gap-2 shadow-lg "
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Trip Companion 360°</span>
+                <span>View trips</span>
               </Button>
 
-              <Button
+              {confirmed && featuredBooking.type === 'hotel' && <Button
                 size="sm"
                 variant="outline"
                 onClick={() => onShowSlip({ 
-                  type: (featuredBooking.type === 'package' ? 'hotel' : featuredBooking.type) as 'hotel' | 'flight' | 'cab', 
+                  type:'hotel',
                   booking: featuredBooking 
                 })}
                 className="h-10 px-3.5 rounded-xl text-xs font-bold border-white/10 hover:border-[#C68B3C]/60 text-white bg-slate-900/80 gap-1.5"
               >
                 <Ticket className="w-3.5 h-3.5 text-[#E4B169]" />
-                <span>Stay Voucher</span>
-              </Button>
+                <span>Stay details</span>
+              </Button>}
 
-              <Button
+              {confirmed && <Button
                 size="sm"
                 variant="outline"
                 onClick={() => onOpenSafetyCard(featuredBooking.id)}
@@ -126,29 +128,18 @@ export const OverviewCockpit: React.FC<OverviewCockpitProps> = ({
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Safety Pass</span>
-              </Button>
+              </Button>}
             </div>
           </div>
 
-          {/* Journey Telemetry Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-xs relative z-10">
+          <div className="flex flex-wrap gap-4 pt-6 text-sm relative z-10">
             <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Accommodation</span>
-              <p className="font-bold text-white truncate">Luxury Heritage Suites</p>
-              <span className="text-[10px] text-[#E4B169] mt-0.5 block">MAP Plan (Bkf + Din)</span>
-            </div>
-
-            <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Chauffeur Transport</span>
-              <p className="font-bold text-white truncate">Toyota Innova Crysta ZX</p>
-              <span className="text-[10px] text-emerald-400 mt-0.5 block">Chauffeur Assigned</span>
-            </div>
-
-            <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
-              <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Total Valuation</span>
+              <span className="text-white/75 block mb-1">Booking total</span>
               <p className="font-mono font-bold text-[#E4B169] text-sm">₹{featuredBooking.totalAmount.toLocaleString('en-IN')}</p>
-              <span className="text-[10px] text-emerald-400 mt-0.5 block">Verified & Cleared</span>
+              {featuredBooking.details?.amountReceived > 0 && <p className="text-emerald-300 mt-1">Received: ₹{Number(featuredBooking.details.amountReceived).toLocaleString('en-IN')}</p>}
+              {featuredBooking.details?.amountRefunded > 0 && <p className="mt-1">Refunded: ₹{Number(featuredBooking.details.amountRefunded).toLocaleString('en-IN')}</p>}
             </div>
+            {featuredBooking.details?.inquiryId && <a className="underline" href={`/itinerary/${encodeURIComponent(featuredBooking.details.inquiryId)}`}>View booking status</a>}
 
             <div className="bg-black/30 border border-white/5 p-4 rounded-2xl">
               <span className="text-[10px] font-bold uppercase text-white/40 block mb-1">Concierge Desk</span>

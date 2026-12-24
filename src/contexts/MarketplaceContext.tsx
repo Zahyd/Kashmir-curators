@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { setAnalyticsEnabled } from '@/lib/analytics';
 import {
   fetchWishlistApi,
   addWishlistApi,
@@ -68,9 +69,13 @@ function getOrCreateSessionId(): string {
 
 export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, user } = useAuth();
-  const [wishlist, setWishlist] = useState<WishlistRecord[]>(() =>
-    readStoredJson<WishlistRecord[]>(GUEST_WISHLIST_KEY, [])
-  );
+  const owner = isAuthenticated && user?.id ? user.id : null;
+  const [saved, setSaved] = useState(() => ({
+    owner: null as string | null,
+    items: readStoredJson<WishlistRecord[]>(GUEST_WISHLIST_KEY, []),
+  }));
+  // Hide the previous account's items during the render before effects run.
+  const wishlist = saved.owner === owner ? saved.items : [];
   const [compareItems, setCompareItems] = useState<MarketplaceProduct[]>(() =>
     readStoredJson<MarketplaceProduct[]>(COMPARE_KEY, []).slice(0, MAX_COMPARE_ITEMS)
   );
@@ -85,7 +90,22 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       return null;
     }
   });
-  const syncedUserRef = useRef<string | null>(null);
+  useEffect(() => {
+    setAnalyticsEnabled(analyticsConsent === true);
+    if (!analyticsConsent) {
+      try { sessionStorage.removeItem(SESSION_KEY); } catch { /* Storage disabled. */ }
+    }
+  }, [analyticsConsent]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === CONSENT_KEY || event.key === null) {
+        setConsentState(event.newValue === null ? null : event.newValue === 'true');
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     try {
@@ -96,26 +116,32 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [compareItems]);
 
   useEffect(() => {
-    if (!isAuthenticated || !user?.id) {
-      syncedUserRef.current = null;
+    const guestItems = readStoredJson<WishlistRecord[]>(GUEST_WISHLIST_KEY, []);
+    if (!owner) {
+      setSaved({ owner, items: guestItems });
       return;
     }
-    if (syncedUserRef.current === user.id) return;
-    syncedUserRef.current = user.id;
-
-    const guestItems = readStoredJson<WishlistRecord[]>(GUEST_WISHLIST_KEY, []);
+    let cancelled = false;
     const sync = async () => {
       const merged =
         guestItems.length > 0 ? await mergeWishlistApi(guestItems) : await fetchWishlistApi();
-      setWishlist(merged);
+      if (cancelled) return;
+      setSaved({ owner, items: merged });
+      if (!guestItems.length) return;
       try {
         localStorage.removeItem(GUEST_WISHLIST_KEY);
       } catch {
         // ignore
       }
     };
-    void sync();
-  }, [isAuthenticated, user?.id]);
+    void sync().catch(() => {
+      if (!cancelled) {
+        setSaved({ owner, items: [] });
+        toast.error('Could not load saved trips. Refresh to try again.');
+      }
+    });
+    return () => { cancelled = true; };
+  }, [owner]);
 
   const setAnalyticsConsent = useCallback((granted: boolean) => {
     setConsentState(granted);
@@ -160,14 +186,20 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
     async (
       product: Pick<MarketplaceProduct, 'itemType' | 'id' | 'title' | 'priceInr' | 'image' | 'organization'>
     ) => {
+      if (saved.owner !== owner || (isAuthenticated && !owner)) {
+        toast.info('Saved trips are syncing. Please try again in a moment.');
+        return;
+      }
       const exists = wishlist.some((w) => w.itemType === product.itemType && w.itemId === product.id);
       if (exists) {
         const next = wishlist.filter(
           (w) => !(w.itemType === product.itemType && w.itemId === product.id)
         );
-        setWishlist(next);
         if (isAuthenticated) {
-          await removeWishlistApi(product.itemType, product.id);
+          if (!await removeWishlistApi(product.itemType, product.id).catch(() => false)) {
+            toast.error('Could not remove this trip. Please try again.');
+            return;
+          }
         } else {
           try {
             localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(next));
@@ -175,6 +207,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
             // ignore
           }
         }
+        setSaved(prev => prev.owner === owner ? { owner, items: prev.items.filter(
+          w => w.itemType !== product.itemType || w.itemId !== product.id
+        ) } : prev);
         trackEvent('WISHLIST_REMOVE', {
           itemType: product.itemType,
           itemId: product.id,
@@ -193,9 +228,11 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
         imageSnapshot: product.image,
       };
       const next = [record, ...wishlist];
-      setWishlist(next);
       if (isAuthenticated) {
-        await addWishlistApi(record);
+        if (!await addWishlistApi(record).catch(() => null)) {
+          toast.error('Could not save this trip. Please try again.');
+          return;
+        }
       } else {
         try {
           localStorage.setItem(GUEST_WISHLIST_KEY, JSON.stringify(next));
@@ -203,6 +240,9 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
           // ignore
         }
       }
+      setSaved(prev => prev.owner === owner && !prev.items.some(
+        w => w.itemType === product.itemType && w.itemId === product.id
+      ) ? { owner, items: [record, ...prev.items] } : prev);
       trackEvent('WISHLIST_ADD', {
         itemType: product.itemType,
         itemId: product.id,
@@ -210,7 +250,7 @@ export const MarketplaceProvider: React.FC<{ children: React.ReactNode }> = ({ c
       });
       toast.success('Saved to Wishlist', { position: 'top-center', duration: 2000 });
     },
-    [wishlist, isAuthenticated, trackEvent]
+    [wishlist, saved.owner, owner, isAuthenticated, trackEvent]
   );
 
   const isInCompare = useCallback(

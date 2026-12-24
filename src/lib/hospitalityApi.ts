@@ -370,13 +370,19 @@ export const hospitalityApi = {
   getReservationEmailLogs: (id: string) =>
     request<any[]>(`/api/hospitality/reservations/${encodeURIComponent(id)}/email-logs`),
 
+  releaseInterruptedEmail: (id: string, dispatchId: string, attempts: number) =>
+    request<{ success: boolean }>(`/api/hospitality/reservations/${encodeURIComponent(id)}/email-logs/${encodeURIComponent(dispatchId)}/release`, {
+      method: 'POST',
+      body: JSON.stringify({ attempts, confirmedNotSent: true }),
+    }),
+
   dispatchGuestVoucher: (id: string, payload: { recipientEmail?: string; customNotes?: string }) =>
     request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/dispatch-guest-voucher`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  checkInGuest: (id: string, payload: { assignedRoomNumber?: string; guestIdType?: string; guestIdNumber?: string }) =>
+  checkInGuest: (id: string, payload: { assignedRoomNumber?: string; assignedRoomNumbers?: string[]; guestIdType?: string; guestIdNumber?: string }) =>
     request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/check-in`, {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -481,7 +487,7 @@ export const hospitalityApi = {
   parseInboundAiReply: (payload: { reservationId?: string; fromEmail?: string; subject?: string; rawBody: string }) =>
     request<any>('/api/hospitality/ai/parse-reply', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ reservationId: payload.reservationId, fromEmail: payload.fromEmail, rawText: payload.rawBody }),
     }),
 
   triggerSmartFollowUp: (reservationId: string) =>

@@ -8,7 +8,7 @@ import {
   Mountain,
   Car,
   HeartHandshake,
-  Users,
+  UtensilsCrossed,
   Crown,
   Trees,
 } from 'lucide-react';
@@ -21,11 +21,11 @@ const DEFAULT_CATEGORY_TILES: MarketplaceCategoryTile[] = [
   { slug: 'hotels', label: 'Hotels & Resorts', tab: 'stays', queryValue: 'HOTEL' },
   { slug: 'houseboats', label: 'Houseboats', tab: 'stays', queryValue: 'HOMESTAY' },
   { slug: 'experiences', label: 'Experiences', tab: 'experiences', queryValue: 'ACTIVITY' },
-  { slug: 'adventure', label: 'Alpine Treks', tab: 'packages', queryValue: 'Adventure' },
-  { slug: 'transportation', label: '4x4 Transport', tab: 'transport', queryValue: 'CAB' },
+  { slug: 'adventure', label: 'Adventures', tab: 'adventures', queryValue: 'Adventure' },
+  { slug: 'dining', label: 'Wazwan & Dining', tab: 'dining', queryValue: 'RESTAURANT' },
+  { slug: 'transportation', label: 'Transport', tab: 'transport', queryValue: 'CAB' },
   { slug: 'honeymoon', label: 'Honeymoon', tab: 'packages', queryValue: 'Honeymoon' },
-  { slug: 'group-tours', label: 'Group Journeys', tab: 'packages', queryValue: 'Group Tours' },
-  { slug: 'luxury', label: 'Luxury Retreats', tab: 'packages', queryValue: 'Luxury' },
+  { slug: 'luxury', label: 'Luxury', tab: 'packages', queryValue: 'Luxury' },
   { slug: 'offbeat-kashmir', label: 'Offbeat Valleys', tab: 'packages', queryValue: 'Offbeat Kashmir' },
 ];
 
@@ -35,9 +35,9 @@ const CATEGORY_ICON_MAP: Record<string, typeof Luggage> = {
   houseboats: Ship,
   experiences: Compass,
   adventure: Mountain,
+  dining: UtensilsCrossed,
   transportation: Car,
   honeymoon: HeartHandshake,
-  'group-tours': Users,
   luxury: Crown,
   'offbeat-kashmir': Trees,
 };

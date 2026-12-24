@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { 
   Star, MapPin, Search, Wifi, UtensilsCrossed, Dumbbell, Sparkles, 
   Calendar as CalendarIcon, Users, Filter, X, ArrowRight, ShieldCheck, 
@@ -22,6 +22,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useHotels, useLocations, CMSHotel } from '@/hooks/useCMSData';
+import { TripRequestWizard, type TripDraft } from '@/components/marketplace/TripRequestWizard';
+import { dateKey,todayInMarket } from '@/lib/storefront';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { cn } from '@/lib/utils';
@@ -56,9 +58,9 @@ const getHotelCategory = (hotel: CMSHotel) => {
 };
 
 export default function Hotels() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, addBooking, user } = useAuth();
+  const { user } = useAuth();
+  const [draft,setDraft] = useState<TripDraft | null>(null);
   const { openLeadModal, openCallbackModal, openWhatsAppLead } = useLeadCapture();
   const { data: hotels = [], isLoading } = useHotels();
   const { data: locations = [] } = useLocations();
@@ -115,12 +117,18 @@ export default function Hotels() {
   });
 
   const [bookingData, setBookingData] = useState({
-    checkIn: '',
-    checkOut: '',
-    guests: '2',
+    checkIn: searchParams.get('checkIn') || '',
+    checkOut: searchParams.get('checkOut') || '',
+    guests: String(Number(searchParams.get('adults') || 2) + Number(searchParams.get('children') || 0)),
+    rooms:Number(searchParams.get('rooms') || 1),
     roomType: '',
     specialRequests: '',
   });
+
+  useEffect(() => {
+    const selected = hotels.find(h => h.id === searchParams.get('highlight'));
+    if (selected) setPreviewHotel(selected);
+  }, [hotels,searchParams]);
 
   useEffect(() => {
     const loc = searchParams.get('destination') || searchParams.get('location');
@@ -238,48 +246,24 @@ export default function Hotels() {
     const nights = calculateNights();
     if (nights <= 0) return 0;
     const room = bookingHotel.roomTypes?.find(r => r.id === bookingData.roomType);
-    const rate = room?.price || bookingHotel.pricePerNight || 6500;
-    return rate * nights;
+    const rate = room?.price || bookingHotel.pricePerNight || 0;
+    return rate * nights * bookingData.rooms;
   };
 
-  const handleBooking = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in to confirm your estate reservation enquiry');
-      navigate('/auth?redirect=/hotels');
-      return;
-    }
-
-    if (!bookingData.checkIn || !bookingData.checkOut) {
+  const handleBooking = () => {
+    if (!bookingHotel || bookingData.checkIn < todayInMarket() || !calculateNights() || calculateNights() > 60) {
       toast.error('Please select both Check-in and Check-out dates');
       return;
     }
 
-    try {
-      const nights = calculateNights();
-      const totalAmount = calculateTotal();
-      const selectedRoom = bookingHotel?.roomTypes?.find(r => r.id === bookingData.roomType)?.name || 'Executive Sanctuary Suite';
-
-      await addBooking({
-        booking_type: 'hotel',
-        item_name: bookingHotel?.name || 'Kashmir Luxury Stay',
-        booking_date: bookingData.checkIn,
-        status: 'pending',
-        total_amount: totalAmount,
-        details: {
-          ...bookingData,
-          roomTypeName: selectedRoom,
-          nights,
-          totalAmount,
-          location: bookingHotel?.location,
-        },
-      });
-
-      setBookingHotel(null);
-      toast.success('Your reservation enquiry has been submitted. Our concierge desk will contact you within 15 minutes.');
-      navigate('/profile');
-    } catch (err) {
-      toast.error('Failed to submit reservation. Please try again.');
-    }
+    const room = bookingHotel.roomTypes?.find(r=>r.id === bookingData.roomType);
+    const children = Math.min(Number(searchParams.get('children') || 0),Number(bookingData.guests)-1);
+    setDraft({destination:bookingHotel.location,checkIn:bookingData.checkIn,checkOut:bookingData.checkOut,
+      adults:Number(bookingData.guests)-children,children,rooms:bookingData.rooms,
+      accommodation:bookingHotel.name,roomCategory:room?.name || 'Standard',
+      notes:`${bookingHotel.name} · ${room?.name || 'Standard'}\n${bookingData.specialRequests}`,
+      sourceItemType:'HOTEL',sourceItemId:bookingHotel.id});
+    setBookingHotel(null);
   };
 
   return (
@@ -287,7 +271,7 @@ export default function Hotels() {
       <Navbar />
 
       {/* Destination OS Asymmetric Stays Atlas Hero */}
-      <section className="bg-[#090F0D] text-[#FAF9F6] pt-14 border-b border-white/10 dds-os-grid-bg">
+      <section className="bg-[#090F0D] text-[#FAF9F6] border-b border-white/10 dds-os-grid-bg">
         <div className="max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
           {/* Primary Full-Bleed Stays Viewport (8 Cols) */}
           <div className="lg:col-span-8 relative rounded-2xl overflow-hidden border border-white/15 bg-[#0D1613] flex flex-col justify-between min-h-[390px] sm:min-h-[430px]">
@@ -590,11 +574,11 @@ export default function Hotels() {
                     </div>
                     <div>
                       <p className="text-xs font-bold text-[var(--dds-ink-primary)] uppercase tracking-wider">Bespoke Curation?</p>
-                      <p className="text-[10px] text-[var(--dds-ink-muted)]">24/7 Srinagar Concierge Desk</p>
+                      <p className="text-[10px] text-[var(--dds-ink-muted)]">Stay enquiries</p>
                     </div>
                   </div>
                   <p className="text-xs text-[var(--dds-ink-secondary)] leading-relaxed">
-                    Looking for a private houseboat wing or an entire ski chalet for family? We provide direct estate access with complimentary Shikara rides.
+                    Ask about a private houseboat or a chalet for your group.
                   </p>
                   <div className="pt-1 flex flex-col gap-2">
                     <Button 
@@ -675,7 +659,7 @@ export default function Hotels() {
             {/* Results Count Bar */}
             <div className="flex items-center justify-between pb-4 border-b border-[var(--dds-border-subtle)] text-xs font-bold">
               <span className="text-[var(--dds-ink-muted)] tracking-wider uppercase">
-                {isLoading ? 'Scanning Sanctuaries...' : `${filteredHotels.length} Verified Properties Ready`}
+                {isLoading ? 'Loading stays…' : `${filteredHotels.length} properties`}
               </span>
               {(filters.location || filters.search || filters.starRating || selectedCategory !== 'all') && (
                 <button
@@ -730,7 +714,7 @@ export default function Hotels() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {filteredHotels.map((hotel, index) => {
                   const category = getHotelCategory(hotel);
-                  const startingPrice = hotel.pricePerNight || (hotel.roomTypes?.[0]?.price) || 6500;
+                  const startingPrice = hotel.pricePerNight || hotel.roomTypes?.[0]?.price;
 
                   return (
                     <div
@@ -757,7 +741,7 @@ export default function Hotels() {
 
                           {/* Star Rating Badge */}
                           <div className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 flex items-center gap-1">
-                            {[...Array(hotel.starRating || 4)].map((_, i) => (
+                            {[...Array(hotel.starRating || 0)].map((_, i) => (
                               <Star key={i} className="h-3 w-3 fill-amber-400 text-[#E4B169]" />
                             ))}
                           </div>
@@ -772,12 +756,6 @@ export default function Hotels() {
                             </span>
                           </div>
 
-                          {/* Verified Pill */}
-                          <div className="absolute bottom-4 right-4">
-                            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/90 text-white text-[10px] font-bold tracking-wider uppercase backdrop-blur-md flex items-center gap-1">
-                              <ShieldCheck className="w-3 h-3" /> Verified
-                            </span>
-                          </div>
                         </div>
 
                         {/* Card Content */}
@@ -789,12 +767,12 @@ export default function Hotels() {
                           </div>
 
                           <p className="text-xs text-[var(--dds-ink-secondary)] line-clamp-2 leading-relaxed mb-4">
-                            {hotel.description || "An exclusive luxury retreat offering authentic Kashmiri hospitality, bespoke dining, and panoramic vistas."}
+                            {hotel.description}
                           </p>
 
                           {/* Amenities Badges */}
                           <div className="flex flex-wrap gap-1.5 mb-6">
-                            {(hotel.amenities || ['WiFi', 'Restaurant', 'Heating', 'Houseboat']).slice(0, 3).map((amenity) => {
+                            {(hotel.amenities || []).slice(0, 3).map((amenity) => {
                               const Icon = amenityIcons[amenity] || Sparkles;
                               return (
                                 <div 
@@ -819,12 +797,12 @@ export default function Hotels() {
                             </span>
                             <div className="flex items-baseline gap-1">
                               <span className="text-xl font-bold text-[var(--dds-ink-primary)]">
-                                ₹{startingPrice.toLocaleString()}
+                                {startingPrice ? `₹${startingPrice.toLocaleString()}` : 'On request'}
                               </span>
                               <span className="text-[11px] font-semibold text-[var(--dds-ink-muted)]">/ night</span>
                             </div>
                             <span className="text-[10px] text-[var(--dds-status-success)] font-bold block">
-                              ✓ Breakfast Included
+                              Availability on request
                             </span>
                           </div>
 
@@ -842,7 +820,7 @@ export default function Hotels() {
                                 </>
                               ) : (
                                 <span className="text-[11px] font-medium text-[var(--dds-brand-primary)]">
-                                  Verified Sanctuary
+                                  No reviews yet
                                 </span>
                               )}
                             </div>
@@ -907,27 +885,27 @@ export default function Hotels() {
                 <div className="flex items-center justify-between pb-4 border-b border-[var(--dds-border-subtle)]">
                   <div className="flex items-center gap-2">
                     <div className="flex items-center">
-                      {[...Array(previewHotel.starRating || 4)].map((_, i) => (
+                      {[...Array(previewHotel.starRating || 0)].map((_, i) => (
                         <Star key={i} className="w-4 h-4 fill-amber-400 text-[#E4B169]" />
                       ))}
                     </div>
                     <span className="text-xs font-semibold text-[var(--dds-ink-muted)]">
                       {previewHotel.reviewCount && previewHotel.reviewCount > 0 && previewHotel.rating
-                        ? `${previewHotel.rating.toFixed(1)} / 5 (${previewHotel.reviewCount} verified stays)`
-                        : 'Verified Partner Sanctuary'}
+                        ? `${previewHotel.rating.toFixed(1)} / 5 (${previewHotel.reviewCount} reviews)`
+                        : 'No reviews yet'}
                     </span>
                   </div>
                   <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25 font-bold">
-                    Official Partner Stay
+                    On request
                   </Badge>
                 </div>
 
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--dds-ink-muted)] mb-2">
-                    Sanctuary Description
+                    About this stay
                   </h4>
                   <p className="text-sm text-[var(--dds-ink-secondary)] leading-relaxed">
-                    {previewHotel.description || "A premier Kashmiri estate designed for discerning travelers. Immerse yourself in authentic cedar architecture, panoramic views of snow-clad peaks, and personalized hospitality."}
+                    {previewHotel.description || 'Ask the property for details.'}
                   </p>
                 </div>
 
@@ -936,20 +914,12 @@ export default function Hotels() {
                     Featured Amenities & Inclusions
                   </h4>
                   <div className="grid grid-cols-2 gap-2">
-                    {(previewHotel.amenities || ['WiFi', 'Restaurant', 'Heating', 'Shikara Dock']).map((amenity) => (
+                    {(previewHotel.amenities || []).map((amenity) => (
                       <div key={amenity} className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-xs font-bold text-[var(--dds-ink-primary)]">
                         <Check className="w-3.5 h-3.5 text-emerald-500" />
                         <span>{amenity}</span>
                       </div>
                     ))}
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-xs font-bold text-[var(--dds-ink-primary)]">
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Complimentary Shikara</span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-xs font-bold text-[var(--dds-ink-primary)]">
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>24/7 Power Backup</span>
-                    </div>
                   </div>
                 </div>
 
@@ -967,7 +937,7 @@ export default function Hotels() {
                             <p className="text-[10px] text-[var(--dds-ink-muted)]">Max Capacity: {room.capacity || 2} Adults</p>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm font-bold text-[var(--dds-accent-saffron-ink)]">₹{room.price ? room.price.toLocaleString() : (previewHotel.pricePerNight || 6500).toLocaleString()}</p>
+                            <p className="text-sm font-bold text-[var(--dds-accent-saffron-ink)]">{room.price || previewHotel.pricePerNight ? `₹${(room.price || previewHotel.pricePerNight).toLocaleString()}` : 'On request'}</p>
                             <span className="text-[10px] text-[var(--dds-ink-muted)]">per night</span>
                           </div>
                         </div>
@@ -990,7 +960,7 @@ export default function Hotels() {
                     }}
                     className="w-full h-14 rounded-2xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-wider shadow-xl "
                   >
-                    Proceed to Reserve This Sanctuary
+                    Check dates and rooms
                   </Button>
                   <Button
                     variant="outline"
@@ -1013,10 +983,10 @@ export default function Hotels() {
 
       {/* Reservation & Quote Dialog */}
       <Dialog open={!!bookingHotel} onOpenChange={(open) => !open && setBookingHotel(null)}>
-        <DialogContent className="max-w-xl bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] rounded-2xl p-6 sm:p-8">
+        <DialogContent data-lenis-prevent className="kc-sheet max-w-xl max-h-[90dvh] overflow-auto bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] rounded-2xl p-6 sm:p-8">
           <DialogHeader className="mb-4">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] text-[10px] font-bold uppercase tracking-wider w-fit mb-2">
-              <Sparkles className="w-3 h-3" /> Guaranteed Estate Reservation
+              <Sparkles className="w-3 h-3" /> Request a stay
             </div>
             <DialogTitle className="font-display text-2xl sm:text-3xl font-bold text-[var(--dds-ink-primary)] leading-tight">
               RESERVE <span className="text-[var(--dds-accent-saffron-ink)]">{bookingHotel?.name}</span>
@@ -1061,11 +1031,7 @@ export default function Hotels() {
                           return updated;
                         });
                       }}
-                      disabled={(date) => {
-                        const today = new Date();
-                        today.setHours(0, 0, 0, 0);
-                        return date < today;
-                      }}
+                      disabled={(date) => dateKey(date) < todayInMarket()}
                       initialFocus
                     />
                   </PopoverContent>
@@ -1121,7 +1087,7 @@ export default function Hotels() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)]">
-                    {[1, 2, 3, 4, 5, 6].map(n => (
+                    {Array.from({length:60},(_,i)=>i+1).map(n => (
                       <SelectItem key={n} value={n.toString()}>{n} Guest{n > 1 ? 's' : ''}</SelectItem>
                     ))}
                   </SelectContent>
@@ -1143,12 +1109,12 @@ export default function Hotels() {
                     {bookingHotel?.roomTypes && bookingHotel.roomTypes.length > 0 ? (
                       bookingHotel.roomTypes.map(room => (
                         <SelectItem key={room.id} value={room.id}>
-                          {room.name} (₹{room.price ? room.price.toLocaleString() : (bookingHotel.pricePerNight || 6500).toLocaleString()}/n)
+                          {room.name} {room.price || bookingHotel.pricePerNight ? `(₹${(room.price || bookingHotel.pricePerNight).toLocaleString()}/night)` : ''}
                         </SelectItem>
                       ))
                     ) : (
                       <SelectItem value="std">
-                        Luxury Sanctuary Suite (₹{(bookingHotel?.pricePerNight || 6500).toLocaleString()}/n)
+                        Standard {bookingHotel?.pricePerNight ? `(₹${bookingHotel.pricePerNight.toLocaleString()}/night)` : ''}
                       </SelectItem>
                     )}
                   </SelectContent>
@@ -1156,8 +1122,10 @@ export default function Hotels() {
               </div>
             </div>
 
-            {/* Price Breakdown Calculation */}
-            {calculateNights() > 0 ? (
+            <label>Rooms
+              <input className="ml-4 rounded-lg bg-transparent border p-2" type="number" min={1} max={20} value={bookingData.rooms} onChange={e => setBookingData(prev=>({...prev,rooms:Number(e.target.value)}))}/>
+            </label>
+            {calculateTotal() > 0 ? (
               <div className="p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] space-y-3">
                 <div className="flex justify-between items-center text-xs text-[var(--dds-ink-secondary)]">
                   <span>Stay Duration</span>
@@ -1176,7 +1144,7 @@ export default function Hotels() {
                   </span>
                 </div>
                 <p className="text-[10px] text-[var(--dds-ink-muted)] leading-normal">
-                  *Includes complimentary breakfast, all applicable luxury taxes, and direct Shikara lake transit.
+                  Base estimate for all rooms. The property confirms taxes, inclusions and availability in its quote.
                 </p>
               </div>
             ) : (
@@ -1191,14 +1159,15 @@ export default function Hotels() {
             <Button
               className="w-full h-14 rounded-2xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs uppercase tracking-[0.25em] shadow-xl  transition-all duration-300"
               onClick={handleBooking}
-              disabled={calculateNights() <= 0}
+              disabled={calculateNights() <= 0 || bookingData.rooms < 1 || bookingData.rooms > 20}
             >
-              Submit Reservation Enquiry
+              Review reservation request
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
+      <TripRequestWizard draft={draft || undefined} open={!!draft} onOpenChange={open=>!open && setDraft(null)} prefillOperatorSlug={searchParams.get('operatorSlug')}/>
       <Footer />
       <FloatingActions />
     </div>

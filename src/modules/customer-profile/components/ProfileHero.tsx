@@ -112,7 +112,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
   // Find nearest upcoming trip
   const now = new Date().getTime();
   const upcomingBookings = bookings
-    .filter(b => b.status === 'confirmed' && new Date(b.bookingDate).getTime() >= now - 86400000)
+    .filter(b => b.status === 'confirmed' && !b.paymentUnderReview && new Date(b.bookingDate).getTime() >= now - 86400000)
     .sort((a, b) => new Date(a.bookingDate).getTime() - new Date(b.bookingDate).getTime());
 
   const nextTrip = upcomingBookings[0];

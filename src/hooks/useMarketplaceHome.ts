@@ -19,7 +19,7 @@ export function useMarketplaceCatalog(params: MarketplaceCatalogParams) {
   return useQuery({
     queryKey: ['marketplace-catalog', params],
     queryFn: () => fetchMarketplaceCatalog(params),
-    staleTime: 1000 * 60,
+    staleTime: params.checkIn ? 0 : 1000 * 60,
     retry: 1,
   });
 }

@@ -45,8 +45,16 @@ test.describe('Main Travel OS Consumer Marketplace & B2B Landing Pages E2E', () 
 
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /Kashmir\.\s*Operated\./i })
+      page.getByRole('heading', { name: /Book Kashmir\.\s*Direct\./i })
     ).toBeVisible({ timeout: 15_000 });
+
+    const header = page.locator('header').first();
+    await expect(header).toHaveCSS('position','sticky');
+    await expect(header).toHaveClass(/kc-floating/);
+    await page.evaluate(() => window.scrollTo({top:450,behavior:'instant'}));
+    await expect(header).not.toHaveClass(/kc-floating/);
+    expect((await header.boundingBox())?.y).toBe(0);
+    await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
 
     await expect(
       page.getByText(/Royal Dal Sanctuary & Gulmarg Alpine 5N/i).first()
@@ -54,13 +62,13 @@ test.describe('Main Travel OS Consumer Marketplace & B2B Landing Pages E2E', () 
     await expect(page.getByText(/Alpine Kashmir Travels/i).first()).toBeVisible();
     expect(marketplaceHomeCalls).toBe(1);
     await expect(page.getByText(/NH44 Srinagar Expressway/i).first()).toBeVisible();
-    await expect(page.getByText(/Explore Kashmir by Season/i)).toBeVisible();
-    await expect(page.getByText(/Explore Top Destinations/i)).toBeVisible();
+    await expect(page.getByRole('heading',{name:/Explore Kashmir by Season/i})).toBeVisible();
+    await expect(page.getByRole('heading',{name:/^Explore Kashmir$/i})).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: /Four Operating Modules\. One Kashmir Stack\./i })
+      page.getByRole('heading', { name: /Partner with us/i })
     ).toBeVisible();
 
-    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
     expect(axe.violations).toEqual([]);
 
     await page.getByRole('button', { name: /^Flights$/i }).click();
@@ -82,7 +90,7 @@ test.describe('Main Travel OS Consumer Marketplace & B2B Landing Pages E2E', () 
 
     await page.goto('/');
     await expect(
-      page.getByRole('heading', { name: /Kashmir\.\s*Operated\./i })
+      page.getByRole('heading', { name: /Book Kashmir\.\s*Direct\./i })
     ).toBeVisible({ timeout: 15_000 });
 
     const overflow = await page.evaluate(

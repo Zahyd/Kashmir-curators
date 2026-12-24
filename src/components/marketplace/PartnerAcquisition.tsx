@@ -28,16 +28,16 @@ export const PartnerAcquisition: React.FC<{ advisories?: AdvisorySummary[] }> = 
   const primaryAdvisory = advisories[0] || null;
 
   return (
-    <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+    <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: Marketplace Governance & Trust */}
-        <div className="lg:col-span-5 rounded-xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] p-6 sm:p-8 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-xl bg-[var(--dds-bg-surface)] border dds-hairline p-6 sm:p-8 flex flex-col justify-between">
           <div className="space-y-6">
             <div>
               <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-                07 / Platform Governance
+                Verified Trust Layer
               </p>
-              <h2 className="dds-os-display text-3xl text-[var(--dds-ink-primary)] mt-1">
+              <h2 className="dds-serif-display text-3xl text-[var(--dds-ink-primary)] mt-1">
                 Book with Certainty
               </h2>
             </div>
@@ -99,14 +99,14 @@ export const PartnerAcquisition: React.FC<{ advisories?: AdvisorySummary[] }> = 
         </div>
 
         {/* Right: Enterprise Partner Operating System Acquisition */}
-        <div className="lg:col-span-7 rounded-xl bg-[#090F0D] text-[#FAF9F6] p-6 sm:p-9 border border-white/15 dds-os-grid-bg flex flex-col justify-between">
+        <div className="lg:col-span-7 rounded-xl bg-[#163D32] text-[#FAF9F6] p-6 sm:p-9 border border-[#1E4F41] flex flex-col justify-between">
           <div className="space-y-6">
             <div>
               <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
-                OS WORKSPACES · {BRAND_CONFIG.partnerNetworkName}
+                {BRAND_CONFIG.partnerNetworkName}
               </p>
-              <h2 className="dds-os-display text-3xl sm:text-4xl text-[#FAF9F6] mt-1 leading-[1.02]">
-                Four Operating Modules. One Kashmir Stack.
+              <h2 className="dds-serif-display text-3xl sm:text-4xl text-[#FAF9F6] mt-1 leading-[1.08]">
+                Supply Kashmir Inventory Through One Ecosystem
               </h2>
               <p className="mt-2.5 text-sm text-white/75 max-w-2xl leading-relaxed">
                 Distribute packages, rooms, shikara experiences, and commercial fleets through a unified operating system—backed by tenant-scoped CRM, CRS inventory desks, and instant digital vouchers.

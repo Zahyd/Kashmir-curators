@@ -19,18 +19,25 @@ import { cn } from '@/lib/utils';
 const EXPERIENCE_CHIPS = [
   { label: 'All Experiences', value: '' },
   { label: 'Shikara & Alpine Adventure', value: 'ACTIVITY' },
-  { label: 'DoT Certified Guides', value: 'GUIDE' },
+  { label: 'Local guides', value: 'GUIDE' },
   { label: 'Wazwan & Heritage Dining', value: 'RESTAURANT' },
 ];
 
 export default function Experiences() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeCat = searchParams.get('category') || '';
+  const listingId = searchParams.get('listing') || undefined;
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardProduct, setWizardProduct] = useState<MarketplaceProduct | null>(null);
 
   const { data, isLoading, isError, refetch } = useMarketplaceCatalog({
-    tab: 'experiences',
+    tab: activeCat === 'RESTAURANT' ? 'dining' : ['HOTEL','HOMESTAY'].includes(activeCat) ? 'stays' : 'experiences',
+    listingId,
+    checkIn: searchParams.get('checkIn') || undefined,
+    checkOut: searchParams.get('checkOut') || undefined,
+    adults:Number(searchParams.get('adults') || 1),
+    children:Number(searchParams.get('children') || 0),
+    rooms:Number(searchParams.get('rooms') || 1),
     category: activeCat || undefined,
     page: 1,
     limit: 24,
@@ -38,19 +45,39 @@ export default function Experiences() {
 
   const selectCategory = (val: string) => {
     const next = new URLSearchParams(searchParams);
+    next.delete('listing');
     if (!val) next.delete('category');
     else next.set('category', val);
     setSearchParams(next);
   };
 
+  if (listingId) {
+    const item = data?.items.find(p => p.id === listingId);
+    return <PublicMarketplaceShell>
+      <section className="kc-wrap kc-section kc-journey">
+        {isLoading ? <SkeletonPreset variant="card" count={1}/> : item ? <>
+          {item.image ? <img alt={item.title} src={item.image}/> : <div className="bg-[#0b3028] text-white">{item.category}</div>}
+          <div>
+            <p>{item.destination} · {item.category}</p>
+            <h1 className="kc-title">{item.title}</h1>
+            {item.organization && <Link className="kc-link" to={`/operators/${item.organization.slug}`}>{item.organization.name}</Link>}
+            <p>{item.highlights.join(' · ')}</p>
+            <p>{item.priceInr > 0 ? `₹${item.priceInr.toLocaleString('en-IN')} ${item.priceUnitLabel}` : 'Price on request'}</p>
+            <button className="kc-pill" onClick={() => setWizardOpen(true)}>Request a quote</button>
+            <TripRequestWizard open={wizardOpen} onOpenChange={setWizardOpen} prefillProduct={item}/>
+          </div>
+        </> : isError ? <ErrorRecoveryBanner onRetry={() => refetch()}/> : <div>This listing is unavailable for your selection. <Link to="/explore" className="kc-link">Back to search</Link></div>}
+      </section>
+    </PublicMarketplaceShell>;
+  }
   return (
     <PublicMarketplaceShell bottomBar={<MarketplaceMobileBottomBar />}>
       <SeoMeta
-        title={`Kashmir Local Experiences, Shikara Rides & Certified Guides | ${BRAND_CONFIG.name}`}
+        title={`Kashmir Local Experiences, Shikara Rides & Guides | ${BRAND_CONFIG.name}`}
         description="Discover curated Shikara sunrise excursions, Gondola ski guides, alpine treks, and authentic Wazwan experiences verified on Kashmir Curators."
       />
 
-      <div className="pt-24 sm:pt-28 pb-16 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="pt-6 sm:pt-8 pb-16 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         <div className="rounded-2xl bg-[#101714] text-[#FAF9F6] p-6 sm:p-10 border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
@@ -61,7 +88,7 @@ export default function Experiences() {
               Experiences Across the Kashmir Valley
             </h1>
             <p className="text-sm text-white/75 leading-relaxed">
-              Verified Shikara boatmen, Department of Tourism certified guides, alpine treks, and authentic Kashmiri culinary rooms.
+              Explore the lakes by shikara, walk with a local guide, or try a traditional Kashmiri meal.
             </p>
           </div>
           <Link

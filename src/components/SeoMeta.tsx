@@ -91,7 +91,7 @@ export const SeoMeta = ({
         scriptToRemove.remove();
       }
     };
-  }, [title, description, keywords, ogType, schema]);
+  }, [title, description, keywords, ogType, schema, canonical, image]);
 
   return null; // Side-effect only component
 };

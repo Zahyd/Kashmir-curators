@@ -248,7 +248,7 @@ const AgentLandingContent: React.FC = () => {
 
       <main>
       {/* 1. Hero Section — Asymmetric 12-Col Destination OS Exchange */}
-      <section className="relative pt-14 bg-[#090F0D] dds-os-grid-bg text-white border-b border-white/10 overflow-hidden">
+      <section className="relative bg-[#090F0D] dds-os-grid-bg text-white border-b border-white/10 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16 relative z-10">
           {user && !agentPortalResolution.allowed && (
             <div

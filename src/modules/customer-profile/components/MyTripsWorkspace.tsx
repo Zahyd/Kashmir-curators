@@ -4,23 +4,19 @@ import {
   Building, 
   Car, 
   Calendar, 
-  CreditCard, 
   Ticket, 
   Sparkles, 
   ShieldCheck, 
   AlertCircle, 
   Loader2, 
-  Filter, 
-  Download, 
-  ChevronRight,
   MapPin,
-  Clock,
   Search
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Link } from 'react-router-dom';
 import { CustomerBooking } from '../types';
 import { TripWorkspaceModal } from './TripWorkspaceModal';
 
@@ -50,7 +46,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
     // Status filter
     if (filterStatus === 'ACTIVE' && b.status !== 'confirmed' && b.status !== 'pending') return false;
     if (filterStatus === 'COMPLETED' && b.status !== 'completed') return false;
-    if (filterStatus === 'CANCELLED' && b.status !== 'cancelled') return false;
+    if (filterStatus === 'CANCELLED' && !['cancelled', 'refunded'].includes(b.status)) return false;
     
     // Search query
     if (searchQuery.trim()) {
@@ -96,7 +92,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-2xl font-bold text-white">My Trips & Bookings</h2>
-            <p className="text-xs text-white/50">Manage your active itineraries, access verified hotel vouchers, and review past Kashmir stays.</p>
+            <p className="text-sm text-white/75">Review your reservations and check supplier responses.</p>
           </div>
 
           {/* Search bar */}
@@ -117,7 +113,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
             { id: 'ALL', label: `All Trips (${bookings.length})` },
             { id: 'ACTIVE', label: `Active & Upcoming (${bookings.filter(b => b.status === 'confirmed' || b.status === 'pending').length})` },
             { id: 'COMPLETED', label: `Past Stays (${bookings.filter(b => b.status === 'completed').length})` },
-            { id: 'CANCELLED', label: `Cancelled (${bookings.filter(b => b.status === 'cancelled').length})` },
+            { id: 'CANCELLED', label: `Cancelled (${bookings.filter(b => ['cancelled', 'refunded'].includes(b.status)).length})` },
           ].map(tab => (
             <button
               key={tab.id}
@@ -154,9 +150,10 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
       ) : (
         <div className="space-y-4">
           {filteredBookings.map(booking => {
-            const isConfirmed = booking.status === 'confirmed';
+            const isConfirmed = booking.status === 'confirmed' && !booking.paymentUnderReview;
             const isPending = booking.status === 'pending';
-            const isCompleted = booking.status === 'completed';
+            const details = booking.details || {};
+            const marketplace = Boolean(details.inquiryId && details.quoteId);
 
             return (
               <div 
@@ -168,7 +165,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                   <div className="w-14 h-14 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center mb-3">
                     {getTypeIcon(booking.type)}
                   </div>
-                  {getStatusBadge(booking.status)}
+                  {getStatusBadge(booking.paymentUnderReview ? 'Payment under review' : booking.status)}
                 </div>
 
                 {/* Center: Details & Milestones */}
@@ -180,14 +177,14 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                           REF: #{booking.id.toUpperCase().slice(0, 8)}
                         </span>
                         <span className="text-xs text-white/40">
-                          {booking.type === 'package' ? 'Tour Package' : booking.type === 'hotel' ? 'Estate Stay' : 'Chauffeur Transit'}
+                          {{package:'Trip',hotel:'Stay',cab:'Transport',listing:'Partner booking'}[booking.type]}
                         </span>
                       </div>
                       <h3 className="font-display text-xl font-bold text-white mt-1.5">{booking.itemName}</h3>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-white/40 block">Total Payout</span>
+                      <span className="text-xs text-white/70 block">Booking total</span>
                       <span className="font-mono text-base font-bold text-emerald-400">
                         ₹{booking.totalAmount.toLocaleString('en-IN')}
                       </span>
@@ -198,7 +195,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                   <div className="flex flex-wrap items-center gap-4 text-xs text-white/70">
                     <span className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
                       <Calendar className="w-3.5 h-3.5 text-[#E4B169]" />
-                      <span>{new Date(booking.bookingDate).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                      <span>{marketplace && !details.checkIn ? 'Travel dates pending' : new Date(details.checkIn || booking.bookingDate).toLocaleDateString('en-IN', { timeZone:'Asia/Kolkata',month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     </span>
 
                     <span className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
@@ -207,70 +204,50 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                     </span>
                   </div>
 
-                  {/* Trip Stepper for Confirmed Packages */}
-                  {isConfirmed && booking.type === 'package' && (
-                    <div className="pt-2 border-t border-white/5 space-y-2">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-bold text-white/80 flex items-center gap-1.5">
-                          <Sparkles className="w-3.5 h-3.5 text-[#E4B169] animate-pulse" />
-                          <span>Curator Milestones</span>
-                        </span>
-                        <span className="text-emerald-400 font-bold">100% Locked</span>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
-                        <div className="bg-white/[0.02] border border-white/5 p-2 rounded-xl text-center">
-                          <span className="text-emerald-400 font-bold block">✓ Curator</span>
-                          <span className="text-white/50">Assigned</span>
-                        </div>
-                        <div className="bg-white/[0.02] border border-white/5 p-2 rounded-xl text-center">
-                          <span className="text-emerald-400 font-bold block">✓ Air Pass</span>
-                          <span className="text-white/50">Secured</span>
-                        </div>
-                        <div className="bg-white/[0.02] border border-white/5 p-2 rounded-xl text-center">
-                          <span className="text-emerald-400 font-bold block">✓ Lodging</span>
-                          <span className="text-white/50">Confirmed</span>
-                        </div>
-                        <div className="bg-white/[0.02] border border-[#C68B3C]/25 p-2 rounded-xl text-center bg-amber-500/5">
-                          <span className="text-[#E4B169] font-bold block">✓ Chauffeur</span>
-                          <span className="text-white/50">Mapped</span>
-                        </div>
-                      </div>
+                  {marketplace && (
+                    <div className="text-sm text-white/85 space-y-2">
+                      {details.operatorName && <p>Operator: {details.operatorName}</p>}
+                      {details.amountReceived > 0 && <p>Payment received: ₹{Number(details.amountReceived).toLocaleString('en-IN')}</p>}
+                      {details.amountRefunded > 0 && <p>Refunded: ₹{Number(details.amountRefunded).toLocaleString('en-IN')}</p>}
+                      {booking.paymentUnderReview
+                        ? <p>Contact your operator before making another payment.</p>
+                        : isPending && <p>{details.needsReview ? 'Your operator is reviewing availability.' : 'Awaiting supplier confirmation.'}</p>}
+                      <Link reloadDocument className="inline-flex items-center min-h-11 underline" to={`/itinerary/${encodeURIComponent(details.inquiryId)}`}>View quote and booking status</Link>
                     </div>
                   )}
 
                   {/* Action Buttons Row */}
                   <div className="flex flex-wrap items-center gap-2 pt-2">
-                    <Button
+                    {isConfirmed && !marketplace && <Button
                       size="sm"
                       onClick={() => setSelectedTripModal(booking)}
                       className="h-8 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 gap-1.5 shadow-md "
                     >
                       <Sparkles className="w-3 h-3 text-slate-950 animate-pulse" />
                       <span>Trip Companion</span>
-                    </Button>
+                    </Button>}
 
-                    <Button
+                    {isConfirmed && (booking.type === 'hotel' || details.hotelName) && <Button
                       size="sm"
                       variant="outline"
                       onClick={() => onShowSlip({ type: 'hotel', booking })}
                       className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
                     >
                       <Building className="w-3 h-3 text-[#E4B169]" />
-                      <span>Stay Voucher</span>
-                    </Button>
+                      <span>Stay details</span>
+                    </Button>}
 
-                    <Button
+                    {isConfirmed && details.flightNo && <Button
                       size="sm"
                       variant="outline"
                       onClick={() => onShowSlip({ type: 'flight', booking })}
                       className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
                     >
                       <Ticket className="w-3 h-3 text-[#E4B169]" />
-                      <span>Flight Pass</span>
-                    </Button>
+                      <span>Flight details</span>
+                    </Button>}
 
-                    <Button
+                    {isConfirmed && (details.driverName || details.cabAllocation?.driverName) && <Button
                       size="sm"
                       variant="outline"
                       onClick={() => onShowSlip({ type: 'cab', booking })}
@@ -278,9 +255,9 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                     >
                       <Car className="w-3 h-3 text-[#E4B169]" />
                       <span>Chauffeur Details</span>
-                    </Button>
+                    </Button>}
 
-                    <Button
+                    {isConfirmed && <Button
                       size="sm"
                       variant="outline"
                       onClick={() => onShowSafetyCard(booking.id)}
@@ -288,9 +265,9 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                     >
                       <ShieldCheck className="w-3 h-3 text-emerald-400" />
                       <span>Safety Pass</span>
-                    </Button>
+                    </Button>}
 
-                    {(isConfirmed || isPending) && (
+                    {(booking.status === 'confirmed' || isPending) && (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -331,7 +308,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
 
             <div className="py-4 space-y-4 text-left text-xs">
               <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-300 leading-relaxed">
-                Are you sure you want to cancel this booking? This initiates hotel inventory release and triggers standard refund settlement per our Kashmir cancellation policy.
+                Cancel this booking? Your operator’s cancellation terms apply. Contact the operator about any refund.
               </div>
 
               <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl space-y-1">

@@ -24,6 +24,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { dateKey, localDay, todayInMarket } from '@/lib/storefront';
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
 import {
   AutoCabPopupCards,
@@ -60,116 +61,6 @@ const popularLocations = [
   { name: "Yousmarg Alpine Valley", type: "sightseeing" }
 ];
 
-// Predefined route lookup matrix (Distance in KM, Duration in minutes)
-const routeLookup: Record<string, { distance: number; duration: number }> = {
-  "srinagar airport (sxr)-srinagar hotel": { distance: 15, duration: 35 },
-  "srinagar hotel-srinagar airport (sxr)": { distance: 15, duration: 35 },
-  "srinagar airport (sxr)-dal lake ghats, srinagar": { distance: 18, duration: 40 },
-  "srinagar airport (sxr)-gulmarg gondola resort, gulmarg": { distance: 56, duration: 105 },
-  "srinagar airport (sxr)-the khyber resort, gulmarg": { distance: 58, duration: 110 },
-  "srinagar airport (sxr)-pahalgam main market, pahalgam": { distance: 92, duration: 135 },
-  "srinagar airport (sxr)-betaab valley, pahalgam": { distance: 98, duration: 150 },
-  "srinagar airport (sxr)-thajiwas glacier, sonamarg": { distance: 82, duration: 150 },
-  "srinagar airport (sxr)-doodhpathri meadows": { distance: 45, duration: 80 },
-  
-  "dal lake ghats, srinagar-gulmarg gondola resort, gulmarg": { distance: 52, duration: 90 },
-  "dal lake ghats, srinagar-the khyber resort, gulmarg": { distance: 54, duration: 95 },
-  "dal lake ghats, srinagar-pahalgam main market, pahalgam": { distance: 88, duration: 120 },
-  "dal lake ghats, srinagar-thajiwas glacier, sonamarg": { distance: 80, duration: 135 },
-  "dal lake ghats, srinagar-doodhpathri meadows": { distance: 48, duration: 85 },
-  
-  "lal chowk, srinagar-gulmarg gondola resort, gulmarg": { distance: 50, duration: 85 },
-  "lal chowk, srinagar-pahalgam main market, pahalgam": { distance: 86, duration: 115 },
-  "lal chowk, srinagar-thajiwas glacier, sonamarg": { distance: 79, duration: 130 },
-  
-  "gulmarg gondola resort, gulmarg-pahalgam main market, pahalgam": { distance: 140, duration: 210 },
-  "the khyber resort, gulmarg-pahalgam main market, pahalgam": { distance: 142, duration: 215 },
-  "gulmarg gondola resort, gulmarg-srinagar airport (sxr)": { distance: 56, duration: 105 },
-  "the khyber resort, gulmarg-srinagar airport (sxr)": { distance: 58, duration: 110 },
-  
-  "pahalgam main market, pahalgam-srinagar airport (sxr)": { distance: 92, duration: 135 },
-  "betaab valley, pahalgam-srinagar airport (sxr)": { distance: 98, duration: 150 },
-  "aru valley, pahalgam-srinagar airport (sxr)": { distance: 104, duration: 165 },
-  
-  "thajiwas glacier, sonamarg-srinagar airport (sxr)": { distance: 82, duration: 150 }
-};
-
-// Premium fallback vehicle definitions
-const standardVehicles = [
-  {
-    id: "standard-sedan",
-    name: "Luxury Sedan (Etios/Dzire)",
-    type: "Premium Sedan",
-    capacity: 4,
-    luggage: 2,
-    pricePerKm: 14,
-    basePrice: 1500,
-    image: "/images/tourist_sedan.png",
-    features: ["Climate Control AC", "Leather Seats", "Complimentary Water", "Charging Ports"],
-    availability: "Available"
-  },
-  {
-    id: "standard-ertiga",
-    name: "Ertiga Cruiser (SUV)",
-    type: "SUV Comfort",
-    capacity: 6,
-    luggage: 3,
-    pricePerKm: 16,
-    basePrice: 2200,
-    image: "/images/tourist_ertiga.png",
-    features: ["AC vents in all rows", "Ample Legroom", "Spacious Boot", "Bluetooth Audio"],
-    availability: "Available"
-  },
-  {
-    id: "standard-innova",
-    name: "Innova Classic (SUV)",
-    type: "SUV Premium",
-    capacity: 6,
-    luggage: 4,
-    pricePerKm: 20,
-    basePrice: 2800,
-    image: "/images/tourist_innova.png",
-    features: ["Plush Captain Chairs", "Soft Suspension", "Driver Guide", "Bottled Water"],
-    availability: "Low Stock"
-  },
-  {
-    id: "standard-crysta",
-    name: "Innova Crysta VIP",
-    type: "Luxury VIP SUV",
-    capacity: 7,
-    luggage: 5,
-    pricePerKm: 25,
-    basePrice: 3500,
-    image: "/images/tourist_innova.png",
-    features: ["Premium Leather Interior", "High-speed Wi-Fi", "Snack Hamper", "Dual Zone AC", "Plush Headrests"],
-    availability: "High Demand"
-  },
-  {
-    id: "standard-urbania",
-    name: "Force Urbania Luxury",
-    type: "Premium Cruiser",
-    capacity: 10,
-    luggage: 6,
-    pricePerKm: 30,
-    basePrice: 4000,
-    image: "/images/tourist_urbania.png",
-    features: ["Reclining VIP Seats", "Individual AC vents", "USB charging ports", "Complimentary Refreshments", "Wide Panoramic Windows"],
-    availability: "Available"
-  },
-  {
-    id: "standard-tempo",
-    name: "Tempo Traveller Executive",
-    type: "Luxury Van",
-    capacity: 12,
-    luggage: 8,
-    pricePerKm: 35,
-    basePrice: 4500,
-    image: "/images/tourist_tempo.png",
-    features: ["Reclining Pushback Seats", "Roof Carrier for Luggage", "LED TV & Music", "Bottled Water", "Wi-Fi"],
-    availability: "Available"
-  }
-];
-
 export default function Cabs() {
   const navigate = useNavigate();
   const { isAuthenticated, user, token, refreshBookings } = useAuth();
@@ -178,7 +69,6 @@ export default function Cabs() {
 
   const [selectedCab, setSelectedCab] = useState<any>(null);
   const [showCheckout, setShowCheckout] = useState(false);
-  const [checkoutMethod, setCheckoutMethod] = useState<'upi' | 'cash'>('upi');
   const [checkoutStatus, setCheckoutStatus] = useState<'idle' | 'processing' | 'success'>('idle');
   const [bookingRefNo, setBookingRefNo] = useState('');
   const [boardingPin, setBoardingPin] = useState('');
@@ -186,7 +76,8 @@ export default function Cabs() {
   // Real-Time PostgreSQL Dispatch & Auto Pop-Up States
   const [liveMatches, setLiveMatches] = useState<LiveCabMatch[]>([]);
   const [onlineDriversCount, setOnlineDriversCount] = useState(0);
-  const [liveEstimatedKm, setLiveEstimatedKm] = useState(28);
+  const [liveEstimatedKm, setLiveEstimatedKm] = useState<number | null>(null);
+  const matchesRequest = useRef<AbortController | null>(null);
   const [corridorAdvisory, setCorridorAdvisory] = useState<{
     title?: string;
     message?: string;
@@ -214,36 +105,21 @@ export default function Cabs() {
   const [trackingStep, setTrackingStep] = useState(0);
 
   // Form states
-  const [tripType, setTripType] = useState('airport');
-  const [airportDirection, setAirportDirection] = useState('arrival'); // arrival = airport to hotel, departure = hotel to airport
+  const trip = new URLSearchParams(window.location.search);
+  const passengers = Number(trip.get('adults') || 2) + Number(trip.get('children') || 0);
+  const airportDrop = /airport|\bsxr\b/i.test(trip.get('drop') || '');
+  const [tripType, setTripType] = useState(trip.get('pickup') && !airportDrop && !/airport|\bsxr\b/i.test(trip.get('pickup')!) ? 'outstation' : 'airport');
+  const [airportDirection, setAirportDirection] = useState(airportDrop ? 'departure' : 'arrival');
   
   // Location Autocomplete states
-  const [pickupInput, setPickupInput] = useState('');
-  const [dropInput, setDropInput] = useState('');
+  const [pickupInput, setPickupInput] = useState(trip.get('pickup') || '');
+  const [dropInput, setDropInput] = useState(trip.get('drop') || '');
   const [showPickupSuggestions, setShowPickupSuggestions] = useState(false);
   const [showDropSuggestions, setShowDropSuggestions] = useState(false);
   
-  const [bookingDate, setBookingDate] = useState('');
-  const [bookingTime, setBookingTime] = useState('09:00');
+  const [bookingDate, setBookingDate] = useState(trip.get('checkIn') || trip.get('date') || '');
+  const [bookingTime, setBookingTime] = useState(trip.get('scheduleTime') || '09:00');
   const [returnDate, setReturnDate] = useState('');
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const pickup = params.get('pickup');
-    const drop = params.get('drop');
-    const date = params.get('date');
-    if (pickup) {
-      setPickupInput(pickup);
-      setPickupCoords({ lat: 0, lon: 0, name: pickup }); // Fallback coords for static queries
-    }
-    if (drop) {
-      setDropInput(drop);
-      setDropCoords({ lat: 0, lon: 0, name: drop });
-    }
-    if (date) {
-      setBookingDate(date);
-    }
-  }, []);
 
   const mapOfferToUiCard = (
     offer: LiveDispatchOffer,
@@ -297,36 +173,39 @@ export default function Cabs() {
         name: offer.vehicleName,
         type: offer.vehicleType,
         capacity: offer.capacity,
-        pricePerKm: 22,
-        basePrice: offer.initialFare,
         image: offer.vehicleImage || '/images/tourist_innova.png',
-        features: ['Snow Chains Equipped'],
+        features: offer.snowChains ? ['Snow Chains Equipped'] : [],
       },
     };
   };
 
   const fetchLiveMatches = async () => {
+    matchesRequest.current?.abort();
+    const request = new AbortController();
+    matchesRequest.current = request;
     try {
       const effectivePickup =
         tripType === 'airport' && airportDirection === 'arrival'
           ? 'Srinagar Airport (SXR)'
-          : pickupInput || 'Srinagar Airport (SXR)';
+          : pickupInput.trim();
       const effectiveDrop =
         tripType === 'airport' && airportDirection === 'departure'
           ? 'Srinagar Airport (SXR)'
-          : dropInput || 'Dal Lake Ghats, Srinagar';
+          : dropInput.trim();
 
       const qs = new URLSearchParams({
         pickup: effectivePickup,
         drop: effectiveDrop,
         tripType,
+        pax: String(passengers),
       });
-      const res = await fetch(`${API_BASE_URL}/cabs/live-matches?${qs.toString()}`);
+      const res = await fetch(`${API_BASE_URL}/cabs/live-matches?${qs.toString()}`,{signal:request.signal});
       if (!res.ok) return;
       const data = await res.json();
+      if (request.signal.aborted) return;
       setLiveMatches(Array.isArray(data.matches) ? data.matches : []);
       setOnlineDriversCount(Number(data.onlineDriversCount || 0));
-      setLiveEstimatedKm(Number(data.estimatedKm || 28));
+      setLiveEstimatedKm(data.estimatedKm > 0 ? Number(data.estimatedKm) : null);
       setCorridorAdvisory(data.corridorAdvisory || null);
     } catch {
       // Non-fatal; fallback to fleet cards
@@ -357,12 +236,13 @@ export default function Cabs() {
       else if (upperStatus === 'COMPLETED') setTrackingStep(4);
 
       if (['DISPATCHED', 'AT_PICKUP', 'ON_TRIP', 'COMPLETED'].includes(upperStatus) && data.driverName) {
+        if (data.agreedFare > 0) setFinalAgreedFare(data.agreedFare);
         setAllocatedDriver({
           driverName: data.driverName,
           driverPhone: data.driverPhone || null,
-          registrationNo: data.vehicleRegNo || 'JK01-CAB',
-          driverRating: 4.9,
-          driverTours: 120,
+          registrationNo: data.vehicleRegNo,
+          driverRating: data.driverRating,
+          driverTours: data.driverTours,
           currentBid: data.agreedFare || data.totalCost || finalAgreedFare,
         });
       }
@@ -381,17 +261,12 @@ export default function Cabs() {
   popupDismissedRef.current = popupDismissedManually;
 
   useEffect(() => {
-    void fetchLiveMatchesRef.current();
-  }, [tripType, airportDirection, pickupInput, dropInput]);
-
-  // Automatically surface Auto Pop-Up Cab UI Cards when tourist lands and matches exist
-  useEffect(() => {
-    if (popupDismissedManually || isTracking) return;
-    if (liveMatches.length > 0 && !showAutoPopup) {
-      const timer = setTimeout(() => setShowAutoPopup(true), 600);
-      return () => clearTimeout(timer);
-    }
-  }, [liveMatches.length, popupDismissedManually, showAutoPopup, isTracking]);
+    setLiveMatches([]);
+    setOnlineDriversCount(0);
+    setLiveEstimatedKm(null);
+    const timer = setTimeout(() => void fetchLiveMatchesRef.current(), 250);
+    return () => { clearTimeout(timer); matchesRequest.current?.abort(); };
+  }, [tripType, airportDirection, pickupInput, dropInput, passengers]);
 
   // Poll active reservation while searching / tracking for resilience
   useEffect(() => {
@@ -426,7 +301,7 @@ export default function Cabs() {
 
     socket.on('driver-offer-accepted', (payload: { reservationId?: string; driverFare?: number }) => {
       toast.success('Chauffeur Accepted Your Ride Request!', {
-        description: `Confirmed rate ₹${Number(payload?.driverFare || 0).toLocaleString('en-IN')}. Tap Confirm to lock & view Boarding PIN.`,
+        description: 'Review the agreed fare before confirming your booking.',
       });
       if (!popupDismissedRef.current) setShowAutoPopup(true);
       const nextId = payload?.reservationId || activeReservationIdRef.current;
@@ -435,7 +310,7 @@ export default function Cabs() {
 
     socket.on('driver-counter-offer', (payload: { reservationId?: string; driverFare?: number; proposedFare?: number; driverName?: string }) => {
       toast.info('Driver Sent Live Counter-Offer', {
-        description: `${payload?.driverName || 'Pilot'} proposed ₹${Number(payload?.driverFare || payload?.proposedFare || 0).toLocaleString('en-IN')}`,
+        description: 'Review the driver’s latest fare.',
       });
       if (!popupDismissedRef.current) setShowAutoPopup(true);
       const nextId = payload?.reservationId || activeReservationIdRef.current;
@@ -655,12 +530,6 @@ export default function Cabs() {
     );
   };
 
-  // VPA Config
-  const [upiConfig, setUpiConfig] = useState({
-    vpa: 'thekashmircurators@okaxis',
-    name: 'The Kashmir Curators'
-  });
-
   // Hero section settings loaded dynamically
   const [heroTitle, setHeroTitle] = useState('Premium Transport');
   const [heroSubtitle, setHeroSubtitle] = useState('Reliable cab services for airport transfers, local sightseeing, and outstation trips.');
@@ -816,16 +685,6 @@ export default function Cabs() {
             setHeroSubtitle(data.fleetHero.subtitle || 'Reliable cab services for airport transfers, local sightseeing, and outstation trips.');
             setHeroImage(data.fleetHero.image_url || 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1600');
           }
-          if (data.paymentSettings?.content?.methods) {
-            const methods = data.paymentSettings.content.methods;
-            const primaryUPI = methods.find((m: any) => m.type === 'upi' && m.isActive && m.isPrimary);
-            if (primaryUPI) {
-              setUpiConfig({
-                vpa: primaryUPI.identifier,
-                name: primaryUPI.name || primaryUPI.provider || 'The Kashmir Curators'
-              });
-            }
-          }
         }
       } catch (err) {
         console.error('Failed to load fleet configurations:', err);
@@ -848,59 +707,13 @@ export default function Cabs() {
     }
   }, [tripType, airportDirection]);
 
-  // Predefined or dynamic distance calculation
-  const getRouteStats = () => {
-    // If we have dynamic geocoded coordinates, calculate actual distance via Haversine
-    if (pickupCoords && dropCoords) {
-      const geodeticDist = getHaversineDistance(pickupCoords, dropCoords);
-      // Average 1.35x driving/route factor for actual winding road distance in J&K
-      const drivingDist = Math.round(geodeticDist * 1.35);
-      const drivingDuration = Math.round(drivingDist * 2.2); // ~2.2 mins per km on average
-      return { 
-        distance: Math.max(5, drivingDist), 
-        duration: Math.max(10, drivingDuration) 
-      };
-    }
+  useEffect(() => {
+    setPickupCoords(prev => prev?.name === pickupInput || (prev?.name === 'Current Location' && pickupInput.startsWith('GPS Coordinate')) ? prev : null);
+    setDropCoords(prev => prev?.name === dropInput ? prev : null);
+  }, [pickupInput, dropInput]);
 
-    const pLoc = (tripType === 'airport' && airportDirection === 'arrival' ? 'Srinagar Airport (SXR)' : pickupInput).trim().toLowerCase();
-    const dLoc = (tripType === 'airport' && airportDirection === 'departure' ? 'Srinagar Airport (SXR)' : dropInput).trim().toLowerCase();
-    
-    if (!pLoc || !dLoc) return { distance: 15, duration: 35 }; // Default base values
-
-    // Find in local matrix
-    const key1 = `${pLoc}-${dLoc}`;
-    const key2 = `${dLoc}-${pLoc}`;
-
-    const match = Object.keys(routeLookup).find(k => k.toLowerCase() === key1 || k.toLowerCase() === key2);
-    if (match) {
-      return routeLookup[match];
-    }
-
-    // Rough approximations if custom location is typed
-    if (dLoc.includes('gulmarg') || pLoc.includes('gulmarg')) return { distance: 54, duration: 95 };
-    if (dLoc.includes('pahalgam') || pLoc.includes('pahalgam')) return { distance: 90, duration: 130 };
-    if (dLoc.includes('sonamarg') || pLoc.includes('sonamarg')) return { distance: 80, duration: 140 };
-    if (dLoc.includes('doodhpathri') || pLoc.includes('doodhpathri')) return { distance: 45, duration: 80 };
-    if (dLoc.includes('airport') || pLoc.includes('airport')) return { distance: 15, duration: 35 };
-
-    return { distance: 25, duration: 50 }; // standard custom path
-  };
-
-  const routeStats = getRouteStats();
-
-  // Dynamic Fare calculation
-  const calculateFare = (cab: any) => {
-    if (!cab) return 0;
-    const distance = Number(routeStats.distance) || 0;
-    const baseFare = Number(cab.basePrice) || 0;
-    const distanceCost = distance * (Number(cab.pricePerKm) || 0);
-    let total = baseFare + distanceCost;
-    
-    if (tripType === 'outstation' && returnDate) {
-      total *= 1.8; // roundtrip factor
-    }
-    return Math.round(total);
-  };
+  const directDistance = pickupCoords && dropCoords ? getHaversineDistance(pickupCoords, dropCoords) : null;
+  const distanceLabel = directDistance && Number.isFinite(directDistance) ? `${directDistance.toFixed(1)} km straight-line` : 'Check with driver';
 
   // Merge database items with standard UI categories
   const resolvedVehicles = dbCabs.length > 0 ? dbCabs.map(db => {
@@ -916,20 +729,6 @@ export default function Cabs() {
       fallbackImagePath = "/images/tourist_tempo.png";
     }
 
-    const standard = standardVehicles.find(s => 
-      db.name?.toLowerCase().includes(s.name.split(' ')[0].toLowerCase()) || 
-      db.type?.toLowerCase() === s.type.toLowerCase()
-    ) || {
-      name: db.name,
-      type: db.type,
-      pricePerKm: db.pricePerKm,
-      basePrice: db.basePrice,
-      features: [],
-      capacity: db.capacity || 4,
-      luggage: 4,
-      availability: "Available"
-    };
-
     // Prioritize actual image URL uploaded/set in CMS
     const finalImage = (db.image && typeof db.image === 'string' && db.image.trim() !== '') 
       ? db.image.trim() 
@@ -943,38 +742,30 @@ export default function Cabs() {
         const parsed = JSON.parse(db.features);
         if (Array.isArray(parsed)) parsedFeatures = parsed;
       } catch {
-        parsedFeatures = standard.features || [];
+        parsedFeatures = [];
       }
-    } else {
-      parsedFeatures = standard.features || [];
     }
 
     return {
       id: db.id,
-      name: db.name || standard.name,
-      type: db.type || standard.type,
-      capacity: db.capacity || standard.capacity,
-      pricePerKm: db.pricePerKm !== undefined ? db.pricePerKm : standard.pricePerKm,
-      basePrice: db.basePrice !== undefined ? db.basePrice : standard.basePrice,
+      name: db.name,
+      type: db.type,
+      capacity: db.capacity,
+      pricePerKm: db.pricePerKm,
+      basePrice: db.basePrice,
       image: finalImage,
-      features: parsedFeatures.length > 0 ? parsedFeatures : ["Climate Control AC", "Local Certified Chauffeur", "24/7 Valley Support"],
-      luggage: db.capacity >= 7 ? 5 : (db.capacity >= 6 ? 4 : (db.capacity <= 2 ? 2 : 3)),
-      availability: db.isActive !== false ? (standard.availability || "Available") : "Maintenance"
+      features: parsedFeatures,
+      availability: db.isActive !== false ? 'On request' : 'Maintenance'
     };
-  }) : standardVehicles.map(s => {
-    // If fallback to standardVehicles is used
-    let imagePath = s.image;
-    if (s.id === "standard-sedan") imagePath = "/images/tourist_sedan.png";
-    else if (s.id === "standard-ertiga") imagePath = "/images/tourist_ertiga.png";
-    else if (s.id === "standard-innova") imagePath = "/images/tourist_innova.png";
-    else if (s.id === "standard-crysta") imagePath = "/images/tourist_innova.png";
-    else if (s.id === "standard-urbania") imagePath = "/images/tourist_urbania.png";
-    else if (s.id === "standard-tempo") imagePath = "/images/tourist_tempo.png";
-    return { ...s, image: imagePath };
-  });
+  }) : [];
 
   // Keep selectedCab synced in real-time when resolvedVehicles refreshes
   useEffect(() => {
+    if (!selectedCab) {
+      const id = new URLSearchParams(window.location.search).get('highlight');
+      const match = resolvedVehicles.find(v=> v.id === id);
+      if (match) setSelectedCab(match);
+    }
     if (selectedCab && resolvedVehicles.length > 0) {
       const live = resolvedVehicles.find(v => v.id === selectedCab.id);
       if (live && (live.image !== selectedCab.image || live.name !== selectedCab.name || live.pricePerKm !== selectedCab.pricePerKm || live.basePrice !== selectedCab.basePrice)) {
@@ -992,7 +783,7 @@ export default function Cabs() {
       driverProfileId?: string | null;
       pricePerKm?: number;
       basePrice?: number;
-      estimatedFare?: number;
+      estimatedFare?: number | null;
     };
     preferredDriverProfileId?: string | null;
     customFare?: number;
@@ -1002,7 +793,7 @@ export default function Cabs() {
   }) => {
     if (!isAuthenticated) {
       toast.error('Please sign in to dispatch your live cab request');
-      navigate('/auth?redirect=/cabs');
+      navigate(`/auth?redirect=${encodeURIComponent('/cabs'+window.location.search)}`);
       return;
     }
 
@@ -1010,15 +801,28 @@ export default function Cabs() {
       opts?.overridePickup ||
       (tripType === 'airport' && airportDirection === 'arrival'
         ? 'Srinagar Airport (SXR)'
-        : pickupInput || 'Srinagar Airport (SXR)');
+        : pickupInput.trim());
     const effectiveDrop =
       opts?.overrideDrop ||
       (tripType === 'airport' && airportDirection === 'departure'
         ? 'Srinagar Airport (SXR)'
-        : dropInput || 'Dal Lake Ghats, Srinagar');
+        : dropInput.trim());
 
-    const chosenCab = opts?.preferredCab || selectedCab || resolvedVehicles[0];
-    const startIso = bookingDate ? `${bookingDate}T${bookingTime || '09:00'}` : new Date().toISOString();
+    const chosenCab = opts?.preferredCab || selectedCab;
+    const startIso = `${bookingDate}T${bookingTime}:00+05:30`;
+    const endIso = tripType === 'outstation' && returnDate ? `${returnDate}T18:00:00+05:30` : undefined;
+    if (!chosenCab || !effectivePickup || !effectiveDrop || effectivePickup === effectiveDrop) {
+      toast.error('Choose a vehicle, pickup and destination.');
+      return;
+    }
+    if (!localDay(bookingDate) || !(Date.parse(startIso) > Date.now()) || (endIso && !(Date.parse(endIso) > Date.parse(startIso)))) {
+      toast.error('Choose a future pickup time in Kashmir and a later return.');
+      return;
+    }
+    if (chosenCab?.capacity && passengers > chosenCab.capacity) {
+      toast.error('Choose a vehicle with enough seats for your group.');
+      return;
+    }
 
     setIsBroadcasting(true);
     setDriverOffers([]);
@@ -1028,17 +832,6 @@ export default function Cabs() {
 
     try {
       const authJwt = token || localStorage.getItem('auth_token') || '';
-      const computedFare =
-        chosenCab && 'basePrice' in chosenCab && typeof chosenCab.basePrice === 'number'
-          ? calculateFare(chosenCab)
-          : undefined;
-      const fareEstimate =
-        opts?.customFare ||
-        opts?.preferredCab?.estimatedFare ||
-        (computedFare && Number.isFinite(computedFare) ? computedFare : undefined) ||
-        liveMatches[0]?.estimatedFare ||
-        1800;
-
       const res = await fetch(`${API_BASE_URL}/cabs/ride-requests`, {
         method: 'POST',
         headers: {
@@ -1053,19 +846,20 @@ export default function Cabs() {
           dropLat: dropCoords?.lat || undefined,
           dropLng: dropCoords?.lon || undefined,
           startDate: startIso,
-          endDate: returnDate ? `${returnDate}T18:00` : undefined,
+          endDate: endIso,
           tripType: opts?.overrideTripType || tripType,
           requestedCabType: chosenCab?.type,
           preferredCabId: chosenCab?.cabId || chosenCab?.id,
           preferredDriverProfileId: opts?.preferredDriverProfileId || chosenCab?.driverProfileId || undefined,
-          offeredFare: fareEstimate,
-          estimatedDistanceKm: routeStats.distance || liveEstimatedKm,
-          specialNotes,
+          travelersCount: passengers,
+          offeredFare: opts?.customFare,
+          specialNotes: passengers ? `${passengers} passengers. ${specialNotes || ''}` : specialNotes,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) {
+        setIsBroadcasting(false);
         toast.error(data.error || 'Failed to dispatch cab request');
         return;
       }
@@ -1087,11 +881,12 @@ export default function Cabs() {
           { description: 'Live driver responses & counter-offers appear automatically below.' }
         );
       } else {
-        toast.info('Ride Request Queued in Kashmir Dispatch Radar', {
-          description: 'Searching nearest Union-verified chauffeur coming online.',
+        toast.info('Ride request queued', {
+          description: 'Waiting for an available driver.',
         });
       }
     } catch {
+      setIsBroadcasting(false);
       toast.error('Network error dispatching live ride request');
     }
   };
@@ -1099,7 +894,7 @@ export default function Cabs() {
   const handleStartBroadcast = () => {
     if (!isAuthenticated) {
       toast.error('Please login to request a ride');
-      navigate('/auth?redirect=/cabs');
+      navigate(`/auth?redirect=${encodeURIComponent('/cabs'+window.location.search)}`);
       return;
     }
     if (!selectedCab) {
@@ -1128,10 +923,7 @@ export default function Cabs() {
 
   const handleNegotiatePrice = (offerId: string) => {
     setIsNegotiatingMap((prev) => ({ ...prev, [offerId]: true }));
-    const offer = driverOffers.find((o) => o.id === offerId);
-    if (offer) {
-      setCounterValues((prev) => ({ ...prev, [offerId]: Math.round(offer.currentBid * 0.9).toString() }));
-    }
+    setCounterValues(prev => ({...prev,[offerId]:''}));
   };
 
   const sendTouristCounterToApi = async (offerId: string, counterVal: number) => {
@@ -1171,8 +963,8 @@ export default function Cabs() {
   };
 
   const handleAcceptOffer = (offer: any) => {
-    if (offer.rawStatus === 'COUNTERED_BY_TOURIST') {
-      toast.info('Waiting for chauffeur to accept your counter-offer first.');
+    if (!['DRIVER_ACCEPTED','COUNTERED_BY_DRIVER'].includes(offer.rawStatus) || !(offer.currentBid > 0)) {
+      toast.info('Please wait for a fare from the driver.');
       return;
     }
     setSelectedOffer(offer);
@@ -1183,7 +975,7 @@ export default function Cabs() {
       driverPhone: offer.driverPhone || null,
       registrationNo: offer.registrationNo || offer.vehicleRegNo,
       driverRating: offer.driverRating,
-      driverTours: offer.driverTours ?? offer.driverTrips ?? 80,
+      driverTours: offer.driverTours ?? offer.driverTrips,
       currentBid: offer.currentBid ?? offer.driverFare,
     });
     setCheckoutStatus('idle');
@@ -1202,7 +994,7 @@ export default function Cabs() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${authJwt}`,
         },
-        body: JSON.stringify({ specialNotes }),
+        body: JSON.stringify({ specialNotes, expectedFare: finalAgreedFare }),
       }
     );
     const data = await res.json();
@@ -1221,7 +1013,8 @@ export default function Cabs() {
       const result = await confirmOfferOnBackend(selectedOffer.id);
       if (!result) throw new Error('Confirmation response empty');
 
-      setBookingRefNo(result.reservation?.voucherReference || `KC-CAB-${result.booking?.id?.slice(0, 6).toUpperCase()}`);
+      setBookingRefNo(result.reservation?.voucherReference || result.booking.id);
+      setFinalAgreedFare(result.booking.totalAmount);
       if (result.reservation?.securityPin) setBoardingPin(result.reservation.securityPin);
       if (result.confirmedOffer) {
         setAllocatedDriver({
@@ -1245,18 +1038,6 @@ export default function Cabs() {
     }
   };
 
-  const getUPILink = () => {
-    if (!selectedCab) return '';
-    const fare = calculateFare(selectedCab);
-    const note = `Cab Book ${selectedCab.name.slice(0, 10)}`;
-    return `upi://pay?pa=${upiConfig.vpa}&pn=${encodeURIComponent(upiConfig.name)}&am=${fare}&cu=INR&tn=${encodeURIComponent(note)}`;
-  };
-
-  const getQRImageSrc = () => {
-    const link = getUPILink();
-    return `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(link)}`;
-  };
-
   return (
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition font-sans">
       <Navbar />
@@ -1264,7 +1045,7 @@ export default function Cabs() {
       {!isTracking ? (
         <>
           {/* Destination OS Asymmetric Fleet Dispatch Hero */}
-          <section className="bg-[#090F0D] text-[#FAF9F6] pt-14 border-b border-white/10 dds-os-grid-bg">
+          <section className="bg-[#090F0D] text-[#FAF9F6] border-b border-white/10 dds-os-grid-bg">
             <div className="max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
               {/* Primary Full-Bleed Fleet Stage (8 Cols) */}
               <div className="lg:col-span-8 relative rounded-2xl overflow-hidden border border-white/15 bg-[#0D1613] flex flex-col justify-between min-h-[390px] sm:min-h-[430px]">
@@ -1278,10 +1059,10 @@ export default function Cabs() {
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-7 pt-5">
                   <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169]">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                    03 / VIP Chauffeurs &amp; 4x4 Winter Fleet
+                    Kashmir transport
                   </span>
                   <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.16em] text-white/80">
-                    PIN-VERIFIED PICKUP · SNOW CHAINS READY
+                    Pickup times in IST
                   </span>
                 </div>
 
@@ -1329,15 +1110,14 @@ export default function Cabs() {
                 <div className="flex-1 rounded-2xl border border-white/15 bg-[#101916] p-5 flex flex-col justify-between gap-4">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
-                      Dispatch Mode Selector
+                      Choose your journey
                     </span>
-                    <span className="text-[10px] font-mono text-emerald-300 uppercase">AKTF Union</span>
                   </div>
                   <div className="grid grid-cols-1 gap-2">
                     {[
                       { id: 'airport', label: 'Airport Transfer (SXR)', sub: 'Meet-and-greet arrival or departure drop', icon: Plane },
                       { id: 'local', label: 'Local Sightseeing', sub: 'Mughal gardens, Nigeen & heritage circuit', icon: MapIcon },
-                      { id: 'outstation', label: 'Outstation 4x4 Ride', sub: 'Gulmarg, Pahalgam, Sonamarg & passes', icon: Navigation },
+                      { id: 'outstation', label: 'Outstation ride', sub: 'Gulmarg, Pahalgam, Sonamarg & passes', icon: Navigation },
                     ].map((m) => {
                       const Icon = m.icon;
                       const active = tripType === m.id;
@@ -1595,11 +1375,7 @@ export default function Cabs() {
                                     setReturnDate('');
                                   }
                                 }}
-                                disabled={(date) => {
-                                  const today = new Date();
-                                  today.setHours(0, 0, 0, 0);
-                                  return date < today;
-                                }}
+                                disabled={(date) => dateKey(date) < todayInMarket()}
                                 initialFocus
                               />
                             </PopoverContent>
@@ -1611,6 +1387,7 @@ export default function Cabs() {
                           </label>
                           <Input
                             type="time"
+                            aria-label="Pickup time in Kashmir (IST)"
                             value={bookingTime}
                             onChange={(e) => setBookingTime(e.target.value)}
                             className="h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-6 font-bold focus:border-[#C68B3C]"
@@ -1639,12 +1416,7 @@ export default function Cabs() {
                                   mode="single"
                                   selected={parseDateString(returnDate)}
                                   onSelect={(date) => setReturnDate(formatDateToString(date))}
-                                  disabled={(date) => {
-                                    const bookingD = bookingDate ? parseDateString(bookingDate) : undefined;
-                                    const minDate = bookingD || new Date();
-                                    minDate.setHours(0, 0, 0, 0);
-                                    return date < minDate;
-                                  }}
+                                  disabled={(date) => dateKey(date) < (bookingDate || todayInMarket())}
                                   initialFocus
                                 />
                               </PopoverContent>
@@ -1690,7 +1462,7 @@ export default function Cabs() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
                       {resolvedVehicles.map((cab) => {
-                        const estimatedFare = calculateFare(cab);
+                        const estimatedFare = liveMatches.find(m => m.cabId === cab.id)?.estimatedFare;
                         return (
                           <div
                             key={cab.id}
@@ -1719,8 +1491,7 @@ export default function Cabs() {
                                 {/* Stock status indicator */}
                                 <Badge className={cn(
                                   "absolute bottom-4 left-4 border-none font-bold uppercase text-[8px] tracking-widest px-2.5 py-1 backdrop-blur-md",
-                                  cab.availability === "Available" ? "bg-emerald-500/90 text-white" :
-                                  cab.availability === "Low Stock" ? "bg-amber-500/90 text-white" : "bg-red-500/90 text-white"
+                                  cab.availability === "On request" ? "bg-[#0b3028] text-white" : "bg-red-700 text-white"
                                 )}>
                                   {cab.availability}
                                 </Badge>
@@ -1745,10 +1516,6 @@ export default function Cabs() {
                                     <Users className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> 
                                     <span>{cab.capacity} Seats</span>
                                   </p>
-                                  <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] flex items-center gap-1.5">
-                                    <Sliders className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" />
-                                    <span>{cab.luggage} Bags</span>
-                                  </p>
                                 </div>
 
                                 {/* Amenities list */}
@@ -1766,7 +1533,7 @@ export default function Cabs() {
                             <div className="pt-5 border-t border-[var(--dds-border-subtle)] flex justify-between items-center mt-6">
                               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--dds-status-success)] flex items-center gap-1">
                                 <Sparkles className="w-3.5 h-3.5" />
-                                Guaranteed Rate
+                                {estimatedFare && !returnDate ? `Est. ₹${estimatedFare.toLocaleString('en-IN')}` : 'Request fare'}
                               </span>
                               <Button 
                                 size="sm"
@@ -1816,7 +1583,7 @@ export default function Cabs() {
                         </div>
                         <div className="text-center space-y-2">
                           <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--dds-ink-primary)]">Pinging Chauffeur Grid...</p>
-                          <p className="text-[11px] text-[var(--dds-ink-muted)] max-w-xs leading-normal font-semibold">Broadcasting your route details to verified local drivers within 5km.</p>
+                          <p className="text-sm text-[var(--dds-ink-muted)] max-w-xs leading-normal">Waiting for a driver to respond to your route request.</p>
                         </div>
                       </div>
                     ) : (
@@ -1847,7 +1614,7 @@ export default function Cabs() {
                                     <div className="flex items-center gap-2.5">
                                       <h4 className="font-display font-bold text-[var(--dds-ink-primary)] text-lg tracking-tight">{offer.driverName}</h4>
                                       <span className="flex items-center gap-1 text-[10px] font-bold text-[var(--dds-accent-saffron-ink)] bg-[var(--dds-accent-saffron-soft)] px-2.5 py-0.5 rounded-full border border-[#C68B3C]/25">
-                                        ★ {offer.driverRating}
+                                        {offer.driverRating ? `★ ${offer.driverRating}` : 'No ratings yet'}
                                       </span>
                                     </div>
                                     <div className="flex items-center gap-3 mt-1.5 text-xs text-[var(--dds-ink-muted)] font-medium">
@@ -1874,7 +1641,7 @@ export default function Cabs() {
                                       "text-3xl font-bold tracking-tighter block",
                                       offer.status === 'accepted' ? "text-emerald-500" : "text-[var(--dds-ink-primary)]"
                                     )}>
-                                      ₹{offer.currentBid.toLocaleString()}
+                                      {offer.currentBid > 0 ? `₹${offer.currentBid.toLocaleString('en-IN')}` : 'Awaiting fare'}
                                     </span>
                                   </div>
                                   {offer.status === 'countered' && (
@@ -1907,14 +1674,14 @@ export default function Cabs() {
                               )}
 
                               <div className="flex gap-4 border-t border-[var(--dds-border-subtle)] pt-4 relative z-10">
-                                {offer.status !== 'accepted' && (
+                                {offer.status !== 'accepted' && offer.status !== 'rejected' && (
                                   <>
                                     <Button
                                       onClick={() => handleAcceptOffer(offer)}
-                                      disabled={isResponding}
+                                      disabled={isResponding || offer.rawStatus !== 'COUNTERED_BY_DRIVER'}
                                       className="flex-1 h-14 rounded-2xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-[10px] uppercase tracking-widest transition-all duration-300 shadow-lg"
                                     >
-                                      Accept Ride (₹{offer.currentBid})
+                                      {offer.rawStatus === 'COUNTERED_BY_DRIVER' ? `Review fare (₹${offer.currentBid})` : 'Waiting for driver'}
                                     </Button>
                                     <Button
                                       onClick={() => handleNegotiatePrice(offer.id)}
@@ -1940,7 +1707,6 @@ export default function Cabs() {
                                 <div className="mt-4 p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] space-y-4 animate-in slide-in-from-top-3 duration-300">
                                   <div className="flex items-center justify-between">
                                     <label className="text-[10px] font-bold uppercase tracking-wider text-[var(--dds-ink-muted)]">Enter Counter Offer (₹)</label>
-                                    <span className="text-[10px] font-bold text-[var(--dds-ink-muted)]">Recommended counter: ₹{Math.round(offer.currentBid * 0.9)}</span>
                                   </div>
                                   <div className="flex gap-3">
                                     <Input
@@ -2013,12 +1779,8 @@ export default function Cabs() {
                             <div>
                               <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] mb-0.5">Departure Schedule</p>
                               <p className="font-bold text-[var(--dds-ink-primary)] text-xs">
-                                {bookingDate ? new Date(bookingDate).toLocaleDateString('en-IN', { 
-                                  day: 'numeric', 
-                                  month: 'short', 
-                                  year: 'numeric' 
-                                }) : 'Select Date'}
-                                {bookingTime && ` at ${bookingTime}`}
+                                {formatDisplayDate(bookingDate)}
+                                {bookingTime && ` at ${bookingTime} IST`}
                               </p>
                             </div>
                           </div>
@@ -2028,15 +1790,11 @@ export default function Cabs() {
                         <div className="border-t border-[var(--dds-border-subtle)] pt-5 space-y-3">
                           <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
                             <span className="text-[var(--dds-ink-muted)]">Estimated Distance</span>
-                            <span className="text-[var(--dds-ink-primary)]">{routeStats.distance} KM</span>
-                          </div>
-                          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
-                            <span className="text-[var(--dds-ink-muted)]">Estimated Duration</span>
-                            <span className="text-[var(--dds-ink-primary)]">~ {Math.floor(routeStats.duration / 60)}h {routeStats.duration % 60}m</span>
+                            <span className="text-[var(--dds-ink-primary)]">{distanceLabel}</span>
                           </div>
                           <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
                             <span className="text-[var(--dds-ink-muted)]">Tolls & Fuel</span>
-                            <span className="text-[var(--dds-status-success)]">Included in Quote</span>
+                            <span>Check with driver</span>
                           </div>
                         </div>
 
@@ -2082,7 +1840,7 @@ export default function Cabs() {
                         </div>
                         <div className="flex justify-between border-b border-[var(--dds-border-subtle)] pb-2">
                           <span className="text-[var(--dds-ink-muted)]">Distance</span>
-                          <span className="font-bold text-[var(--dds-ink-primary)]">{routeStats.distance} KM</span>
+                          <span className="font-bold text-[var(--dds-ink-primary)]">{distanceLabel}</span>
                         </div>
                         <div className="flex justify-between border-b border-[var(--dds-border-subtle)] pb-2">
                           <span className="text-[var(--dds-ink-muted)]">Schedule</span>
@@ -2196,7 +1954,7 @@ export default function Cabs() {
               <div className="flex justify-between items-center text-xs border-t border-[var(--dds-border-subtle)] pt-6 z-10">
                 <div className="text-left">
                   <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-white/20">Estimated Route</p>
-                  <p className="font-bold text-[var(--dds-ink-primary)] mt-0.5">{routeStats.distance} km • ~ {Math.floor(routeStats.duration / 60)}h {routeStats.duration % 60}m</p>
+                  <p className="font-bold text-[var(--dds-ink-primary)] mt-0.5">{distanceLabel}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-white/20">Ride status</p>
@@ -2292,7 +2050,7 @@ export default function Cabs() {
                       <h4 className="font-bold text-[var(--dds-ink-primary)] text-base">{allocatedDriver?.driverName || 'Shabir Ahmad'}</h4>
                       <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] flex items-center gap-1.5 mt-1">
                         <Star className="h-3 w-3 text-[var(--dds-accent-saffron-ink)] fill-amber-500" />
-                        <span>{allocatedDriver?.driverRating || 4.8} Rating ({allocatedDriver?.driverTours || 89} Tours)</span>
+                        <span>{allocatedDriver?.driverRating ? `${allocatedDriver.driverRating} rating` : 'No ratings yet'}</span>
                       </p>
                     </div>
                   </div>
@@ -2317,7 +2075,7 @@ export default function Cabs() {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-[var(--dds-ink-muted)]">License Plate</span>
-                      <span className="font-mono font-bold text-[var(--dds-accent-saffron-ink)] uppercase">{allocatedDriver?.registrationNo || 'JK01-CAB'}</span>
+                      <span className="font-mono font-bold text-[var(--dds-accent-saffron-ink)] uppercase">{allocatedDriver?.registrationNo || 'To be assigned'}</span>
                     </div>
                     {allocatedDriver?.driverPhone && (
                       <div className="flex justify-between">
@@ -2327,7 +2085,7 @@ export default function Cabs() {
                     )}
                     <div className="flex justify-between border-t border-[var(--dds-border-subtle)] pt-3">
                       <span className="text-[var(--dds-ink-muted)] font-bold">Confirmed Fare</span>
-                      <span className="font-bold text-[var(--dds-status-success)]">₹{(finalAgreedFare || 0).toLocaleString()}</span>
+                      <span className="font-bold text-[var(--dds-status-success)]">{finalAgreedFare > 0 ? `₹${finalAgreedFare.toLocaleString('en-IN')}` : 'Check with driver'}</span>
                     </div>
                   </div>
 
@@ -2359,10 +2117,10 @@ export default function Cabs() {
 
       {/* Checkout Gateway Dialog */}
       <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="max-w-md bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] rounded-2xl overflow-hidden p-6 sm:p-8">
+        <DialogContent className="kc-sheet max-w-md max-h-[90dvh] bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] rounded-2xl overflow-y-auto p-6 sm:p-8">
           <DialogHeader className="mb-4">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] text-[10px] font-bold uppercase tracking-wider w-fit mb-2">
-              <Shield className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" /> Confirmed Chauffeur Ride
+              <Shield className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" /> Driver offer
             </div>
             <DialogTitle className="text-2xl font-display font-bold text-[var(--dds-ink-primary)] uppercase leading-tight">
               Confirm Negotiated Ride
@@ -2440,7 +2198,7 @@ export default function Cabs() {
                 <div className="p-3.5 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl flex gap-2.5 text-[var(--dds-ink-secondary)]">
                   <AlertCircle className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0 mt-0.5" />
                   <p className="text-[11px] leading-normal font-medium">
-                    This booking has been pre-negotiated and will be confirmed immediately at ₹{(finalAgreedFare || 0).toLocaleString()} total cost.
+                    Confirm this ride at the agreed fare of ₹{finalAgreedFare.toLocaleString('en-IN')}. No payment is taken here.
                   </p>
                 </div>
 
@@ -2475,12 +2233,12 @@ export default function Cabs() {
         pickupLabel={
           tripType === 'airport' && airportDirection === 'arrival'
             ? 'Srinagar Airport (SXR)'
-            : pickupInput || 'Srinagar Airport (SXR)'
+            : pickupInput
         }
         dropLabel={
           tripType === 'airport' && airportDirection === 'departure'
             ? 'Srinagar Airport (SXR)'
-            : dropInput || 'Dal Lake / Gulmarg'
+            : dropInput
         }
         corridorAdvisory={corridorAdvisory}
         activeReservationId={activeReservationId}
@@ -2490,16 +2248,12 @@ export default function Cabs() {
           setTripType(corridor.tripType);
           setPickupInput(corridor.pickup);
           setDropInput(corridor.drop);
-          if (!bookingDate) {
-            setBookingDate(new Date().toISOString().slice(0, 10));
-          }
+          if (corridor.tripType === 'airport') setAirportDirection('arrival');
         }}
         onRequestCab={async (match, customFare) => {
-          if (!bookingDate) {
-            setBookingDate(new Date().toISOString().slice(0, 10));
-          }
           const matchedUiCab = resolvedVehicles.find((v) => v.id === match.cabId);
           if (matchedUiCab) setSelectedCab(matchedUiCab);
+          if (!bookingDate || !pickupInput || !dropInput) setShowAutoPopup(false);
           await createLiveRideRequest({
             preferredCab: match,
             preferredDriverProfileId: match.driverProfileId,

@@ -31,6 +31,8 @@ interface PublicReservation {
   mealPlan: string;
   specialRequests?: string | null;
   status: string;
+  contractRate?: number;
+  confirmationStage?: string;
 }
 
 export default function HotelConfirm() {
@@ -74,12 +76,16 @@ export default function HotelConfirm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           hotelConfirmationNumber: confirmRef.trim(),
-          confirmedTariff: (reservation as any)?.contractRate || undefined,
+          confirmedTariff: reservation?.contractRate || undefined,
           confirmedRoomType: reservation?.roomType || undefined,
+          confirmedRoomsCount: reservation?.roomsCount,
           confirmedMealPlan: reservation?.mealPlan || undefined
         })
       });
-      if (!response.ok) throw new Error('Failed to submit confirmation');
+      const result = await response.json();
+      if (!response.ok || result.reservation?.status !== 'Confirmed') {
+        throw new Error(result.error || result.message || 'Failed to submit confirmation');
+      }
       setSuccessMsg('confirmed');
       toast.success('Reservation successfully confirmed!');
     } catch (err: any) {
@@ -142,7 +148,7 @@ export default function HotelConfirm() {
     );
   }
 
-  if (successMsg === 'confirmed' || reservation.status === 'Confirmed') {
+  if (successMsg === 'confirmed' || ['Confirmed', 'Checked-In', 'Checked-Out'].includes(reservation.status)) {
     return (
       <TransactionCheckoutShell titleBadge="Reservation Confirmed">
         <div className="min-h-[60vh] flex items-center justify-center">
@@ -246,7 +252,9 @@ export default function HotelConfirm() {
             </div>
           )}
 
-          {action === null ? (
+          {reservation.status === 'Cancelled' || reservation.confirmationStage === 'EXPIRED' ? (
+            <p role="status">This request is closed. Please contact the operations team for help.</p>
+          ) : action === null ? (
             <div className="pt-5 border-t dds-hairline flex flex-col sm:flex-row gap-3">
               <Button
                 onClick={() => setAction('confirm')}
@@ -268,10 +276,12 @@ export default function HotelConfirm() {
                 Confirming Reservation
               </h2>
               <div className="space-y-2">
-                <label className="text-xs font-medium text-[var(--dds-ink-muted)] block">
-                  Property Confirmation Reference (Optional)
+                <label htmlFor="hotel-reference" className="text-xs font-medium text-[var(--dds-ink-muted)] block">
+                  Property Confirmation Reference *
                 </label>
                 <Input
+                  id="hotel-reference"
+                  required
                   placeholder="e.g. KC-REF-98721"
                   value={confirmRef}
                   onChange={(e) => setConfirmRef(e.target.value)}

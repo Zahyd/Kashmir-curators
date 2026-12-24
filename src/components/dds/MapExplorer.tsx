@@ -49,11 +49,11 @@ export const MapExplorer: React.FC<MapExplorerProps> = ({
       <div className="lg:col-span-7 relative min-h-[300px] sm:min-h-[360px] bg-gradient-to-br from-[#101714] via-[#13241E] to-[#163D32] p-5">
         <div className="flex items-center justify-between text-xs text-white/75 mb-2 relative z-10">
           <span className="font-mono uppercase tracking-[0.16em] text-[#E4B169]">
-            Kashmir Valley Corridors
+            Kashmir Valley · schematic
           </span>
           <span className="inline-flex items-center gap-1 text-[11px] font-mono">
             <Mountain className="w-3.5 h-3.5 text-[#E4B169]" aria-hidden="true" />
-            Select sector to filter inventory
+            Choose a destination
           </span>
         </div>
 

@@ -1,11 +1,13 @@
 import React from 'react';
 import { BedDouble, ShieldCheck } from 'lucide-react';
-import type { MarketplaceProduct } from '@/lib/marketplaceApi';
+import type { MarketplaceProduct, PartnerContactCard } from '@/lib/marketplaceApi';
 import { BaseProductCard } from './BaseProductCard';
 
 interface StayCardProps {
   product: MarketplaceProduct;
   onQuickRequest?: (product: MarketplaceProduct) => void;
+  onCompareOffers?: (product: MarketplaceProduct) => void;
+  contact?: PartnerContactCard | null;
   variant?: 'default' | 'compact' | 'horizontal';
   className?: string;
 }
@@ -13,6 +15,8 @@ interface StayCardProps {
 export const StayCard: React.FC<StayCardProps> = ({
   product,
   onQuickRequest,
+  onCompareOffers,
+  contact,
   variant = 'default',
   className,
 }) => {
@@ -20,8 +24,9 @@ export const StayCard: React.FC<StayCardProps> = ({
     <BaseProductCard
       product={product}
       onQuickRequest={onQuickRequest}
+      onCompareOffers={onCompareOffers}
+      contact={contact}
       variant={variant}
-      ctaLabel="Check availability"
       className={className}
       aspectClassName="aspect-[4/3]"
       metaSlot={

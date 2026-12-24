@@ -19,13 +19,14 @@ export const PublicMarketplaceShell: React.FC<PublicMarketplaceShellProps> = ({
   return (
     <div
       className={cn(
-        'min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition',
+        'kc min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition',
         bottomBar && 'pb-20 lg:pb-0',
         className
       )}
     >
+      <a className="kc-skip" href="#market-content">Skip to content</a>
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main id="market-content" className="flex-1">{children}</main>
       {!hideFooter && <Footer />}
       {bottomBar}
     </div>

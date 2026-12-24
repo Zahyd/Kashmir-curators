@@ -68,6 +68,7 @@ interface Inquiry {
 
 interface HotelReservation {
   id: string;
+  idempotencyKey?: string | null;
   inquiryId?: string | null;
   inquiry?: Inquiry | null;
   hotelId: string;
@@ -841,7 +842,8 @@ export default function CMSReservations() {
 
 
 
-  const handleSimulateQuoteSend = async (id: string, channel: 'email' | 'whatsapp') => {
+  const sendReceptionEmail = async (id: string) => {
+    const channel = 'email';
     setSendingChannel({ id, channel });
     const token = localStorage.getItem('teamToken');
     
@@ -855,12 +857,9 @@ export default function CMSReservations() {
         body: JSON.stringify({ channel })
       });
 
-      if (!response.ok) throw new Error('Simulated transmission failed');
-      
-      toast.success(`Quote successfully sent via ${channel.toUpperCase()}!`, {
-        description: `Simulated transmission logged in Partner CRM Audit Trail.`,
-        icon: channel === 'whatsapp' ? '💬' : '✉️'
-      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not send the reception email.');
+      toast.success(result.message || 'Reception email processed.');
       fetchReservations();
     } catch (e: any) {
       toast.error(e.message || 'Failed to transmit quote');
@@ -1071,7 +1070,6 @@ export default function CMSReservations() {
   const formatWhatsAppMessage = (res: any, hotelName: string) => {
     const checkInStr = new Date(res.checkIn).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     const checkOutStr = new Date(res.checkOut).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-    const publicLink = `${window.location.origin}/hotel/confirm/${res.id}`;
     
     return `*KASHMIR CURATORS - B2B RESERVATION REQUEST*
 
@@ -1085,8 +1083,7 @@ We would like to request confirmation for the following B2B stay:
 • *Rooms Count*: ${res.roomsCount}
 • *Meal Plan*: ${res.mealPlan}
 ${res.specialRequests ? `• *Special Requests*: ${res.specialRequests}\n` : ''}
-Please click the secure link below to confirm or decline this booking instantly:
-${publicLink}
+Please contact our operations desk with your response and hotel confirmation number.
 
 Thank you,
 Operations Desk
@@ -1616,7 +1613,13 @@ Kashmir Curators`;
                   <TableRow 
                     key={item.id} 
                     className="border-white/5 hover:bg-white/[0.02] transition-colors cursor-pointer group"
-                    onClick={() => openEditDialog(item)}
+                    onClick={() => {
+                      if (item.idempotencyKey?.startsWith('marketplace:')) {
+                        window.location.assign('/hospitality?tab=reception');
+                      } else {
+                        openEditDialog(item);
+                      }
+                    }}
                   >
                     {/* Guest Name & Inquiry Link */}
                     <TableCell className="pl-6 py-5">
@@ -1690,15 +1693,21 @@ Kashmir Curators`;
                     {/* Actions */}
                     <TableCell className="pr-6 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end items-center gap-2">
+                        {item.idempotencyKey?.startsWith('marketplace:') ? (
+                          <a className="text-sm underline" href="/hospitality?tab=reception">
+                            Manage paid stay in reception
+                          </a>
+                        ) : (
+                          <>
                         {item.status === 'Pending' && (
                           <>
                             <Button
-                              onClick={() => handleSimulateQuoteSend(item.id, 'email')}
+                              onClick={() => sendReceptionEmail(item.id)}
                               disabled={sendingChannel !== null}
                               size="icon"
                               variant="outline"
                               className="w-9 h-9 rounded-xl border-white/5 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white"
-                              title="Simulate Send Email Quote"
+                              title="Send reception email"
                             >
                               {sendingChannel?.id === item.id && sendingChannel?.channel === 'email' ? (
                                 <Loader2 className="w-4 h-4 text-white animate-spin" />
@@ -1710,9 +1719,8 @@ Kashmir Curators`;
                               onClick={async () => {
                                 const hotel = hotels.find(h => h.id === item.hotelId);
                                 const message = formatWhatsAppMessage(item, hotel?.name || 'Hotel');
-                                await handleSimulateQuoteSend(item.id, 'whatsapp');
                                 const whatsappUrl = `https://api.whatsapp.com/send?phone=${hotel?.contactPhone || ''}&text=${encodeURIComponent(message)}`;
-                                window.open(whatsappUrl, '_blank');
+                                window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                               }}
                               disabled={sendingChannel !== null}
                               size="icon"
@@ -1763,6 +1771,8 @@ Kashmir Curators`;
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
+                          </>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -1829,16 +1839,15 @@ Kashmir Curators`;
                         <Button
                           onClick={async () => {
                             const message = formatWhatsAppMessage(res, hotelName);
-                            await handleSimulateQuoteSend(res.id, 'whatsapp');
                             const whatsappUrl = `https://api.whatsapp.com/send?phone=${contactPhone || ''}&text=${encodeURIComponent(message)}`;
-                            window.open(whatsappUrl, '_blank');
+                            window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                           }}
                           className="flex-1 md:flex-none rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-bold uppercase tracking-wider text-[10px] h-10 px-4 flex items-center justify-center gap-2 border-none"
                         >
                           <MessageSquare className="w-4 h-4" /> Share WhatsApp
                         </Button>
                         <Button
-                          onClick={() => handleSimulateQuoteSend(res.id, 'email')}
+                          onClick={() => sendReceptionEmail(res.id)}
                           className="flex-1 md:flex-none rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-bold uppercase tracking-wider text-[10px] h-10 px-4 flex items-center justify-center gap-2 border-none"
                         >
                           <Mail className="w-4 h-4" /> Send Email

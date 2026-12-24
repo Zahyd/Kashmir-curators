@@ -3,14 +3,12 @@ import {
   Car,
   Snowflake,
   ShieldCheck,
-  Clock,
   Star,
   Sparkles,
   X,
   ArrowRight,
   Users,
   Luggage,
-  IndianRupee,
   Loader2,
   CheckCircle2,
   MapPin,
@@ -26,27 +24,26 @@ export interface LiveCabMatch {
   type: string;
   image: string;
   capacity: number;
-  luggageCapacity: number;
-  plateNumber: string;
+  luggageCapacity: number | null;
   snowChains: boolean;
   fourWheelDrive: boolean;
   skiRack: boolean;
   multiDayAvailable: boolean;
   unionVerified: boolean;
-  unionName: string;
+  unionName: string | null;
   features: string[];
-  estimatedKm: number;
-  estimatedDurationMin: number;
-  estimatedFare: number;
+  estimatedKm: number | null;
+  estimatedDurationMin: number | null;
+  estimatedFare: number | null;
   requiresSnowChains: boolean;
   driverProfileId: string | null;
   isDriverOnline: boolean;
   driverStatus: string;
   driverDisplayName: string;
-  driverRating: number;
-  driverTripsCompleted: number;
-  currentSector: string;
-  etaMinutes: number;
+  driverRating: number | null;
+  driverTripsCompleted: number | null;
+  currentSector: string | null;
+  etaMinutes: number | null;
 }
 
 export interface LiveDispatchOffer {
@@ -56,12 +53,12 @@ export interface LiveDispatchOffer {
   driverProfileId: string;
   driverName: string;
   driverPhone?: string | null;
-  driverRating: number;
+  driverRating: number | null;
   driverTrips: number;
   vehicleName: string;
   vehicleType: string;
   vehicleImage?: string;
-  vehicleRegNo: string;
+  vehicleRegNo: string | null;
   capacity: number;
   luggageCapacity: number;
   snowChains: boolean;
@@ -116,7 +113,7 @@ interface AutoCabPopupCardsProps {
   onReopen: () => void;
   matches: LiveCabMatch[];
   onlineDriversCount: number;
-  estimatedKm: number;
+  estimatedKm: number | null;
   pickupLabel: string;
   dropLabel: string;
   corridorAdvisory?: { title?: string; message?: string; location?: string } | null;
@@ -167,7 +164,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
         </span>
         <Car className="w-4 h-4 text-[#E4B169]" />
         <span className="text-xs font-bold tracking-wide">
-          {onlineDriversCount > 0 ? `${onlineDriversCount} Live Cabs Nearby` : `${matches.length} Verified Cabs`}
+          {onlineDriversCount > 0 ? `${onlineDriversCount} drivers online` : 'Compare vehicles'}
         </span>
       </button>
     );
@@ -184,9 +181,9 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
           <div className="flex items-center gap-2 mb-1">
             <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold uppercase tracking-wider gap-1">
               <Radio className="w-3 h-3 animate-pulse" />
-              {onlineDriversCount > 0 ? `${onlineDriversCount} Chauffeurs Live` : 'Instant Match Grid'}
+              {onlineDriversCount > 0 ? `${onlineDriversCount} drivers online` : 'Vehicles on request'}
             </Badge>
-            <span className="text-[10px] text-white/75 font-mono">~{estimatedKm} km</span>
+            {estimatedKm && <span className="text-[10px] text-white/75 font-mono">~{estimatedKm} km</span>}
           </div>
           <h3 className="text-sm sm:text-base font-bold text-white leading-tight flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-[#E4B169] shrink-0" />
@@ -194,8 +191,8 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
           </h3>
           <p className="text-[11px] text-white/80 truncate max-w-[300px] mt-0.5 flex items-center gap-1">
             <MapPin className="w-3 h-3 text-[#E4B169] shrink-0" />
-            {pickupLabel || 'Srinagar Airport (SXR)'} <ArrowRight className="w-3 h-3 shrink-0" />{' '}
-            {dropLabel || 'Dal Lake / Gulmarg'}
+            {pickupLabel || 'Choose pickup'} <ArrowRight className="w-3 h-3 shrink-0" />{' '}
+            {dropLabel || 'Choose destination'}
           </p>
         </div>
 
@@ -244,10 +241,9 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
             </div>
 
             {liveOffers.map((offer) => {
-              const canConfirm = ['OFFERED', 'DRIVER_ACCEPTED', 'COUNTERED_BY_DRIVER'].includes(
+              const canConfirm = offer.driverFare > 0 && ['DRIVER_ACCEPTED', 'COUNTERED_BY_DRIVER'].includes(
                 offer.status
               );
-              const waitingOnDriverCounter = offer.status === 'COUNTERED_BY_TOURIST';
               return (
                 <div
                   key={offer.id}
@@ -258,15 +254,15 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-extrabold text-xs text-white">{offer.driverName}</span>
-                        <span className="text-[10px] text-amber-300 flex items-center gap-0.5 font-bold">
+                        {offer.driverRating && <span className="text-[10px] text-amber-300 flex items-center gap-0.5 font-bold">
                           <Star className="w-3 h-3 fill-amber-400 text-amber-400" /> {offer.driverRating.toFixed(1)}
-                        </span>
+                        </span>}
                         <Badge className="bg-emerald-500/15 text-emerald-300 border-none text-[9px]">
                           {offer.status}
                         </Badge>
                       </div>
                       <p className="text-[11px] text-white/60 mt-0.5 truncate">
-                        {offer.vehicleName} • {offer.vehicleRegNo} • ~{offer.etaMinutes} min ETA
+                        {[offer.vehicleName, offer.vehicleRegNo, offer.etaMinutes > 0 && `~${offer.etaMinutes} min ETA`].filter(Boolean).join(' • ')}
                       </p>
                       {offer.driverMessage && (
                         <p className="text-[11px] text-amber-200/90 mt-1 italic">"{offer.driverMessage}"</p>
@@ -274,7 +270,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                     </div>
                     <div className="text-right shrink-0">
                       <span className="font-mono font-black text-lg text-emerald-400 block">
-                        ₹{offer.driverFare.toLocaleString('en-IN')}
+                        {offer.driverFare > 0 ? `₹${offer.driverFare.toLocaleString('en-IN')}` : 'Awaiting fare'}
                       </span>
                       {offer.touristCounter && (
                         <span className="text-[9px] text-amber-300 block">
@@ -284,12 +280,13 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                     </div>
                   </div>
 
-                  {offer.status !== 'ACCEPTED' && (
+                  {['OFFERED','COUNTERED_BY_DRIVER','DRIVER_ACCEPTED','COUNTERED_BY_TOURIST'].includes(offer.status) && (
                     <div className="flex flex-col gap-2 pt-1">
                       <div className="flex gap-2">
                         <Input
                           type="number"
-                          placeholder={`Counter ₹${Math.round(offer.driverFare * 0.9)}`}
+                          placeholder="Your offer (₹)"
+                          aria-label="Counter offer in rupees"
                           value={counterMap[offer.id] ?? ''}
                           onChange={(e) =>
                             setCounterMap((prev) => ({ ...prev, [offer.id]: e.target.value }))
@@ -335,8 +332,8 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                         ) : (
                           <CheckCircle2 className="w-3.5 h-3.5" />
                         )}
-                        {waitingOnDriverCounter
-                          ? 'Awaiting Driver Acceptance of Your Counter...'
+                        {!canConfirm
+                          ? 'Waiting for driver'
                           : `Confirm Chauffeur at ₹${offer.driverFare.toLocaleString('en-IN')}`}
                       </Button>
                     </div>
@@ -350,7 +347,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
         {/* Auto-Populated Live Cab Match Cards */}
         {matches.length === 0 ? (
           <div className="p-6 text-center rounded-2xl bg-white/[0.02] border border-white/10 text-xs text-white/50">
-            Fetching approved vehicles from Kashmir Curators Fleet...
+            No matching vehicles to show.
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -374,7 +371,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                           <h4 className="font-extrabold text-xs text-white truncate">{cab.name}</h4>
                           {cab.isDriverOnline && (
                             <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-[9px] font-black uppercase">
-                              LIVE • {cab.etaMinutes}m
+                              Online
                             </span>
                           )}
                         </div>
@@ -382,9 +379,9 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                           <span className="flex items-center gap-0.5">
                             <Users className="w-3 h-3" /> {cab.capacity}
                           </span>
-                          <span className="flex items-center gap-0.5">
+                          {cab.luggageCapacity != null && <span className="flex items-center gap-0.5">
                             <Luggage className="w-3 h-3" /> {cab.luggageCapacity}
-                          </span>
+                          </span>}
                           {cab.fourWheelDrive && (
                             <span className="text-emerald-300 font-bold">4x4</span>
                           )}
@@ -400,15 +397,14 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                           )}
                         </div>
                         <p className="text-[10px] text-white/40 truncate mt-0.5">
-                          Pilot: {cab.driverDisplayName} (★{cab.driverRating.toFixed(1)}) • {cab.currentSector}
+                          {cab.driverDisplayName}{cab.driverRating ? ` (★${cab.driverRating.toFixed(1)})` : ''}{cab.currentSector && ` • ${cab.currentSector}`}
                         </p>
                       </div>
                     </div>
 
                     <div className="text-right shrink-0">
                       <span className="font-mono font-black text-base text-amber-400 flex items-center justify-end">
-                        <IndianRupee className="w-3.5 h-3.5" />
-                        {cab.estimatedFare.toLocaleString('en-IN')}
+                        {cab.estimatedFare ? `₹${cab.estimatedFare.toLocaleString('en-IN')}` : 'On request'}
                       </span>
                       <span className="text-[9px] text-white/40 block">Est. Fare</span>
                     </div>
@@ -417,7 +413,8 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                   <div className="flex gap-2 items-center">
                     <Input
                       type="number"
-                      placeholder={`Bid ₹${cab.estimatedFare}`}
+                      aria-label={`Offer a fare for ${cab.name}`}
+                      placeholder="Offer ₹"
                       value={customVal}
                       onChange={(e) =>
                         setCustomFareMap((prev) => ({ ...prev, [cab.cabId]: e.target.value }))

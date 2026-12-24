@@ -72,6 +72,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
   const [crsForm, setCrsForm] = useState({
     hotelConfirmationNumber: '',
     confirmedRoomType: '',
+    confirmedRoomsCount: '',
     confirmedTariff: '',
     receptionNotes: '',
   });
@@ -80,6 +81,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
   const [publicAction, setPublicAction] = useState<'confirm' | 'availability' | 'alternative' | 'clarify' | 'reject'>('confirm');
   const [pubCrsNumber, setPubCrsNumber] = useState('');
   const [pubRoomType, setPubRoomType] = useState('');
+  const [pubRoomsCount, setPubRoomsCount] = useState('');
   const [pubTariff, setPubTariff] = useState('');
   const [pubResponder, setPubResponder] = useState('');
   const [pubNotes, setPubNotes] = useState('');
@@ -97,6 +99,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
         const pub = await hospitalityApi.getPublicReservation(publicToken.trim());
         setPublicRecord(pub);
         setPubRoomType(pub?.confirmedRoomType || pub?.roomType || '');
+        setPubRoomsCount(String(pub.confirmedRoomsCount ?? pub.roomsCount));
         setPubTariff(String(pub?.confirmedTariff ?? pub?.contractRate ?? ''));
         setIsLoading(false);
         return;
@@ -127,8 +130,11 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
   const active = reservations.find((r) => r.id === selectedId) || reservations[0] || null;
 
   const copyReceptionLink = async (res: ReservationRecord) => {
-    const tokenOrId = res.secureToken || res.id;
-    const url = `${window.location.origin}/hospitality?tab=reception&token=${encodeURIComponent(tokenOrId)}`;
+    if (!res.secureToken || (res.tokenExpiresAt && new Date(res.tokenExpiresAt) <= new Date())) {
+      toast.error('Generate a new reception link before sharing it.');
+      return;
+    }
+    const url = `${window.location.origin}/hospitality?tab=reception&token=${encodeURIComponent(res.secureToken)}`;
     try {
       await navigator.clipboard.writeText(url);
       toast.success('Reception confirmation link copied to clipboard.');
@@ -200,14 +206,10 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
   };
 
   const handleQuickCheckIn = async (res: ReservationRecord) => {
-    const cleanRoom = rooms.find(
-      (rm) => rm.hotelId === res.hotelId && rm.status === 'AVAILABLE' && rm.housekeeping !== 'DIRTY'
-    );
     setSubmitting(true);
     try {
       await hospitalityApi.checkInGuest(res.id, {
-        assignedRoomNumber: res.assignedRoomNumber || cleanRoom?.roomNumber,
-        guestIdType: res.guestIdType || 'Verified at Reception',
+        assignedRoomNumber: res.assignedRoomNumber || undefined,
       });
       toast.success(`${res.guestName} checked in.`);
       await loadData();
@@ -241,13 +243,18 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
     }
     setSubmitting(true);
     try {
-      await hospitalityApi.confirmReservation(active.id, {
+      const response = await hospitalityApi.confirmReservation(active.id, {
         hotelConfirmationNumber: crsForm.hotelConfirmationNumber.trim(),
         confirmedRoomType: crsForm.confirmedRoomType.trim() || active.roomType,
+        confirmedRoomsCount: Number(crsForm.confirmedRoomsCount),
         confirmedTariff: crsForm.confirmedTariff ? Number(crsForm.confirmedTariff) : undefined,
         receptionNotes: crsForm.receptionNotes.trim() || undefined,
       });
-      toast.success(`Reservation confirmed with CRS #${crsForm.hotelConfirmationNumber.trim()}`);
+      if (response.confirmationStage === 'ALTERNATIVE_OFFERED') {
+        toast.info('Room offer saved. The booking is pending review.');
+      } else {
+        toast.success(`Reservation confirmed with CRS #${crsForm.hotelConfirmationNumber.trim()}`);
+      }
       setConfirmModalOpen(false);
       await loadData();
       onRefreshParent?.();
@@ -263,13 +270,13 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
     if (!active || !rawEmailText.trim()) return;
     setSubmitting(true);
     try {
-      await hospitalityApi.parseInboundAiReply({
+      const result = await hospitalityApi.parseInboundAiReply({
         reservationId: active.id,
         fromEmail: active.receptionEmail || active.hotel?.contactEmail || 'hotel@partner.com',
         subject: `Re: Booking ${active.bookingReference || active.guestName}`,
         rawBody: rawEmailText.trim(),
       });
-      toast.success('AI Agent parsed hotel reply and updated CRS stage.');
+      toast.info(result.message || 'Hotel reply analyzed.');
       setRawEmailText('');
       setAiModalOpen(false);
       await loadData();
@@ -298,14 +305,19 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
           setSubmitting(false);
           return;
         }
-        await hospitalityApi.publicConfirmBooking(publicToken, {
+        const response = await hospitalityApi.publicConfirmBooking(publicToken, {
           hotelConfirmationNumber: pubCrsNumber.trim(),
           confirmedRoomType: pubRoomType.trim() || undefined,
+          confirmedRoomsCount: Number(pubRoomsCount),
           confirmedTariff: pubTariff ? Number(pubTariff) : undefined,
           receptionNotes: pubNotes.trim() || undefined,
           respondedBy: pubResponder.trim() || undefined,
         });
-        toast.success('Booking guaranteed & CRS reference synced to Kashmir Curators.');
+        if (response.reservation.confirmationStage === 'ALTERNATIVE_OFFERED') {
+          toast.info('Room offer sent. The booking is pending review.');
+        } else {
+          toast.success('Booking confirmed. Kashmir Curators has received your reference.');
+        }
       } else if (publicAction === 'alternative') {
         await hospitalityApi.publicOfferAlternative(publicToken, {
           alternativeRoomType: pubAltRoom.trim() || undefined,
@@ -459,7 +471,12 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                 </div>
               )}
 
-              {!publicRecord.isExpired && (
+              {publicRecord.confirmationStage === 'ALTERNATIVE_OFFERED' && (
+                <p className="rounded-xl border p-3 text-sm" role="status">
+                  Your alternative has been sent for review. To confirm the original request, enter the requested room category and number of rooms.
+                </p>
+              )}
+              {!publicRecord.isExpired && publicRecord.confirmationStage !== 'EXPIRED' && ['Pending', 'Sent', 'Hold'].includes(publicRecord.status) && (
                 <form onSubmit={handlePublicSubmit} className="space-y-4 pt-2 border-t border-border">
                   <div className="flex flex-wrap gap-1.5">
                     {(
@@ -497,6 +514,11 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                         onChange={(e) => setPubRoomType(e.target.value)}
                         placeholder="Confirmed Room Category"
                       />
+                      <label className="text-xs font-medium">
+                        Confirmed rooms
+                        <Input type="number" required min={1} max={100} value={pubRoomsCount}
+                          onChange={(e) => setPubRoomsCount(e.target.value)} />
+                      </label>
                       <Input
                         type="number"
                         min={0}
@@ -746,7 +768,9 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                     Hotel CRS #: <span className="font-mono font-semibold">{active.hotelConfirmationNumber || 'Awaiting Hotel'}</span>
                   </p>
                   <p>
-                    Assigned Room: <span className="font-semibold">{active.assignedRoomNumber || 'Not Assigned'}</span>
+                    Assigned rooms: <span className="font-semibold">
+                      {rooms.filter(room => room.currentReservationId === active.id).map(room => room.roomNumber).join(', ') || active.assignedRoomNumber || 'Not Assigned'}
+                    </span>
                   </p>
                   <p>
                     Reception Notes: <span className="text-muted-foreground">{active.receptionNotes || '—'}</span>
@@ -761,13 +785,15 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                     Hotel Proposed Alternative
                   </p>
                   <p className="text-sm">
-                    Category: <span className="font-semibold">{active.alternativeRoomType || active.roomType}</span> • Rate:{' '}
+                    Rooms: <span className="font-semibold">{active.confirmedRoomsCount ?? active.roomsCount} × {active.alternativeRoomType || active.confirmedRoomType || active.roomType}</span> • Rate:{' '}
                     <span className="font-semibold">
                       {active.alternativeTariff ? `₹${active.alternativeTariff.toLocaleString('en-IN')}/night` : 'Same'}
                     </span>
                   </p>
                   {active.alternativeNotes && <p className="text-xs text-muted-foreground">{active.alternativeNotes}</p>}
-                  {canMutate && (
+                  {active.idempotencyKey?.startsWith('marketplace:') ? (
+                    <p className="text-sm">Only the original rooms can be confirmed for this paid quote. Contact the traveller about changes.</p>
+                  ) : canMutate && (
                     <Button size="sm" onClick={() => handleAcceptAlternative(active)} disabled={submitting} className="gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Accept Alternative &amp; Confirm
                     </Button>
@@ -814,10 +840,12 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={!['Pending', 'Sent', 'Hold'].includes(active.status)}
                     onClick={() => {
                       setCrsForm({
                         hotelConfirmationNumber: active.hotelConfirmationNumber || '',
                         confirmedRoomType: active.confirmedRoomType || active.roomType || '',
+                        confirmedRoomsCount: String(active.confirmedRoomsCount ?? active.roomsCount),
                         confirmedTariff: String(active.confirmedTariff ?? active.contractRate ?? ''),
                         receptionNotes: active.receptionNotes || '',
                       });
@@ -836,10 +864,14 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                   <Button size="sm" variant="outline" onClick={() => setAiModalOpen(true)} className="gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 text-purple-500" /> AI Parse Hotel Reply
                   </Button>
-                  {active.status !== 'Checked-In' && active.status !== 'Checked-Out' && active.status !== 'Cancelled' && (
+                  {(active.status === 'Confirmed' || (!active.idempotencyKey?.startsWith('marketplace:') && ['Pending', 'Sent', 'Hold'].includes(active.status))) && (
+                    active.roomsCount > 1 || !active.assignedRoomNumber ? (
+                      <a href="/hospitality?tab=overview" className="text-sm underline">Assign rooms at check-in</a>
+                    ) : (
                     <Button size="sm" onClick={() => handleQuickCheckIn(active)} disabled={submitting} className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white">
                       <LogIn className="h-3.5 w-3.5" /> Check-In Guest
                     </Button>
+                    )
                   )}
                   {active.status === 'Checked-In' && (
                     <Button size="sm" onClick={() => handleQuickCheckOut(active)} disabled={submitting} className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white">
@@ -899,6 +931,11 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                   placeholder="Room Type"
                 />
               </div>
+              <label className="text-xs font-medium space-y-1">
+                Confirmed rooms
+                <Input type="number" required min={1} max={100} value={crsForm.confirmedRoomsCount}
+                  onChange={(e) => setCrsForm((f) => ({ ...f, confirmedRoomsCount: e.target.value }))} />
+              </label>
               <div className="space-y-1">
                 <label className="text-xs font-medium">Confirmed Rate (₹/night)</label>
                 <Input

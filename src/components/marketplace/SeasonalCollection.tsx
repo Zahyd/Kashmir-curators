@@ -56,23 +56,22 @@ export const SeasonalCollection: React.FC<{ campaigns?: SeasonalCampaignSummary[
   });
 
   return (
-    <section className="w-full bg-[#090F0D] text-[#FAF9F6] py-16 sm:py-24 border-y border-white/10 dds-os-grid-bg">
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 pb-6 border-b border-white/10">
+    <section className="w-full bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] py-16 sm:py-20 border-y dds-hairline">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
-              <span>02 /</span>
-              <span>Seasonal Operating Atlas</span>
+            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
+              Seasonal Collections
             </p>
-            <h2 className="dds-os-display text-4xl sm:text-5xl text-[#FAF9F6] mt-2 leading-[0.98]">
+            <h2 className="dds-serif-display text-3xl sm:text-4xl lg:text-5xl text-[var(--dds-ink-primary)] mt-1 leading-[1.05]">
               Explore Kashmir by Season
             </h2>
           </div>
           <Link
             to="/explore?tab=packages"
-            className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.14em] font-semibold text-[#E4B169] hover:text-[#FAF9F6] transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--dds-brand-primary)] hover:underline shrink-0"
           >
-            <span>All seasonal departures</span>
+            <span>All seasonal journeys</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>

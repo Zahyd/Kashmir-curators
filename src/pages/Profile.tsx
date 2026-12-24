@@ -215,15 +215,6 @@ export default function Profile() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedDocType, setSelectedDocType] = useState<'Aadhaar Card' | 'Passport' | 'Flight Ticket' | 'Other'>('Aadhaar Card');
 
-  // Installment Payment state
-  const [selectedInstallment, setSelectedInstallment] = useState<{ id: string, name: string, amount: number, due: string, status: string } | null>(null);
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
-  const [cardName, setCardName] = useState('');
-  const [isPayingInstallment, setIsPayingInstallment] = useState(false);
-  const [paymentMilestone, setPaymentMilestone] = useState('');
-  const [paidInstallments, setPaidInstallments] = useState<Record<string, boolean>>({});
   const [walletBalance, setWalletBalance] = useState<number>(0);
   const [walletHistory, setWalletHistory] = useState<any[]>([]);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -347,10 +338,12 @@ export default function Profile() {
   }, [showDriverTracking]);
 
   const activeBookings = bookings.filter(b => b.status === 'confirmed' || b.status === 'pending');
-  const pastBookings = bookings.filter(b => b.status === 'completed' || b.status === 'cancelled');
-  
-  const totalSpend = bookings.reduce((sum, b) => b.status !== 'cancelled' ? sum + b.totalAmount : sum, 0);
-  const totalTrips = bookings.filter(b => b.status !== 'cancelled').length;
+  const countedTrips = bookings.filter(b => !['cancelled', 'refunded'].includes(b.status));
+  const paidAmount = (b: typeof bookings[number]) => b.details?.quoteId
+    ? Math.max(0, Number(b.details.amountReceived || 0) - Number(b.details.amountRefunded || 0))
+    : b.totalAmount;
+  const totalSpend = countedTrips.reduce((sum, b) => sum + paidAmount(b), 0);
+  const totalTrips = countedTrips.length;
   const loyaltyPoints = totalTrips * 150 + Math.floor(totalSpend / 1000);
   const membershipLevel = totalSpend > 500000 ? 'Platinum' : totalSpend > 100000 ? 'Elite' : 'Explorer';
 
@@ -399,9 +392,14 @@ export default function Profile() {
 
   const handleCancel = async (bookingId: string) => {
     setCancellingId(bookingId);
-    await cancelBooking(bookingId);
-    setCancellingId(null);
-    toast.success('Booking cancelled successfully');
+    try {
+      await cancelBooking(bookingId);
+      toast.success('Booking cancelled.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not cancel this booking.');
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   const handleLogout = () => {
@@ -474,7 +472,7 @@ export default function Profile() {
         });
 
         if (updateRes.success) {
-          toast.success(`${selectedDocType} uploaded and verified successfully!`);
+          toast.success(`${selectedDocType} uploaded successfully.`);
         } else {
           toast.error('Failed to update profile documents.');
         }
@@ -532,15 +530,12 @@ export default function Profile() {
     toast.dismiss();
     
     if (res.success) {
-      // Simulate socket alert to curators
-      sendSupportRequest(`Proposal Itinerary feedback updated: "${clientFeedback}"`);
-      
       // Update selected inquiry state locally
       setSelectedInquiry((prev: any) => ({
         ...prev,
         feedback: clientFeedback
       }));
-      toast.success('Feedback submitted! Your Travel Curator will revise the proposal shortly.');
+      toast.success('Feedback submitted.');
       setClientFeedback('');
     } else {
       toast.error(res.error || 'Failed to submit feedback.');
@@ -577,38 +572,6 @@ export default function Profile() {
     toast.success(`${voucherName} claimed and saved to your account!`);
   };
 
-  // Installment pay simulator
-  const handlePayInstallment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (cardNumber.length < 16) {
-      toast.error('Please enter a valid card number');
-      return;
-    }
-
-    setIsPayingInstallment(true);
-    setPaymentMilestone('Connecting secure gateway...');
-    await new Promise(r => setTimeout(r, 1200));
-    setPaymentMilestone('Verifying OTP authentication...');
-    await new Promise(r => setTimeout(r, 1200));
-    setPaymentMilestone('Payment Successful!');
-    await new Promise(r => setTimeout(r, 800));
-
-    if (selectedInstallment) {
-      setPaidInstallments(prev => ({
-        ...prev,
-        [selectedInstallment.id]: true
-      }));
-      toast.success(`${selectedInstallment.name} Paid Successfully! Receipt sent via email.`);
-    }
-    
-    setIsPayingInstallment(false);
-    setSelectedInstallment(null);
-    setCardNumber('');
-    setCardExpiry('');
-    setCardCvc('');
-    setCardName('');
-  };
-
   const downloadInvoiceAsPdf = async (invoice: any) => {
     const invoiceElement = document.getElementById(`invoice-panel-${invoice.id}`);
     if (!invoiceElement) {
@@ -616,7 +579,7 @@ export default function Profile() {
       return;
     }
 
-    toast.loading("Generating premium PDF invoice...");
+    toast.loading("Generating booking summary…");
     try {
       // Temporarily hide actions for snapshot
       const actions = invoiceElement.querySelector('.invoice-actions');
@@ -642,9 +605,9 @@ export default function Profile() {
       });
 
       pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
-      pdf.save(`Invoice_${invoice.itemName.replace(/\s+/g, '_')}_${invoice.id.substring(0, 8).toUpperCase()}.pdf`);
+      pdf.save(`Booking_${invoice.itemName.replace(/\s+/g, '_')}_${invoice.id.substring(0, 8).toUpperCase()}.pdf`);
       toast.dismiss();
-      toast.success("Invoice PDF downloaded successfully!");
+      toast.success("Booking summary downloaded.");
     } catch (err) {
       toast.dismiss();
       console.error(err);
@@ -715,19 +678,12 @@ export default function Profile() {
           loyaltyPoints={loyaltyPoints}
           totalSpent={bookings
             .filter(b => b.status === 'confirmed' || b.status === 'completed')
-            .reduce((sum, b) => sum + b.totalAmount, 0)}
+            .reduce((sum, b) => sum + paidAmount(b), 0)}
           walletBalance={walletBalance}
           documentsCount={uploadedDocs.length}
           onNavigateTab={(tab) => setActiveTab(tab as TabId)}
           onOpenSafetyCard={(id) => setSafetyCardToken(id || activeBookings[0]?.id || '')}
-          onShowLatestVoucher={() => {
-            if (activeBookings[0]) {
-              setActiveSlip({
-                type: (activeBookings[0].type === 'package' ? 'hotel' : activeBookings[0].type) as 'hotel' | 'flight' | 'cab',
-                booking: activeBookings[0]
-              });
-            }
-          }}
+          onShowLatestVoucher={() => setActiveTab('trips')}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
           onOpenAiPopup={() => openAiPopup()}
         />
@@ -783,8 +739,11 @@ export default function Profile() {
                   inquiries={inquiries as any}
                   onUpdateInquiryFeedback={async (id, feedback) => {
                     try {
-                      await updateInquiry(id, { feedback });
-                      toast.success('Your revision request has been transmitted to your dedicated Kashmir Curator.');
+                      const result = await updateInquiry(id, { feedback });
+                      if (!result.success) {
+                        toast.error(result.error || 'Failed to submit revision request.');
+                        return false;
+                      }
                       return true;
                     } catch (e) {
                       toast.error('Failed to submit revision request.');
@@ -811,8 +770,6 @@ export default function Profile() {
               {activeTab === 'payments' && (
                 <PaymentsInvoicesDesk
                   bookings={bookings as any}
-                  paidInstallments={paidInstallments}
-                  onPayInstallment={(installment) => setSelectedInstallment(installment)}
                   onViewInvoice={(booking) => setActiveInvoice(booking)}
                 />
               )}
@@ -892,9 +849,9 @@ export default function Profile() {
                 {activeSlip.type === 'hotel' && <Building className="w-6 h-6" />}
                 {activeSlip.type === 'flight' && <Plane className="w-6 h-6 animate-pulse" />}
                 {activeSlip.type === 'cab' && <Car className="w-6 h-6" />}
-                {activeSlip.type === 'hotel' && 'Hotel Stay Voucher'}
-                {activeSlip.type === 'flight' && 'Flight Boarding Pass'}
-                {activeSlip.type === 'cab' && 'Driver Dispatch Slip'}
+                {activeSlip.type === 'hotel' && 'Stay details'}
+                {activeSlip.type === 'flight' && 'Flight details'}
+                {activeSlip.type === 'cab' && 'Driver details'}
               </DialogTitle>
             </DialogHeader>
 
@@ -904,9 +861,9 @@ export default function Profile() {
               {/* Slip A: Hotel Stay */}
               {activeSlip.type === 'hotel' && (() => {
                 const details = activeSlip.booking.details || {};
-                const roomCategory = details.roomType || details.roomCategory || details.category || 'Super Deluxe Peak View';
-                const mealPlan = details.mealPlan || 'MAP (Breakfast + Dinner)';
-                const guests = details.guests || details.paxCount || details.adults ? `${details.guests || details.paxCount || details.adults} Adults` : '2 Adults';
+                const roomCategory = details.roomType || details.roomCategory || details.service?.roomCategory || 'Not specified';
+                const mealPlan = details.mealPlan || 'Not specified';
+                const guests = details.travelers || details.guests || details.paxCount || details.adults || 'Not specified';
                 
                 return (
                   <div className="space-y-4">
@@ -927,7 +884,7 @@ export default function Profile() {
                       <div className="flex justify-between border-b border-white/5 pb-2">
                         <span className="text-white/40">Check-In Date</span>
                         <span className="font-semibold text-white">
-                          {new Date(activeSlip.booking.bookingDate).toLocaleDateString()}
+                          {new Date(details.checkIn || activeSlip.booking.bookingDate).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}
                         </span>
                       </div>
                       <div className="flex justify-between border-b border-white/5 pb-2">
@@ -940,7 +897,7 @@ export default function Profile() {
                       </div>
                       <div className="flex justify-between pb-2">
                         <span className="text-white/40">Curation Status</span>
-                        <span className="text-green-400 font-extrabold uppercase text-xs">Vouchers Issued</span>
+                        <span className="text-green-400 font-extrabold uppercase text-xs">{activeSlip.booking.status}</span>
                       </div>
                     </div>
                   </div>
@@ -950,12 +907,8 @@ export default function Profile() {
               {/* Slip B: Flight Tickets */}
               {activeSlip.type === 'flight' && (() => {
                 const details = activeSlip.booking.details || {};
-                const flightNo = details.flightNo || 'UK-721';
-                const airline = details.airline || 'Vistara Airways';
-                const departure = details.departure || 'DEL';
-                const destination = details.destination || 'SXR';
-                const boardingTime = details.boardingTime || '09:10 AM';
-                const seatGate = details.seatGate || '12A / T3';
+                const {flightNo, airline, departure, destination, boardingTime, seatGate} = details;
+                if (!flightNo) return <p>There are no flight details attached to this trip.</p>;
                 
                 return (
                   <div className="space-y-4">
@@ -976,7 +929,6 @@ export default function Profile() {
                         <p className="text-xs text-white/40">Departure Terminal</p>
                       </div>
                       <div className="flex-1 flex flex-col items-center px-4 relative">
-                        <p className="text-[9px] font-mono text-kashmir-gold mb-1">Direct</p>
                         <div className="w-full h-[1px] bg-white/20 relative">
                           <div className="w-1.5 h-1.5 bg-kashmir-gold rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
                         </div>
@@ -984,7 +936,7 @@ export default function Profile() {
                       </div>
                       <div className="text-right">
                         <h3 className="text-3xl font-display font-black text-white">{destination}</h3>
-                        <p className="text-xs text-white/40">Srinagar (SXR)</p>
+                        <p className="text-xs text-white/40">Destination</p>
                       </div>
                     </div>
 
@@ -1010,12 +962,13 @@ export default function Profile() {
               {activeSlip.type === 'cab' && (() => {
                 const details = activeSlip.booking.details || {};
                 const cabAllocation = details.cabAllocation || {};
-                const driverName = cabAllocation.driverName || details.driverName || 'Hilal Ahmad';
-                const driverPhone = cabAllocation.driverPhone || details.driverPhone || '+91 91037 98448';
-                const vehicleName = cabAllocation.cabName || details.cabName || details.vehicleType || 'Toyota Innova Crysta';
-                const registrationNo = cabAllocation.registrationNo || details.registrationNo || details.vehicleRegNo || 'JK-01-X-7721';
-                const pickupLocation = details.pickupLocation || 'Srinagar Airport (SXR)';
-                const dropLocation = details.dropLocation || 'Srinagar Hotel / Resort';
+                const driverName = cabAllocation.driverName || details.driverName;
+                if (!driverName) return <p>Driver details are pending.</p>;
+                const driverPhone = cabAllocation.driverPhone || details.driverPhone;
+                const vehicleName = cabAllocation.cabName || details.vehicleName || details.cabName || details.vehicleType;
+                const registrationNo = cabAllocation.registrationNo || details.registrationNo || details.vehicleRegNo;
+                const pickupLocation = details.pickupLocation || details.service?.pickup;
+                const dropLocation = details.dropLocation || details.service?.drop;
                 
                 return (
                   <div className="space-y-4">
@@ -1025,7 +978,7 @@ export default function Profile() {
                       </div>
                       <div className="text-left">
                         <h4 className="font-bold text-white">{driverName}</h4>
-                        <p className="text-xs text-white/40">{driverPhone} • Languages: English, Hindi, Kashmiri</p>
+                        <p className="text-xs text-white/70">{driverPhone}</p>
                       </div>
                     </div>
 
@@ -1052,34 +1005,18 @@ export default function Profile() {
                       </div>
                     </div>
 
-                    <Button 
-                      onClick={() => setShowDriverTracking(true)}
-                      variant="gold"
-                      className="w-full rounded-xl text-black font-bold h-10 text-xs shadow-md mt-2"
-                    >
-                      <MapPin className="w-3.5 h-3.5 mr-2 animate-bounce" /> Track Chauffeur Live
-                    </Button>
+                    {driverPhone && <a className="kc-pill" href={`tel:${driverPhone}`}>Call driver</a>}
                   </div>
                 );
               })()}
 
-              {/* Mock Barcode for Luxury Ticket Theme */}
-              <div className="pt-4 border-t border-white/5 flex flex-col items-center">
-                <div className="w-full h-12 bg-white flex items-center justify-center p-2 rounded-lg opacity-85">
-                  <div className="w-full h-full flex justify-between">
-                    {[1,2,4,1,2,3,1,2,4,2,1,3,2,1,4,1,2,3,1,4,2,1,3,1,2,4].map((width, idx) => (
-                      <div key={idx} className="bg-black h-full" style={{ width: `${width * 2}px` }} />
-                    ))}
-                  </div>
-                </div>
-                <p className="text-[9px] font-mono text-white/30 tracking-widest mt-2 uppercase">Verified Kashmir Curators Protocol</p>
-              </div>
+              <p className="text-xs text-white/80">Booking reference: {activeSlip.booking.id}</p>
 
               {/* Actions footer */}
               <div className="pt-4 flex justify-between items-center gap-2 border-t border-white/5 slip-actions">
                 <Button 
                   onClick={() => downloadVoucherAsPdf(
-                    activeSlip.type === 'hotel' ? 'Stay Voucher' : activeSlip.type === 'flight' ? 'Boarding Pass' : 'Driver Dispatch Slip', 
+                    activeSlip.type === 'hotel' ? 'Stay details' : activeSlip.type === 'flight' ? 'Flight details' : 'Driver details',
                     activeSlip.booking
                   )}
                   variant="gold" 
@@ -1108,12 +1045,12 @@ export default function Profile() {
             <DialogHeader className="text-left border-b border-white/5 pb-4">
               <DialogTitle className="font-display text-2xl flex items-center justify-between text-kashmir-gold">
                 <span className="flex items-center gap-2">
-                  <FileText className="w-6 h-6" /> Invoice Summary
+                  <FileText className="w-6 h-6" /> Booking summary
                 </span>
                 <Badge className={cn("font-bold text-[9px] uppercase px-2 py-0.5 tracking-wider shadow-sm",
-                  activeInvoice.status === 'cancelled' ? 'bg-red-500/20 text-red-400 border-red-500/20' : 'bg-green-500/20 text-green-400 border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.1)]'
+                  ['cancelled', 'refunded'].includes(activeInvoice.status) ? 'bg-red-500/20 text-red-400 border-red-500/20' : 'bg-green-500/20 text-green-400 border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.1)]'
                 )}>
-                  {activeInvoice.status === 'cancelled' ? 'REFUNDED' : 'PAID'}
+                  {activeInvoice.paymentUnderReview ? 'Payment under review' : activeInvoice.status}
                 </Badge>
               </DialogTitle>
             </DialogHeader>
@@ -1127,15 +1064,15 @@ export default function Profile() {
                   <p className="text-white/40">Srinagar, Jammu & Kashmir</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-[10px] font-black uppercase text-kashmir-gold tracking-widest mb-1">Invoice Number</p>
-                  <p className="font-mono font-bold text-white">INV-2026-{activeInvoice.id.toUpperCase().substring(0, 8)}</p>
+                  <p className="text-[10px] font-black uppercase text-kashmir-gold tracking-widest mb-1">Booking reference</p>
+                  <p className="font-mono font-bold text-white break-all">{activeInvoice.id}</p>
                   <p className="text-[10px] text-white/40 mt-2">Date: {new Date(activeInvoice.createdAt).toLocaleDateString()}</p>
                 </div>
               </div>
 
               {/* Bill To */}
               <div className="text-xs">
-                <p className="text-[10px] font-black uppercase text-white/40 tracking-wider mb-1">Billed To</p>
+                <p className="text-[10px] font-black uppercase text-white/40 tracking-wider mb-1">Traveller</p>
                 <p className="font-bold text-white">{user?.name}</p>
                 <p className="text-white/50">{user?.email}</p>
                 {user?.phone && <p className="text-white/50">{user.phone}</p>}
@@ -1155,31 +1092,21 @@ export default function Profile() {
                       <td className="p-3.5">
                         <p className="font-bold text-white">{activeInvoice.itemName}</p>
                         <p className="text-[10px] text-white/40 mt-0.5">
-                          {activeInvoice.type === 'hotel' ? 'Premium Estate Stay' : activeInvoice.type === 'cab' ? 'Private Luxury Chauffeur Transit' : 'Bespoke Curated Tour Package'}
+                          {activeInvoice.type}
                         </p>
                       </td>
                       <td className="p-3.5 text-right font-semibold">
-                        ₹{(activeInvoice.totalAmount * 0.9).toLocaleString()}
+                        ₹{activeInvoice.totalAmount.toLocaleString('en-IN')}
                       </td>
                     </tr>
-                    <tr>
-                      <td className="p-3.5 text-white/50">Curator Fee (5%)</td>
-                      <td className="p-3.5 text-right text-white/50">
-                        ₹{(activeInvoice.totalAmount * 0.05).toLocaleString()}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="p-3.5 text-white/50">Local SGST/CGST (5%)</td>
-                      <td className="p-3.5 text-right text-white/50">
-                        ₹{(activeInvoice.totalAmount * 0.05).toLocaleString()}
-                      </td>
-                    </tr>
-                    <tr className="bg-white/5 font-bold text-white text-sm">
-                      <td className="p-3.5 text-kashmir-gold">Total Paid</td>
-                      <td className="p-3.5 text-right text-kashmir-gold">
-                        ₹{activeInvoice.totalAmount.toLocaleString()}
-                      </td>
-                    </tr>
+                    {activeInvoice.details?.amountReceived > 0 && <tr>
+                      <td className="p-3.5">Payment received</td>
+                      <td className="p-3.5 text-right">₹{Number(activeInvoice.details.amountReceived).toLocaleString('en-IN')}</td>
+                    </tr>}
+                    {activeInvoice.details?.amountRefunded > 0 && <tr>
+                      <td className="p-3.5">Refunded</td>
+                      <td className="p-3.5 text-right">₹{Number(activeInvoice.details.amountRefunded).toLocaleString('en-IN')}</td>
+                    </tr>}
                   </tbody>
                 </table>
               </div>
@@ -1187,8 +1114,7 @@ export default function Profile() {
               {/* Verified Stamp & Actions */}
               <div className="pt-2 flex justify-between items-center text-xs invoice-actions">
                 <div className="flex items-center gap-2 text-green-400">
-                  <ShieldCheck className="w-5 h-5 animate-pulse" />
-                  <span className="font-extrabold uppercase tracking-wider text-[10px]">Payment Authenticated</span>
+                  <span>Contact your operator for a tax invoice.</span>
                 </div>
                 <div className="flex gap-2">
                   <Button 
@@ -1219,7 +1145,7 @@ export default function Profile() {
                 onClick={() => setActiveInvoice(null)} 
                 className="w-full rounded-xl border-white/10 hover:bg-white/5 font-bold h-11"
               >
-                Close Invoice
+                Close summary
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -1342,92 +1268,6 @@ export default function Profile() {
                 Done
               </Button>
             </DialogFooter>
-          </DialogContent>
-        )}
-      </Dialog>
-
-      {/* Pay Installment Dialog */}
-      <Dialog open={!!selectedInstallment} onOpenChange={(open) => !open && setSelectedInstallment(null)}>
-        {selectedInstallment && (
-          <DialogContent className="rounded-3xl bg-[#0d1317] text-white border-white/10 shadow-2xl p-6 md:p-8 max-w-md">
-            <DialogHeader className="text-left border-b border-white/5 pb-4">
-              <DialogTitle className="font-display text-xl text-white flex items-center gap-3">
-                <CreditCard className="w-5 h-5 text-kashmir-gold" /> Authorize Installment
-              </DialogTitle>
-            </DialogHeader>
-
-            <form onSubmit={handlePayInstallment} className="py-4 space-y-4 text-left">
-              <div className="p-4 bg-black/40 border border-white/5 rounded-2xl flex justify-between items-center mb-2">
-                <div>
-                  <h4 className="text-xs font-bold text-white">{selectedInstallment.name}</h4>
-                  <p className="text-[10px] text-white/40 mt-0.5">{selectedInstallment.due}</p>
-                </div>
-                <span className="text-lg font-black text-kashmir-gold">₹{selectedInstallment.amount.toLocaleString()}</span>
-              </div>
-
-              {isPayingInstallment ? (
-                <div className="py-12 flex flex-col items-center justify-center gap-4 text-center">
-                  <Loader2 className="w-8 h-8 text-kashmir-gold animate-spin" />
-                  <p className="text-sm font-semibold text-white/80 animate-pulse">{paymentMilestone}</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-[10px] font-bold text-white/40 uppercase tracking-wider block mb-1.5">Cardholder Name</label>
-                    <Input 
-                      value={cardName} 
-                      onChange={(e) => setCardName(e.target.value)} 
-                      required
-                      placeholder="e.g. Zahid Reyaz"
-                      className="bg-black/40 border-white/10 h-11 rounded-xl text-white focus-visible:ring-kashmir-gold text-xs pl-4" 
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[10px] font-bold text-white/40 uppercase tracking-wider block mb-1.5">16-Digit Card Number</label>
-                    <Input 
-                      value={cardNumber} 
-                      onChange={(e) => setCardNumber(e.target.value.replace(/\D/g, '').substring(0, 16))} 
-                      required
-                      placeholder="•••• •••• •••• ••••"
-                      className="bg-black/40 border-white/10 h-11 rounded-xl text-white focus-visible:ring-kashmir-gold text-xs pl-4 font-mono" 
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-[10px] font-bold text-white/40 uppercase tracking-wider block mb-1.5">Expiry Date</label>
-                      <Input 
-                        value={cardExpiry} 
-                        onChange={(e) => setCardExpiry(e.target.value.substring(0, 5))} 
-                        required
-                        placeholder="MM/YY"
-                        className="bg-black/40 border-white/10 h-11 rounded-xl text-white focus-visible:ring-kashmir-gold text-xs pl-4" 
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-white/40 uppercase tracking-wider block mb-1.5">Security Code (CVC)</label>
-                      <Input 
-                        value={cardCvc} 
-                        onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, '').substring(0, 3))} 
-                        required
-                        type="password"
-                        placeholder="•••"
-                        className="bg-black/40 border-white/10 h-11 rounded-xl text-white focus-visible:ring-kashmir-gold text-xs pl-4" 
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-4">
-                    <Button 
-                      type="submit"
-                      variant="gold"
-                      className="w-full rounded-xl text-black font-bold h-11 shadow-lg shadow-kashmir-gold/15"
-                    >
-                      Authorize Payment
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </form>
           </DialogContent>
         )}
       </Dialog>

@@ -548,7 +548,7 @@ export const salesApi = {
     return apiJson<{
       items: Array<
         PaymentLedgerItem & {
-          derivedStatus: 'VERIFIED' | 'PENDING' | 'FAILED';
+          derivedStatus: 'VERIFIED' | 'PENDING' | 'FAILED' | 'REFUNDED';
           inquiry?: SalesInquiry | null;
           booking?: { id: string; itemName: string; totalAmount: number; status: string } | null;
         }

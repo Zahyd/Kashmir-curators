@@ -1,19 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Compass, 
-  Calendar, 
-  MapPin, 
-  Users, 
   Building, 
   Car, 
-  FileText, 
   MessageSquare, 
   Download, 
-  ArrowRight, 
   ChevronRight, 
   Sparkles, 
-  CheckCircle2, 
-  Clock, 
   Send,
   Loader2,
   ShieldCheck
@@ -49,10 +42,20 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
   const [filterTab, setFilterTab] = useState<'ALL' | 'READY' | 'CURATING' | 'BOOKED'>('ALL');
   const [marketplaceRequests, setMarketplaceRequests] = useState<TravelerTripRequest[]>([]);
   const [acceptingQuoteId, setAcceptingQuoteId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const loadMarketplaceQuotes = useCallback(async () => {
-    const reqs = await fetchMyTripQuoteRequests();
-    setMarketplaceRequests(reqs);
+    setLoading(true);
+    try {
+      const reqs = await fetchMyTripQuoteRequests();
+      setMarketplaceRequests(reqs.filter(r => r.sourceCta === 'TRIP_REQUEST_WIZARD' || r.quotes.length));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -63,7 +66,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
     setAcceptingQuoteId(quoteId);
     try {
       await acceptMarketplaceQuoteApi(quoteId);
-      toast.success('Operator quotation accepted! Moving inquiry to payment confirmation.');
+      toast.success('Quote accepted. Payment is pending.');
       await loadMarketplaceQuotes();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Unable to accept quote');
@@ -72,12 +75,20 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
     }
   };
 
-  const filteredInquiries = inquiries.filter(inq => {
-    if (filterTab === 'READY' && inq.status !== 'Ready for Review') return false;
-    if (filterTab === 'CURATING' && inq.status !== 'Pending Curation' && inq.status !== 'New') return false;
-    if (filterTab === 'BOOKED' && inq.status !== 'Booked') return false;
-    return true;
-  });
+  const legacy = inquiries.filter(inq => !marketplaceRequests.some(req => req.id === inq.id));
+  const stage = (inq: CustomerInquiry | TravelerTripRequest) => {
+    if ('leadStage' in inq) {
+      if (['CONFIRMED','COMPLETED'].includes(inq.leadStage)) return 'BOOKED';
+      if (['LOST','CANCELLED'].includes(inq.leadStage)) return 'CLOSED';
+      if (inq.leadStage === 'PAYMENT_RECEIVED') return 'CURATING';
+      if (inq.quotes.some(q => ['SUBMITTED','ACCEPTED'].includes(q.status))) return 'READY';
+    }
+    return inq.status === 'Booked' ? 'BOOKED' : inq.status === 'Ready for Review' ? 'READY' : 'CURATING';
+  };
+  const allRequests = [...legacy, ...marketplaceRequests];
+  const visible = (inq: CustomerInquiry | TravelerTripRequest) => filterTab === 'ALL' || stage(inq) === filterTab;
+  const filteredInquiries = legacy.filter(visible);
+  const filteredRequests = marketplaceRequests.filter(visible);
 
   const handleOpenItinerary = (inq: CustomerInquiry) => {
     setSelectedInquiry(inq);
@@ -98,24 +109,6 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
       }
     }
 
-    if (parsedDays.length === 0) {
-      // Graceful fallback days based on duration
-      const totalDays = parseInt(inq.duration) || 5;
-      parsedDays = Array.from({ length: totalDays }, (_, i) => ({
-        day: i + 1,
-        title: i === 0 ? `Arrival in Srinagar & Dal Lake Shikara` :
-               i === 1 ? `Srinagar Mughal Gardens & Heritage Old City` :
-               i === 2 ? `Gulmarg Alpine Meadow & Gondola Summit` :
-               i === 3 ? `Pahalgam Lidder Valley & Pine Forest Trails` :
-               `Departure & Souvenir Curations`,
-        activities: `Curated bespoke exploration of ${inq.destination || 'Kashmir'} featuring scenic mountain transfers, local Kehwa refreshments, and certified travel coordinators.`,
-        hotelName: inq.accommodation || 'Selected 5-Star Heritage Estate',
-        roomType: 'Deluxe Peak View Chalet',
-        mealPlan: 'MAP (Breakfast + Dinner)',
-        transport: 'Private Toyota Innova Crysta with Chauffeur'
-      }));
-    }
-
     setItineraryDays(parsedDays);
     setActiveDayNumber(1);
   };
@@ -130,7 +123,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
 
     if (success) {
       setSelectedInquiry(prev => prev ? { ...prev, feedback: feedbackInput.trim() } : null);
-      toast.success('Your feedback has been submitted to the lead curator!');
+      toast.success('Revision request sent.');
     }
   };
 
@@ -143,9 +136,9 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
       <div className="bg-slate-900/80 border border-white/10 rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl font-bold text-white">Custom Proposals & Quotations</h2>
+            <h2 className="font-display text-2xl font-bold text-white">Your trip requests</h2>
             <p className="text-xs text-white/50">
-              Personalized luxury itineraries architected by our local Kashmiri ground curators for your review.
+              Review quotes, payments and supplier confirmations.
             </p>
           </div>
 
@@ -161,13 +154,14 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
         {/* Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none border-t border-white/10 pt-3">
           {[
-            { id: 'ALL', label: `All Proposals (${inquiries.length})` },
-            { id: 'READY', label: `Ready for Review (${inquiries.filter(i => i.status === 'Ready for Review').length})` },
-            { id: 'CURATING', label: `Pending Curation (${inquiries.filter(i => i.status === 'Pending Curation' || i.status === 'New').length})` },
-            { id: 'BOOKED', label: `Booked / Locked (${inquiries.filter(i => i.status === 'Booked').length})` },
+            { id: 'ALL', label: `All (${allRequests.length})` },
+            { id: 'READY', label: `Review (${allRequests.filter(i => stage(i) === 'READY').length})` },
+            { id: 'CURATING', label: `Waiting for a reply (${allRequests.filter(i => stage(i) === 'CURATING').length})` },
+            { id: 'BOOKED', label: `Booked (${allRequests.filter(i => stage(i) === 'BOOKED').length})` },
           ].map(tab => (
             <button
               key={tab.id}
+              aria-pressed={filterTab === tab.id}
               onClick={() => setFilterTab(tab.id as any)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 filterTab === tab.id
@@ -182,30 +176,42 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
       </div>
 
       {/* Proposals Cards List */}
-      {marketplaceRequests.some((r) => r.quotes && r.quotes.length > 0) && (
+      {loading && <p role="status">Loading proposals…</p>}
+      {loadError && <p role="alert">Could not refresh proposals. <button className="underline" onClick={loadMarketplaceQuotes}>Retry</button></p>}
+      {filteredRequests.length > 0 && (
         <div className="bg-slate-900/90 border border-[#C68B3C]/30 rounded-3xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-[10px] font-mono uppercase font-bold text-[#E4B169]">
-                Marketplace Operator Quotations
+                Operator requests
               </span>
               <h3 className="font-display text-lg font-bold text-white">
-                Compare Competing Operator Offers
+                Quotes and booking status
               </h3>
             </div>
           </div>
 
           <div className="space-y-4">
-            {marketplaceRequests
-              .filter((r) => r.quotes && r.quotes.length > 0)
+            {filteredRequests
               .map((req) => (
                 <div key={req.id} className="space-y-3 border-t border-white/10 pt-3">
                   <p className="text-xs text-white/75 font-semibold">
                     {req.destination} · {req.duration} ({req.travelers}) — Ref{' '}
                     <span className="font-mono text-amber-300">{req.leadId || req.id.slice(0, 8)}</span>
                   </p>
+                  <p className="text-sm text-white">
+                    {req.paymentUnderReview ? 'Your operator is reviewing a payment. Please contact them before paying again.'
+                      : req.leadStage === 'PAYMENT_RECEIVED' ? 'Payment received · Awaiting supplier confirmation'
+                      : req.leadStage === 'PAYMENT_PENDING' ? 'Quote accepted · Payment pending'
+                      : stage(req) === 'CLOSED' ? 'Request closed'
+                      : stage(req) === 'BOOKED' ? 'Booking confirmed'
+                      : !req.quotes.length ? 'Awaiting operator quote' : 'Review quotes'}
+                  </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {req.quotes.map((q) => (
+                    {req.quotes.map((q) => {
+                      const expired = q.validUntil && Date.parse(q.validUntil) <= Date.now();
+                      const priced = q.priceInr > 0 && (!q.currency || q.currency === 'INR');
+                      return (
                       <div
                         key={q.id}
                         className="p-4 rounded-2xl bg-black/40 border border-white/10 flex flex-col justify-between gap-3"
@@ -213,28 +219,36 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold text-emerald-300 inline-flex items-center gap-1">
-                              <ShieldCheck className="w-3.5 h-3.5" />
-                              {q.organization?.name || 'Verified Operator'}
+                              {q.organization?.isMarketplaceVerified && <ShieldCheck aria-label="Verified operator" className="w-3.5 h-3.5" />}
+                              {q.organization?.name || 'Operator'}
                             </span>
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white">
-                              {q.status}
+                              {expired && q.status === 'SUBMITTED' ? 'Expired' : q.status}
                             </span>
                           </div>
                           <h4 className="font-bold text-white text-sm">{q.title}</h4>
                           {q.summary && <p className="text-xs text-white/65">{q.summary}</p>}
                           <p className="text-lg font-bold text-[#E4B169]">
-                            ₹{Number(q.priceInr || 0).toLocaleString('en-IN')}
+                            {priced ? `₹${Number(q.priceInr).toLocaleString('en-IN')}` : 'Ask for a revised quote'}
                           </p>
+                          {q.validUntil && q.status === 'SUBMITTED' && <p className="text-xs text-white/80">
+                            Valid until {new Date(q.validUntil).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST
+                          </p>}
+                          {Array.isArray(q.inclusionsJson) && q.inclusionsJson.length > 0 &&
+                            <p className="text-sm text-white/80">Includes: {q.inclusionsJson.join(', ')}</p>}
                           {q.cancellationPolicy && (
                             <p className="text-[11px] text-white/55">
                               Cancellation: {q.cancellationPolicy}
                             </p>
                           )}
                         </div>
-                        {q.status === 'SUBMITTED' && (
+                        {q.status === 'ACCEPTED' && <a className="kc-pill" href={`/itinerary/${encodeURIComponent(req.id)}`}>
+                          {req.leadStage === 'PAYMENT_PENDING' && !req.paymentUnderReview ? 'Review and pay' : 'View booking status'}
+                        </a>}
+                        {q.status === 'SUBMITTED' && !expired && priced && !req.paymentUnderReview && stage(req) === 'READY' && req.leadStage !== 'PAYMENT_PENDING' && (
                           <Button
                             size="sm"
-                            disabled={acceptingQuoteId === q.id}
+                            disabled={!!acceptingQuoteId || loading || loadError}
                             onClick={() => handleAcceptOperatorQuote(q.id)}
                             className="w-full h-9 rounded-xl bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs"
                           >
@@ -246,7 +260,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                           </Button>
                         )}
                       </div>
-                    ))}
+                    );})}
                   </div>
                 </div>
               ))}
@@ -255,7 +269,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
       )}
 
       {/* Proposals Cards List */}
-      {filteredInquiries.length === 0 ? (
+      {!loading && !loadError && filteredInquiries.length + filteredRequests.length === 0 ? (
         <div className="bg-slate-900/60 border border-dashed border-white/15 p-12 rounded-3xl text-center space-y-3">
           <Compass className="w-12 h-12 text-white/20 mx-auto" />
           <h3 className="text-lg font-bold text-white">No Proposals Found</h3>
@@ -301,11 +315,11 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                     <div className="bg-white/[0.02] border border-white/5 p-2.5 rounded-xl">
                       <span className="text-[10px] text-white/40 block font-bold">Duration</span>
-                      <span className="font-semibold text-white">{inq.duration} Days</span>
+                      <span className="font-semibold text-white">{inq.duration}</span>
                     </div>
                     <div className="bg-white/[0.02] border border-white/5 p-2.5 rounded-xl">
                       <span className="text-[10px] text-white/40 block font-bold">Travelers</span>
-                      <span className="font-semibold text-white">{inq.travelers} Guests</span>
+                      <span className="font-semibold text-white">{inq.travelers}</span>
                     </div>
                     <div className="bg-white/[0.02] border border-white/5 p-2.5 rounded-xl col-span-2 sm:col-span-1">
                       <span className="text-[10px] text-white/40 block font-bold">Budget Tier</span>
@@ -363,14 +377,14 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
       {/* Interactive Day-by-Day Itinerary Viewer Dialog */}
       <Dialog open={!!selectedInquiry} onOpenChange={(open) => !open && setSelectedInquiry(null)}>
         {selectedInquiry && (
-          <DialogContent className="rounded-3xl bg-slate-950 text-white border-white/10 shadow-2xl p-6 sm:p-8 max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="kc-sheet rounded-3xl bg-slate-950 text-white border-white/10 shadow-2xl p-6 sm:p-8 max-w-4xl max-h-[90vh] overflow-y-auto">
             <DialogHeader className="text-left border-b border-white/10 pb-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <DialogTitle className="font-display text-2xl text-white">
                   {selectedInquiry.destination} Custom Curation
                 </DialogTitle>
                 <Badge variant="outline" className="text-[#E4B169] border-[#C68B3C]/40 text-xs">
-                  {selectedInquiry.duration} Days • {selectedInquiry.travelers} Guests
+                  {selectedInquiry.duration} • {selectedInquiry.travelers}
                 </Badge>
               </div>
             </DialogHeader>
@@ -405,6 +419,7 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
 
               {/* Right Column: Active Day Plan Details & Feedback Loop */}
               <div className="lg:col-span-2 space-y-6 flex flex-col justify-between">
+                {!activeDay && <p>There’s no day-by-day itinerary attached yet.</p>}
                 {activeDay && (
                   <div className="space-y-5 animate-fade-in text-left">
                     <div>
@@ -418,23 +433,22 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-white/10">
-                      <div className="bg-black/40 border border-white/10 p-3.5 rounded-2xl">
+                      {activeDay.hotelName && <div className="bg-black/40 border border-white/10 p-3.5 rounded-2xl">
                         <span className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider flex items-center gap-1.5 mb-1">
                           <Building className="w-3.5 h-3.5" />
                           <span>Curated Estate</span>
                         </span>
                         <h5 className="font-bold text-white text-xs truncate">{activeDay.hotelName}</h5>
-                        <p className="text-[10px] text-white/50 mt-0.5">{activeDay.roomType} • {activeDay.mealPlan}</p>
-                      </div>
+                        <p className="text-[10px] text-white/50 mt-0.5">{[activeDay.roomType, activeDay.mealPlan].filter(Boolean).join(' • ')}</p>
+                      </div>}
 
-                      <div className="bg-black/40 border border-white/10 p-3.5 rounded-2xl">
+                      {activeDay.transport && <div className="bg-black/40 border border-white/10 p-3.5 rounded-2xl">
                         <span className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider flex items-center gap-1.5 mb-1">
                           <Car className="w-3.5 h-3.5" />
                           <span>Chauffeur Transit</span>
                         </span>
                         <h5 className="font-bold text-white text-xs truncate">{activeDay.transport}</h5>
-                        <p className="text-[10px] text-white/50 mt-0.5">Licensed Mountain Driver Included</p>
-                      </div>
+                      </div>}
                     </div>
                   </div>
                 )}
@@ -442,10 +456,11 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
                 {/* Feedback Form */}
                 <div className="pt-4 border-t border-white/10 space-y-2">
                   <span className="text-[11px] font-bold text-white/80 block">
-                    Request Itinerary Modification (Feedback Loop):
+                    Request a change
                   </span>
                   <form onSubmit={handleFeedbackSubmit} className="flex gap-2">
                     <Input
+                      aria-label="Requested itinerary change"
                       placeholder="e.g. Can we change Day 3 hotel to a heritage houseboat on Nigeen Lake?..."
                       value={feedbackInput}
                       onChange={(e) => setFeedbackInput(e.target.value)}
