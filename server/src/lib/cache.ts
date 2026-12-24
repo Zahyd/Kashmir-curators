@@ -93,7 +93,8 @@ export const cacheResponse = (ttlSeconds: number = 300) => {
       return next();
     }
 
-    const tenantPrefix = (req as any).tenantId || 'global';
+    const tenantPrefix = [(req as any).tenantId || 'global', (req as any).storefrontTenantId || 'public',
+      (req as any).user ? 'signed-in' : 'guest'].join(':');
     const cacheKey = `route:${tenantPrefix}:${req.originalUrl || req.url}`;
     const cachedData = appCache.get<any>(cacheKey);
 

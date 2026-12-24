@@ -102,7 +102,8 @@ export class FlightService {
       }
 
       // 3. Transform Skyscanner itineraries into dynamic client payloads
-      const offers = itineraries.slice(0, 6).map((itinerary: any) => {
+      const offers = itineraries.filter((item: any) => item.id && item.legs?.[0]?.departure &&
+        item.legs[0].arrival && Number(item.price?.raw)>0).slice(0, 6).map((itinerary: any) => {
         const leg = itinerary.legs?.[0];
         const carrier = leg?.carriers?.marketing?.[0] || {};
         const alternateId = carrier.alternateId || ''; // e.g. 6E, AI
@@ -116,15 +117,15 @@ export class FlightService {
         const stops = leg?.stopCount || 0;
 
         return {
-          offerId: itinerary.id || `skyscanner_${Math.random()}`,
-          totalAmount: Math.round(itinerary.price?.raw || 5500).toString(),
+          offerId: itinerary.id,
+          totalAmount: Number(itinerary.price?.raw) > 0 ? String(itinerary.price.raw) : '',
           totalCurrency: itinerary.price?.currency || 'INR',
           airlineName: carrier.name || 'Partner Airline',
           airlineLogo: alternateId 
             ? `https://pics.avs.io/200/200/${alternateId.toUpperCase()}.png`
             : 'https://pics.avs.io/200/200/6E.png',
-          departureTime: leg?.departure || `${departureDate}T09:00:00`,
-          arrivalTime: leg?.arrival || `${departureDate}T10:45:00`,
+          departureTime: leg.departure,
+          arrivalTime: leg.arrival,
           duration: durationIso,
           stops,
           originCode: originUpper,

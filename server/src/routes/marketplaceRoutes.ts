@@ -2,6 +2,9 @@ import { Router } from 'express';
 import {
   getMarketplaceHome,
   searchMarketplaceCatalog,
+  suggestMarketplaceCatalog,
+  getAuthenticatedPartnerContacts,
+  revalidateMarketplaceOffer,
   getOperatorStorefront,
   getWishlist,
   addWishlistItem,
@@ -26,9 +29,23 @@ const router = Router();
 const adminRoles = authorizeRoles('admin', 'operations', 'marketing');
 const quoteOperatorRoles = authorizeRoles('agent', 'supplier', 'sales', 'operations', 'admin');
 
-// Public marketplace home & paginated search (CDN/in-memory cacheable by storefront host)
+// Public marketplace home, autocomplete & paginated search (CDN/in-memory cacheable by storefront host; NO partner PII)
 router.get('/home', optionalAuthenticate, tenantMiddleware, cacheResponse(120), getMarketplaceHome);
-router.get('/catalog', optionalAuthenticate, tenantMiddleware, cacheResponse(60), searchMarketplaceCatalog);
+const cachedCatalog = cacheResponse(60);
+router.get('/catalog', optionalAuthenticate, tenantMiddleware, (req,res,next) => {
+  if (req.query.checkIn !== undefined || req.query.checkOut !== undefined) {
+    res.setHeader('Cache-Control','no-store');
+    return next();
+  }
+  return cachedCatalog(req,res,next);
+}, searchMarketplaceCatalog);
+router.get('/suggest', optionalAuthenticate, tenantMiddleware, cacheResponse(30), suggestMarketplaceCatalog);
+
+// Authenticated-only partner contact card reveal (NEVER cached, strictly omits bank/payout/commission fields)
+router.get('/contacts', authenticateToken, getAuthenticatedPartnerContacts);
+
+// Authoritative uncached pre-checkout offer revalidation against live DB inventory
+router.post('/offers/revalidate', optionalAuthenticate, tenantMiddleware, revalidateMarketplaceOffer);
 
 // Verified Operator Storefront public profile + catalog
 router.get('/operators/:slug', optionalAuthenticate, tenantMiddleware, cacheResponse(120), getOperatorStorefront);

@@ -10,6 +10,7 @@ const PII_CONTACT_KEY_PATTERN =
 
 const SENSITIVE_QUERY_KEYS = new Set([
   'token',
+  'ticket',
   'access_token',
   'refresh_token',
   'id_token',
@@ -31,8 +32,14 @@ const PORTAL_KEY_REGEX = /\bKC-[A-Z0-9-]{4,}\b/gi;
 const DB_URL_REGEX = /\bpostgres(ql)?:\/\/[^\s"'`]+/gi;
 const EMAIL_REGEX = /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g;
 
-export function scrubStringSecrets(input: string): string {
+export function redactBookingLinks(input: string) {
   return input
+    .replace(/(\/(?:hospitality\/(?:reservations\/)?public|(?:hotel|reception)\/confirm|inquiries\/public|itinerary|payment-request)\/)[^/?#\s"'<>]+/gi, '$1[Filtered]')
+    .replace(/([?&](?:amp;)?(?:token|ticket|portalKey)=)[^\s&"'<>]+/gi, '$1[Filtered]');
+}
+
+export function scrubStringSecrets(input: string): string {
+  return redactBookingLinks(input)
     .replace(DB_URL_REGEX, 'postgresql://[Filtered]')
     .replace(BEARER_REGEX, 'Bearer [Filtered]')
     .replace(JWT_TOKEN_REGEX, '[Filtered-JWT]')
@@ -46,6 +53,7 @@ export function scrubUrlQuery(rawUrl?: string): string | undefined {
     const isAbsolute = /^https?:\/\//i.test(rawUrl);
     const base = isAbsolute ? undefined : 'https://scrub.local';
     const parsed = new URL(rawUrl, base);
+    parsed.pathname = redactBookingLinks(parsed.pathname);
 
     for (const key of Array.from(parsed.searchParams.keys())) {
       if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase()) || SENSITIVE_KEY_PATTERN.test(key)) {
@@ -109,6 +117,15 @@ export function scrubSentryBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
 
 export function scrubSentryEvent<T extends Event>(event: T): T {
   const cloned = { ...event };
+  if (cloned.message) cloned.message = scrubStringSecrets(cloned.message);
+  if (cloned.transaction) cloned.transaction = scrubStringSecrets(cloned.transaction);
+  if (cloned.spans) {
+    cloned.spans = cloned.spans.map(span => ({
+      ...span,
+      description: span.description && scrubStringSecrets(span.description),
+      data: span.data && scrubSentryValue(span.data) as typeof span.data,
+    }));
+  }
 
   if (cloned.user) {
     cloned.user = {

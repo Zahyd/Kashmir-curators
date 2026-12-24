@@ -1,9 +1,11 @@
 import cron from 'node-cron';
-import prisma from '../lib/prisma';
-import { notificationService } from './notificationService';
+import prisma, { getCronLockDb } from '../lib/prisma';
+import { initialConfirmationKey, markDeliveryUnknown, notificationService, reservationEmailContext } from './notificationService';
+import { flagDispatchFailure } from './bookingAutomationService';
 import { WhatsAppWorkflowEngine } from './whatsappService';
 import { realtimeBus } from '../lib/realtimeBus';
 import { expireStaleRateHolds } from '../lib/inventoryExchange';
+import { isMarketplaceStay, verifiedStayForEmail } from './marketplace/checkout';
 
 class CronService {
   /**
@@ -12,35 +14,20 @@ class CronService {
    */
   public async runWithAdvisoryLock(jobName: string, fn: () => Promise<void>): Promise<boolean> {
     const lockKey = `kc-cron:${jobName}`;
-    let lockAcquiredInPg = false;
-
-    try {
-      const rows = (await prisma.$queryRaw`
-        SELECT pg_try_advisory_lock(hashtext(${lockKey})) AS locked
-      `) as Array<{ locked?: boolean }> | undefined;
-
-      if (Array.isArray(rows) && rows.length > 0 && typeof rows[0]?.locked === 'boolean') {
-        if (!rows[0].locked) {
-          console.log(`[Cron Service] Skipping '${jobName}': advisory lock held by sibling worker.`);
-          return false;
-        }
-        lockAcquiredInPg = true;
+    // Transaction pooling can route independent statements to different
+    // sessions. PostgreSQL releases this lock on both commit and rollback.
+    // If the database is unreachable, let the scheduler log the failure.
+    return getCronLockDb().$transaction(async tx => {
+      const [row] = await tx.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(hashtext(${lockKey})) AS locked
+      `;
+      if (row?.locked !== true) {
+        console.log(`[Cron Service] Skipping '${jobName}': advisory lock unavailable.`);
+        return false;
       }
-    } catch {
-      // Non-PostgreSQL/mock environment or lock check unavailable: proceed in single-node mode
-      lockAcquiredInPg = false;
-    }
-
-    try {
       await fn();
       return true;
-    } finally {
-      if (lockAcquiredInPg) {
-        await prisma.$queryRaw`
-          SELECT pg_advisory_unlock(hashtext(${lockKey}))
-        `.catch(() => null);
-      }
-    }
+    }, { timeout: 15 * 60_000 });
   }
 
   /**
@@ -121,16 +108,33 @@ class CronService {
     });
   }
 
+  // A worker can stop after the provider accepts a message and before the
+  // receipt is saved. Retrying automatically could email the guest twice.
+  private async reviewInterruptedDeliveries(cutoff: Date) {
+    const stale = await prisma.emailDispatchRecord.findMany({
+      where: { status: 'RETRYING', lastAttemptAt: { lt: cutoff }, idempotencyKey: { startsWith: 'marketplace-' } },
+      select: { id: true, attempts: true },
+    });
+    for (const message of stale) {
+      await markDeliveryUnknown(message.id, message.attempts, undefined, cutoff);
+    }
+  }
+
   private async runHotelResponseReminders() {
     const now = new Date();
     const p = prisma as any;
+    const cutoff = new Date(now.getTime() - 10 * 60_000);
+    await this.reviewInterruptedDeliveries(cutoff);
 
     // Find reservations pending hotel response where confirmation deadline passed or token expires soon
     const pendingReservations = await p.hotelReservation.findMany({
       where: {
         confirmationStage: 'PENDING_RESPONSE',
         status: { notIn: ['Cancelled', 'Rejected', 'Confirmed'] },
-        receptionEmail: { not: null }
+        OR: [
+          { receptionEmail: { not: null } },
+          { idempotencyKey: { startsWith: 'marketplace:' } },
+        ],
       },
       include: { 
         hotel: true,
@@ -143,12 +147,32 @@ class CronService {
     const { aiAgentService } = await import('./aiAgentService');
 
     for (const res of pendingReservations) {
+      const marketplace = isMarketplaceStay(res);
       const reminderCount = (res.emailDispatches?.length || 0) + 1;
-      
-      // Stop automated reminders after 4 attempts to avoid spamming
-      if (reminderCount > 4) continue;
 
       try {
+        if (marketplace) {
+          if (res.status === 'Pending' && res.createdAt < cutoff) {
+            // Recover a committed receipt without contacting the provider again.
+            const receipt = await prisma.emailDispatchRecord.findUnique({
+              where: { idempotencyKey: initialConfirmationKey(res) },
+            });
+            if (receipt?.messageId && receipt.reservationId === res.id && receipt.emailType === 'CONFIRMATION_REQUEST' &&
+                receipt.recipientEmail === (res.receptionEmail || res.hotel?.contactEmail) &&
+                ['SENT', 'DELIVERED'].includes(receipt.status) && ['GMAIL_SMTP', 'RESEND'].includes(receipt.provider) &&
+                await verifiedStayForEmail(res)) {
+              await prisma.hotelReservation.updateMany({
+                where: { id: res.id, updatedAt: res.updatedAt, status: 'Pending' },
+                data: { status: 'Sent', lifecycleStatus: 'PENDING_HOTEL_RESPONSE' },
+              });
+              continue;
+            }
+            await flagDispatchFailure(res.id);
+          }
+          if (res.status !== 'Sent' || !(res.receptionEmail || res.hotel?.contactEmail) ||
+              (res.confirmationDeadline && res.confirmationDeadline > now) || !await verifiedStayForEmail(res)) continue;
+        }
+        if (reminderCount > 4) continue;
         const { subject, html, urgencyLevel } = await aiAgentService.generateSmartFollowUp({
           reservation: res,
           attemptCount: reminderCount
@@ -156,18 +180,21 @@ class CronService {
 
         const recipient = res.receptionEmail || res.hotel?.contactEmail || 'operations@kashmircurators.com';
 
-        await notificationService.sendTrackedEmail({
-          reservationId: res.id,
+        const delivery = await notificationService.sendTrackedEmail({
+          ...reservationEmailContext(res),
+          idempotencyKey: marketplace ? `marketplace-reminder:${res.id}:${reminderCount}` : undefined,
           emailType: 'REMINDER',
           to: recipient,
           recipientName: res.hotel?.name || 'Hotel Reception',
           subject,
           html
         });
+        if (!delivery.success || delivery.alreadySent || delivery.provider === 'SIMULATION') continue;
 
         await p.aiAgentActionLog.create({
           data: {
             reservationId: res.id,
+            organizationId: res.organizationId,
             actionType: 'SMART_FOLLOWUP_DISPATCHED',
             title: `AI Smart Reminder #${reminderCount} (${urgencyLevel})`,
             description: `Autonomous cron follow-up sent to ${recipient} for ${res.guestName}.`,
@@ -255,10 +282,11 @@ class CronService {
 
     for (const inq of expiredQuotes) {
       // Transition to FOLLOW_UP
-      await prisma.inquiry.update({
-        where: { id: inq.id },
+      const moved = await prisma.inquiry.updateMany({
+        where: { id: inq.id, leadStage: 'QUOTE_SENT', updatedAt: inq.updatedAt },
         data: { leadStage: 'FOLLOW_UP' }
       });
+      if (!moved.count) continue;
 
       await prisma.leadActivity.create({
         data: {
@@ -319,6 +347,9 @@ class CronService {
     const result = await prisma.inquiry.deleteMany({
       where: {
         status: { in: ['Pending', 'New', 'Lost'] },
+        quotes: { none: { status: 'ACCEPTED' } },
+        activities: { none: { type: 'PAYMENT_REVIEW' } },
+        hotelReservations: { none: {} },
         updatedAt: {
           lt: purgeDate
         }

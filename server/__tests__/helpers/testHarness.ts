@@ -15,10 +15,23 @@ process.env.WHATSAPP_VERIFY_TOKEN = 'test_verify_token';
 delete process.env.GMAIL_USER;
 delete process.env.GMAIL_APP_PASSWORD;
 delete process.env.RESEND_API_KEY;
+if (process.env.KC_E2E_MAIL === 'true') {
+  // The browser tests exercise the real dispatch claim and delivery audit
+  // against an isolated provider. No SMTP or email API traffic is sent.
+  require('nodemailer').createTransport = () => ({
+    async sendMail({ to }: { to: string }) {
+      return { accepted: [to], rejected: [], messageId: `e2e-${crypto.randomUUID()}` };
+    },
+  });
+  process.env.GMAIL_USER = 'e2e@example.test';
+  process.env.GMAIL_APP_PASSWORD = 'isolated-test';
+}
 delete process.env.GOOGLE_SPREADSHEET_ID;
 delete process.env.GOOGLE_CREDS_JSON;
 delete process.env.TWILIO_ACCOUNT_SID;
 delete process.env.TWILIO_AUTH_TOKEN;
+delete process.env.GEMINI_API_KEY;
+delete process.env.GOOGLE_API_KEY;
 
 export interface CapturedIoEvent {
   room: string;
@@ -73,37 +86,13 @@ function registerModuleOverride(relPathFromSrc: string, exportsObj: any) {
 registerModuleOverride('lib/prisma.ts', {
   __esModule: true,
   prisma: inMemoryPrisma,
+  getCronLockDb: () => inMemoryPrisma,
   default: inMemoryPrisma,
 });
 
 registerModuleOverride('index.ts', {
   __esModule: true,
   io: ioSpy,
-});
-
-registerModuleOverride('services/emailQueueService.ts', {
-  __esModule: true,
-  emailQueueService: {
-    async initQueue() {
-      return null;
-    },
-    async enqueueSearchNudge(payload: any) {
-      queuedSearchNudges.push(payload);
-      return { enqueued: true, jobId: `test-nudge-${queuedSearchNudges.length}` };
-    },
-    async processCustomerSearchNudge(payload: any) {
-      queuedSearchNudges.push({ direct: true, ...payload });
-      return { success: true, channel: 'SIMULATED' };
-    },
-    async sendTrackedEmail(payload: any) {
-      return { queued: true, payload };
-    },
-    async enqueueMetaLeadJob(webhookEventId: string, payload: Record<string, any>) {
-      const { MetaLeadAutomationService } = require('../../src/services/metaLeadService');
-      const result = await MetaLeadAutomationService.processWebhookEvent(webhookEventId, payload);
-      return { enqueued: false, result };
-    },
-  },
 });
 
 registerModuleOverride('services/googleSheetsService.ts', {
@@ -119,6 +108,30 @@ registerModuleOverride('services/googleSheetsService.ts', {
 registerModuleOverride('lib/auth.ts', {
   __esModule: true,
   auth: {},
+});
+
+// Keep the real inbound processor, including reservation matching, logs and
+// paid-stay review rules. Only replace external work and worker startup.
+Object.assign(require('../../src/services/emailQueueService').emailQueueService, {
+  async initQueue() {
+    return null;
+  },
+  async enqueueSearchNudge(payload: any) {
+    queuedSearchNudges.push(payload);
+    return { enqueued: true, jobId: `test-nudge-${queuedSearchNudges.length}` };
+  },
+  async processCustomerSearchNudge(payload: any) {
+    queuedSearchNudges.push({ direct: true, ...payload });
+    return { success: true, channel: 'SIMULATED' };
+  },
+  async sendTrackedEmail(payload: any) {
+    return { queued: true, payload };
+  },
+  async enqueueMetaLeadJob(webhookEventId: string, payload: Record<string, any>) {
+    const { MetaLeadAutomationService } = require('../../src/services/metaLeadService');
+    const result = await MetaLeadAutomationService.processWebhookEvent(webhookEventId, payload);
+    return { enqueued: false, result };
+  },
 });
 
 // Avoid loading pure-ESM better-auth/dist/integrations/node.mjs under ts-node worker pools

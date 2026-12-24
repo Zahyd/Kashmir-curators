@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { disruptionService } from '../services/disruptionService';
+import { MarketplaceBookingConflict } from '../services/marketplace/checkout';
 
 export const getDisruptionStatus = async (req: Request, res: Response) => {
   try {
@@ -85,6 +86,7 @@ export const resolveDisruption = async (req: any, res: Response) => {
 
     res.json({ success: true, impact: resolved });
   } catch (error: any) {
+    if (error instanceof MarketplaceBookingConflict) return res.status(409).json({ error: error.message });
     console.error('resolveDisruption error:', error.message);
     res.status(500).json({ error: 'Failed to resolve disruption: ' + error.message });
   }

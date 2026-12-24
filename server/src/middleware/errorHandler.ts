@@ -92,7 +92,7 @@ export const centralizedErrorHandler = (
     title,
     status,
     detail: process.env.NODE_ENV === 'production' && status >= 500 ? 'An internal error occurred. Please contact support.' : detail,
-    instance: req.originalUrl || req.url,
+    instance: scrubUrlQuery(req.originalUrl || req.url) || '/',
     correlationId,
     ...(errors ? { errors } : {}),
   };

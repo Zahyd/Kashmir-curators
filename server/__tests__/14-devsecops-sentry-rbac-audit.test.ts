@@ -86,6 +86,18 @@ describe('DevSecOps Security Audit: Sentry Scrubbing, Path Traversal, XSS & Rout
     assert.ok(!scrubbedStr.includes('superSecretPass123'));
     assert.ok(!scrubbedStr.includes('KC-HOSP-ALPHA1'));
     assert.ok(!scrubbedStr.includes('user@test.com'));
+    for (const path of [
+      '/api/hospitality/public/private-link/confirm-booking',
+      '/api/hospitality/reservations/public/private-link',
+      '/hospitality?tab=reception&token=private-link',
+      '/hotel/confirm/private-link',
+      '/api/hospitality/stream?ticket=private-link',
+    ]) {
+      assert.ok(!scrubUrlQuery(path).includes('private-link'));
+      assert.ok(!scrubStringSecrets(`GET ${path}`).includes('private-link'));
+      const traced = scrubSentryEvent({ transaction: path, spans: [{ description: path, data: { url: path } }] });
+      assert.ok(!JSON.stringify(traced).includes('private-link'));
+    }
 
     assert.equal(
       scrubUrlQuery('/api/auth/callback?token=secret123&portalKey=KC-DRV-11&tab=trips'),

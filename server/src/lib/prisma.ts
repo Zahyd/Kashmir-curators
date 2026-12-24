@@ -49,6 +49,18 @@ function createBasePrismaClient(): PrismaClient {
 
 const basePrisma = globalForPrisma.basePrisma || createBasePrismaClient();
 
+// A cron lock pins a connection while the job uses the normal application
+// client. Keep these separate so even a one-connection app pool can do work.
+let cronLockDb: PrismaClient | undefined;
+export function getCronLockDb(): PrismaClient {
+  if (!cronLockDb) {
+    const url = new URL(tunedDatabaseUrl || '');
+    url.searchParams.set('connection_limit', '5');
+    cronLockDb = new PrismaClient({ datasources: { db: { url: url.href } } });
+  }
+  return cronLockDb;
+}
+
 export const prisma: PrismaClient =
   globalForPrisma.prisma ||
   (basePrisma.$extends({
@@ -89,7 +101,7 @@ export async function checkDatabaseHealth(): Promise<DatabaseHealthReport> {
 // Graceful connection disconnect on shutdown
 const handleShutdown = async () => {
   try {
-    await basePrisma.$disconnect();
+    await Promise.all([basePrisma.$disconnect(), cronLockDb?.$disconnect()]);
   } catch {
     // Ignore disconnect errors during process exit
   }

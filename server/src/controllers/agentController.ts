@@ -1466,6 +1466,7 @@ export const holdAgentSupplyRate = async (req: AuthRequest, res: Response) => {
 
     res.status(201).json({ success: true, hold: holdRecord, activeHolds });
   } catch (error: any) {
+    if (error instanceof InventoryForbiddenError) return res.status(403).json({ error: error.message });
     if (error instanceof InventoryConflictError || error?.code === 'INVENTORY_CONFLICT') {
       return res.status(409).json({
         error: error.message,

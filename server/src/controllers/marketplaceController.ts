@@ -11,6 +11,16 @@ import { CRMService } from '../services/crmService';
 import { LeadScoringService } from '../services/leadScoringService';
 import { realtimeBus } from '../lib/realtimeBus';
 import { invalidateRouteCache } from '../lib/cache';
+import { houseboatVendors, isHouseboatName, lookupAvailability, travelDates } from '../services/marketplace/availability';
+import { canFulfilRequest, hasAcceptedQuote, hasPaymentReview, paymentReviewIds, type RequestedService } from '../services/marketplace/checkout';
+
+import {
+  sanitizeHttpsUrl,
+  type BookingEligibility,
+  type CustomAffiliatedCard,
+  type PartnerContactCard,
+  type PublicSupplierOffer,
+} from '../services/marketplace/types';
 
 const CORE_DESTINATIONS = [
   'Srinagar',
@@ -23,16 +33,18 @@ const CORE_DESTINATIONS = [
 
 const MARKETPLACE_CATEGORIES = [
   { slug: 'holiday-packages', label: 'Holiday Packages', tab: 'packages', queryValue: 'Holiday Packages' },
-  { slug: 'hotels', label: 'Hotels', tab: 'stays', queryValue: 'HOTEL' },
-  { slug: 'houseboats', label: 'Houseboats', tab: 'stays', queryValue: 'HOMESTAY' },
+  { slug: 'hotels', label: 'Hotels & Resorts', tab: 'stays', queryValue: 'HOTEL' },
+  { slug: 'houseboats', label: 'Houseboats', tab: 'stays', queryValue: 'houseboat' },
   { slug: 'experiences', label: 'Experiences', tab: 'experiences', queryValue: 'ACTIVITY' },
-  { slug: 'adventure', label: 'Adventure', tab: 'packages', queryValue: 'Adventure' },
-  { slug: 'transportation', label: 'Transportation', tab: 'transport', queryValue: 'CAB' },
+  { slug: 'adventure', label: 'Adventures', tab: 'adventures', queryValue: 'Adventure' },
+  { slug: 'dining', label: 'Wazwan & Dining', tab: 'dining', queryValue: 'RESTAURANT' },
+  { slug: 'transportation', label: 'Transport', tab: 'transport', queryValue: 'CAB' },
   { slug: 'honeymoon', label: 'Honeymoon', tab: 'packages', queryValue: 'Honeymoon' },
-  { slug: 'group-tours', label: 'Group Tours', tab: 'packages', queryValue: 'Group Tours' },
   { slug: 'luxury', label: 'Luxury', tab: 'packages', queryValue: 'Luxury' },
-  { slug: 'offbeat-kashmir', label: 'Offbeat Kashmir', tab: 'packages', queryValue: 'Offbeat Kashmir' },
+  { slug: 'offbeat-kashmir', label: 'Offbeat Valleys', tab: 'packages', queryValue: 'Offbeat Kashmir' },
 ] as const;
+
+const ADVENTURE_KEYWORDS = /trek|ski|gondola|raft|paraglid|snow|alpine|glacier|camp|hike|adventure|expedition/i;
 
 const WISHLIST_ITEM_TYPES = ['PACKAGE', 'HOTEL', 'CAB', 'LISTING'] as const;
 
@@ -47,6 +59,10 @@ const MARKETPLACE_EVENT_TYPES = [
   'QUOTE_REQUEST',
   'OPERATOR_VIEW',
   'PARTNER_CTA_CLICK',
+  'PARTNER_CONTACT_VIEW',
+  'BOOKING_INITIATED',
+  'AFFILIATE_REDIRECT',
+  'AUTH_CONVERSION',
 ] as const;
 
 const COLLECTION_SECTION_TYPES = [
@@ -57,6 +73,7 @@ const COLLECTION_SECTION_TYPES = [
   'STAYS_SHOWCASE',
   'EXPERIENCES_CAROUSEL',
   'OPERATORS_SHOWCASE',
+  'CUSTOM_PARTNER_CARD',
 ] as const;
 
 const COLLECTION_VISIBILITY_RULES = ['ALL', 'LOGGED_IN', 'GUEST'] as const;
@@ -76,7 +93,7 @@ function safeParseArray(val: unknown): string[] {
   return [];
 }
 
-function safeParseBranding(settingsRaw: unknown): Record<string, any> | null {
+function safeParseBranding(settingsRaw: unknown, includeContacts = false): Record<string, any> | null {
   if (!settingsRaw || typeof settingsRaw !== 'string') return null;
   try {
     const parsed = JSON.parse(settingsRaw);
@@ -86,8 +103,15 @@ function safeParseBranding(settingsRaw: unknown): Record<string, any> | null {
       agencyName: b.agencyName || null,
       tagline: b.tagline || null,
       primaryColor: b.primaryColor || null,
-      supportPhone: b.phone || null,
-      supportEmail: b.supportEmail || null,
+      ...(includeContacts
+        ? {
+            supportPhone: b.phone || null,
+            supportEmail: b.supportEmail || null,
+            whatsapp: b.whatsapp || b.phone || null,
+          }
+        : {
+            hasDirectContact: Boolean(b.phone || b.supportEmail || b.whatsapp),
+          }),
       logoUrl: b.logoUrl || null,
       licenseNumber: b.licenseNumber || null,
       operatingSince: b.operatingSince || null,
@@ -100,19 +124,105 @@ function safeParseBranding(settingsRaw: unknown): Record<string, any> | null {
 
 export function toPublicOrganization(org: any) {
   if (!org) return null;
-  const branding = safeParseBranding(org.settings);
+  // Public cached payloads NEVER include direct phone/email/whatsapp; served strictly via authenticated /api/marketplace/contacts
+  const branding = safeParseBranding(org.settings, false);
   return {
     id: String(org.id),
     name: branding?.agencyName || String(org.name || 'Kashmir Curators Partner'),
     slug: String(org.slug || ''),
     type: String(org.type || 'AGENCY'),
-    city: org.city || 'Srinagar',
+    city: org.city || '',
     logo: branding?.logoUrl || org.logo || null,
     isMarketplaceVerified: Boolean(org.isMarketplaceVerified),
     domain: org.domainVerifiedAt ? org.domain || null : null,
     domainVerified: Boolean(org.domainVerifiedAt),
+    hasDirectContact: Boolean(branding?.hasDirectContact),
     branding,
   };
+}
+
+function buildPublicOfferFromHotel(hotel: any, org: any, availableUnits: number | null, syncedAtIso: string): PublicSupplierOffer {
+  const availabilityStatus: PublicSupplierOffer['availabilityStatus'] =
+    availableUnits === null ? 'ON_REQUEST' : availableUnits <= 0 ? 'SOLD_OUT' : availableUnits <= 2 ? 'LIMITED' : 'AVAILABLE';
+  const bookingEligibility: BookingEligibility = 'REQUEST_TO_BOOK';
+  return {
+    offerId: `HOTEL:${hotel.id}`,
+    providerType: 'HOSPITALITY_CRS',
+    sourceItemType: 'HOTEL',
+    sourceItemId: hotel.id,
+    supplierName: org?.name || hotel.name,
+    supplierSlug: org?.slug || null,
+    organizationId: org?.id || hotel.organizationId || null,
+    verifiedSupplier: Boolean(org?.isMarketplaceVerified),
+    ratePlanLabel: 'Direct Property Rate',
+    priceInr: Number(hotel.pricePerNight || 0),
+    originalPriceInr: Number(hotel.pricePerNight || 0),
+    priceUnitLabel: 'per night',
+    taxRatePct: Number(hotel.taxRatePct ?? 0),
+    cancellationPolicy: hotel.cancellationPolicy || null,
+    availableUnits,
+    availabilityStatus,
+    availabilityUpdatedAt: syncedAtIso,
+    bookingEligibility,
+    externalUrl: null,
+    detailHref: `/hotels?highlight=${encodeURIComponent(hotel.id)}`,
+  };
+}
+
+function buildPublicOfferFromListing(listing: any, org: any, syncedAtIso: string): PublicSupplierOffer {
+  const catUpper = String(listing.category || 'ACTIVITY').toUpperCase();
+  return {
+    offerId: `LISTING:${listing.id}`,
+    providerType: org?.type === 'AGENCY' ? 'B2B_AGENT' : 'LOCAL_OPERATOR',
+    sourceItemType: 'LISTING',
+    sourceItemId: listing.id,
+    supplierName: org?.name || listing.title,
+    supplierSlug: org?.slug || null,
+    organizationId: org?.id || listing.organizationId || null,
+    verifiedSupplier: Boolean(org?.isMarketplaceVerified),
+    ratePlanLabel: catUpper === 'HOTEL' || catUpper === 'HOMESTAY' ? 'Partner Allotment Rate' : 'Direct Operator Rate',
+    priceInr: Number(listing.basePrice || 0),
+    originalPriceInr: Number(listing.basePrice || 0),
+    priceUnitLabel: catUpper === 'HOTEL' || catUpper === 'HOMESTAY' ? 'per night' : 'per experience',
+    taxRatePct: 0,
+    cancellationPolicy: null,
+    availableUnits: listing.datedUnits ?? null,
+    availabilityStatus: listing.datedUnits > 0 ? 'AVAILABLE' : 'ON_REQUEST',
+    availabilityUpdatedAt: syncedAtIso,
+    bookingEligibility: 'REQUEST_TO_BOOK',
+    externalUrl: null,
+    detailHref:`/experiences?category=${encodeURIComponent(catUpper)}&listing=${encodeURIComponent(listing.id)}`,
+  };
+}
+
+function toCustomAffiliatedCards(collections: any[], operatorsById: Map<string, any>): CustomAffiliatedCard[] {
+  return collections
+    .filter((col) => String(col.sectionType || '').toUpperCase() === 'CUSTOM_PARTNER_CARD')
+    .map((col) => {
+      const cfg = (col.configJson && typeof col.configJson === 'object' ? col.configJson : {}) as Record<string, any>;
+      const org = cfg.organizationId ? operatorsById.get(String(cfg.organizationId)) : null;
+      const safeExternal = sanitizeHttpsUrl(cfg.externalUrl);
+      const rawHref = typeof cfg.ctaHref === 'string' && cfg.ctaHref.startsWith('/') ? cfg.ctaHref : null;
+      return {
+        id: String(col.id),
+        slug: String(col.slug),
+        title: String(col.title),
+        subtitle: col.subtitle ? String(col.subtitle) : null,
+        badge: String(cfg.badge || 'Affiliated Partner'),
+        category: String(cfg.category || 'Travel Agency'),
+        destination: String(cfg.destination || 'Kashmir'),
+        imageUrl: sanitizeHttpsUrl(cfg.imageUrl),
+        priceInr: Number.isFinite(Number(cfg.priceInr)) && Number(cfg.priceInr) > 0 ? Number(cfg.priceInr) : null,
+        priceUnitLabel: String(cfg.priceUnitLabel || 'starting from'),
+        ctaLabel: String(cfg.ctaLabel || (safeExternal ? 'View Partner Offer' : 'View Partner')),
+        ctaHref: rawHref || (org?.slug ? `/operators/${org.slug}` : '/explore'),
+        externalUrl: safeExternal,
+        organizationId: org?.id || (cfg.organizationId ? String(cfg.organizationId) : null),
+        operatorSlug: org?.slug || (cfg.operatorSlug ? String(cfg.operatorSlug) : null),
+        operatorName: org?.name || (cfg.operatorName ? String(cfg.operatorName) : null),
+        verified: Boolean(org?.isMarketplaceVerified),
+      };
+    });
 }
 
 function resolveRatingState(ratingRaw: unknown, reviewCountRaw: unknown) {
@@ -152,28 +262,37 @@ export function formatMarketplacePackage(pkg: any) {
   const { rating, reviewCount, isNewListing } = resolveRatingState(pkg.rating, pkg.reviewCount);
   const highlights = safeParseArray(pkg.highlights);
   const inclusions = safeParseArray(pkg.inclusions);
+  const rawPrice = Number(pkg.price || 0);
+  const rawOriginal = Number(pkg.originalPrice || pkg.price || 0);
+  const verifiedDiscount = rawOriginal > rawPrice && rawPrice > 0;
   return {
     id: pkg.id,
+    canonicalEntityId: `PACKAGE:${pkg.id}`,
     itemType: 'PACKAGE' as const,
     title: pkg.name,
     category: pkg.category || 'Holiday Packages',
     destination: pkg.destination || 'Kashmir',
     durationLabel: pkg.duration || 'Multi-day',
-    bestSeason: pkg.bestSeason || 'All Season',
-    difficulty: pkg.difficulty || 'Easy',
+    bestSeason: pkg.bestSeason || '',
+    difficulty: pkg.difficulty || '',
     image: pkg.image || '',
     images: pkg.image ? [pkg.image] : [],
-    priceInr: Number(pkg.price || 0),
-    originalPriceInr: Number(pkg.originalPrice || pkg.price || 0),
+    priceInr: rawPrice,
+    originalPriceInr: verifiedDiscount ? rawOriginal : rawPrice,
     priceUnitLabel: 'per person',
-    taxRatePct: Number(pkg.taxRatePct ?? 5),
+    taxRatePct: Number(pkg.taxRatePct ?? 0),
     rating,
     reviewCount,
     isNewListing,
     highlights,
     inclusions,
     cancellationPolicy: pkg.cancellationPolicy || null,
-    verifiedOperator: Boolean(org?.isMarketplaceVerified || pkg.moderationStatus === 'VERIFIED'),
+    verifiedOperator: Boolean(org?.isMarketplaceVerified),
+    bookingEligibility: 'REQUEST_TO_BOOK' as BookingEligibility,
+    availabilityStatus: 'ON_REQUEST' as const,
+    availabilityUpdatedAt: new Date(pkg.updatedAt || pkg.createdAt || Date.now()).toISOString(),
+    offerCount: 1,
+    offers: [] as PublicSupplierOffer[],
     organization: org,
     detailHref: `/packages/${pkg.id}`,
     isFeatured: Boolean(pkg.isFeatured),
@@ -181,36 +300,54 @@ export function formatMarketplacePackage(pkg: any) {
   };
 }
 
-export function formatMarketplaceHotel(hotel: any) {
+export function formatMarketplaceHotel(
+  hotel: any,
+  linkedListings: any[] = [],
+  availableUnits: number | null = null,
+  syncedAtIso: string = new Date().toISOString()
+) {
   const org = toPublicOrganization(hotel.organization);
   const { rating, reviewCount, isNewListing } = resolveRatingState(hotel.rating, hotel.reviewCount);
   const amenities = safeParseArray(hotel.amenities);
-  const isHouseboat =
-    String(hotel.name || '').toLowerCase().includes('houseboat') ||
-    String(hotel.description || '').toLowerCase().includes('houseboat');
+  const isHouseboat = isHouseboatName(hotel.name,hotel.category) || linkedListings.some(l => l.houseboat || isHouseboatName(l.title));
+  const directOffer = buildPublicOfferFromHotel(hotel, org, availableUnits, syncedAtIso);
+  const partnerOffers = linkedListings.map((sl) => buildPublicOfferFromListing(sl, toPublicOrganization(sl.organization), syncedAtIso));
+  const offers = [directOffer, ...partnerOffers].sort((a,b) => (a.priceInr || Infinity) - (b.priceInr || Infinity));
+  const bestOffer = offers[0] || directOffer;
+  const bestSupplier = bestOffer === directOffer ? org :
+    toPublicOrganization(linkedListings.find(l => l.id === bestOffer.sourceItemId)?.organization);
+  const extraImages = linkedListings.flatMap((sl) => safeParseArray(sl.images));
+  const images = Array.from(new Set([hotel.image, ...extraImages].filter(Boolean)));
   return {
     id: hotel.id,
+    canonicalEntityId: `HOTEL:${hotel.id}`,
     itemType: 'HOTEL' as const,
     title: hotel.name,
     category: isHouseboat ? 'Houseboats' : 'Hotels',
-    destination: hotel.location || 'Srinagar',
-    durationLabel: `${Number(hotel.starRating || 4)}-Star Stay`,
-    bestSeason: 'Year-Round',
-    image: hotel.image || '',
-    images: hotel.image ? [hotel.image] : [],
-    priceInr: Number(hotel.pricePerNight || 0),
-    originalPriceInr: Number(hotel.pricePerNight || 0),
+    destination: hotel.location || 'Kashmir',
+    durationLabel: hotel.starRating > 0 ? `${hotel.starRating}-Star Stay` : '',
+    bestSeason: '',
+    image: images[0] || '',
+    images,
+    priceInr: bestOffer.priceInr,
+    originalPriceInr: bestOffer.originalPriceInr,
     priceUnitLabel: 'per night',
-    taxRatePct: Number(hotel.taxRatePct ?? 12),
+    taxRatePct: bestOffer.taxRatePct,
     rating,
     reviewCount,
     isNewListing,
     highlights: amenities.slice(0, 4),
     inclusions: amenities,
-    cancellationPolicy: hotel.cancellationPolicy || null,
-    verifiedOperator: Boolean(org?.isMarketplaceVerified || hotel.moderationStatus === 'VERIFIED'),
-    organization: org,
-    detailHref: `/hotels?highlight=${encodeURIComponent(hotel.id)}`,
+    cancellationPolicy: bestOffer.cancellationPolicy,
+    verifiedOperator: bestOffer.verifiedSupplier,
+    bookingEligibility: bestOffer.bookingEligibility,
+    availabilityStatus: bestOffer.availabilityStatus,
+    availableUnits: bestOffer.availableUnits,
+    availabilityUpdatedAt: syncedAtIso,
+    offerCount: offers.length,
+    offers,
+    organization: bestSupplier,
+    detailHref: bestOffer.detailHref,
     isFeatured: Number(hotel.starRating || 0) >= 4,
     createdAt: hotel.createdAt,
   };
@@ -221,25 +358,32 @@ export function formatMarketplaceCab(cab: any) {
   const features = safeParseArray(cab.features);
   return {
     id: cab.id,
+    canonicalEntityId: `CAB:${cab.id}`,
     itemType: 'CAB' as const,
     title: cab.name,
     category: 'Transportation',
-    destination: 'Srinagar • Gulmarg • Pahalgam',
-    durationLabel: `${cab.capacity || 4} Seats${cab.fourWheelDrive ? ' • 4x4 Snow Capable' : ''}`,
-    bestSeason: cab.snowChains ? 'All-Weather / Snow Chains' : 'All Season',
+    destination: org?.city || 'Kashmir',
+    durationLabel: `${cab.capacity ? `${cab.capacity} seats` : ''}${cab.fourWheelDrive ? ' · 4×4' : ''}`,
+    bestSeason: '',
     image: cab.image || '',
     images: cab.image ? [cab.image] : [],
     priceInr: Number(cab.basePrice || 0),
     originalPriceInr: Number(cab.basePrice || 0),
-    priceUnitLabel: 'per day',
-    taxRatePct: 5,
+    priceUnitLabel: 'base fare',
+    taxRatePct: 0,
     rating: null,
     reviewCount: 0,
     isNewListing: true,
     highlights: features.slice(0, 4),
     inclusions: features,
     cancellationPolicy: null,
-    verifiedOperator: Boolean(cab.verificationStatus === 'APPROVED' && (org?.isMarketplaceVerified ?? true)),
+    // Fixed trust bug: unlinked cabs no longer default to verifiedOperator=true
+    verifiedOperator: Boolean(cab.verificationStatus === 'APPROVED' && org?.isMarketplaceVerified),
+    bookingEligibility: 'REQUEST_TO_BOOK' as BookingEligibility,
+    availabilityStatus: 'ON_REQUEST' as const,
+    availabilityUpdatedAt: new Date(cab.updatedAt || cab.createdAt || Date.now()).toISOString(),
+    offerCount: 1,
+    offers: [] as PublicSupplierOffer[],
     organization: org,
     detailHref: `/cabs?highlight=${encodeURIComponent(cab.id)}`,
     isFeatured: Boolean(cab.fourWheelDrive),
@@ -254,8 +398,10 @@ export function formatMarketplaceListing(listing: any) {
   const features = safeParseArray(listing.amenitiesOrFeatures);
   const catUpper = String(listing.category || 'ACTIVITY').toUpperCase();
   const displayCategory =
-    catUpper === 'HOMESTAY'
-      ? 'Houseboats & Homestays'
+    ['HOTEL','HOMESTAY'].includes(catUpper) && (listing.houseboat || isHouseboatName(listing.title))
+      ? 'Houseboats'
+      : catUpper === 'HOMESTAY'
+      ? 'Homestays'
       : catUpper === 'HOTEL'
         ? 'Hotels'
         : catUpper === 'CAB'
@@ -267,33 +413,35 @@ export function formatMarketplaceListing(listing: any) {
               : 'Experiences';
   return {
     id: listing.id,
+    canonicalEntityId: `LISTING:${listing.id}`,
     itemType: 'LISTING' as const,
     listingCategory: catUpper,
     title: listing.title,
     category: displayCategory,
     destination: listing.location || 'Kashmir',
     durationLabel: displayCategory,
-    bestSeason: 'All Season',
+    bestSeason: '',
     image: images[0] || '',
     images,
     priceInr: Number(listing.basePrice || 0),
     originalPriceInr: Number(listing.basePrice || 0),
-    priceUnitLabel: catUpper === 'HOTEL' || catUpper === 'HOMESTAY' ? 'per night' : 'per experience',
-    taxRatePct: 5,
+    priceUnitLabel: catUpper === 'HOTEL' || catUpper === 'HOMESTAY' ? 'per night' : catUpper === 'RESTAURANT' ? 'per guest' : 'per experience',
+    taxRatePct: 0,
     rating,
     reviewCount,
     isNewListing,
     highlights: features.slice(0, 4),
     inclusions: features,
     cancellationPolicy: null,
-    verifiedOperator: Boolean(listing.verificationStatus === 'VERIFIED'),
+    verifiedOperator: Boolean(org?.isMarketplaceVerified),
+    bookingEligibility: 'REQUEST_TO_BOOK' as BookingEligibility,
+    availabilityStatus: listing.datedUnits > 0 ? ('AVAILABLE' as const) : ('ON_REQUEST' as const),
+    availableUnits: listing.datedUnits ?? null,
+    availabilityUpdatedAt: new Date(listing.updatedAt || listing.createdAt || Date.now()).toISOString(),
+    offerCount: 1,
+    offers: [] as PublicSupplierOffer[],
     organization: org,
-    detailHref:
-      catUpper === 'HOTEL' || catUpper === 'HOMESTAY'
-        ? listing.hotelId
-          ? `/hotels?highlight=${encodeURIComponent(listing.hotelId)}`
-          : `/experiences?category=${encodeURIComponent(catUpper)}&listing=${encodeURIComponent(listing.id)}`
-        : `/experiences?category=${encodeURIComponent(catUpper)}&listing=${encodeURIComponent(listing.id)}`,
+    detailHref:`/experiences?category=${encodeURIComponent(catUpper)}&listing=${encodeURIComponent(listing.id)}`,
     isFeatured: false,
     createdAt: listing.createdAt,
   };
@@ -333,6 +481,7 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
       campaigns,
       operators,
       advisories,
+      guidesRaw,
       pkgCount,
       hotelCount,
       listingCount,
@@ -375,7 +524,7 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
         },
         include: { organization: { select: orgSelect } },
         orderBy: [{ createdAt: 'desc' }],
-        take: 12,
+        take: 16,
       }),
       prisma.vendorListing.findMany({
         where: {
@@ -385,7 +534,7 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
         },
         include: { organization: { select: orgSelect } },
         orderBy: [{ createdAt: 'desc' }],
-        take: 8,
+        take: 16,
       }),
       prisma.seasonalCampaign.findMany({
         where: {
@@ -403,13 +552,34 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
         },
         select: orgSelect,
         orderBy: { createdAt: 'asc' },
-        take: 6,
+        take: 12,
       }),
       prisma.travelAdvisory.findMany({
         where: { isVerified: true },
         orderBy: { lastUpdated: 'desc' },
         take: 4,
       }),
+      p.blogPost
+        ? p.blogPost
+            .findMany({
+              where: {
+                published: true,
+                ...(isOperatorStorefront ? { organizationId: storefrontTenantId } : {}),
+              },
+              select: {
+                id: true,
+                title: true,
+                slug: true,
+                excerpt: true,
+                author: true,
+                imageUrl: true,
+                createdAt: true,
+              },
+              orderBy: { createdAt: 'desc' },
+              take: 4,
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
       prisma.package.count({ where: { ...visWhere, moderationStatus: 'VERIFIED' } }),
       prisma.hotel.count({ where: { ...visWhere, moderationStatus: 'VERIFIED' } }),
       prisma.vendorListing.count({ where: { ...visWhere, verificationStatus: 'VERIFIED' } }),
@@ -422,6 +592,7 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
       }),
     ]);
 
+    const syncedAtIso = now.toISOString();
     const activeCollections = (collections || []).filter((col: any) => {
       const startOk = !col.startsAt || new Date(col.startsAt) <= now;
       const endOk = !col.endsAt || new Date(col.endsAt) >= now;
@@ -438,16 +609,40 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
       return startOk && endOk;
     });
 
+    const [vendors,reviews] = await Promise.all([
+      houseboatVendors(stayListings),
+      packages.length ? prisma.packageReview.findMany({
+        where:{packageId:{in:packages.map(pkg => pkg.id)},isVerified:true,verifiedBooking:true},
+        select:{id:true,packageId:true,userName:true,text:true,rating:true,date:true},
+        orderBy:{date:'desc'},take:6,
+      }) : [],
+    ]);
+    const stays = stayListings.map(l => ({...l,houseboat:vendors.has(l.vendorId)}));
+
     const formattedPackages = packages.map(formatMarketplacePackage);
-    const formattedHotels = hotels.map(formatMarketplaceHotel);
-    const formattedStayListings = stayListings
-      .filter((sl) => !hotels.some((h) => h.id === sl.hotelId))
+    // Consolidate VendorListing rows sharing hotelId as competing supplier offers[] under canonical Hotel identity
+    const formattedHotels = hotels.map((h) => {
+      const linked = stays.filter((sl) => sl.hotelId === h.id);
+      return formatMarketplaceHotel(h, linked, null, syncedAtIso);
+    });
+    const standaloneStayListings = stays
+      .filter((sl) => !sl.hotelId || !hotels.some((h) => h.id === sl.hotelId))
       .map(formatMarketplaceListing);
-    const formattedStays = [...formattedHotels, ...formattedStayListings].slice(0, 8);
-    const formattedExperiences = experienceListings.map(formatMarketplaceListing);
+    const allStays = [...formattedHotels, ...standaloneStayListings];
+    const formattedStays = allStays.slice(0, 8);
+    const formattedExperiences = experienceListings
+      .filter((el) => String(el.category || '').toUpperCase() !== 'RESTAURANT')
+      .map(formatMarketplaceListing);
+    const formattedDining = experienceListings
+      .filter((el) => String(el.category || '').toUpperCase() === 'RESTAURANT')
+      .map(formatMarketplaceListing);
+    const formattedAdventures = [
+      ...formattedExperiences.filter((e) => ADVENTURE_KEYWORDS.test(`${e.title} ${e.category} ${e.highlights.join(' ')}`)),
+      ...formattedPackages.filter((pkg) => ADVENTURE_KEYWORDS.test(`${pkg.title} ${pkg.category} ${pkg.highlights.join(' ')}`)),
+    ].slice(0, 8);
     const formattedTransport = cabs.map(formatMarketplaceCab);
 
-    const allPriced = [...formattedPackages, ...formattedStays, ...formattedExperiences];
+    const allPriced = [...formattedPackages, ...formattedStays, ...formattedExperiences, ...formattedDining];
     const destinations = CORE_DESTINATIONS.map((name) => {
       const lower = name.toLowerCase();
       const matching = allPriced.filter((item) =>
@@ -462,53 +657,80 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
       };
     });
 
+    // Replace 3×N per-operator count() loop with 3 single batched findMany projections (works on PG & E2E mock Prisma)
     const operatorIds = operators.map((o) => o.id);
-    const [opPkgCounts, opHotelCounts, opListingCounts] = operatorIds.length
+    const [pkgRefs, hotelRefs, listingRefs] = operatorIds.length
       ? await Promise.all([
-          Promise.all(
-            operatorIds.map((oid) =>
-              prisma.package.count({
-                where: { organizationId: oid, isActive: true, moderationStatus: 'VERIFIED' },
-              })
-            )
-          ),
-          Promise.all(
-            operatorIds.map((oid) =>
-              prisma.hotel.count({
-                where: { organizationId: oid, isActive: true, moderationStatus: 'VERIFIED' },
-              })
-            )
-          ),
-          Promise.all(
-            operatorIds.map((oid) =>
-              prisma.vendorListing.count({
-                where: { organizationId: oid, isActive: true, verificationStatus: 'VERIFIED' },
-              })
-            )
-          ),
+          prisma.package.findMany({
+            where: { organizationId: { in: operatorIds }, isActive: true, moderationStatus: 'VERIFIED' },
+            select: { organizationId: true },
+          }),
+          prisma.hotel.findMany({
+            where: { organizationId: { in: operatorIds }, isActive: true, moderationStatus: 'VERIFIED' },
+            select: { organizationId: true },
+          }),
+          prisma.vendorListing.findMany({
+            where: { organizationId: { in: operatorIds }, isActive: true, verificationStatus: 'VERIFIED' },
+            select: { organizationId: true },
+          }),
         ])
       : [[], [], []];
 
-    const operatorStorefronts = operators.map((org, idx) => ({
-      ...toPublicOrganization(org),
-      counts: {
-        packages: opPkgCounts[idx] || 0,
-        hotels: opHotelCounts[idx] || 0,
-        experiences: opListingCounts[idx] || 0,
-        total: (opPkgCounts[idx] || 0) + (opHotelCounts[idx] || 0) + (opListingCounts[idx] || 0),
-      },
-    }));
+    const pkgCountMap = new Map<string, number>();
+    for (const r of pkgRefs) if (r.organizationId) pkgCountMap.set(r.organizationId, (pkgCountMap.get(r.organizationId) || 0) + 1);
+    const hotelCountMap = new Map<string, number>();
+    for (const r of hotelRefs) if (r.organizationId) hotelCountMap.set(r.organizationId, (hotelCountMap.get(r.organizationId) || 0) + 1);
+    const listingCountMap = new Map<string, number>();
+    for (const r of listingRefs) if (r.organizationId) listingCountMap.set(r.organizationId, (listingCountMap.get(r.organizationId) || 0) + 1);
+
+    const operatorPublicMap = new Map<string, any>();
+    const operatorStorefronts = operators.map((org) => {
+      const pub = toPublicOrganization(org)!;
+      operatorPublicMap.set(pub.id, pub);
+      const pCount = pkgCountMap.get(org.id) || 0;
+      const hCount = hotelCountMap.get(org.id) || 0;
+      const lCount = listingCountMap.get(org.id) || 0;
+      return {
+        ...pub,
+        counts: {
+          packages: pCount,
+          hotels: hCount,
+          experiences: lCount,
+          total: pCount + hCount + lCount,
+        },
+      };
+    });
+
+    const verifiedAgents = operatorStorefronts.filter((op) =>
+      ['AGENCY', 'TRAVEL_AGENT', 'DMC', 'TOUR_OPERATOR', 'PLATFORM'].includes(String(op.type || '').toUpperCase())
+    );
+    const affiliatedCustomCards = toCustomAffiliatedCards(activeCollections, operatorPublicMap);
 
     return res.json({
       categories: MARKETPLACE_CATEGORIES,
       collections: activeCollections,
+      reviews,
       trendingPackages: formattedPackages.slice(0, 8),
       stays: formattedStays,
+      houseboats: allStays.filter(stay => stay.category === 'Houseboats').slice(0, 8),
       experiences: formattedExperiences.slice(0, 8),
+      adventures: formattedAdventures,
+      dining: formattedDining.slice(0, 8),
       transport: formattedTransport.slice(0, 4),
+      agents: verifiedAgents,
+      affiliatedCustomCards,
+      guides: (guidesRaw || []).map((g: any) => ({
+        id: g.id,
+        title: g.title,
+        slug: g.slug,
+        excerpt: g.excerpt,
+        author: g.author,
+        imageUrl: g.imageUrl || null,
+        publishedAt: new Date(g.createdAt || Date.now()).toISOString(),
+      })),
       seasonalCampaigns: activeCampaigns,
       destinations,
-      operators: operatorStorefronts,
+      operators: operatorStorefronts.slice(0, 6),
       advisories: advisories.map((a) => ({
         id: a.id,
         location: a.location,
@@ -523,7 +745,7 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
         listingsCount: listingCount,
         verifiedOperatorsCount: operatorCount,
       },
-      syncedAt: now.toISOString(),
+      syncedAt: syncedAtIso,
     });
   } catch (error: any) {
     console.error('[Marketplace:Home] Failed:', error?.message || error);
@@ -538,6 +760,17 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
 export const searchMarketplaceCatalog = async (req: any, res: Response) => {
   try {
     const tab = String(req.query.tab || 'all').toLowerCase();
+    const dates = travelDates(req.query.checkIn,req.query.checkOut);
+    const rooms = Number(req.query.rooms ?? 1);
+    const adults = Number(req.query.adults ?? 1);
+    const children = Number(req.query.children ?? 0);
+    const passengers = adults + children;
+    const listingId = String(req.query.listingId || '');
+    if (!dates || (dates.length && tab === 'stays' && !req.query.checkOut) ||
+        ![rooms,adults,children].every(Number.isInteger) || rooms < 1 || rooms > 20 ||
+        adults < 1 || adults > 40 || children < 0 || children > 20) {
+      return res.status(400).json({error:'Choose valid dates (up to 60 nights), rooms and travellers.'});
+    }
     const category = req.query.category ? String(req.query.category).trim() : '';
     const destination = req.query.destination ? String(req.query.destination).trim() : '';
     const search = req.query.search ? String(req.query.search).trim() : '';
@@ -580,48 +813,56 @@ export const searchMarketplaceCatalog = async (req: any, res: Response) => {
           facets: { destinations: CORE_DESTINATIONS, categories: MARKETPLACE_CATEGORIES },
         });
       }
+      if (visWhere.organizationId && visWhere.organizationId !== org.id) return res.status(404).json({error:'Operator unavailable'});
       operatorOrgId = org.id;
     }
 
     const baseOrgFilter = operatorOrgId ? { organizationId: operatorOrgId } : {};
-    const wantPackages = tab === 'all' || tab === 'packages';
+    const wantPackages = tab === 'all' || tab === 'packages' || tab === 'adventures';
     const wantStays = tab === 'all' || tab === 'stays';
-    const wantExperiences = tab === 'all' || tab === 'experiences';
+    const wantExperiences = tab === 'all' || tab === 'experiences' || tab === 'adventures';
+    const wantDining = tab === 'all' || tab === 'dining';
     const wantTransport = tab === 'all' || tab === 'transport';
+    const difficultyFilter = req.query.difficulty ? String(req.query.difficulty).trim().toLowerCase() : '';
+    const syncedAtIso = new Date().toISOString();
 
     const [pkgs, hotels, listings, cabs] = await Promise.all([
-      wantPackages
+      wantPackages && !listingId
         ? prisma.package.findMany({
             where: { ...visWhere, ...baseOrgFilter, moderationStatus: 'VERIFIED' },
             include: { organization: { select: orgSelect } },
             orderBy: { createdAt: 'desc' },
           })
         : Promise.resolve([]),
-      wantStays
+      wantStays && !listingId
         ? prisma.hotel.findMany({
             where: { ...visWhere, ...baseOrgFilter, moderationStatus: 'VERIFIED' },
             include: { organization: { select: orgSelect } },
             orderBy: { createdAt: 'desc' },
           })
         : Promise.resolve([]),
-      wantExperiences || wantStays
+      wantExperiences || wantStays || wantDining
         ? prisma.vendorListing.findMany({
             where: {
               ...visWhere,
               ...baseOrgFilter,
+              ...(listingId ? {id:listingId} : {}),
               verificationStatus: 'VERIFIED',
               category: {
-                in: [
-                  ...(wantExperiences ? ['ACTIVITY', 'GUIDE', 'RESTAURANT'] : []),
-                  ...(wantStays ? ['HOTEL', 'HOMESTAY'] : []),
-                ],
+                in: Array.from(
+                  new Set([
+                    ...(wantExperiences ? ['ACTIVITY', 'GUIDE'] : []),
+                    ...(wantDining ? ['RESTAURANT'] : []),
+                    ...(wantStays ? ['HOTEL', 'HOMESTAY'] : []),
+                  ])
+                ),
               },
             },
             include: { organization: { select: orgSelect } },
             orderBy: { createdAt: 'desc' },
           })
         : Promise.resolve([]),
-      wantTransport
+      wantTransport && !listingId
         ? prisma.cab.findMany({
             where: { ...visWhere, ...baseOrgFilter, verificationStatus: 'APPROVED' },
             include: { organization: { select: orgSelect } },
@@ -630,21 +871,62 @@ export const searchMarketplaceCatalog = async (req: any, res: Response) => {
         : Promise.resolve([]),
     ]);
 
+    const [available,vendors] = await Promise.all([
+      lookupAvailability(dates,[
+        ...hotels.map(h => ['HOTEL',h.id] as [string,string]),
+        ...listings.map(l => ['LISTING',l.id] as [string,string]),
+        ...pkgs.map(p => ['PACKAGE',p.id] as [string,string]),
+        ...cabs.map(c => ['CAB',c.id] as [string,string]),
+      ]),houseboatVendors(listings),
+    ]);
+    const eligible = listings.flatMap(l => {
+      const stay = ['HOTEL','HOMESTAY'].includes(l.category);
+      const qty = stay ? rooms : passengers;
+      const datedUnits = available('LISTING',l.id,qty,safeParseArray(l.blackoutDates));
+      if ((datedUnits !== null && datedUnits < qty) || (stay && l.inventoryCount > 0 && l.inventoryCount < rooms)) return [];
+      return [{...l,stay,datedUnits,houseboat:vendors.has(l.vendorId)}];
+    });
+    const stayListings = eligible.filter(l => l.stay);
+    const nonStayListings = eligible.filter(l => !l.stay);
+
+    const formattedHotels = hotels.flatMap((h) => {
+      const units = available('HOTEL',h.id,rooms,[],undefined,true);
+      if (units !== null && units < rooms) return [];
+      const linked = stayListings.filter((sl) => sl.hotelId === h.id);
+      return [formatMarketplaceHotel(h, linked, units, syncedAtIso)];
+    });
+    const standaloneStayListings = stayListings
+      .filter((l) => !l.hotelId || !formattedHotels.some((h) => h.id === l.hotelId))
+      .map(formatMarketplaceListing);
+
     const normalizedItems = [
-      ...pkgs.map(formatMarketplacePackage),
-      ...hotels.map(formatMarketplaceHotel),
-      ...listings
-        .filter((l) => !hotels.some((h) => h.id === l.hotelId))
-        .map(formatMarketplaceListing),
-      ...cabs.map(formatMarketplaceCab),
+      ...pkgs.filter(p => (available('PACKAGE',p.id,passengers) ?? passengers) >= passengers).map(formatMarketplacePackage),
+      ...formattedHotels,
+      ...standaloneStayListings,
+      ...nonStayListings.map(formatMarketplaceListing),
+      ...cabs.filter(c => c.capacity >= passengers && (available('CAB',c.id,1) ?? 1) >= 1).map(formatMarketplaceCab),
     ];
 
-    const destLower = destination.toLowerCase();
+    // Cab service areas and time slots are confirmed by dispatch. A pickup
+    // address is not a keyword in the vehicle's name.
+    const destLower = tab === 'transport' ? '' : destination.toLowerCase();
     const searchLower = search.toLowerCase();
     const catLower = category.toLowerCase();
     const durLower = duration.toLowerCase();
 
+    const styles = [...new Set(normalizedItems.map(item => item.category).filter(Boolean))];
     const filtered = normalizedItems.filter((item) => {
+      if (tab === 'adventures') {
+        const text = `${item.title} ${item.category} ${item.highlights.join(' ')}`;
+        if (!ADVENTURE_KEYWORDS.test(text)) return false;
+      }
+      if (tab === 'dining' && String((item as any).listingCategory || '').toUpperCase() !== 'RESTAURANT') {
+        return false;
+      }
+      if (difficultyFilter && difficultyFilter !== 'any') {
+        const itemDiff = String((item as any).difficulty || '').toLowerCase();
+        if (!itemDiff.includes(difficultyFilter)) return false;
+      }
       if (verifiedOnly && !item.organization?.isMarketplaceVerified && !item.verifiedOperator) {
         return false;
       }
@@ -678,19 +960,18 @@ export const searchMarketplaceCatalog = async (req: any, res: Response) => {
         }
       }
       if (minPrice !== null && Number.isFinite(minPrice) && item.priceInr < minPrice) return false;
-      if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice > 0 && item.priceInr > maxPrice) return false;
+      if (maxPrice !== null && Number.isFinite(maxPrice) && maxPrice > 0 && (!(item.priceInr > 0) || item.priceInr > maxPrice)) return false;
       if (durLower) {
         const dText = String(item.durationLabel || '').toLowerCase();
-        if (durLower === '2-3' && !/[23]\s*(n|d|night|day)/.test(dText)) return false;
-        if (durLower === '4-5' && !/[45]\s*(n|d|night|day)/.test(dText)) return false;
-        if (durLower === '6-7' && !/[67]\s*(n|d|night|day)/.test(dText)) return false;
-        if (durLower === '8+' && !/([89]|\d{2,})\s*(n|d|night|day)/.test(dText)) return false;
+        const nights = Number(dText.match(/(\d+)\s*n/)?.[1] ?? Number(dText.match(/(\d+)\s*d/)?.[1])-1);
+        const [min,max] = durLower.replace('+','').split('-').map(Number);
+        if (!Number.isFinite(nights) || nights < min || (max && nights > max)) return false;
       }
       return true;
     });
 
     filtered.sort((a, b) => {
-      if (sort === 'price_asc') return a.priceInr - b.priceInr;
+      if (sort === 'price_asc') return (a.priceInr || Infinity) - (b.priceInr || Infinity);
       if (sort === 'price_desc') return b.priceInr - a.priceInr;
       if (sort === 'rating') return (b.rating || 0) - (a.rating || 0) || b.reviewCount - a.reviewCount;
       // Recommended: featured + verified org + reviews + newest
@@ -713,6 +994,7 @@ export const searchMarketplaceCatalog = async (req: any, res: Response) => {
       facets: {
         destinations: CORE_DESTINATIONS,
         categories: MARKETPLACE_CATEGORIES,
+        styles,
       },
     });
   } catch (error: any) {
@@ -809,7 +1091,8 @@ export const getOperatorStorefront = async (req: Request, res: Response) => {
     const pkgIds = packages.map((p) => p.id);
     const reviews = pkgIds.length
       ? await prisma.packageReview.findMany({
-          where: { packageId: { in: pkgIds }, isVerified: true },
+          where: { packageId: { in: pkgIds }, isVerified: true,verifiedBooking:true },
+          select:{id:true,packageId:true,userName:true,text:true,rating:true,date:true,verifiedBooking:true,isVerified:true},
           orderBy: { date: 'desc' },
           take: 20,
         })
@@ -829,7 +1112,7 @@ export const getOperatorStorefront = async (req: Request, res: Response) => {
         reviewCount: reviews.length,
       },
       packages: packages.map(formatMarketplacePackage),
-      hotels: hotels.map(formatMarketplaceHotel),
+      hotels: hotels.map((h) => formatMarketplaceHotel(h)),
       cabs: cabs.map(formatMarketplaceCab),
       experiences: listings
         .filter((l) => ['ACTIVITY', 'GUIDE', 'RESTAURANT'].includes(String(l.category).toUpperCase()))
@@ -967,8 +1250,17 @@ export const removeWishlistItem = async (req: any, res: Response) => {
 // Centralized Marketplace Quotation Funnel (/api/marketplace/quotes/*)
 // ---------------------------------------------------------------------------
 const quoteRequestSchema = z.object({
+  sourceItemId:z.string().min(1).max(120).optional(),
+  sourceItemType:z.enum(['PACKAGE','HOTEL','LISTING','CAB']).optional(),
+  roomCategory:z.string().max(120).optional(),
+  pickup:z.string().trim().min(1).max(240).optional(),
+  drop:z.string().trim().min(1).max(240).optional(),
+  time:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  checkIn:z.string().optional(),
+  checkOut:z.string().optional(),
+  rooms:z.number().int().min(1).max(20).optional(),
   customerName: z.string().min(2).max(120),
-  phone: z.string().min(6).max(32),
+  phone: z.string().min(6).max(32).refine(v=>/^\+?\d{6,15}$/.test(v.replace(/[\s().-]/g,''))),
   email: z.string().email().optional().or(z.literal('')),
   destination: z.string().min(2).max(120),
   duration: z.string().max(60).optional(),
@@ -995,14 +1287,46 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
     const data = parsed.data;
     const normalizedPhone = data.phone.replace(/[^\d+]/g, '');
 
+    const dates = travelDates(data.checkIn,data.checkOut);
+    if (!dates || (!!data.sourceItemId !== !!data.sourceItemType) || (data.checkIn && data.rooms && !data.checkOut)) {
+      return res.status(400).json({error:'Check your dates. Stays must be between 1 and 60 nights.'});
+    }
     let organizationId = req.storefrontTenantId || DEFAULT_TENANT_ID;
-    if (data.targetOperatorSlug) {
+    const { sourceItemType:type,sourceItemId:id } = data;
+    let requested: RequestedService | null = null;
+    if (type && id) {
+      const where = {...buildPublicVisibilityWhere(req),id};
+      const source = type === 'HOTEL' ? await prisma.hotel.findFirst({where:{...where,moderationStatus:'VERIFIED'},select:{organizationId:true}})
+        : type === 'PACKAGE' ? await prisma.package.findFirst({where:{...where,moderationStatus:'VERIFIED'},select:{organizationId:true}})
+        : type === 'CAB' ? await prisma.cab.findFirst({where:{...where,verificationStatus:'APPROVED'},select:{organizationId:true,capacity:true}})
+        : await prisma.vendorListing.findFirst({where:{...where,verificationStatus:'VERIFIED'},select:{organizationId:true,blackoutDates:true,category:true,inventoryCount:true}});
+      if (!source) return res.status(404).json({error:'This listing is no longer available.'});
+      organizationId = source.organizationId || organizationId;
+      const party = (data.adultsCount ?? 2) + (data.childrenCount ?? 0);
+      const stay = type === 'HOTEL' || ('category' in source && ['HOTEL','HOMESTAY'].includes(String(source.category)));
+      const qty = stay ? data.rooms || 1 : type === 'CAB' ? 1 : party;
+      requested = {type,id,quantity:qty,roomCategory:stay ? data.roomCategory : undefined,
+        ...(type === 'CAB' ? {pickup:data.pickup,drop:data.drop} : {}),time:data.time};
+      if (type === 'HOTEL' && (!data.checkIn || !data.checkOut)) {
+        return res.status(400).json({ error: 'Choose check-in and check-out dates for this property.' });
+      }
+      if (stay && data.checkIn && !data.checkOut) return res.status(400).json({error:'Choose a check-out date.'});
+      const available = await lookupAvailability(dates,[[type,id,data.roomCategory]]);
+      const free = available(type,id,qty,'blackoutDates' in source ? safeParseArray(source.blackoutDates) : [],data.roomCategory,type === 'HOTEL');
+      if ((free !== null && free < qty) || ('capacity' in source && Number(source.capacity) < party) ||
+          (stay && 'inventoryCount' in source && Number(source.inventoryCount) > 0 && Number(source.inventoryCount) < qty)) {
+        return res.status(409).json({error:'Unavailable for this selection. Change your dates or group size.'});
+      }
+    } else if (data.targetOperatorSlug) {
       const targetOrg = await prisma.organization.findFirst({
         where: { slug: data.targetOperatorSlug.toLowerCase(), status: 'ACTIVE' },
         select: { id: true },
       });
-      if (targetOrg) organizationId = targetOrg.id;
+      if (!targetOrg || (req.storefrontTenantId && targetOrg.id !== req.storefrontTenantId)) return res.status(404).json({error:'This operator is no longer available.'});
+      organizationId = targetOrg.id;
     }
+    const notes = [id && `${type}:${id}`,data.checkIn && `Travel dates (Asia/Kolkata): ${data.checkIn}${data.checkOut ? ` to ${data.checkOut}` : ''}`,
+      data.rooms && `Rooms: ${data.rooms}${data.roomCategory ? ` · ${data.roomCategory}` : ''}`, data.notes].filter(Boolean).join('\n') || null;
 
     // Two-hour duplicate guard per organization + phone + destination
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
@@ -1011,7 +1335,9 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
         organizationId,
         destination: data.destination,
         createdAt: { gte: twoHoursAgo },
-        phone: { contains: normalizedPhone.slice(-8) },
+        phone: normalizedPhone,
+        userId:req.user?.id || null,
+        ...(id || data.checkIn ? {notes,adultsCount:data.adultsCount ?? 2,childrenCount:data.childrenCount ?? 0} : {}),
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -1019,7 +1345,7 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
     if (recentDuplicate) {
       return res.status(200).json({
         deduplicated: true,
-        inquiry: recentDuplicate,
+        inquiry: req.user ? {id:recentDuplicate.id,leadId:recentDuplicate.leadId} : {},
         message: 'A matching trip request was already logged recently.',
       });
     }
@@ -1041,17 +1367,22 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
         organizationId,
         userId: req.user?.id || null,
         customerName: data.customerName,
-        email: data.email || `${normalizedPhone}@guest.kashmircurators.local`,
+        email: req.user?.email || data.email || `${normalizedPhone}@guest.kashmircurators.local`,
         phone: normalizedPhone,
         destination: data.destination,
-        duration: data.duration || '5 Nights / 6 Days',
+        duration: data.checkOut ? `${dates.length} nights` : data.duration || 'Flexible',
+        travelStartDate: dates[0] || null,
+        travelEndDate: data.checkOut ? new Date(data.checkOut) : null,
+        nightsCount: data.checkOut ? dates.length : null,
+        intentQuery: requested ? JSON.stringify(requested) : null,
+        arrivalCity: requested?.pickup || null,
         travelers: `${adults} Adults${children > 0 ? `, ${children} Children` : ''}`,
         adultsCount: adults,
         childrenCount: children,
-        budget: data.budget || 'Custom Budget',
-        budgetRange: data.budget || 'Standard',
-        accommodation: data.accommodation || '4-Star Boutique / Houseboat',
-        notes: data.notes || null,
+        budget: data.budget || 'Flexible',
+        budgetRange: data.budget || null,
+        accommodation: data.accommodation || 'Flexible',
+        notes,
         leadId,
         leadScore: score.totalScore,
         leadCategory: score.category,
@@ -1083,7 +1414,7 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
 
     return res.status(201).json({
       deduplicated: false,
-      inquiry,
+      inquiry: {id:inquiry.id,leadId:inquiry.leadId},
     });
   } catch (error: any) {
     console.error('[Marketplace:QuoteRequest] Failed:', error?.message || error);
@@ -1096,7 +1427,7 @@ export const getMyTripQuoteRequests = async (req: any, res: Response) => {
     const p = prisma as any;
     const orFilters: any[] = [{ userId: req.user.id }];
     if (req.user?.email) {
-      orFilters.push({ email: { equals: String(req.user.email), mode: 'insensitive' } });
+      orFilters.push({ userId:null,email: { equals: String(req.user.email), mode: 'insensitive' } });
     }
     const inquiries = await p.inquiry.findMany({
       where: { OR: orFilters },
@@ -1121,15 +1452,22 @@ export const getMyTripQuoteRequests = async (req: any, res: Response) => {
       take: 25,
     });
 
+    const reviewIds = await paymentReviewIds(prisma, inquiries.map((inq: any) => inq.id));
     const sanitized = inquiries.map((inq: any) => ({
-      ...inq,
+      id:inq.id,sourceCta:inq.sourceCta,leadId:inq.leadId,customerName:inq.customerName,destination:inq.destination,
+      duration:inq.duration,travelers:inq.travelers,budget:inq.budget,leadStage:inq.leadStage,
+      status:inq.status,createdAt:inq.createdAt,
+      paymentUnderReview: reviewIds.has(inq.id) && !['LOST', 'CANCELLED'].includes(inq.leadStage),
       quotes: (inq.quotes || []).map((q: any) => ({
-        ...q,
+        id:q.id,inquiryId:q.inquiryId,organizationId:q.organizationId,title:q.title,summary:q.summary,
+        currency:q.currency,inclusionsJson:q.inclusionsJson,cancellationPolicy:q.cancellationPolicy,
+        validUntil:q.validUntil,status:q.status,
         priceInr: Number(q.priceInr || 0),
         organization: toPublicOrganization(q.organization),
       })),
     }));
 
+    res.setHeader('Cache-Control', 'private, no-store');
     return res.json({ requests: sanitized });
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || 'Failed to load trip requests' });
@@ -1139,10 +1477,10 @@ export const getMyTripQuoteRequests = async (req: any, res: Response) => {
 const submitOperatorQuoteSchema = z.object({
   title: z.string().min(3).max(160),
   summary: z.string().max(1500).optional(),
-  priceInr: z.number().positive().max(10_000_000),
+  priceInr: z.number().positive().max(10_000_000).refine(price => Number(price.toFixed(2)) === price, 'Use whole paise'),
   inclusions: z.array(z.string().max(160)).max(20).optional(),
   cancellationPolicy: z.string().max(500).optional(),
-  validUntil: z.string().optional(),
+  validUntil: z.string().refine(value => Date.parse(value) > Date.now(), 'Use a future expiration date').optional(),
 });
 
 export const submitOperatorQuote = async (req: any, res: Response) => {
@@ -1168,26 +1506,33 @@ export const submitOperatorQuote = async (req: any, res: Response) => {
       ? req.body.organizationId || inquiry.organizationId || callerOrgId
       : callerOrgId;
 
-    const p = prisma as any;
-    const quote = await p.inquiryQuote.create({
-      data: {
-        inquiryId: inquiry.id,
-        organizationId: targetOrgId,
-        title: parsed.data.title,
-        summary: parsed.data.summary || null,
-        priceInr: parsed.data.priceInr,
-        inclusionsJson: parsed.data.inclusions || [],
-        cancellationPolicy: parsed.data.cancellationPolicy || null,
-        validUntil: parsed.data.validUntil ? new Date(parsed.data.validUntil) : null,
-        status: 'SUBMITTED',
-        createdByUserId: req.user.id,
-      },
+    if (['CONFIRMED','PAYMENT_RECEIVED','PAYMENT_PENDING','LOST','COMPLETED','CANCELLED'].includes(inquiry.leadStage) ||
+        (inquiry.sourceCta === 'TRIP_REQUEST_WIZARD' &&
+          (await hasAcceptedQuote(prisma, inquiry.id) || await hasPaymentReview(prisma, inquiry.id)))) {
+      return res.status(409).json({error:'This trip is no longer accepting quotes.'});
+    }
+    const quote = await prisma.$transaction(async tx => {
+      const claimed = await tx.inquiry.updateMany({
+        where:{id:inquiry.id,leadStage:inquiry.leadStage,updatedAt:inquiry.updatedAt},
+        data:{leadStage:'QUOTE_SENT',status:'Ready for Review'},
+      });
+      if (!claimed.count) return null;
+      return tx.inquiryQuote.create({
+        data: {
+          inquiryId: inquiry.id,
+          organizationId: targetOrgId,
+          title: parsed.data.title,
+          summary: parsed.data.summary || null,
+          priceInr: parsed.data.priceInr,
+          inclusionsJson: parsed.data.inclusions || [],
+          cancellationPolicy: parsed.data.cancellationPolicy || null,
+          validUntil: parsed.data.validUntil ? new Date(parsed.data.validUntil) : null,
+          status: 'SUBMITTED',
+          createdByUserId: req.user.id,
+        },
+      });
     });
-
-    await prisma.inquiry.update({
-      where: { id: inquiry.id },
-      data: { leadStage: 'QUOTE_SENT', status: 'Ready for Review' },
-    });
+    if (!quote) return res.status(409).json({error:'This trip has changed. Refresh before quoting.'});
 
     return res.status(201).json({ quote: { ...quote, priceInr: Number(quote.priceInr) } });
   } catch (error: any) {
@@ -1210,7 +1555,7 @@ export const acceptInquiryQuote = async (req: any, res: Response) => {
     const inq = quote.inquiry;
     const ownsByUser = inq.userId && inq.userId === req.user.id;
     const ownsByEmail =
-      inq.email &&
+      !inq.userId && inq.email &&
       req.user?.email &&
       String(inq.email).toLowerCase() === String(req.user.email).toLowerCase();
 
@@ -1218,27 +1563,37 @@ export const acceptInquiryQuote = async (req: any, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Only the trip owner can accept a quotation' });
     }
 
-    if (quote.status !== 'SUBMITTED' && quote.status !== 'PENDING_OPERATOR') {
+    if (quote.validUntil && new Date(quote.validUntil) <= new Date()) return res.status(409).json({error:'This quotation has expired.'});
+    if (['CONFIRMED','PAYMENT_RECEIVED','PAYMENT_PENDING','LOST','COMPLETED','CANCELLED'].includes(inq.leadStage)) return res.status(409).json({error:'This trip is no longer accepting quotes.'});
+    if (quote.status !== 'SUBMITTED' || !(Number(quote.priceInr)>0) || quote.currency !== 'INR') {
       return res.status(400).json({ error: `Quotation cannot be accepted from state ${quote.status}` });
+    }
+    if (inq.sourceCta === 'TRIP_REQUEST_WIZARD' &&
+        (await hasAcceptedQuote(prisma, inq.id) || await hasPaymentReview(prisma, inq.id))) {
+      return res.status(409).json({error:'This trip already has an accepted quote or a payment under review.'});
+    }
+    if (inq.sourceCta === 'TRIP_REQUEST_WIZARD' && !await canFulfilRequest({...inq,organizationId:quote.organizationId})) {
+      return res.status(409).json({error:'Please request new dates or availability from your operator.'});
     }
 
     const updatedQuote = await prisma.$transaction(async (tx: any) => {
+      // Only the first concurrent acceptance can move the inquiry to checkout.
+      const claimed = await tx.inquiry.updateMany({
+        where:{id:inq.id,leadStage:inq.leadStage,userId:inq.userId,organizationId:inq.organizationId,updatedAt:inq.updatedAt},
+        data:{
+          ...(ownsByEmail ? {userId:req.user.id} : {}),
+          organizationId:quote.organizationId,netPrice:Number(quote.priceInr),
+          leadStage:'PAYMENT_PENDING',status:'Ready for Review',
+        },
+      });
+      if (claimed.count !== 1) return null;
       await tx.inquiryQuote.updateMany({
-        where: { inquiryId: inq.id, id: { not: quote.id }, status: 'SUBMITTED' },
+        where: { inquiryId: inq.id, id: { not: quote.id }, status: { in: ['SUBMITTED', 'ACCEPTED'] } },
         data: { status: 'DECLINED' },
       });
       const accepted = await tx.inquiryQuote.update({
         where: { id: quote.id },
         data: { status: 'ACCEPTED', acceptedAt: new Date() },
-      });
-      await tx.inquiry.update({
-        where: { id: inq.id },
-        data: {
-          organizationId: quote.organizationId,
-          netPrice: Number(quote.priceInr || 0),
-          leadStage: 'PAYMENT_PENDING',
-          status: 'Ready for Review',
-        },
       });
       await tx.leadActivity.create({
         data: {
@@ -1253,6 +1608,7 @@ export const acceptInquiryQuote = async (req: any, res: Response) => {
       return accepted;
     });
 
+    if (!updatedQuote) return res.status(409).json({error:'This trip has changed. Refresh your proposals.'});
     return res.json({ quote: { ...updatedQuote, priceInr: Number(updatedQuote.priceInr) } });
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || 'Failed to accept quotation' });
@@ -1437,5 +1793,258 @@ export const deleteAdminCollection = async (req: any, res: Response) => {
     return res.json({ deleted: true });
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || 'Failed to delete collection' });
+  }
+};
+
+/**
+ * GET /api/marketplace/suggest?q=&tab=
+ * Debounced public autocomplete suggestions (destinations, verified properties, packages, experiences).
+ */
+export const suggestMarketplaceCatalog = async (req: any, res: Response) => {
+  try {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const visWhere = buildPublicVisibilityWhere(req);
+    const tab = String(req.query.tab || 'all').toLowerCase();
+
+    const destMatches = CORE_DESTINATIONS.filter((d) => !q || d.toLowerCase().includes(q)).map((d) => ({
+      type: 'destination' as const,
+      label: d,
+      sublabel: 'Kashmir',
+      value: d,
+    }));
+
+    if (q.length < 2 || tab === 'transport') {
+      return res.json({ suggestions: destMatches.slice(0, 6) });
+    }
+
+    const [hotels, packages, listings] = await Promise.all([
+      prisma.hotel.findMany({
+        where: {
+          ...visWhere,
+          moderationStatus: 'VERIFIED',
+          OR: [{ name: { contains: q, mode: 'insensitive' } }, { location: { contains: q, mode: 'insensitive' } }],
+        },
+        select: { id: true, name: true, location: true },
+        take: 4,
+      }),
+      prisma.package.findMany({
+        where: {
+          ...visWhere,
+          moderationStatus: 'VERIFIED',
+          OR: [{ name: { contains: q, mode: 'insensitive' } }, { destination: { contains: q, mode: 'insensitive' } }],
+        },
+        select: { id: true, name: true, destination: true },
+        take: 4,
+      }),
+      prisma.vendorListing.findMany({
+        where: {
+          ...visWhere,
+          verificationStatus: 'VERIFIED',
+          OR: [{ title: { contains: q, mode: 'insensitive' } }, { location: { contains: q, mode: 'insensitive' } }],
+        },
+        select: { id: true, title: true, location: true, category: true, vendorId:true },
+        take: 4,
+      }),
+    ]);
+
+    const vendors = tab === 'houseboats' ? await houseboatVendors(listings) : new Set<string>();
+    const suggestions = [
+      ...destMatches,
+      ...hotels.filter(h => tab === 'all' || tab === 'stays' || (tab === 'houseboats' && isHouseboatName(h.name))).map((h) => ({ type: 'stay' as const, label: h.name, sublabel: h.location, value: h.name, href: `/hotels?highlight=${encodeURIComponent(h.id)}` })),
+      ...packages.filter(p => tab === 'all' || tab === 'packages' || (tab === 'adventures' && ADVENTURE_KEYWORDS.test(p.name))).map((pkg) => ({ type: 'package' as const, label: pkg.name, sublabel: pkg.destination, value: pkg.name, href: `/packages/${encodeURIComponent(pkg.id)}` })),
+      ...listings.filter(l => {
+        if (tab === 'all') return true;
+        if (tab === 'dining') return l.category === 'RESTAURANT';
+        if (['HOTEL','HOMESTAY'].includes(l.category)) return tab === 'stays' || (tab === 'houseboats' && (vendors.has(l.vendorId) || isHouseboatName(l.title)));
+        return ['ACTIVITY','GUIDE'].includes(l.category) && (tab === 'experiences' || (tab === 'adventures' && ADVENTURE_KEYWORDS.test(l.title)));
+      }).map((l) => ({ type: 'listing' as const, label: l.title, sublabel: `${l.category} · ${l.location}`, value: l.title, href: `/experiences?category=${encodeURIComponent(l.category)}&listing=${encodeURIComponent(l.id)}` })),
+    ].slice(0, 10);
+
+    return res.json({ suggestions });
+  } catch (error: any) {
+    console.error('[Marketplace:Suggest] Failed:', error?.message || error);
+    return res.json({ suggestions: [] });
+  }
+};
+
+/**
+ * GET /api/marketplace/contacts?orgIds=id1,id2
+ * STRICTLY AUTHENTICATED, NEVER CACHED.
+ * Reveals direct business contact details of verified partners ONLY to signed-in travelers.
+ * Strips all bank, payout, secret, and commission metadata.
+ */
+export const getAuthenticatedPartnerContacts = async (req: any, res: Response) => {
+  try {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    const rawIds = String(req.query.orgIds || '').trim();
+    const orgIds = Array.from(
+      new Set(
+        rawIds
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean)
+      )
+    ).slice(0, 40);
+
+    if (orgIds.length === 0) {
+      return res.json({ contacts: {} });
+    }
+
+    const orgs = await prisma.organization.findMany({
+      where: {
+        id: { in: orgIds },
+        status: 'ACTIVE',
+        isMarketplaceVerified: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        type: true,
+        city: true,
+        isMarketplaceVerified: true,
+        settings: true,
+      },
+    });
+
+    const contacts: Record<string, PartnerContactCard> = {};
+    for (const org of orgs) {
+      const b = safeParseBranding(org.settings, true);
+      const phone = b?.supportPhone || null;
+      const email = b?.supportEmail || null;
+      const whatsapp = b?.whatsapp || phone || null;
+      contacts[org.id] = {
+        orgId: org.id,
+        name: b?.agencyName || org.name,
+        slug: org.slug,
+        type: org.type,
+        city: org.city || 'Srinagar',
+        phone,
+        email,
+        whatsapp,
+        licenseNumber: b?.licenseNumber || null,
+        operatingSince: b?.operatingSince || null,
+        cancellationSummary: b?.cancellationSummary || null,
+        isMarketplaceVerified: Boolean(org.isMarketplaceVerified),
+        source: phone || email || whatsapp ? 'PARTNER_DIRECT' : 'CONCIERGE_DESK',
+      };
+    }
+
+    return res.json({ contacts });
+  } catch (error: any) {
+    console.error('[Marketplace:Contacts] Failed:', error?.message || error);
+    return res.status(500).json({ error: 'Failed to retrieve verified partner contacts' });
+  }
+};
+
+const revalidateOfferSchema = z.object({
+  checkIn:z.string().optional(),
+  checkOut:z.string().optional(),
+  roomCategory:z.string().max(120).optional(),
+  offerId: z.string().min(3).max(160),
+  sourceItemType: z.enum(['HOTEL', 'LISTING', 'PACKAGE', 'CAB']),
+  sourceItemId: z.string().min(1).max(120),
+  quantity: z.number().int().min(1).max(20).optional().default(1),
+});
+
+/**
+ * POST /api/marketplace/offers/revalidate
+ * Authoritative, uncached pre-checkout check against live PostgreSQL inventory & allotments.
+ */
+export const revalidateMarketplaceOffer = async (_req: any, res: Response) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    const parsed = revalidateOfferSchema.safeParse(_req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Invalid offer revalidation payload', details: parsed.error.flatten() });
+    }
+    const { offerId, sourceItemType, sourceItemId, quantity } = parsed.data;
+    const dates = travelDates(parsed.data.checkIn,parsed.data.checkOut);
+    if (!dates || (sourceItemType === 'HOTEL' && dates.length && !parsed.data.checkOut) || offerId !== `${sourceItemType}:${sourceItemId}`) {
+      return res.status(400).json({valid:false,error:'Invalid selection or travel dates.'});
+    }
+    const visibility = buildPublicVisibilityWhere(_req);
+    const available = await lookupAvailability(dates,[[sourceItemType,sourceItemId,parsed.data.roomCategory]]);
+    const units = available(sourceItemType,sourceItemId,quantity,[],parsed.data.roomCategory,sourceItemType === 'HOTEL');
+    const nowIso = new Date().toISOString();
+
+    if (sourceItemType === 'HOTEL') {
+      const hotel = await prisma.hotel.findFirst({
+        where: { id: sourceItemId, ...visibility, moderationStatus: 'VERIFIED' },
+        select: { id: true, name: true, pricePerNight: true, taxRatePct: true, cancellationPolicy: true },
+      });
+      if (!hotel) return res.status(404).json({ valid: false, error: 'Property offer is no longer active' });
+
+      const freeUnits = units;
+      return res.json({
+        valid: freeUnits === null || freeUnits >= quantity,
+        offerId,
+        priceInr: Number(hotel.pricePerNight),
+        taxRatePct: Number(hotel.taxRatePct ?? 0),
+        cancellationPolicy: hotel.cancellationPolicy || null,
+        availableUnits: freeUnits,
+        bookingEligibility: 'REQUEST_TO_BOOK',
+        checkedAt: nowIso,
+      });
+    }
+
+    if (sourceItemType === 'PACKAGE') {
+      const pkg = await prisma.package.findFirst({
+        where: { id: sourceItemId, ...visibility, moderationStatus: 'VERIFIED' },
+        select: { id: true, price: true, taxRatePct: true, cancellationPolicy: true },
+      });
+      if (!pkg) return res.status(404).json({ valid: false, error: 'Package offer is no longer active' });
+      return res.json({
+        valid: units === null || units >= quantity,
+        offerId,
+        priceInr: Number(pkg.price),
+        taxRatePct: Number(pkg.taxRatePct ?? 0),
+        cancellationPolicy: pkg.cancellationPolicy || null,
+        availableUnits: null,
+        bookingEligibility: 'REQUEST_TO_BOOK',
+        checkedAt: nowIso,
+      });
+    }
+
+    if (sourceItemType === 'CAB') {
+      const cab = await prisma.cab.findFirst({
+        where: { id: sourceItemId, ...visibility, verificationStatus: 'APPROVED' },
+        select: { id: true, basePrice: true },
+      });
+      if (!cab) return res.status(404).json({ valid: false, error: 'Vehicle offer is no longer active' });
+      return res.json({
+        valid: units === null || units >= quantity,
+        offerId,
+        priceInr: Number(cab.basePrice),
+        taxRatePct: 0,
+        cancellationPolicy: null,
+        availableUnits: null,
+        bookingEligibility: 'REQUEST_TO_BOOK',
+        checkedAt: nowIso,
+      });
+    }
+
+    const listing = await prisma.vendorListing.findFirst({
+      where: { id: sourceItemId, ...visibility, verificationStatus: 'VERIFIED' },
+      select: { id: true, basePrice: true, inventoryCount: true, blackoutDates:true,category:true },
+    });
+    if (!listing) return res.status(404).json({ valid: false, error: 'Listing offer is no longer active' });
+    if (['HOTEL','HOMESTAY'].includes(listing.category) && dates.length && !parsed.data.checkOut)
+      return res.status(400).json({valid:false,error:'Choose a check-out date.'});
+    const inv = Number(listing.inventoryCount ?? 0);
+    const free = available('LISTING',listing.id,quantity,safeParseArray(listing.blackoutDates));
+    return res.json({
+      valid: (free === null || free >= quantity) && (!['HOTEL','HOMESTAY'].includes(listing.category) || inv <= 0 || inv >= quantity),
+      offerId,
+      priceInr: Number(listing.basePrice),
+      taxRatePct: 0,
+      cancellationPolicy: null,
+      availableUnits: free,
+      bookingEligibility: 'REQUEST_TO_BOOK',
+      checkedAt: nowIso,
+    });
+  } catch (error: any) {
+    console.error('[Marketplace:Revalidate] Failed:', error?.message || error);
+    return res.status(500).json({ valid: false, error: 'Unable to revalidate offer right now' });
   }
 };

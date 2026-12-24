@@ -456,6 +456,78 @@ describe('Phase 2: Unified Supply Catalog, Moderation, Allotments & Hardened Dis
     assert.equal(releaseRes.body.hold.status, 'RELEASED');
   });
 
+  it('keeps allotment edits scoped, atomic and consistent with existing holds and reservations', async () => {
+    const { acquireSupplyHold, releaseRateHold } = require('../src/lib/inventoryExchange');
+    const organizationId = 'org-lake';
+    const itemId = 'lake-hotel';
+    await inMemoryPrisma.organization.create({ data: { id: organizationId, name: 'Lake', slug: organizationId } });
+    await inMemoryPrisma.hotel.create({ data: { id: itemId, organizationId, name: 'Lake hotel' } });
+    const ops = makeToken('operations', 'lake-ops', { organizationId });
+    const other = makeToken('operations', 'hill-ops', { organizationId: 'org-hill' });
+    const dates = { entityType: 'HOTEL', itemId, startDate: '2099-07-20', endDate: '2099-07-22' };
+    const save = (values: Record<string, unknown>, token = ops) => reqJson(baseUrl, 'POST', '/api/vendors/allotments',
+      { ...dates, totalUnits: 2, ...values }, token);
+    const restricted = makeToken('operations', 'other-desk', { organizationId, propertyScope: 'other-property' });
+    assert.equal((await save({}, other)).status, 403);
+    assert.equal((await save({}, restricted)).status, 403);
+    for (const invalid of [
+      { endDate: 'invalid' }, { startDate: '2099-02-31', endDate: '2099-03-05' }, { endDate: '2099-07-19' },
+      { totalUnits: -1 }, { totalUnits: 1.5 }, { totalUnits: 2147483648 }, { netRate: -1 },
+    ]) assert.equal((await save(invalid)).status, 409);
+    for (const invalid of [
+      { totalUnits: '' }, { totalUnits: null }, { netRate: false }, { isBlocked: 'false' },
+      { roomCategory: '  !!!' }, { roomCategory: ['Deluxe'] }, { endDate: false },
+    ]) assert.equal((await save(invalid)).status, 400);
+    assert.equal(await inMemoryPrisma.inventoryAllotment.count(), 0);
+    assert.equal((await save({ totalUnits: '2', netRate: '1400.50' })).status, 200);
+    const read = (token: string) => reqJson(baseUrl, 'GET', `/api/vendors/allotments?itemId=${itemId}`, undefined, token);
+    assert.equal((await read(ops)).body.length, 2);
+    assert.deepEqual((await read(restricted)).body, []);
+    assert.deepEqual((await read(other)).body, []);
+    const hold = await acquireSupplyHold({
+      ...dates, buyerOrgId: organizationId, startDate: '2099-07-21', roomCategory: 'Suite', quantityHeld: 2,
+    });
+    assert.equal((await save({ totalUnits: 1 })).status, 409);
+    assert.equal((await save({ roomCategory: 'Suite' })).status, 409);
+    const slots = await inMemoryPrisma.inventoryAllotment.findMany({ orderBy: { allotmentDate: 'asc' } });
+    assert.deepEqual(slots.map((slot: any) => [slot.totalUnits, slot.heldUnits]), [[2, 0], [2, 2]]);
+    await releaseRateHold(hold.holdCode, organizationId);
+    const booked = await reqJson(baseUrl, 'POST', '/api/hospitality/reservations', {
+      hotelId: itemId, guestName: 'Lake guest', checkIn: dates.startDate, checkOut: dates.endDate,
+      roomsCount: 2, roomType: 'Suite', dispatchEmailImmediately: false,
+    }, ops);
+    assert.equal(booked.status, 201);
+    assert.equal((await save({ roomCategory: 'Suite' })).status, 409);
+    assert.equal((await save({ totalUnits: 1 })).status, 409);
+    const reservation = `/api/hospitality/reservations/${booked.body.id}`;
+    assert.equal((await reqJson(baseUrl, 'PATCH', reservation, { status: 'Cancelled' }, ops)).status, 200);
+    assert.equal((await save({ roomCategory: 'Suite' })).status, 200);
+    assert.equal((await save({ totalUnits: 0 })).status, 200);
+    assert.equal((await reqJson(baseUrl, 'POST', `${reservation}/override-status`, {
+      newStatus: 'Confirmed', reason: 'Reopen after releasing rooms',
+    }, ops)).status, 409);
+  });
+
+  it('restricts supplier allotments to the owner of the listing within one organization', async () => {
+    const organizationId = 'org-shared';
+    for (const id of ['lake', 'hill']) {
+      await inMemoryPrisma.user.create({ data: { id, email: `${id}@test.local`, role: 'supplier', organizationId } });
+      await inMemoryPrisma.supplier.create({ data: { id: `supplier-${id}`, userId: id, organizationId, verificationStatus: 'VERIFIED' } });
+    }
+    const lake = makeToken('supplier', 'lake', { organizationId });
+    const hill = makeToken('supplier', 'hill', { organizationId });
+    const path = '/api/vendors/allotments';
+    for (const owner of ['lake', 'supplier-lake']) {
+      const itemId = `listing-${owner}`;
+      await inMemoryPrisma.vendorListing.create({ data: { id: itemId, organizationId, vendorId: owner } });
+      const data = { itemId, entityType: 'LISTING', totalUnits: 1, startDate: '2099-07-20' };
+      assert.equal((await reqJson(baseUrl, 'POST', path, data, lake)).status, 200);
+      assert.equal((await reqJson(baseUrl, 'POST', path, data, hill)).status, 403);
+    }
+    assert.equal((await reqJson(baseUrl, 'GET', path, undefined, lake)).body.length, 2);
+    assert.deepEqual((await reqJson(baseUrl, 'GET', path, undefined, hill)).body, []);
+  });
+
   it('prevents hotel reservation overbooking (409) when HotelRoom / InventoryAllotment capacity is exhausted and disables UUID public fallback', async () => {
     await inMemoryPrisma.organization.create({
       data: { id: 'org-hosp', name: 'Hosp Org', slug: 'org-hosp', status: 'ACTIVE' },
@@ -519,6 +591,12 @@ describe('Phase 2: Unified Supply Catalog, Moderation, Allotments & Hardened Dis
     );
     assert.equal(overbooked.status, 409);
     assert.equal(overbooked.body.code, 'INVENTORY_CONFLICT');
+    const amend = (data: Record<string, unknown>) => reqJson(baseUrl, 'PATCH',
+      `/api/hospitality/reservations/${first.body.id}`, data, opsToken);
+    assert.equal((await amend({ roomsCount: 3 })).status, 409);
+    assert.equal((await inMemoryPrisma.hotelReservation.findUnique({ where: { id: first.body.id } })).roomsCount, 2);
+    assert.equal((await amend({ roomsCount: 1 })).status, 200);
+    assert.equal((await amend({ roomsCount: 2 })).status, 200);
 
     // Public lookup by reservation UUID returns 404 even if secureToken is nulled out (P2-3 closed),
     // and valid secureToken response never echoes raw secureToken back.

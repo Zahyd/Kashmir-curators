@@ -5,6 +5,7 @@ import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import { expireStaleRateHolds } from '../lib/inventoryExchange';
+import { redactBookingLinks } from '../lib/sentryScrub';
 import {
   buildPgBossConnectionOptions,
   resolvePostgresConnectionCandidates,
@@ -229,33 +230,39 @@ export const emailQueueService = {
     fromEmail: string;
     subject: string;
     reservationId?: string;
+    autoMatch?: boolean;
     io?: any;
   }) {
-    const { rawText, fromEmail, subject, io } = params;
+    const { fromEmail, io } = params;
+    // Quoted replies can include the original private reception link.
+    const rawText = redactBookingLinks(params.rawText);
+    const subject = redactBookingLinks(params.subject);
     const p = prisma as any;
 
     let matchedReservation: any = null;
     let reservationId = params.reservationId;
 
     // Auto-match reservation by subject or body reference if not provided
-    if (!reservationId) {
-      const refMatch = `${subject} ${rawText}`.match(/(?:KCH|KC-RES|HTL|RES)-?([0-9]{3,8})/i);
-      if (refMatch) {
-        const candidateRef = refMatch[0].toUpperCase();
-        matchedReservation = await p.hotelReservation.findFirst({
+    if (!reservationId && params.autoMatch !== false) {
+      const refs = `${subject} ${rawText}`.toUpperCase().match(/\b(?:KC-HTL-(?:[0-9A-F]{16}|\d{4}-\d{6})|(?:KCH|KC-RES|HTL|RES)-?\d{3,8})\b/g);
+      if (refs && new Set(refs).size === 1) {
+        const candidateRef = refs[0];
+        const matches = await p.hotelReservation.findMany({
           where: {
             OR: [
-              { bookingReference: { contains: candidateRef, mode: 'insensitive' } },
+              { bookingReference: { equals: candidateRef, mode: 'insensitive' } },
               { id: candidateRef }
             ]
           },
+          take: 2,
           include: { hotel: true }
         });
-        if (matchedReservation) {
+        if (matches.length === 1) {
+          matchedReservation = matches[0];
           reservationId = matchedReservation.id;
         }
       }
-    } else {
+    } else if (reservationId) {
       matchedReservation = await p.hotelReservation.findUnique({
         where: { id: reservationId },
         include: { hotel: true }
@@ -283,6 +290,7 @@ export const emailQueueService = {
     const inboundLog = await p.inboundEmailLog.create({
       data: {
         reservationId: reservationId || null,
+        organizationId: matchedReservation?.organizationId || null,
         fromEmail,
         subject,
         rawBody: rawText,
@@ -290,7 +298,8 @@ export const emailQueueService = {
         parsedData: JSON.stringify(aiResult),
         aiConfidence: aiResult.confidence,
         aiModel: 'gemini-2.5-flash',
-        status: 'PROCESSED'
+        status: matchedReservation?.idempotencyKey?.startsWith('marketplace:') || !matchedReservation
+          ? 'HUMAN_REVIEW' : 'PROCESSED'
       }
     });
 
@@ -301,7 +310,7 @@ export const emailQueueService = {
     }
 
     // Emit live real-time tenant-scoped Socket.io/SSE notification
-    if (io) {
+    if (io && matchedReservation) {
       publishHospitalityEvent(
         'hotel-reply-processed',
         {
@@ -312,6 +321,7 @@ export const emailQueueService = {
           guestName: matchedReservation?.guestName || 'Guest',
           hotelName: matchedReservation?.hotel?.name || fromEmail,
           intent: aiResult.intent,
+          requiresReview: appliedUpdates?.requiresReview === true,
           summary: aiResult.summary,
           crsNumber: aiResult.hotelConfirmationNumber,
           sentiment: aiResult.sentiment,

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'crypto';
+import { redactBookingLinks } from '../lib/sentryScrub';
 
 export interface CorrelatedRequest extends Request {
   correlationId?: string;
@@ -22,13 +23,15 @@ export const requestCorrelationMiddleware = (req: CorrelatedRequest, res: Respon
     const duration = req.startTime ? Date.now() - req.startTime : 0;
     const status = res.statusCode;
     const logPrefix = `[HTTP] [${correlationId.slice(0, 8)}]`;
+    const path = redactBookingLinks((req.originalUrl || req.url).split('?')[0]);
+    const message = `${logPrefix} ${req.method} ${path} - ${status} (${duration}ms)`;
 
     if (status >= 500) {
-      console.error(`${logPrefix} ${req.method} ${req.originalUrl || req.url} - ${status} (${duration}ms)`);
+      console.error(message);
     } else if (status >= 400) {
-      console.warn(`${logPrefix} ${req.method} ${req.originalUrl || req.url} - ${status} (${duration}ms)`);
+      console.warn(message);
     } else if (process.env.NODE_ENV === 'development') {
-      console.log(`${logPrefix} ${req.method} ${req.originalUrl || req.url} - ${status} (${duration}ms)`);
+      console.log(message);
     }
   });
 

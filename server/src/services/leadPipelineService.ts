@@ -3,6 +3,7 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { buildTenantNotificationUserId } from '../lib/tenant';
 import { broadcastDriverEvent } from '../lib/driverRealtime';
 import { bookingAutomationService } from './bookingAutomationService';
+import { guardQuotedTerms, syncMarketplaceBooking } from './marketplace/checkout';
 
 export const VALID_PIPELINE_STAGES = new Set([
   'NEW_LEAD',
@@ -117,7 +118,8 @@ export async function transitionLeadStage(params: {
   };
   if (normalizedStage !== undefined) {
     updateData.leadStage = normalizedStage;
-    updateData.status = nextStatus;
+    updateData.status = existing.sourceCta === 'TRIP_REQUEST_WIZARD' && normalizedStage === 'PAYMENT_RECEIVED'
+      ? 'Pending Curation' : nextStatus;
   }
   if (params.priority !== undefined && params.priority !== null) {
     updateData.priority = String(params.priority);
@@ -142,10 +144,12 @@ export async function transitionLeadStage(params: {
   }
 
   const [updated, activity, notification] = await p.$transaction(async (tx: any) => {
+    await guardQuotedTerms(tx, existing, updateData);
     const updatedLead = await tx.inquiry.update({
-      where: { id: existing.id },
+      where: { id: existing.id, ...(existing.sourceCta === 'TRIP_REQUEST_WIZARD' ? { updatedAt: existing.updatedAt } : {}) },
       data: updateData,
     });
+    if (normalizedStage) await syncMarketplaceBooking(tx, updatedLead);
 
     const act = await tx.leadActivity.create({
       data: {
@@ -176,7 +180,7 @@ export async function transitionLeadStage(params: {
             oldStage: previousStage,
             newStage: normalizedStage || updatedLead.leadStage,
             oldStatus: existing.status,
-            newStatus: nextStatus,
+            newStatus: updatedLead.status,
           }),
         },
       })
@@ -203,7 +207,7 @@ export async function transitionLeadStage(params: {
     return [updatedLead, act, notif];
   });
 
-  if (normalizedStage === 'CONFIRMED') {
+  if (normalizedStage === 'CONFIRMED' && updated.sourceCta !== 'TRIP_REQUEST_WIZARD') {
     try {
       await bookingAutomationService.triggerAutoSupplierDispatch(updated, params.io);
     } catch (autoErr: any) {

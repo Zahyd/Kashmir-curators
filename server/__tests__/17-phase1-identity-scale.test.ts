@@ -391,7 +391,7 @@ describe('Suite 17: Phase 1 Multi-Tenant Identity, Scope, Resilience & Ephemeral
       (inMemoryPrisma as any).$queryRaw = async (strings: TemplateStringsArray) => {
         const sql = strings.join(' ');
         queries.push(sql);
-        if (sql.includes('pg_try_advisory_lock')) return [{ locked: false }];
+        if (sql.includes('pg_try_advisory_xact_lock')) return [{ locked: false }];
         return [{ unlocked: true }];
       };
 
@@ -401,13 +401,13 @@ describe('Suite 17: Phase 1 Multi-Tenant Identity, Scope, Resilience & Ephemeral
       });
       assert.equal(skipped, false);
       assert.equal(ranWhenLocked, false);
-      assert.equal(queries.some((q) => q.includes('pg_try_advisory_lock')), true);
+      assert.equal(queries.some((q) => q.includes('pg_try_advisory_xact_lock')), true);
 
       queries.length = 0;
       (inMemoryPrisma as any).$queryRaw = async (strings: TemplateStringsArray) => {
         const sql = strings.join(' ');
         queries.push(sql);
-        if (sql.includes('pg_try_advisory_lock')) return [{ locked: true }];
+        if (sql.includes('pg_try_advisory_xact_lock')) return [{ locked: true }];
         return [{ unlocked: true }];
       };
 
@@ -417,7 +417,11 @@ describe('Suite 17: Phase 1 Multi-Tenant Identity, Scope, Resilience & Ephemeral
       });
       assert.equal(ran, true);
       assert.equal(ranWhenFree, true);
-      assert.equal(queries.some((q) => q.includes('pg_advisory_unlock')), true);
+      assert.equal(queries.length, 1);
+      (inMemoryPrisma as any).$queryRaw = async () => { throw new Error('lock database unavailable'); };
+      await assert.rejects(cronService.runWithAdvisoryLock('test-job-offline', async () => {
+        assert.fail('Never run a job without a verified lock');
+      }), /lock database unavailable/);
     } finally {
       (inMemoryPrisma as any).$queryRaw = originalQueryRaw;
     }

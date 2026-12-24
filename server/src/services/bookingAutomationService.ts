@@ -1,18 +1,35 @@
 import prisma from '../lib/prisma';
-import { notificationService } from './notificationService';
+import type { Prisma } from '@prisma/client';
+import { notificationService, receptionUrl } from './notificationService';
+import { linkedBooking, marketplaceReference, matchesPaidStay, requestedService, syncMarketplaceBooking } from './marketplace/checkout';
+
+export async function flagDispatchFailure(reservationId: string) {
+  const stay = await prisma.hotelReservation.findUnique({ where: { id: reservationId } });
+  if (!stay?.inquiryId || stay.status !== 'Pending' || stay.confirmationStage !== 'PENDING_RESPONSE') return;
+  const id = `dispatch:${reservationId}`;
+  await prisma.leadActivity.upsert({
+    where: { id },
+    create: {
+      id, inquiryId: stay.inquiryId, organizationId: stay.organizationId,
+      type: 'SUPPLIER_DISPATCH_FAILED', performedBy: 'OPERATIONS_ENGINE',
+      title: 'Contact the property about the paid stay',
+      description: 'The reception email could not be verified as sent. Check the reservation, reception contact and email delivery history before resending.',
+    },
+    update: { id },
+  });
+}
 
 export const bookingAutomationService = {
   /**
    * Orchestrate inquiry stage changes and run automated triggers
    */
-  async handleStageTransition(inquiryId: string, newStage: string, io: any) {
+  async handleStageTransition(inquiryId: string, newStage: string, io: any, options?:{alreadyClaimedFrom:string}) {
     const p = prisma as any;
 
     try {
       // 1. Fetch current inquiry
       const inquiry = await p.inquiry.findUnique({
         where: { id: inquiryId },
-        include: { hotelReservations: true }
       });
 
       if (!inquiry) {
@@ -20,10 +37,16 @@ export const bookingAutomationService = {
         return null;
       }
 
-      // 2. Perform the update
-      const updatedInquiry = await p.inquiry.update({
-        where: { id: inquiryId },
-        data: { leadStage: newStage }
+      // Payment capture has already updated the lead atomically. Do not move
+      // a concurrently confirmed or cancelled trip back to PAYMENT_RECEIVED.
+      if (options && inquiry.leadStage !== newStage) return inquiry;
+      const updatedInquiry = options ? inquiry : await prisma.$transaction(async tx => {
+        const updated = await tx.inquiry.update({
+          where:{id:inquiryId},
+          data:{leadStage:newStage,...(newStage === 'CONFIRMED' ? {status:'Booked'} : {})},
+        });
+        await syncMarketplaceBooking(tx,updated);
+        return updated;
       });
 
       console.log(`[BookingAutomation] Transitioned Inquiry ${inquiryId} to ${newStage}`);
@@ -35,7 +58,7 @@ export const bookingAutomationService = {
           action: 'STAGE_TRANSITION',
           details: JSON.stringify({
             inquiryId,
-            oldStage: inquiry.leadStage,
+            oldStage: options?.alreadyClaimedFrom || inquiry.leadStage,
             newStage,
             timestamp: new Date().toISOString()
           })
@@ -82,6 +105,7 @@ export const bookingAutomationService = {
         return;
       }
 
+      if (marketplaceReference(booking.details)) return;
       // 2. Confirm booking status
       const updatedBooking = await p.booking.update({
         where: { id: bookingId },
@@ -122,18 +146,34 @@ export const bookingAutomationService = {
     console.log(`[BookingAutomation] Running Auto-Supplier Dispatch for Inquiry: ${inquiry.id}...`);
 
     try {
-      // 1. Find all pending hotel reservations for this inquiry
+      const marketplace = inquiry.sourceCta === 'TRIP_REQUEST_WIZARD';
+      const where: Prisma.HotelReservationWhereInput = { inquiryId: inquiry.id, status: 'Pending' };
+      let paidStay: Record<string, unknown> | undefined;
+      if (marketplace) {
+        const service = requestedService(inquiry.intentQuery);
+        if (inquiry.leadStage !== 'PAYMENT_RECEIVED' || service?.type !== 'HOTEL') return;
+        const booking = await linkedBooking(prisma, inquiry);
+        if (!booking?.paymentVerified || booking.status !== 'pending' || booking.details.needsReview ||
+            typeof booking.details.reservationId !== 'string') return;
+        // Other proposals for this trip may have left unrelated reservations.
+        paidStay = booking.details;
+        where.id = booking.details.reservationId;
+        where.organizationId = inquiry.organizationId;
+        where.hotelId = service.id;
+        where.confirmationStage = 'PENDING_RESPONSE';
+      }
       const reservations = await p.hotelReservation.findMany({
-        where: { inquiryId: inquiry.id },
+        where,
         include: { hotel: true }
       });
 
       // Auto-Allocate Cab if not already allocated
-      const existingCabReservation = await p.cabReservation.findFirst({
+      const existingCabReservation = !marketplace && await p.cabReservation.findFirst({
         where: { inquiryId: inquiry.id }
       });
 
-      if (!existingCabReservation) {
+      // Marketplace requests go to the operator selected by the traveller.
+      if (!marketplace && !existingCabReservation) {
         const startDate = inquiry.travelStartDate ? new Date(inquiry.travelStartDate) : new Date();
         const endDate = inquiry.travelEndDate ? new Date(inquiry.travelEndDate) : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
         const tenantId = inquiry.organizationId || null;
@@ -231,29 +271,36 @@ export const bookingAutomationService = {
 
       // 2. Automatically dispatch emails to hotels
       for (const res of reservations) {
-        if (res.status === 'Pending') {
-          console.log(`[BookingAutomation] Auto-dispatching reservation request to hotel: ${res.hotel.name} (${res.hotel.contactEmail})`);
-          
-          const publicUrl = res.secureToken
-            ? `${process.env.FRONTEND_URL || 'http://localhost:5173'}/hospitality?tab=reception&token=${res.secureToken}`
-            : '';
-          
-          await notificationService.sendHotelReservationRequest(res, publicUrl);
-
-          // Update reservation state to Sent
-          await p.hotelReservation.update({
-            where: { id: res.id },
-            data: { status: 'Sent' }
-          });
-
-          // Log in operations log
-          await notificationService.emitSystemEvent(
-            io,
-            'UPDATE',
-            `Supplier Dispatched: Lodging request sent to ${res.hotel.name} for ${inquiry.customerName}`,
-            { ...inquiry, entityType: 'inquiry' }
-          );
+        if (paidStay && (!matchesPaidStay(inquiry, res, paidStay) ||
+            !res.secureToken || !process.env.FRONTEND_URL || !(res.receptionEmail || res.hotel?.contactEmail) ||
+            (res.tokenExpiresAt && res.tokenExpiresAt <= new Date()))) {
+          await flagDispatchFailure(res.id);
+          continue;
         }
+        try {
+          const publicUrl = res.secureToken ? receptionUrl(res.secureToken) : '';
+          const delivery = await notificationService.sendHotelReservationRequest(res, publicUrl);
+          if (!delivery.success || delivery.provider === 'SIMULATION') {
+            if (marketplace && !delivery.inProgress) await flagDispatchFailure(res.id);
+            continue;
+          }
+        } catch (error) {
+          if (marketplace) await flagDispatchFailure(res.id);
+          throw error;
+        }
+
+        // A response may have arrived while the email was in flight.
+        const sent = await p.hotelReservation.updateMany({
+          where: { id: res.id, status: 'Pending', updatedAt: res.updatedAt },
+          data: { status: 'Sent', ...(marketplace ? { lifecycleStatus: 'PENDING_HOTEL_RESPONSE' } : {}) }
+        });
+        if (!sent.count) continue;
+        await notificationService.emitSystemEvent(
+          io,
+          'UPDATE',
+          `Supplier Dispatched: Lodging request sent to ${res.hotel.name} for ${inquiry.customerName}`,
+          { ...inquiry, entityType: 'inquiry' }
+        );
       }
     } catch (error: any) {
       console.error('[BookingAutomation] Auto supplier dispatch failed:', error.message);

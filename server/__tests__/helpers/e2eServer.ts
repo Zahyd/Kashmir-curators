@@ -3,7 +3,25 @@ import express from 'express';
 import cors from 'cors';
 import bcrypt from 'bcryptjs';
 import { Server as SocketIOServer } from 'socket.io';
-import { resetTestState, inMemoryPrisma } from './testHarness';
+
+// The harness imports the notification service, which binds its transport on load.
+process.env.KC_E2E_MAIL = 'true';
+const { resetTestState, inMemoryPrisma }: typeof import('./testHarness') = require('./testHarness');
+
+// Exercise the real payment-link controller with a local, deterministic gateway.
+// Only the Playwright browser sees this URL and intercepts it before navigation.
+process.env.RAZORPAY_KEY_ID = 'rzp_test_storefront';
+process.env.RAZORPAY_KEY_SECRET = 'storefront-test-key';
+process.env.RAZORPAY_WEBHOOK_SECRET = 'storefront-test-webhook';
+process.env.FRONTEND_URL = `http://127.0.0.1:${process.env.E2E_UI_PORT || '5174'}`;
+const testFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  if (input !== 'https://api.razorpay.com/v1/payment_links') return testFetch(input, init);
+  const { amount, currency, notes, callback_url } = JSON.parse(String(init?.body));
+  const id = `plink_${notes.quoteId}`;
+  const query = new URLSearchParams({ amount, currency, inquiryId: notes.inquiryId, quoteId: notes.quoteId, callback: callback_url });
+  return Response.json({ id, short_url: `https://rzp.io/test-checkout?${query}` });
+};
 
 const { configureSocketServer } = require('../../src/lib/socketSetup');
 const { realtimeBus } = require('../../src/lib/realtimeBus');
@@ -47,6 +65,16 @@ const curatorRoutes = require('../../src/routes/curatorRoutes').default;
 const { notificationService } = require('../../src/services/notificationService');
 
 const capturedRecoveryCodes = new Map<string, string>();
+const receptionEmails = new Map<string, { to: string; url: string }>();
+const sendTrackedEmail = notificationService.sendTrackedEmail.bind(notificationService);
+notificationService.sendTrackedEmail = async (email: { reservationId: string; to: string; html: string; idempotencyKey?: string }) => {
+  const receipt = await sendTrackedEmail(email);
+  if (receipt.success && !receipt.alreadySent && email.idempotencyKey?.startsWith('marketplace-confirmation:')) {
+    const link = email.html.match(/href="([^"]*\/hospitality\?tab=reception[^"]+)"/);
+    if (link) receptionEmails.set(email.reservationId, { to: email.to, url: link[1].replace(/&amp;/g, '&') });
+  }
+  return receipt;
+};
 const originalSendCustomerEmail = notificationService.sendCustomerEmail.bind(notificationService);
 notificationService.sendCustomerEmail = async (to: string, subject: string, html: string) => {
   const match = String(html || '').match(/\b(\d{6})\b/);
@@ -59,6 +87,7 @@ notificationService.sendCustomerEmail = async (to: string, subject: string, html
 async function seedBaselineData() {
   resetTestState();
   capturedRecoveryCodes.clear();
+  receptionEmails.clear();
 
   await inMemoryPrisma.organization.create({
     data: {
@@ -1271,7 +1300,7 @@ async function start() {
     }
     next();
   });
-  app.use(express.json({ limit: '10mb' }));
+  app.use(express.json({ limit: '10mb', verify: (req: any, _res, buf) => { req.rawBody = buf; } }));
   app.use(requestCorrelationMiddleware);
   app.use(tenantMiddleware);
 
@@ -1338,6 +1367,12 @@ async function start() {
   app.post('/api/e2e/reset', async (_req, res) => {
     await seedBaselineData();
     res.json({ ok: true });
+  });
+
+  app.get('/api/e2e/reception-email/:id', (req, res) => {
+    const email = receptionEmails.get(req.params.id);
+    if (!email) return res.status(404).json({ error: 'No supplier email captured' });
+    return res.json(email);
   });
 
   app.get('/api/e2e/recovery-code', (req, res) => {

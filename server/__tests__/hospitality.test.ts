@@ -576,6 +576,25 @@ describe('Hospitality Portal Full-Stack Integration, RBAC, Tenant Scoping & Real
     assert.equal((await reqJson(baseUrl, 'GET', '/api/hospitality/reservations', undefined, driverToken)).status, 403);
     assert.equal((await reqJson(baseUrl, 'GET', '/api/hospitality/reservations', undefined, touristToken)).status, 403);
 
+    await inMemoryPrisma.portalAccessKey.create({ data: {
+      portalType: 'HOSPITALITY', accessKey: 'KC-HOSP-SCOPE1', assignedName: 'Other desk',
+      propertyScope: 'another-property', status: 'ACTIVE',
+    } });
+    const restricted = { 'x-portal-key': 'KC-HOSP-SCOPE1' };
+    for (const resource of ['rooms', 'categories', 'maintenance', 'housekeeping']) {
+      const path = `/api/hotels/operations/${resource}`;
+      const list = await reqJson(baseUrl, 'GET', `${path}?hotelId=${room.hotelId}`, undefined, undefined, restricted);
+      assert.equal(list.status, 200);
+      assert.deepEqual(list.body, []);
+      if (resource === 'rooms' || resource === 'categories') {
+        const id = resource === 'rooms' ? room.id : room.categoryId;
+        assert.equal((await reqJson(baseUrl, 'DELETE', `${path}/${id}`, undefined, undefined, restricted)).status, 403);
+      } else {
+        const body = { hotelId: room.hotelId, roomNumber: room.roomNumber, task: 'Heating' };
+        assert.equal((await reqJson(baseUrl, 'POST', path, body, undefined, restricted)).status, 403);
+      }
+    }
+
     // KC-HOSP portal key: operations access ON, finance/delete/override/directory OFF
     assert.equal(
       (await reqJson(baseUrl, 'GET', '/api/hospitality/reservations', undefined, undefined, { 'x-portal-key': 'KC-HOSP-RBAC1' })).status,

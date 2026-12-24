@@ -9,6 +9,8 @@ import { resolveWriteTenantId, withStrictTenantScope, canAccessTenantRecord, bui
 import { broadcastDriverEvent } from '../lib/driverRealtime';
 import { realtimeBus } from '../lib/realtimeBus';
 import { SALES_PORTAL_ROLES } from '../lib/roleUtils';
+import { MarketplaceBookingConflict } from '../services/marketplace/checkout';
+import { isRefundEntry } from '../lib/paymentLedger';
 import {
   InvalidPipelineStageError,
   transitionLeadStage,
@@ -427,13 +429,14 @@ router.get('/analytics', authenticateToken, authorizeRoles(...SALES_PORTAL_ROLES
 
     let totalCollectedINR = 0;
     for (const tx of ledgerEntries) {
-      if (tx.type === 'CREDIT' && !String(tx.description || '').startsWith('Pending WhatsApp')) {
-        const amt = Number(tx.amount || 0);
-        totalCollectedINR += amt;
+      const refund = isRefundEntry(tx);
+      if (refund || (tx.type === 'CREDIT' && !/^pending/i.test(tx.description || ''))) {
+        const amt = Number(tx.amount || 0) * (refund ? -1 : 1);
+        totalCollectedINR = Math.round((totalCollectedINR + amt) * 100) / 100;
         const dt = new Date(tx.createdAt);
         const mKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
         const bucket = monthBuckets.find((b) => b.key === mKey);
-        if (bucket) bucket.collected += amt;
+        if (bucket) bucket.collected = Math.round((bucket.collected + amt) * 100) / 100;
       }
     }
 
@@ -672,12 +675,13 @@ router.post('/leads/:id/claim', authenticateToken, authorizeRoles(...SALES_MUTAT
       const claimRes = await tx.inquiry.updateMany({
         where: {
           id,
+          ...(existing.sourceCta === 'TRIP_REQUEST_WIZARD' ? { updatedAt: existing.updatedAt } : {}),
           OR: [{ assignedTo: null }, { assignedTo: '' }, { assignedTo: executiveCode }],
         },
         data: {
           assignedTo: executiveCode,
-          leadStage: 'CLAIMED',
-          status: 'Pending Curation',
+          ...(existing.sourceCta === 'TRIP_REQUEST_WIZARD' && existing.leadStage !== 'NEW_LEAD'
+            ? {} : { leadStage: 'CLAIMED', status: 'Pending Curation' }),
           lastContactedAt: new Date(),
           updatedAt: new Date(),
         },
@@ -808,6 +812,7 @@ router.patch('/leads/:id/stage', authenticateToken, authorizeRoles(...SALES_MUTA
       lead: updated,
     });
   } catch (error: any) {
+    if (error instanceof MarketplaceBookingConflict) return res.status(409).json({ error: error.message });
     if (error instanceof InvalidPipelineStageError || error?.statusCode === 400) {
       return res.status(400).json({ error: error.message });
     }

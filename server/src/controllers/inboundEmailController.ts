@@ -2,9 +2,13 @@ import crypto from 'crypto';
 import { Request, Response } from 'express';
 import { emailQueueService } from '../services/emailQueueService';
 import { aiAgentService } from '../services/aiAgentService';
-import { notificationService } from '../services/notificationService';
+import { notificationService, reservationEmailContext } from '../services/notificationService';
+import { isMarketplaceStay, verifiedStayForEmail } from '../services/marketplace/checkout';
 import prisma from '../lib/prisma';
 import { getRawWebhookPayload, timingSafeStringEqual } from '../lib/webhookSecurity';
+import { canAccessTenantRecord, withStrictTenantScope } from '../lib/tenant';
+import { canAccessScopedHotel, resolveScopedHotelWhere } from '../lib/propertyScope';
+import type { AuthRequest } from '../middleware/authMiddleware';
 
 function verifyInboundEmailWebhookAuth(req: Request): { valid: boolean; statusCode?: number; error?: string } {
   const secret = (process.env.INBOUND_EMAIL_WEBHOOK_SECRET || process.env.RESEND_WEBHOOK_SECRET || '').trim();
@@ -74,8 +78,6 @@ export const receiveInboundWebhook = async (req: Request, res: Response) => {
     const subject = body.subject || 'Hotel Reservation Response';
     const rawText = body.text || body.html || body.content || (typeof body === 'string' ? body : JSON.stringify(body));
 
-    console.log(`[InboundWebhook] Inbound email received from: ${fromEmail} | Subject: ${subject}`);
-
     const result = await emailQueueService.processInboundEmailDirect({
       rawText,
       fromEmail,
@@ -97,13 +99,23 @@ export const receiveInboundWebhook = async (req: Request, res: Response) => {
 /**
  * Manually analyze an email or WhatsApp message using AI (Employee Dashboard Tool)
  */
-export const parseRawHotelReply = async (req: Request, res: Response) => {
+export const parseRawHotelReply = async (req: AuthRequest, res: Response) => {
   try {
     const io = req.app.get('io');
     const { rawText, reservationId, fromEmail = 'hotel-reception@partner.com' } = req.body;
 
-    if (!rawText || !rawText.trim()) {
+    if (typeof rawText !== 'string' || !rawText.trim()) {
       return res.status(400).json({ error: 'Please provide the raw email or message text to analyze.' });
+    }
+    if (reservationId != null && (typeof reservationId !== 'string' || !reservationId.trim())) {
+      return res.status(400).json({ error: 'Invalid reservation ID.' });
+    }
+    if (reservationId) {
+      const stay = await prisma.hotelReservation.findUnique({ where: { id: reservationId } });
+      if (!stay) return res.status(404).json({ error: 'Reservation not found' });
+      if (!canAccessTenantRecord(req, stay.organizationId) || !canAccessScopedHotel(req.user, stay.hotelId)) {
+        return res.status(403).json({ error: 'You cannot review replies for this property.' });
+      }
     }
 
     const result = await emailQueueService.processInboundEmailDirect({
@@ -111,12 +123,15 @@ export const parseRawHotelReply = async (req: Request, res: Response) => {
       fromEmail,
       subject: 'Front Desk Direct Response',
       reservationId,
+      autoMatch: false,
       io
     });
 
     return res.status(200).json({
       success: true,
-      message: 'Text analyzed and applied to reservation by AI Agent',
+      message: result.appliedUpdates?.requiresReview
+        ? 'Reply saved. Verify the details in reception to update this paid stay.'
+        : 'Hotel reply analyzed.',
       ...result
     });
   } catch (err: any) {
@@ -128,12 +143,15 @@ export const parseRawHotelReply = async (req: Request, res: Response) => {
 /**
  * Get live AI Agent Action logs and inbound parsing history
  */
-export const getAiAgentLogs = async (req: Request, res: Response) => {
+export const getAiAgentLogs = async (req: AuthRequest, res: Response) => {
   try {
     const p = prisma as any;
     const { reservationId, limit = '20' } = req.query;
 
-    const whereClause: any = {};
+    res.setHeader('Cache-Control', 'private, no-store');
+    const scope = resolveScopedHotelWhere(withStrictTenantScope({}, req.tenantId), req.user);
+    const whereClause: any = Object.keys(scope.where).length ? { reservation: { is: scope.where } } : {};
+    const take = Math.min(100, Math.max(1, parseInt(String(limit), 10) || 20));
     if (reservationId && typeof reservationId === 'string') {
       whereClause.reservationId = reservationId;
     }
@@ -142,7 +160,7 @@ export const getAiAgentLogs = async (req: Request, res: Response) => {
       p.aiAgentActionLog.findMany({
         where: whereClause,
         orderBy: { createdAt: 'desc' },
-        take: parseInt(limit as string, 10),
+        take,
         include: {
           reservation: {
             select: { id: true, bookingReference: true, guestName: true }
@@ -152,7 +170,7 @@ export const getAiAgentLogs = async (req: Request, res: Response) => {
       p.inboundEmailLog.findMany({
         where: whereClause,
         orderBy: { createdAt: 'desc' },
-        take: parseInt(limit as string, 10),
+        take,
         include: {
           reservation: {
             select: { id: true, bookingReference: true, guestName: true }
@@ -175,7 +193,7 @@ export const getAiAgentLogs = async (req: Request, res: Response) => {
 /**
  * Trigger an automated AI Smart Follow-Up Reminder for an overdue reservation
  */
-export const triggerSmartFollowUp = async (req: Request, res: Response) => {
+export const triggerSmartFollowUp = async (req: AuthRequest, res: Response) => {
   try {
     const p = prisma as any;
     const reservationId = String(req.params.reservationId);
@@ -189,6 +207,13 @@ export const triggerSmartFollowUp = async (req: Request, res: Response) => {
     if (!reservation) {
       return res.status(404).json({ error: 'Reservation not found' });
     }
+    if (!canAccessTenantRecord(req, reservation.organizationId) || !canAccessScopedHotel(req.user, reservation.hotelId)) {
+      return res.status(403).json({ error: 'You cannot send reminders for this property.' });
+    }
+    if (isMarketplaceStay(reservation) && (!(reservation.receptionEmail || reservation.hotel?.contactEmail) ||
+        !await verifiedStayForEmail(reservation))) {
+      return res.status(409).json({ error: 'Check the paid stay and its active reception contact before sending a reminder.' });
+    }
 
     // Generate intelligent escalating follow-up email
     const { subject, html, urgencyLevel } = await aiAgentService.generateSmartFollowUp({
@@ -200,7 +225,7 @@ export const triggerSmartFollowUp = async (req: Request, res: Response) => {
 
     // Dispatch tracked email
     const dispatchResult = await notificationService.sendTrackedEmail({
-      reservationId,
+      ...reservationEmailContext(reservation),
       emailType: 'REMINDER',
       to: recipient,
       recipientName: reservation.hotel?.name || 'Hotel Reception',
@@ -208,10 +233,19 @@ export const triggerSmartFollowUp = async (req: Request, res: Response) => {
       html
     });
 
+    if (dispatchResult.inProgress) return res.status(409).json({ error: dispatchResult.error });
+    if (!dispatchResult.success || (isMarketplaceStay(reservation) && dispatchResult.provider === 'SIMULATION')) {
+      return res.status(502).json({ error: 'The reminder could not be sent. Check the email provider.' });
+    }
+    if (dispatchResult.alreadySent) {
+      return res.status(200).json({ success: true, message: 'This reminder was already sent.', urgencyLevel, dispatchResult });
+    }
+
     // Log AI Agent Action
     await p.aiAgentActionLog.create({
       data: {
         reservationId,
+        organizationId: reservation.organizationId,
         actionType: 'SMART_FOLLOWUP_DISPATCHED',
         title: `AI Smart Follow-Up #${attemptCount} Dispatched`,
         description: `Sent ${urgencyLevel} priority reminder to ${recipient} regarding ${reservation.guestName}.`,

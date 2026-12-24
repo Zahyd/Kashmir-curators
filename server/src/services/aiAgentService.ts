@@ -1,5 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import prisma from '../lib/prisma';
+import { emailText, receptionUrl } from './notificationService';
+import { isMarketplaceStay } from './marketplace/checkout';
 
 export interface InboundParsedResult {
   intent: 'CONFIRM_BOOKING' | 'CONFIRM_AVAILABILITY' | 'OFFER_ALTERNATIVE' | 'REJECT_SOLD_OUT' | 'CLARIFICATION' | 'OTHER';
@@ -200,7 +202,13 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     let actionTitle = 'Hotel Reply Analyzed';
     let actionDesc = result.summary;
 
-    if (result.intent === 'CONFIRM_BOOKING') {
+    // A parsed email can be incomplete or refer to another set of rooms.
+    // Keep the evidence for the desk; only reception may settle a paid stay.
+    const requiresReview = isMarketplaceStay(reservation);
+    if (requiresReview) {
+      actionTitle = 'Paid stay: review hotel reply';
+      actionDesc = `${result.summary} Verify the reply in reception before changing the reservation.`;
+    } else if (result.intent === 'CONFIRM_BOOKING') {
       updates.status = 'Confirmed';
       updates.confirmationStage = 'HOTEL_CONFIRMED';
       updates.lifecycleStatus = 'HOTEL_CONFIRMED';
@@ -246,15 +254,18 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     }
 
     // Save reservation updates
-    await p.hotelReservation.update({
-      where: { id: reservationId },
-      data: updates
-    });
+    if (!requiresReview) {
+      await p.hotelReservation.update({
+        where: { id: reservationId },
+        data: updates
+      });
+    }
 
     // Record AI Action Log
     await p.aiAgentActionLog.create({
       data: {
         reservationId,
+        organizationId: reservation.organizationId,
         actionType: result.intent,
         title: actionTitle,
         description: actionDesc,
@@ -267,7 +278,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
       }
     });
 
-    return { reservationId, updates, actionTitle, actionDesc };
+    return { reservationId, updates, actionTitle, actionDesc, requiresReview };
   },
 
   /**
@@ -282,6 +293,9 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     const guestName = reservation.guestName;
     const checkInDate = new Date(reservation.checkIn).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
     const bookingRef = reservation.bookingReference || reservation.id.slice(0, 8);
+    const link = reservation.secureToken && process.env.FRONTEND_URL &&
+      (!reservation.tokenExpiresAt || reservation.tokenExpiresAt > new Date())
+      ? receptionUrl(reservation.secureToken) : null;
 
     const urgencyLevel = attemptCount === 1 ? 'NORMAL' : attemptCount === 2 ? 'ELEVATED' : 'CRITICAL_URGENT';
 
@@ -311,28 +325,26 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     <div class="badge">${urgencyLevel.replace('_', ' ')} NOTICE • ATTEMPT #${attemptCount}</div>
     <h2 class="title">Reservation Follow-Up Reminder</h2>
     <p class="desc">
-      Dear Front Desk & Reservations Team at <strong>${hotelName}</strong>,<br><br>
-      This is an automated operational follow-up regarding our reservation request dispatched for <strong>${guestName}</strong>. 
+      Dear Front Desk & Reservations Team at <strong>${emailText(hotelName)}</strong>,<br><br>
+      We are following up on the reservation request for <strong>${emailText(guestName)}</strong>.
       ${attemptCount > 1 
         ? 'As the arrival date is approaching, we kindly request your prompt response so we can issue the guaranteed voucher and finalize airport transfers.'
         : 'Please verify room availability and confirm with your hotel CRS code or propose an alternative.'}
     </p>
 
     <div class="grid">
-      <div class="grid-row"><span>Booking Reference:</span><strong style="color: #f59e0b; font-family: monospace;">#${bookingRef}</strong></div>
-      <div class="grid-row"><span>Lead Guest:</span><strong>${guestName}</strong></div>
+      <div class="grid-row"><span>Booking Reference:</span><strong style="color: #f59e0b; font-family: monospace;">#${emailText(bookingRef)}</strong></div>
+      <div class="grid-row"><span>Lead Guest:</span><strong>${emailText(guestName)}</strong></div>
       <div class="grid-row"><span>Check-In Date:</span><strong>${checkInDate}</strong></div>
-      <div class="grid-row"><span>Accommodation:</span><strong>${reservation.roomsCount}x ${reservation.roomType} (${reservation.mealPlan})</strong></div>
-      <div class="grid-row" style="border: none; margin: 0; padding: 0;"><span>Agreed Net Rate:</span><strong style="color: #10b981;">₹${(reservation.contractRate || 0).toLocaleString('en-IN')}/nt</strong></div>
+      <div class="grid-row"><span>Accommodation:</span><strong>${reservation.roomsCount}x ${emailText(reservation.roomType)} (${emailText(reservation.mealPlan)})</strong></div>
+      ${reservation.contractRate > 0 ? `<div class="grid-row"><span>Agreed Net Rate:</span><strong>₹${Number(reservation.contractRate).toLocaleString('en-IN')}/nt</strong></div>` : ''}
     </div>
 
     <p class="desc" style="font-size: 13px;">
-      You can simply <strong>reply to this email</strong> directly (our AI Assistant will automatically extract your confirmation number and tariff), or click below to access the secure partner desk:
+      ${link ? 'Use the secure reception desk to confirm the rooms or propose an alternative. ' : ''}Our team reviews email replies separately.
     </p>
 
-    <a href="https://kashmir-curators.vercel.app/hospitality?tab=reception&id=${reservation.id}" class="btn">
-      Confirm or Propose Alternative Online &rarr;
-    </a>
+    ${link ? `<a href="${emailText(link)}" class="btn">Open the reception desk &rarr;</a>` : ''}
 
     <p style="font-size: 11px; color: #64748b; margin-top: 24px; border-top: 1px solid #374151; padding-top: 12px;">
       Kashmir Curators Destination Management • 24/7 Operations Desk: +91 94190 88201 • reservations@kashmircurators.com

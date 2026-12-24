@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import type { Inquiry } from '@prisma/client';
 import crypto from 'crypto';
 import prisma from '../lib/prisma';
 import { bookingAutomationService } from '../services/bookingAutomationService';
@@ -8,6 +9,10 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
 import { timingSafeStringEqual } from '../lib/webhookSecurity';
+import { advanceInr, canFulfilRequest, canPayProposal, hasPaymentReview, linkedBooking, marketplaceReference, requestedService, requestPaidStay } from '../services/marketplace/checkout';
+import { recordProviderRefund } from '../services/marketplace/refunds';
+import { isRefundEntry } from '../lib/paymentLedger';
+import { storefrontUrl } from '../lib/storefrontUrl';
 const Stripe = require('stripe');
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -37,6 +42,164 @@ const getActiveUPIConfig = async () => {
 
   return { businessVPA, merchantName };
 };
+
+async function checkoutTerms(inquiry:Inquiry, amount:number, req:Request) {
+  const user = (req as any).user;
+  const consumer = String(user?.role).toLowerCase() === 'user';
+  const owner = consumer && (inquiry.userId ? user.id === inquiry.userId :
+    !!user.email && inquiry.email.toLowerCase() === String(user.email).toLowerCase());
+  const staff = ['admin','operations','sales','finance','agent'].includes(String(user?.role).toLowerCase());
+  if (!user || (consumer ? !owner : !staff || !canAccessTenantRecord(req,inquiry.organizationId))) {
+    return {error:'You cannot create a payment for this inquiry.',status:403} as const;
+  }
+  if (!Number.isFinite(amount) || amount <= 0) return {error:'Invalid advance payment amount',status:400} as const;
+  const total = Number(inquiry.netPrice);
+  const marketplace = inquiry.sourceCta === 'TRIP_REQUEST_WIZARD';
+  if ((consumer || marketplace) && (!canPayProposal({...inquiry,netPrice:total}) || ![advanceInr(total),total].includes(amount))) {
+    return {error:'The proposal has changed or is no longer awaiting payment. Refresh your itinerary.',status:409} as const;
+  }
+  let quoteId:string | undefined;
+  if (marketplace) {
+    const quote = await prisma.inquiryQuote.findFirst({
+      where:{inquiryId:inquiry.id,organizationId:inquiry.organizationId || '',status:'ACCEPTED'},
+    });
+    if (!inquiry.userId || !quote || quote.currency !== 'INR' || Number(quote.priceInr) !== total ||
+        (quote.validUntil && quote.validUntil <= new Date())) {
+      return {error:'This selection needs a new quote. Please contact your operator.',status:409} as const;
+    }
+    if (await linkedBooking(prisma, inquiry, quote)) {
+      return { error: 'This quote already has a booking. Check your itinerary for its status.', status: 409 } as const;
+    }
+    if (await hasPaymentReview(prisma, inquiry.id)) {
+      return { error: 'Your operator is checking an earlier payment. Please contact them before paying again.', status: 409 } as const;
+    }
+    if (!await canFulfilRequest(inquiry)) {
+      return {error:'This selection needs a new quote. Please contact your operator.',status:409} as const;
+    }
+    if (!process.env.FRONTEND_URL) {
+      return { error: 'Payment return links are not configured. Contact your operator.', status: 503 } as const;
+    }
+    quoteId = quote.id;
+  }
+  return {owner,quoteId,total};
+}
+
+// Only invoked after provider signature verification. Claim the inquiry,
+// record the order total and post the actual payment in one transaction.
+async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquiry,payment:{
+  gateway:'Stripe'|'Razorpay';paymentId:string;orderId:string;amount:number;
+  paid:boolean;currency:string;quoteId?:string;
+}) {
+  const {gateway,paymentId,orderId,amount,quoteId} = payment;
+  const inquiryId = proposal.id;
+  const total = Number(proposal.netPrice);
+  const ownerId = proposal.userId;
+  // A 2xx webhook response stops retries. Keep a durable, deduplicated task
+  // for captured funds that cannot be applied to the accepted proposal.
+  async function reconcile(reason: string) {
+    if (payment.paid && amount > 0) {
+      const id = `reconcile:${gateway}:${paymentId}`;
+      await prisma.leadActivity.upsert({
+        where: { id },
+        create: {
+          id, inquiryId, organizationId: proposal.organizationId, type: 'PAYMENT_REVIEW',
+          title: 'Unmatched payment received', performedBy: gateway,
+          description: `Check ${gateway} payment ${paymentId} against the accepted quote before applying it or arranging a refund.`,
+          metadata: JSON.stringify({ paymentId, orderId, amount, currency: payment.currency, quoteId, reason }),
+        },
+        update: {},
+      });
+    }
+    return res.status(202).json({ status: 'unlinked', reason });
+  }
+  if (await prisma.transactionLedger.findUnique({where:{paymentId}})) {
+    return res.json({status:'ignored',reason:'already_processed'});
+  }
+  const accepted = await prisma.inquiryQuote.findFirst({
+    where:{inquiryId,status:'ACCEPTED',organizationId:proposal.organizationId || ''},
+  });
+  if (!ownerId || !accepted || quoteId !== accepted.id || accepted.currency !== 'INR' ||
+      Number(accepted.priceInr) !== total || !(amount > 0) || ![total,advanceInr(total)].includes(amount) ||
+      payment.currency?.toUpperCase() !== 'INR' || !payment.paid || !canPayProposal(proposal)) {
+    return reconcile('proposal_mismatch');
+  }
+  const service = requestedService(proposal.intentQuery);
+  const needsReview = !!(accepted.validUntil && accepted.validUntil <= new Date()) || !await canFulfilRequest(proposal);
+  const result = await prisma.$transaction(async tx => {
+    // Operators can edit the lead stage. A previous capture for this quote
+    // still owns its booking, even if a different payment link completes later.
+    if (await linkedBooking(tx, proposal, accepted)) return null;
+    const claim = await tx.inquiry.updateMany({
+      where:{id:inquiryId,leadStage:'PAYMENT_PENDING',organizationId:proposal.organizationId,netPrice:total,userId:ownerId,
+        intentQuery:proposal.intentQuery,travelStartDate:proposal.travelStartDate,travelEndDate:proposal.travelEndDate,
+        adultsCount:proposal.adultsCount,childrenCount:proposal.childrenCount},
+      data:{leadStage:'PAYMENT_RECEIVED',status:'Pending Curation'},
+    });
+    if (!claim.count) return null;
+    const reservationId = !needsReview && service?.type === 'HOTEL'
+      ? await requestPaidStay(tx,proposal,service,amount,accepted.id) : null;
+    const review = needsReview || (service?.type === 'HOTEL' && !reservationId);
+    if (review) {
+      await tx.leadActivity.create({data:{
+        inquiryId,organizationId:proposal.organizationId,type:'PAYMENT_RECEIVED',
+        title:'Payment received — check supplier availability',
+        description:`Confirm the dates and availability for ${accepted.title} or arrange a refund.`,
+        performedBy:gateway,
+      }});
+    }
+    const booking = await tx.booking.create({data:{
+      userId:ownerId,organizationId:proposal.organizationId,
+      type:service?.type.toLowerCase() || 'package',itemName:accepted.title,
+      bookingDate:proposal.travelStartDate || new Date(),totalAmount:total,
+      details:JSON.stringify({inquiryId,quoteId:accepted.id,service,reservationId,needsReview:review,travelers:proposal.travelers,
+        duration:proposal.duration,checkIn:proposal.travelStartDate,checkOut:proposal.travelEndDate,
+        paymentMethod:gateway,amountReceived:amount}),
+      status:'pending',stage:'SUPPLIER_REQUESTED',
+    }});
+    const ledger = await tx.transactionLedger.create({data:{
+      bookingId:booking.id,organizationId:booking.organizationId,amount,type:'CREDIT',paymentId,orderId,
+      description:`${gateway} marketplace payment captured`,
+    }});
+    await tx.leadActivity.updateMany({
+      where: { id: `reconcile:${gateway}:${paymentId}`, inquiryId, type: 'PAYMENT_REVIEW' },
+      data: { type: 'PAYMENT_RECONCILED', title: 'Payment matched to the accepted quote',
+        description: `${gateway} payment ${paymentId} applied to booking ${booking.id}.` },
+    });
+    return {booking,ledger};
+  });
+  if (!result) {
+    const processed = await prisma.transactionLedger.findUnique({where:{paymentId}});
+    return processed ? res.json({status:'ignored',reason:'already_processed'}) : reconcile('proposal_changed_or_paid');
+  }
+  const io = (req as any).io;
+  await bookingAutomationService.handleStageTransition(inquiryId,'PAYMENT_RECEIVED',io,{alreadyClaimedFrom:'PAYMENT_PENDING'})
+    .catch(error=>console.error('[PaymentWebhook] Supplier dispatch failed',error.message));
+  io?.to(`user-${ownerId}`).emit('booking-updated',{type:'UPDATE',booking:result.booking});
+  realtimeBus.publish('PAYMENT_CONFIRMED',{
+    bookingId:result.booking.id,inquiryId,paymentId,amount,status:result.booking.status,
+    booking:result.booking,organizationId:result.booking.organizationId,
+  },{io,tenantId:result.booking.organizationId});
+  return res.json({success:true,ledgerId:result.ledger.id,bookingStatus:result.booking.status});
+}
+
+async function processRefund(req: Request, res: Response, gateway: 'Stripe' | 'Razorpay', refund: any) {
+  const paymentId = gateway === 'Stripe' ? (refund?.payment_intent?.id || refund?.payment_intent) : refund?.payment_id;
+  if (typeof refund?.id !== 'string' || !refund.id || typeof paymentId !== 'string' || !paymentId) {
+    return res.status(202).json({ status: 'unlinked', reason: 'missing_refund_reference' });
+  }
+  const result = await recordProviderRefund({
+    gateway, paymentId, refundId: refund.id, amountPaise: refund.amount, currency: refund.currency,
+  });
+  if (result.status === 'missing_capture') {
+    // Webhook ordering is not guaranteed. Allow a retry after capture commits.
+    return res.status(503).json({ status: 'awaiting_capture' });
+  }
+  if (result.status === 'recorded') {
+    const { userId, ...booking } = result.booking;
+    (req as any).io?.to(`user-${userId}`).emit('booking-updated', { type: 'UPDATE', booking });
+  }
+  return res.status(result.status === 'unlinked' ? 202 : 200).json({ status: result.status });
+}
 
 export const handleRazorpayWebhook = async (req: Request, res: Response) => {
   try {
@@ -71,7 +234,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
 
     const { event, payload } = req.body;
     const normalizedEvent = String(event || '').trim().toLowerCase();
-    const isSuccessEvent = normalizedEvent === 'payment.captured' || normalizedEvent === 'order.paid';
+    const isSuccessEvent = normalizedEvent === 'payment.captured' || normalizedEvent === 'order.paid' || normalizedEvent === 'payment_link.paid';
     const isFailureEvent = normalizedEvent === 'payment.failed';
     const isRefundEvent = normalizedEvent === 'refund.created' || normalizedEvent === 'refund.processed';
 
@@ -82,14 +245,20 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
     // Support custom or fallback fields safely without misclassifying paise vs rupees
     const paymentEntity = payload?.payment?.entity;
     const refundEntity = payload?.refund?.entity;
-    const paymentId = paymentEntity?.id || refundEntity?.id || req.body.paymentId;
+    if (isRefundEvent) {
+      if (isSimulation || normalizedEvent !== 'refund.processed' || (refundEntity?.status && refundEntity.status !== 'processed')) {
+        return res.json({ status: 'ignored', reason: 'refund_not_processed' });
+      }
+      return await processRefund(req, res, 'Razorpay', refundEntity);
+    }
+    const paymentId = paymentEntity?.id || req.body.paymentId;
     const orderId = paymentEntity?.order_id || req.body.orderId || paymentId;
-    const rawPaise = paymentEntity?.amount ?? refundEntity?.amount;
+    const rawPaise = paymentEntity?.amount;
     const amount = rawPaise !== undefined && rawPaise !== null
       ? Number(rawPaise) / 100
       : Number(req.body.amount || 0);
     const bookingId = req.body.bookingId || paymentEntity?.notes?.bookingId;
-    const inquiryId = paymentEntity?.notes?.inquiryId || req.body.inquiryId;
+    const inquiryId = paymentEntity?.notes?.inquiryId || payload?.payment_link?.entity?.notes?.inquiryId || req.body.inquiryId;
     const paymentIdNotes = paymentEntity?.notes?.paymentId || req.body.paymentIdNotes;
 
     if (!paymentId) {
@@ -106,6 +275,20 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
       return res.status(200).json({ status: 'ignored', reason: 'already_processed' });
     }
 
+    // New marketplace orders are bound to the accepted quote. A callback URL
+    // cannot confirm one, and two deliveries cannot create two bookings.
+    const proposal = inquiryId ? await prisma.inquiry.findUnique({where:{id:inquiryId}}) : null;
+    if (proposal?.sourceCta === 'TRIP_REQUEST_WIZARD' && isSuccessEvent) {
+      return await settleMarketplacePayment(req,res,proposal,{
+        gateway:'Razorpay',paymentId,orderId,amount,paid:!isSimulation && paymentEntity?.status === 'captured',
+        currency:paymentEntity?.currency,quoteId:payload?.payment_link?.entity?.notes?.quoteId || paymentEntity?.notes?.quoteId,
+      });
+    }
+    if (proposal?.sourceCta === 'TRIP_REQUEST_WIZARD' && isFailureEvent) {
+      // A failed attempt never cancels an order paid by a later attempt.
+      return res.json({status:'ignored',reason:'payment_unsuccessful'});
+    }
+
     // 3. Find booking either via direct bookingId, targeted inquiryId lookup, or orderId lookup (never create orphan SYSTEM_GUEST rows)
     let targetBooking = null;
     if (bookingId) {
@@ -118,7 +301,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
       });
 
       if (!targetBooking && isSuccessEvent) {
-        const inquiry = await prisma.inquiry.findUnique({ where: { id: inquiryId } });
+        const inquiry = proposal;
         if (inquiry) {
           let resolvedUserId = inquiry.userId;
           if (!resolvedUserId && inquiry.email) {
@@ -132,7 +315,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
                 organizationId: inquiry.organizationId || null,
                 type: 'package',
                 itemName: `Kashmir Tour Package - ${inquiry.destination}`,
-                bookingDate: new Date(),
+                bookingDate: inquiry.travelStartDate || new Date(),
                 totalAmount: amount,
                 details: JSON.stringify({
                   inquiryId: inquiry.id,
@@ -141,7 +324,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
                   duration: inquiry.duration,
                   paymentMethod: 'Razorpay'
                 }),
-                status: 'confirmed'
+                status: 'pending_payment'
               }
             });
           }
@@ -168,18 +351,25 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
       });
     }
 
+    // A legacy booking-id payment must never mark a marketplace stay confirmed.
+    const reference = marketplaceReference(targetBooking.details);
+    if (reference) {
+      if (isFailureEvent) return res.json({ status: 'ignored', reason: 'payment_unsuccessful' });
+      const trip = await prisma.inquiry.findUnique({ where: { id: reference.inquiryId } });
+      if (trip?.sourceCta !== 'TRIP_REQUEST_WIZARD' || trip.userId !== targetBooking.userId ||
+          trip.organizationId !== targetBooking.organizationId) {
+        return res.status(202).json({ status: 'unlinked', reason: 'proposal_mismatch' });
+      }
+      return await settleMarketplacePayment(req, res, trip, {
+        gateway: 'Razorpay', paymentId, orderId, amount, currency: paymentEntity?.currency,
+        paid: !isSimulation && paymentEntity?.status === 'captured',
+      });
+    }
+
     // 4. Secure transaction ledger write and status synchronization in single atomic block
-    const statusToSet = isFailureEvent
-      ? 'cancelled'
-      : isRefundEvent
-        ? 'refunded'
-        : 'confirmed';
-    const description = isFailureEvent
-      ? 'Razorpay payment failed hook'
-      : isRefundEvent
-        ? 'Razorpay refund processed hook'
-        : 'Razorpay payment captured hook';
-    const txType = isFailureEvent || isRefundEvent ? 'DEBIT' : 'CREDIT';
+    const statusToSet = isFailureEvent ? 'cancelled' : 'confirmed';
+    const description = isFailureEvent ? 'Razorpay payment failed hook' : 'Razorpay payment captured hook';
+    const txType = isFailureEvent ? 'DEBIT' : 'CREDIT';
 
     const result = await prisma.$transaction(async (tx) => {
       const ledgerEntry = await (tx as any).transactionLedger.create({
@@ -195,7 +385,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
 
       const updatedBooking = await tx.booking.update({
         where: { id: targetBooking.id },
-        data: { status: statusToSet }
+        data: { status: statusToSet, ...(isSuccessEvent ? {stage:'CONFIRMED'} : {}) }
       });
 
       return { ledgerEntry, updatedBooking };
@@ -309,6 +499,9 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
     }
     if ((req as any).user && !canAccessTenantRecord(req as any, inquiry.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant payment request denied' });
+    }
+    if (inquiry.sourceCta === 'TRIP_REQUEST_WIZARD') {
+      return res.status(409).json({ error: 'Share the trip itinerary to collect payment for the accepted quote.' });
     }
 
     const customerName = inquiry.customerName || 'Valued Client';
@@ -458,23 +651,11 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
       });
 
       if (inquiry) {
-        let amount = inquiry.customPrice || inquiry.netPrice || inquiry.estimatedBudget;
-        if (!amount && inquiry.quoteData) {
-          try {
-            const parsed = typeof inquiry.quoteData === 'string' ? JSON.parse(inquiry.quoteData) : inquiry.quoteData;
-            if (Array.isArray(parsed)) {
-              amount = parsed.reduce((sum: number, day: any) => sum + (Number(day.cost) || 0), 0);
-            }
-          } catch {
-            // Ignore malformed JSON quoteData and use default estimate
-          }
-        }
-        if (!amount || amount <= 0) {
-          amount = 6450;
-        }
+        const amount = Number(inquiry.netPrice);
+        if (!Number.isFinite(amount) || amount <= 0) return res.status(409).json({error:'Request a priced proposal before paying.'});
 
         ledger = {
-          paymentId: `PAY_${inquiry.id}`,
+          paymentId: inquiry.id,
           bookingId: inquiry.id,
           amount: parseFloat(String(amount)),
           description: `Trip reservation deposit for ${inquiry.customerName || 'Valued Traveler'} - ${inquiry.destination || 'Kashmir Tour'}`,
@@ -488,6 +669,9 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Payment request not found or expired' });
     }
 
+    if (inquiry.sourceCta === 'TRIP_REQUEST_WIZARD') {
+      return res.status(409).json({error:'Review and pay the accepted quote from your trip itinerary.'});
+    }
     let razorpayOrderId = ledger.orderId;
     const razorpayKeyId = process.env.RAZORPAY_KEY_ID || '';
     const razorpayKeySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -527,7 +711,7 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
     }
 
     if (!razorpayOrderId || razorpayOrderId === 'PENDING_ORDER' || razorpayOrderId === 'WHATSAPP_GPAY') {
-      razorpayOrderId = `order_${inquiry.id.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10)}_${Date.now()}`;
+      return res.status(503).json({error:'Online checkout is currently unavailable.'});
     }
 
     return res.status(200).json({
@@ -536,7 +720,7 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
       amount: ledger.amount,
       customerName: inquiry.customerName || 'Valued Client',
       destination: inquiry.destination || 'Kashmir Tour',
-      duration: inquiry.duration || '6 Days',
+      duration: inquiry.duration,
       description: ledger.description,
       razorpayOrderId,
       razorpayKeyId,
@@ -583,7 +767,12 @@ export const verifyPaymentRequestCheckout = async (req: Request, res: Response) 
       return res.status(404).json({ error: 'Payment request target not found' });
     }
 
-    let authoritativeAmount = Number(existingLedger?.amount || inquiry?.netPrice || inquiry?.customPrice || 6450);
+    if (inquiry?.sourceCta === 'TRIP_REQUEST_WIZARD') return res.status(409).json({error:'Use your accepted quote to pay.'});
+    const authoritativeAmount = Number(existingLedger?.amount || inquiry?.netPrice);
+    if (!Number.isFinite(authoritativeAmount) || authoritativeAmount <= 0 ||
+        (existingLedger && existingLedger.orderId !== razorpay_order_id) || (!existingLedger && !keyId)) {
+      return res.status(409).json({error:'Payment does not match a valid order.'});
+    }
 
     if (keyId) {
       const paymentRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(String(razorpay_payment_id))}`, {
@@ -595,16 +784,10 @@ export const verifyPaymentRequestCheckout = async (req: Request, res: Response) 
         return res.status(400).json({ error: 'Unable to verify payment status with Razorpay API' });
       }
       const rzpPayment: any = await paymentRes.json();
-      if (!rzpPayment?.mockedExternalFetch) {
-        if (rzpPayment.order_id && rzpPayment.order_id !== razorpay_order_id) {
-          return res.status(400).json({ error: 'Razorpay order ID mismatch' });
-        }
-        if (rzpPayment.status !== 'captured' && rzpPayment.status !== 'authorized') {
-          return res.status(400).json({ error: `Payment is in invalid state: ${rzpPayment.status}` });
-        }
-        if (typeof rzpPayment.amount === 'number' && rzpPayment.amount > 0) {
-          authoritativeAmount = rzpPayment.amount / 100;
-        }
+      if (rzpPayment.order_id !== razorpay_order_id || rzpPayment.status !== 'captured' ||
+          rzpPayment.currency !== 'INR' || rzpPayment.amount !== Math.round(authoritativeAmount * 100) ||
+          (!existingLedger && rzpPayment.notes?.inquiryId !== inquiry?.id)) {
+        return res.status(400).json({ error: 'Captured payment does not match the order.' });
       }
     }
 
@@ -663,25 +846,11 @@ export const createStripeCheckoutSession = async (req: Request, res: Response) =
     if (!inquiry) {
       return res.status(404).json({ error: 'Inquiry not found' });
     }
-    const reqUser = (req as any).user;
-    if (reqUser && !canAccessTenantRecord(req as any, inquiry.organizationId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant Stripe checkout denied' });
-    }
-    const reqRole = String(reqUser?.role || '').toLowerCase();
-    if (reqRole === 'user' && inquiry.userId !== reqUser?.id && String(inquiry.email || '').toLowerCase() !== String(reqUser?.email || '').toLowerCase()) {
-      return res.status(403).json({ error: 'Forbidden: You cannot initiate checkout for another traveler inquiry' });
-    }
-
     const finalAmount = Number(amount);
-    if (!Number.isFinite(finalAmount) || finalAmount <= 0) {
-      return res.status(400).json({ error: 'Invalid advance payment amount' });
-    }
-    const expectedQuote = Number(inquiry.netPrice || inquiry.customPrice || 0);
-    if (reqRole === 'user' && expectedQuote > 0 && (finalAmount < Math.min(1000, expectedQuote) || finalAmount > expectedQuote * 1.1)) {
-      return res.status(400).json({ error: 'Payment amount violates quote boundaries for this itinerary' });
-    }
+    const terms = await checkoutTerms(inquiry,finalAmount,req);
+    if (terms.error) return res.status(terms.status).json({error:terms.error});
 
-    if (!stripe) {
+    if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) {
       return res.status(503).json({ error: 'Stripe payment gateway is not configured on server' });
     }
 
@@ -692,8 +861,8 @@ export const createStripeCheckoutSession = async (req: Request, res: Response) =
           price_data: {
             currency: 'inr',
             product_data: {
-              name: `Advance Deposit - Kashmir Tour Curation`,
-              description: `Securing hotel & lodging reservations for ${inquiry.customerName} (${inquiry.destination})`
+              name: finalAmount === terms.total ? 'Kashmir booking' : 'Kashmir booking deposit',
+              description: inquiry.destination
             },
             unit_amount: Math.round(finalAmount * 100)
           },
@@ -701,14 +870,15 @@ export const createStripeCheckoutSession = async (req: Request, res: Response) =
         }
       ],
       mode: 'payment',
-      customer_email: customerEmail || inquiry.email,
+      customer_email: terms.owner ? inquiry.email : customerEmail || inquiry.email,
       metadata: {
         inquiryId: inquiry.id,
+        quoteId:terms.quoteId,
         customerName: inquiry.customerName,
         advanceAmount: String(finalAmount)
       },
-      success_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/itinerary/${inquiry.id}?payment=success`,
-      cancel_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/itinerary/${inquiry.id}?payment=cancelled`
+      success_url: storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}?payment=success`).href,
+      cancel_url: storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}?payment=cancelled`).href,
     });
 
     res.json({ sessionUrl: session.url, sessionId: session.id });
@@ -739,7 +909,19 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
     return res.status(400).send(`Webhook Error: ${err.message}`);
   }
 
-  if (event.type === 'checkout.session.completed') {
+  if (['refund.created', 'refund.updated', 'charge.refund.updated'].includes(event.type)) {
+    try {
+      const refund = event.data.object;
+      if (refund.status === 'succeeded') {
+        return await processRefund(req, res, 'Stripe', refund);
+      }
+      return res.json({ received: true });
+    } catch (error) {
+      console.error('[Stripe Webhook] Refund persistence failed:', error);
+      return res.status(500).json({ error: 'Stripe refund persistence failed' });
+    }
+  }
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const session = event.data.object as any;
     const metadata = session.metadata;
 
@@ -748,7 +930,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
       const amount = session.amount_total !== undefined && session.amount_total !== null
         ? Number(session.amount_total) / 100
         : Number(metadata.advanceAmount || 0);
-      const paymentId = (session.payment_intent as string) || session.id;
+      const paymentId = session.payment_intent?.id || session.payment_intent || session.id;
 
       console.log(`[Stripe Webhook] Payment completed! Inquiry ID: ${inquiryId}, Amount: ₹${amount}`);
 
@@ -757,6 +939,13 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
           where: { id: inquiryId }
         });
 
+        if (inquiry?.sourceCta === 'TRIP_REQUEST_WIZARD') {
+          return await settleMarketplacePayment(req,res,inquiry,{
+            gateway:'Stripe',paymentId,orderId:session.id,amount:Number(session.amount_total)/100,
+            currency:session.currency,paid:session.payment_status === 'paid',quoteId:metadata.quoteId,
+          });
+        }
+        if (event.type === 'checkout.session.async_payment_succeeded') return res.json({ received: true });
         if (inquiry) {
           // Resolve only matching user by inquiry.userId or inquiry.email (never attach to arbitrary oldest user)
           let resolvedUserId = inquiry.userId;
@@ -860,40 +1049,16 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
     if (!inquiry) {
       return res.status(404).json({ error: 'Inquiry not found' });
     }
-    const reqUser = (req as any).user;
-    const reqUserRole = String(reqUser?.role || '').toLowerCase();
-    if (reqUser && !canAccessTenantRecord(req as any, inquiry.organizationId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant payment link generation denied' });
-    }
-    if (reqUserRole === 'user' && inquiry.userId !== reqUser?.id && String(inquiry.email || '').toLowerCase() !== String(reqUser?.email || '').toLowerCase()) {
-      return res.status(403).json({ error: 'Forbidden: You cannot generate a payment link for another user inquiry' });
-    }
-
     const finalAmount = Number(amount);
-    if (!Number.isFinite(finalAmount) || finalAmount <= 0) {
-      return res.status(400).json({ error: 'Invalid advance payment amount' });
-    }
-    const expectedQuote = Number(inquiry.netPrice || inquiry.customPrice || 0);
-    if (reqUserRole === 'user' && expectedQuote > 0 && (finalAmount < Math.min(1000, expectedQuote) || finalAmount > expectedQuote * 1.1)) {
-      return res.status(400).json({ error: 'Payment amount violates quote boundaries for this itinerary' });
-    }
+    const terms = await checkoutTerms(inquiry,finalAmount,req);
+    if (terms.error) return res.status(terms.status).json({error:terms.error});
+    const {quoteId,owner,total:expectedQuote} = terms;
 
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
-    // If Razorpay keys are not configured, fallback to simulation mode link
-    if (!keyId || !keySecret) {
-      console.warn('[Razorpay] Keys not configured. Generating mock simulation payment link...');
-      const mockLink = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/itinerary/${inquiry.id}?payment=success`;
-      realtimeBus.publish('PAYMENT_LINK_CREATED', {
-        inquiryId: inquiry.id,
-        amount: finalAmount,
-        checkoutUrl: mockLink,
-        customerName: inquiry.customerName,
-        isMock: true,
-        organizationId: inquiry.organizationId || null
-      }, { io: (req as any).io, tenantId: inquiry.organizationId || null });
-      return res.json({ sessionUrl: mockLink, isMock: true });
+    if (!keyId || !keySecret || !process.env.RAZORPAY_WEBHOOK_SECRET) {
+      return res.status(503).json({error:'Online payments are unavailable. Please contact the booking team.'});
     }
 
     // Call Razorpay API to generate Payment Link
@@ -908,11 +1073,11 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
         currency: 'INR',
         accept_partial: false,
         reference_id: inquiry.id,
-        description: `Advance deposit for Kashmir Tour Reservation - Curated for ${inquiry.customerName}`,
+        description: `${finalAmount === expectedQuote ? 'Full payment' : 'Deposit'} for ${inquiry.destination}`.slice(0,200),
         customer: {
           name: inquiry.customerName,
-          email: customerEmail || inquiry.email,
-          contact: inquiry.phone || '9999999999'
+          email: owner ? inquiry.email : customerEmail || inquiry.email,
+          contact: inquiry.phone || undefined
         },
         notify: {
           sms: true,
@@ -920,9 +1085,9 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
         },
         reminder_enable: true,
         notes: {
-          inquiryId: inquiry.id
+          inquiryId: inquiry.id,quoteId
         },
-        callback_url: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/itinerary/${inquiry.id}?payment=success`,
+        callback_url: storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}?payment=success`).href,
         callback_method: 'get'
       })
     });
@@ -1207,8 +1372,9 @@ export const getInquiryPayments = async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant payment ledger access denied' });
     }
 
+    const booking = inquiry.sourceCta === 'TRIP_REQUEST_WIZARD' ? await linkedBooking(prisma,inquiry) : null;
     const entries = await p.transactionLedger.findMany({
-      where: { bookingId: inquiryId },
+      where: booking ? { bookingId: booking.id, organizationId: inquiry.organizationId } : { bookingId: inquiry.id },
       orderBy: { createdAt: 'desc' }
     });
     res.json(entries);
@@ -1279,7 +1445,7 @@ export const getPaymentLedger = async (req: Request, res: Response) => {
       const desc = String(entry.description || '');
       const isPending = desc.toLowerCase().startsWith('pending');
       const derivedStatus =
-        entry.type === 'DEBIT' ? 'FAILED' : isPending ? 'PENDING' : 'VERIFIED';
+        isRefundEntry(entry) ? 'REFUNDED' : entry.type === 'DEBIT' ? 'FAILED' : isPending ? 'PENDING' : 'VERIFIED';
 
       return {
         ...entry,
@@ -1289,9 +1455,10 @@ export const getPaymentLedger = async (req: Request, res: Response) => {
       };
     });
 
-    const totalCollected = enriched
-      .filter((e) => e.derivedStatus === 'VERIFIED')
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const totalCollected = enriched.reduce((sum, e) => {
+      const sign = e.derivedStatus === 'VERIFIED' ? 1 : e.derivedStatus === 'REFUNDED' ? -1 : 0;
+      return sum + sign * Math.round(e.amount * 100);
+    }, 0) / 100;
     const totalPendingAmount = enriched
       .filter((e) => e.derivedStatus === 'PENDING')
       .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
@@ -1362,6 +1529,9 @@ export const verifyManualPayment = async (req: Request, res: Response) => {
     }
     if (!canAccessTenantRecord(req as any, inquiry.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant payment verification denied' });
+    }
+    if (inquiry.sourceCta === 'TRIP_REQUEST_WIZARD') {
+      return res.status(409).json({ error: 'This quote requires payment verification through the trip itinerary.' });
     }
 
     const existingTx = await p.transactionLedger.findUnique({

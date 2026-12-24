@@ -3,6 +3,8 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
 import { LeadScoringService } from '../services/leadScoringService';
+import { reservationSummarySelect, resolveScopedHotelWhere } from '../lib/propertyScope';
+import { hasAcceptedQuote, hasPaymentReview, MarketplaceBookingConflict } from '../services/marketplace/checkout';
 import {
   DEFAULT_TENANT_ID,
   withStrictTenantScope,
@@ -225,7 +227,8 @@ export const getLeadDetail = async (req: AuthRequest, res: Response) => {
           take: 30
         },
         hotelReservations: {
-          include: { hotel: true }
+          where: resolveScopedHotelWhere(withStrictTenantScope({}, req.tenantId), req.user).where,
+          select: reservationSummarySelect,
         },
         cabReservations: {
           include: { cab: true }
@@ -248,6 +251,7 @@ export const getLeadDetail = async (req: AuthRequest, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant lead access denied' });
     }
 
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json(lead);
   } catch (error) {
     console.error('getLeadDetail error:', error);
@@ -458,6 +462,7 @@ export const updateLeadStage = async (req: AuthRequest, res: Response) => {
 
     res.json(updated);
   } catch (error: any) {
+    if (error instanceof MarketplaceBookingConflict) return res.status(409).json({ error: error.message });
     if (error instanceof InvalidPipelineStageError || error?.statusCode === 400) {
       return res.status(400).json({ error: error.message });
     }
@@ -893,6 +898,10 @@ export const mergeDuplicateLead = async (req: AuthRequest, res: Response) => {
     if (!canAgentAccessLead(req, master) || !canAgentAccessLead(req, duplicate)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant lead merge denied' });
     }
+    if (duplicate.sourceCta === 'TRIP_REQUEST_WIZARD' &&
+        (await hasAcceptedQuote(prisma, duplicate.id) || await hasPaymentReview(prisma, duplicate.id))) {
+      return res.status(409).json({ error: 'Keep this trip separate to preserve its quote and payment history.' });
+    }
 
     // Re-link notes, reminders, activities, and messages to master lead
     await prisma.$transaction([
@@ -909,7 +918,7 @@ export const mergeDuplicateLead = async (req: AuthRequest, res: Response) => {
         data: { inquiryId: master.id }
       }),
       prisma.inquiry.update({
-        where: { id: duplicate.id },
+        where: { id: duplicate.id, updatedAt: duplicate.updatedAt },
         data: {
           status: 'Lost',
           leadStage: 'CANCELLED',

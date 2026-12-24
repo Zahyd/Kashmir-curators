@@ -25,6 +25,7 @@ import {
   dispatchGuestVoucher,
   resendReservationEmail,
   getReservationEmailLogs,
+  releaseInterruptedEmail,
   managerOverrideStatus,
 } from '../controllers/hotelReservationController';
 import {
@@ -41,6 +42,10 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { authenticateSseStream } from '../lib/sseTickets';
 
 const router = Router();
+router.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  next();
+});
 const hospRead = authorizeRoles('admin', 'operations', 'hospitality', 'finance', 'sales');
 const hospMutate = authorizeRoles('admin', 'operations', 'hospitality');
 const hospAdminOps = authorizeRoles('admin', 'operations');
@@ -88,6 +93,7 @@ const updateReservationSchema = z
 const checkInSchema = z
   .object({
     assignedRoomNumber: z.string().trim().max(40).optional().nullable(),
+    assignedRoomNumbers: z.array(z.string().trim().min(1).max(40)).min(1).max(100).optional(),
     guestIdType: z.string().trim().max(60).optional().nullable(),
     guestIdNumber: z.string().trim().max(80).optional().nullable(),
   })
@@ -167,6 +173,7 @@ router.get('/operations/kpi-summary', authenticateToken, hospRead, getHospitalit
 router.get(['/', '/reservations'], authenticateToken, hospRead, getReservations);
 router.get(['/:id', '/reservations/:id'], authenticateToken, hospRead, getReservationById);
 router.get(['/:id/email-logs', '/reservations/:id/email-logs'], authenticateToken, hospRead, getReservationEmailLogs);
+router.post('/reservations/:id/email-logs/:dispatchId/release', authenticateToken, hospMutate, releaseInterruptedEmail);
 router.post(['/', '/reservations'], authenticateToken, hospMutate, validateRequest({ body: createReservationSchema }), createReservation);
 router.patch(['/:id', '/reservations/:id'], authenticateToken, hospMutate, validateRequest({ body: updateReservationSchema }), updateReservation);
 router.post(['/:id/confirm', '/reservations/:id/confirm'], authenticateToken, hospMutate, confirmReservation);

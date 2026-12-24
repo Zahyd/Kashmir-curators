@@ -261,6 +261,10 @@ export function createInMemoryPrisma() {
         return row.inquiryId ? db.inquiry.find((i) => i.id === row.inquiryId) || null : null;
       case 'hotelReservation.emailDispatches':
         return db.emailDispatchRecord.filter((e) => e.reservationId === row.id);
+      case 'emailDispatchRecord.reservation':
+      case 'aiAgentActionLog.reservation':
+      case 'inboundEmailLog.reservation':
+        return db.hotelReservation.find((r) => r.id === row.reservationId) || null;
       case 'cabReservation.inquiry':
         return row.inquiryId ? db.inquiry.find((i) => i.id === row.inquiryId) || null : null;
       case 'cabReservation.user':
@@ -462,7 +466,7 @@ export function createInMemoryPrisma() {
         hotel: 'hotel',
         inquiry: 'inquiry',
         driverProfile: 'driverProfile',
-        reservation: 'cabReservation',
+        reservation: inferRelationModel(model, 'reservation'),
         room: 'hotelRoom',
         user: 'user',
         organization: 'organization',
@@ -582,6 +586,7 @@ export function createInMemoryPrisma() {
       case 'cabs':
         return 'cab';
       case 'reservation':
+        return parentModel === 'cabDispatchOffer' ? 'cabReservation' : 'hotelReservation';
       case 'cabReservations':
         return 'cabReservation';
       case 'reservations':

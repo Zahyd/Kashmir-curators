@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../lib/prisma';
 import { withStrictTenantScope } from '../lib/tenant';
+import { isRefundEntry } from '../lib/paymentLedger';
 
 export const getFinanceTransactions = async (req: AuthRequest, res: Response) => {
   try {
@@ -18,18 +19,17 @@ export const getFinanceTransactions = async (req: AuthRequest, res: Response) =>
 
 export const getFinanceOverview = async (req: AuthRequest, res: Response) => {
   try {
-    const p = prisma as any;
     const [bookings, inquiries, hotelReservations] = await Promise.all([
       prisma.booking.findMany({
-        where: withStrictTenantScope({ NOT: { status: 'cancelled' } }, req.tenantId),
+        where: withStrictTenantScope({ status: { notIn: ['cancelled', 'refunded'] } }, req.tenantId),
         select: { id: true, totalAmount: true }
       }),
-      p.inquiry.findMany({
-        where: withStrictTenantScope({}, req.tenantId),
+      prisma.inquiry.findMany({
+        where: withStrictTenantScope({ leadStage: { notIn: ['CANCELLED', 'LOST'] } }, req.tenantId),
         select: { id: true }
       }),
       prisma.hotelReservation.findMany({
-        where: withStrictTenantScope({}, req.tenantId),
+        where: withStrictTenantScope({ status: { notIn: ['Cancelled', 'Rejected'] } }, req.tenantId),
         select: { totalAmount: true }
       })
     ]);
@@ -40,17 +40,19 @@ export const getFinanceOverview = async (req: AuthRequest, res: Response) => {
       ...inquiries.map((i: any) => i.id)
     ]));
 
-    const creditEntries = refIds.length > 0
-      ? await p.transactionLedger.findMany({
-          where: { bookingId: { in: refIds }, type: 'CREDIT' },
-          select: { amount: true, description: true }
-        }).catch(() => [])
+    const entries = refIds.length > 0
+      ? await prisma.transactionLedger.findMany({
+          where: { bookingId: { in: refIds } },
+          select: { type: true, amount: true, description: true }
+        })
       : [];
 
-    const advancePaid = (creditEntries as any[])
-      .filter((e) => !String(e.description || '').toLowerCase().startsWith('pending'))
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    const balanceDues = Math.max(0, totalRevenue - advancePaid);
+    const advancePaid = entries.reduce((sum, entry) => {
+      const paise = Math.round(entry.amount * 100);
+      if (isRefundEntry(entry)) return sum - paise;
+      return entry.type === 'CREDIT' && !/^pending/i.test(entry.description || '') ? sum + paise : sum;
+    }, 0) / 100;
+    const balanceDues = Math.max(0, Math.round((totalRevenue - advancePaid) * 100) / 100);
     const hotelCost = hotelReservations.reduce((sum, r) => sum + (r.totalAmount || 0), 0);
 
     res.json({

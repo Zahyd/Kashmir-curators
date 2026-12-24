@@ -414,6 +414,8 @@ describe('Phase 0 Security, Tenant Isolation, Financial & Webhook Integrity', ()
     await inMemoryPrisma.hotelReservation.create({
       data: {
         bookingRef: 'KC-RES-A1',
+        secureToken: 'private-reception-link',
+        guestIdNumber: 'private-id-number',
         hotelId: hotelA.id,
         hotelName: hotelA.name,
         guestName: 'Guest A',
@@ -447,6 +449,12 @@ describe('Phase 0 Security, Tenant Isolation, Financial & Webhook Integrity', ()
     assert.equal(bookingsRes.status, 200);
     assert.equal(bookingsRes.body.reservations.length, 1);
     assert.equal(bookingsRes.body.reservations[0].hotelId, hotelA.id);
+    assert.equal(bookingsRes.body.reservations[0].secureToken, undefined);
+    assert.equal(bookingsRes.body.reservations[0].guestIdNumber, undefined);
+    const stats = await reqJson('GET', '/api/vendors/stats', { token: vendorAToken });
+    assert.equal(stats.status, 200);
+    assert.equal(stats.body.recentBookings[0].hotelId, hotelA.id);
+    assert.equal(stats.body.recentBookings[0].secureToken, undefined);
 
     // Creating a vendor listing ignores client status override and forces PENDING moderation
     const listingRes = await reqJson('POST', '/api/vendors/listings', {
@@ -721,7 +729,8 @@ describe('Phase 0 Security, Tenant Isolation, Financial & Webhook Integrity', ()
         headers: { 'x-webhook-secret': 'inbound_sec_test_123' },
         body: { from: 'hotel@test.com', subject: 'Re: Inquiry', text: 'Confirmation pending check' },
       });
-      assert.notEqual(emailAccept.status, 401);
+      assert.equal(emailAccept.status, 200);
+      assert.ok(emailAccept.body.result.inboundLogId);
 
       // 3. Cross-tenant CRM lead assignment is blocked
       const orgA = await inMemoryPrisma.organization.create({

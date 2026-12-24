@@ -9,6 +9,7 @@ import { LeadScoringService } from '../services/leadScoringService';
 import { emailQueueService } from '../services/emailQueueService';
 import { withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord } from '../lib/tenant';
 import { realtimeBus } from '../lib/realtimeBus';
+import { advanceInr, canFulfilRequest, canPayProposal, guardQuotedTerms, hasAcceptedQuote, hasPaymentReview, linkedBooking, MarketplaceBookingConflict } from '../services/marketplace/checkout';
 
 
 export const getInquiries = async (req: any, res: Response) => {
@@ -364,6 +365,9 @@ export const enrichLeadProfile = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Lead profile not found' });
     }
 
+    if (existing.sourceCta === 'TRIP_REQUEST_WIZARD') {
+      return res.status(409).json({ error: 'Submit changes through a new trip request.' });
+    }
     const terminalStages = new Set(['CONFIRMED', 'PAYMENT_RECEIVED', 'LOST', 'ARCHIVED']);
     if (
       terminalStages.has(String(existing.leadStage || '').toUpperCase()) &&
@@ -598,6 +602,9 @@ export const updateInquiry = async (req: Request, res: Response) => {
     }
 
     const data: any = {};
+    if (existing.sourceCta === 'TRIP_REQUEST_WIZARD' && status !== undefined && status !== existing.status) {
+      return res.status(409).json({ error: 'Use the trip stage to update the booking status.' });
+    }
     if (status !== undefined) data.status = String(status);
     if (assignedTo !== undefined) data.assignedTo = assignedTo ? String(assignedTo) : null;
     if (priority !== undefined) data.priority = priority ? String(priority) : null;
@@ -626,8 +633,9 @@ export const updateInquiry = async (req: Request, res: Response) => {
     if (transportPreference !== undefined) data.transportPreference = transportPreference ? String(transportPreference) : null;
     if (notes !== undefined) data.notes = notes ? String(notes) : null;
 
+    await guardQuotedTerms(prisma, existing, data);
     const inquiry = await p.inquiry.update({
-      where: { id: req.params.id },
+      where: { id: req.params.id, ...(existing.sourceCta === 'TRIP_REQUEST_WIZARD' ? { updatedAt: existing.updatedAt } : {}) },
       data
     });
 
@@ -658,6 +666,7 @@ export const updateInquiry = async (req: Request, res: Response) => {
 
     res.json(inquiry);
   } catch (error: any) {
+    if (error instanceof MarketplaceBookingConflict) return res.status(409).json({ error: error.message });
     if (error?.code === 'P2025' || error?.message?.includes('P2025') || (error?.message && error.message.includes('Record to update not found'))) {
       return res.status(404).json({ error: 'Inquiry not found' });
     }
@@ -677,9 +686,12 @@ export const sendProposal = async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant proposal dispatch denied' });
     }
     
+    if (existing.sourceCta === 'TRIP_REQUEST_WIZARD' && await hasAcceptedQuote(prisma, existing.id)) {
+      return res.status(409).json({ error: 'The traveller has already accepted a quote for this request.' });
+    }
     // 1. Update the status in DB
     const inquiry = await p.inquiry.update({
-      where: { id: req.params.id },
+      where: { id: req.params.id, updatedAt: existing.updatedAt },
       data: { status: 'Quote Sent' }
     });
 
@@ -701,6 +713,13 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
       where: { id },
       select: {
         id: true,
+        userId:true,
+        sourceCta:true,
+        intentQuery:true,
+        adultsCount:true,
+        childrenCount:true,
+        travelStartDate:true,
+        travelEndDate:true,
         customerName: true,
         destination: true,
         duration: true,
@@ -758,9 +777,48 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
         }
       : null;
 
-    const { organization: _orgSecretFree, ...safeInquiry } = inquiry;
+    const { organization: _orgSecretFree, userId, sourceCta, intentQuery, adultsCount, childrenCount, ...safeInquiry } = inquiry;
+    const marketplace = sourceCta === 'TRIP_REQUEST_WIZARD';
+    const quote = marketplace && inquiry.organizationId ? await prisma.inquiryQuote.findFirst({
+      where:{inquiryId:inquiry.id,organizationId:inquiry.organizationId,status:'ACCEPTED'},
+      select:{id:true,currency:true,title:true,priceInr:true,summary:true,inclusionsJson:true,cancellationPolicy:true,validUntil:true},
+    }) : null;
+    const { id: _quoteId, currency, ...quoteTerms } = quote || {};
+    // Only return a booking state, never a private booking or ledger record.
+    let bookingStatus: string | null = null;
+    let bookingNeedsReview = false;
+    let paymentUnderReview = false;
+    if (marketplace) {
+      const booking = quote ? await linkedBooking(prisma, inquiry, quote) : null;
+      if (booking?.paymentVerified) {
+        bookingStatus = booking.status;
+        bookingNeedsReview = booking.status === 'pending' && booking.details.needsReview === true;
+        paymentUnderReview = !['cancelled', 'refunded'].includes(booking.status) &&
+          (booking.refundedPaise > 0 || await hasPaymentReview(prisma, inquiry.id));
+      } else {
+        paymentUnderReview = !!booking || await hasPaymentReview(prisma, inquiry.id);
+      }
+    } else if (userId && ['PAYMENT_RECEIVED','CONFIRMED','COMPLETED','CANCELLED'].includes(inquiry.leadStage)) {
+      const booking = await p.booking.findFirst({
+        where:{userId,organizationId:inquiry.organizationId,details:{contains:`"inquiryId":"${inquiry.id}"`}},
+        select:{status:true,details:true},orderBy:{createdAt:'desc'},
+      });
+      try {
+        if (booking && JSON.parse(booking.details)?.inquiryId === inquiry.id) bookingStatus = booking.status;
+      } catch { /* Legacy unstructured notes cannot establish confirmation. */ }
+    }
+    const total = Number(inquiry.netPrice);
+    res.setHeader('Cache-Control','private, no-store');
     res.json({
       ...safeInquiry,
+      bookingStatus,
+      bookingNeedsReview,
+      paymentUnderReview,
+      acceptedQuote: quote ? quoteTerms : null,
+      canPay: canPayProposal(inquiry) && (!marketplace ||
+        (!!userId && !bookingStatus && !paymentUnderReview && currency === 'INR' && Number(quote?.priceInr) === total &&
+          (!quote?.validUntil || quote.validUntil > new Date()) && await canFulfilRequest(inquiry))),
+      depositInr:advanceInr(total),
       ...(organizationBranding ? { organizationBranding } : {}),
     });
   } catch (error: any) {
@@ -781,6 +839,10 @@ export const deleteInquiry = async (req: Request, res: Response) => {
     if (!canAccessTenantRecord(req as any, existing.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant inquiry deletion denied' });
     }
+    if (existing.sourceCta === 'TRIP_REQUEST_WIZARD' &&
+        (await hasAcceptedQuote(prisma, existing.id) || await hasPaymentReview(prisma, existing.id))) {
+      return res.status(409).json({ error: 'Retain this inquiry for its accepted quote and payment history.' });
+    }
 
     // Delete any linked hotel reservations, then delete the inquiry
     await p.$transaction([
@@ -788,7 +850,7 @@ export const deleteInquiry = async (req: Request, res: Response) => {
         where: { inquiryId: id }
       }),
       p.inquiry.delete({
-        where: { id }
+        where: { id, updatedAt: existing.updatedAt }
       })
     ]);
 
@@ -803,6 +865,7 @@ export const deleteInquiry = async (req: Request, res: Response) => {
 
     res.json({ success: true, message: 'Inquiry permanently deleted' });
   } catch (error: any) {
+    if (error?.code === 'P2025') return res.status(409).json({ error: 'The inquiry changed. Refresh before deleting.' });
     console.error('Delete inquiry error:', error.message);
     res.status(500).json({ error: 'Failed to delete inquiry' });
   }

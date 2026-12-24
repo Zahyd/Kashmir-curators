@@ -47,6 +47,29 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
     assert.equal(listRes.status, 200);
     assert.equal(listRes.body.length, 1);
     assert.deepEqual(listRes.body[0].amenities, ['Heated Pool', 'Bukhari', 'Ski-In']);
+    assert.equal(listRes.body[0].receptionEmail, undefined);
+    await inMemoryPrisma.hotel.update({ where: { id: hotelId }, data: { bankAccountNumber: 'private-account' } });
+    for (const [id, hidden] of [
+      ['private', { visibilityScope: 'PRIVATE_TENANT' }],
+      ['inactive', { isActive: false }],
+      ['unverified', { moderationStatus: 'PENDING' }],
+    ] as const) {
+      await inMemoryPrisma.hotel.create({ data: { id, name: id, ...hidden } });
+      assert.equal((await srv.request('GET', `/api/hotels/${id}`)).status, 404);
+    }
+    const directory = '/api/hotels?all=true';
+    const full = await srv.request('GET', directory, { token: adminToken });
+    assert.equal(full.body.find((hotel: any) => hotel.id === hotelId).bankAccountNumber, 'private-account');
+    const publicList = await srv.request('GET', directory);
+    assert.equal(publicList.body.length, 1);
+    assert.equal(publicList.body[0].bankAccountNumber, undefined);
+    const publicDetail = await srv.request('GET', `/api/hotels/${hotelId}`);
+    assert.equal(publicDetail.body.name, hotelRes.body.name);
+    assert.equal(publicDetail.body.receptionEmail, undefined);
+    assert.equal(publicDetail.body.bankAccountNumber, undefined);
+    const detail = await srv.request('GET', `/api/hotels/${hotelId}`, { token: makeToken('hospitality') });
+    assert.equal(detail.body.receptionEmail, 'frontdesk@khyber.test');
+    assert.equal(detail.body.bankAccountNumber, undefined);
 
     // Create room category & 2 rooms (one clean, one maintenance)
     const catRes = await srv.request('POST', '/api/hotels/operations/categories', {
@@ -66,6 +89,12 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
       body: { hotelId, categoryId: catRes.body.id, roomNumber: '102', floor: '1', status: 'MAINTENANCE', operationalStatus: 'UNDER_MAINTENANCE', housekeeping: 'DIRTY' },
     });
     assert.equal(room102.status, 201);
+    assert.equal((await srv.request('POST', '/api/hotels/operations/rooms', {
+      token: adminToken, body: { hotelId, categoryId: catRes.body.id, roomNumber: ' 101 ' },
+    })).status, 409);
+    assert.equal((await srv.request('PATCH', `/api/hotels/operations/rooms/${room102.body.id}`, {
+      token: adminToken, body: { roomNumber: '101' },
+    })).status, 409);
 
     const dashRes = await srv.request('GET', `/api/hotels/operations/dashboard?hotelId=${hotelId}`, {
       token: adminToken,

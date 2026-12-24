@@ -5,12 +5,14 @@ import prisma from '../lib/prisma';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { computePortalAccessForIdentity, emitPermissionSync } from '../lib/portalAccess';
 import { DEFAULT_TENANT_ID, canAccessTenantRecord, isPlatformPrivilegedUser, resolveWriteTenantId, withStrictTenantScope } from '../lib/tenant';
-import { upsertSupplyAllotment } from '../lib/inventoryExchange';
+import { InventoryConflictError, upsertSupplyAllotment } from '../lib/inventoryExchange';
+import { canAccessScopedHotel, parsePermittedHotelIds, reservationSummarySelect, resolveScopedHotelWhere } from '../lib/propertyScope';
 import {
   ALLOWED_VENDOR_CATEGORIES,
   formatZodError,
   onboardVendorSchema,
   registerVendorSchema,
+  supplyAllotmentSchema,
   updateVendorApplicationSchema,
 } from '../validators/vendorValidators';
 
@@ -957,7 +959,7 @@ async function resolveVendorOwnershipScope(req: any) {
 
   if (isStaff) {
     const hotels = await prisma.hotel.findMany({
-      where: withStrictTenantScope({}, req.tenantId),
+      where: resolveScopedHotelWhere(withStrictTenantScope({}, req.tenantId), req.user, null, 'id').where,
       select: { id: true },
     });
     return {
@@ -973,7 +975,7 @@ async function resolveVendorOwnershipScope(req: any) {
     ? await prisma.supplier.findFirst({ where: { OR: [{ userId }, ...(userEmail ? [{ email: userEmail }] : [])] } })
     : null;
   const listings = userId
-    ? await prisma.vendorListing.findMany({ where: { vendorId: userId }, select: { id: true } })
+    ? await prisma.vendorListing.findMany({ where: { vendorId: { in: await listingOwnerIds(userId) } }, select: { id: true } })
     : [];
 
   const hotelOwnershipOr: any[] = [];
@@ -998,7 +1000,7 @@ async function resolveVendorOwnershipScope(req: any) {
   return {
     isStaff: false,
     userId,
-    hotelIds: ownedHotels.map((h) => h.id),
+    hotelIds: ownedHotels.filter(h => canAccessScopedHotel(req.user, h.id)).map(h => h.id),
     listingIds: listings.map((l) => l.id),
     tenantId: userOrgId,
   };
@@ -1017,14 +1019,12 @@ export const getVendorBookings = async (req: any, res: Response) => {
             where: { hotelId: { in: scope.hotelIds } },
             take: 25,
             orderBy: { createdAt: 'desc' },
-            include: {
-              hotel: { select: { id: true, name: true, location: true } },
-            },
+            select: reservationSummarySelect,
           })
         : [];
 
     let bookings: any[] = [];
-    if (scope.isStaff) {
+    if (scope.isStaff && !parsePermittedHotelIds(req.user?.propertyScope)) {
       bookings = await prisma.booking.findMany({
         where: withStrictTenantScope({}, scope.tenantId),
         take: 25,
@@ -1055,6 +1055,7 @@ export const getVendorBookings = async (req: any, res: Response) => {
       });
     }
 
+    res.setHeader('Cache-Control', 'private, no-store');
     res.json({ reservations, bookings });
   } catch (error: any) {
     console.error('getVendorBookings error:', error.message);
@@ -1215,6 +1216,7 @@ export const getVendorDashboardStats = async (req: any, res: Response) => {
             where: { hotelId: { in: scope.hotelIds } },
             take: 15,
             orderBy: { createdAt: 'desc' },
+            select: reservationSummarySelect,
           })
         : [];
 
@@ -1347,11 +1349,28 @@ export const verifyVendor = async (req: any, res: Response) => {
   }
 };
 
+// Older listings use a Supplier ID; newer listings use its User ID.
+async function listingOwnerIds(userId: string) {
+  const suppliers = await prisma.supplier.findMany({ where: { userId }, select: { id: true } });
+  return [userId, ...suppliers.map(supplier => supplier.id)];
+}
+
 export const getSupplyAllotments = async (req: any, res: Response) => {
   try {
     const { itemId, entityType } = req.query;
     const isStaff = ['admin', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     const where: any = isStaff ? withStrictTenantScope({}, req.tenantId) : { organizationId: req.user?.organizationId || req.tenantId || null };
+    const permittedHotels = parsePermittedHotelIds(req.user?.propertyScope);
+    if (permittedHotels) where.hotelId = { in: permittedHotels };
+    if (!isStaff) {
+      const listings = await prisma.vendorListing.findMany({
+        where: { vendorId: { in: await listingOwnerIds(req.user.id) } }, select: { id: true },
+      });
+      where.AND = [{ OR: [
+        { vendorListingId: null },
+        { vendorListingId: { in: listings.map(listing => listing.id) } },
+      ] }];
+    }
 
     if (entityType) where.entityType = String(entityType).toUpperCase();
     if (itemId) {
@@ -1378,13 +1397,13 @@ export const getSupplyAllotments = async (req: any, res: Response) => {
 
 export const saveSupplyAllotments = async (req: any, res: Response) => {
   try {
-    const { entityType, itemId, roomCategory, startDate, endDate, totalUnits, netRate, isBlocked } = req.body || {};
-    if (!entityType || !itemId || !startDate || totalUnits === undefined) {
-      return res.status(400).json({ error: 'entityType, itemId, startDate, and totalUnits are required' });
-    }
+    const parsed = supplyAllotmentSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json(formatZodError(parsed.error));
+    const { entityType: normalizedType, itemId: id, roomCategory, startDate, endDate, totalUnits, netRate, isBlocked } = parsed.data;
 
-    const normalizedType = String(entityType).trim().toUpperCase();
-    const id = String(itemId).trim();
+    if (!['HOTEL', 'HOUSEBOAT'].includes(normalizedType) && parsePermittedHotelIds(req.user?.propertyScope)) {
+      return res.status(403).json({ error: 'Only the assigned properties can be managed with this key.' });
+    }
     const isStaff = ['admin', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     const callerOrg = req.user?.organizationId ? String(req.user.organizationId) : req.tenantId || null;
 
@@ -1392,28 +1411,30 @@ export const saveSupplyAllotments = async (req: any, res: Response) => {
     if (normalizedType === 'HOTEL' || normalizedType === 'HOUSEBOAT') {
       const h = await prisma.hotel.findUnique({ where: { id } });
       if (!h) return res.status(404).json({ error: 'Hotel not found' });
-      if (!isStaff && h.organizationId && callerOrg && h.organizationId !== callerOrg) {
+      if (!canAccessTenantRecord(req, h.organizationId) || !canAccessScopedHotel(req.user, id) ||
+          (!isStaff && (!h.organizationId || h.organizationId !== req.user?.organizationId))) {
         return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
       }
       entityOrgId = h.organizationId || callerOrg;
     } else if (normalizedType === 'CAB') {
       const c = await prisma.cab.findUnique({ where: { id } });
       if (!c) return res.status(404).json({ error: 'Cab not found' });
-      if (!isStaff && c.organizationId && callerOrg && c.organizationId !== callerOrg) {
+      if (!canAccessTenantRecord(req, c.organizationId) || (!isStaff && (!c.organizationId || c.organizationId !== req.user?.organizationId))) {
         return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
       }
       entityOrgId = c.organizationId || callerOrg;
     } else if (normalizedType === 'PACKAGE') {
       const pkg = await prisma.package.findUnique({ where: { id } });
       if (!pkg) return res.status(404).json({ error: 'Package not found' });
-      if (!isStaff && pkg.organizationId && callerOrg && pkg.organizationId !== callerOrg) {
+      if (!canAccessTenantRecord(req, pkg.organizationId) || (!isStaff && (!pkg.organizationId || pkg.organizationId !== req.user?.organizationId))) {
         return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
       }
       entityOrgId = pkg.organizationId || callerOrg;
     } else if (normalizedType === 'LISTING') {
       const vl = await prisma.vendorListing.findUnique({ where: { id } });
       if (!vl) return res.status(404).json({ error: 'Listing not found' });
-      if (!isStaff && vl.vendorId !== req.user?.id && vl.organizationId !== callerOrg) {
+      if (!canAccessTenantRecord(req, vl.organizationId) ||
+          (!isStaff && !(await listingOwnerIds(req.user.id)).includes(vl.vendorId))) {
         return res.status(403).json({ error: 'Forbidden: Cross-tenant allotment mutation denied' });
       }
       entityOrgId = vl.organizationId || callerOrg;
@@ -1427,14 +1448,15 @@ export const saveSupplyAllotments = async (req: any, res: Response) => {
       roomCategory,
       organizationId: entityOrgId,
       startDate,
-      endDate: endDate || startDate,
-      totalUnits: Number(totalUnits),
-      netRate: netRate !== undefined ? Number(netRate) : undefined,
+      endDate: endDate ?? startDate,
+      totalUnits,
+      netRate,
       isBlocked,
     });
 
     return res.status(200).json({ success: true, allotments: updated });
   } catch (error: any) {
+    if (error instanceof InventoryConflictError) return res.status(409).json({ error: error.message, code: error.code });
     console.error('saveSupplyAllotments error:', error.message);
     return res.status(500).json({ error: 'Failed to save inventory allotments' });
   }

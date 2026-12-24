@@ -1,5 +1,17 @@
 import { Request } from 'express';
 
+// Private links must never derive their destination from request headers.
+export function storefrontUrl(path: string) {
+  const origin = new URL(process.env.FRONTEND_URL || 'https://kashmir-curators.vercel.app');
+  const url = new URL(path, origin);
+  const local = process.env.NODE_ENV !== 'production' && url.protocol === 'http:' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.origin !== origin.origin || url.username || url.password || (url.protocol !== 'https:' && !local)) {
+    throw new Error('Booking links require an HTTPS storefront URL.');
+  }
+  return url;
+}
+
 const DEFAULT_FALLBACK_PUBLIC_URL =
   process.env.PUBLIC_APP_URL ||
   process.env.FRONTEND_URL ||

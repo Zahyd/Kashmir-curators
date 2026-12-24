@@ -2,7 +2,7 @@ import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { PrismaClient } from '@prisma/client';
-import appPrisma from '../../src/lib/prisma';
+import appPrisma, { getCronLockDb } from '../../src/lib/prisma';
 import { cronService } from '../../src/services/cronService';
 import { findPortalAccessKeyByRawKey, hashPortalAccessKey } from '../../src/lib/portalKeyUtils';
 import { backfillTenantSpine, syncUserOrganizationMembership } from '../../src/lib/tenantBackfill';
@@ -77,6 +77,7 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
       .deleteMany({ where: { id: { in: createdOrgIds } } })
       .catch(() => null);
     await lockHolder.$disconnect();
+    await getCronLockDb().$disconnect();
     await prisma.$disconnect();
     await appPrisma.$disconnect();
   });
@@ -293,6 +294,26 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
     assert.equal(ranAfterRelease, true);
   });
 
+  it('keeps a job exclusive across pooled calls and releases the lock on failure and success', async () => {
+    const job = `pg-failure-${runSuffix}`;
+    const probe = async () => {
+      const [row] = await prisma.$queryRaw<Array<{ locked: boolean }>>`
+        SELECT pg_try_advisory_xact_lock(hashtext(${`kc-cron:${job}`})) AS locked
+      `;
+      return row.locked;
+    };
+    await assert.rejects(cronService.runWithAdvisoryLock(job, async () => {
+      assert.equal(await probe(), false);
+      assert.equal(await cronService.runWithAdvisoryLock(job, async () => assert.fail('duplicate job')), false);
+      throw new Error('job interrupted');
+    }), /job interrupted/);
+    assert.equal(await probe(), true);
+    assert.equal(await cronService.runWithAdvisoryLock(job, async () => {
+      assert.equal(await probe(), false);
+    }), true);
+    assert.equal(await probe(), true);
+  });
+
   it('verifies Phase 2 PostgreSQL tables/columns and serializes concurrent InventoryAllotment holds via FOR UPDATE', async () => {
     const tables = (await prisma.$queryRaw`
       SELECT table_name
@@ -388,13 +409,17 @@ describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', 
       assert.equal(slot.heldUnits, 2);
       assert.equal(slot.bookedUnits, 0);
     }
+    await assert.rejects(upsertSupplyAllotment({
+      entityType: 'HOTEL', itemId: hotel.id, roomCategory: 'SUITE', organizationId: buyerOrg.id,
+      startDate, endDate, totalUnits: 1, db: prisma,
+    }), InventoryConflictError);
 
     // Expire active holds and confirm heldUnits returns cleanly to 0
     await prisma.rateHold.updateMany({
       where: { hotelId: hotel.id },
       data: { expiresAt: new Date(Date.now() - 60_000) },
     });
-    const released = await expireStaleRateHolds(prisma, new Date());
+    const released = await expireStaleRateHolds(prisma, new Date(), hotel.id);
     assert.equal(released, 2);
 
     const allotmentsAfterExpiry = await prisma.inventoryAllotment.findMany({

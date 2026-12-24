@@ -1,5 +1,6 @@
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
+import { marketplaceReference, MarketplaceBookingConflict } from './marketplace/checkout';
 
 export interface AlternativeRecommendation {
   alternativeDestination: string;
@@ -246,6 +247,12 @@ export class DisruptionService {
         booking = await tx.booking.findUnique({
           where: { id: impact.bookingId }
         });
+        // A marketplace total can include an unpaid balance. The generic
+        // full-value credit and reroute flows cannot amend an accepted stay.
+        if (booking && marketplaceReference(booking.details) &&
+            ['WALLET_CREDITED', 'REROUTED'].includes(params.resolutionType)) {
+          throw new MarketplaceBookingConflict('Review the captured payment and supplier reservation with the operator first.');
+        }
       }
 
       // If Wallet Credit is chosen, deposit into customer wallet

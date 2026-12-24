@@ -41,7 +41,7 @@ import {
   updateSeasonalRate,
   deleteSeasonalRate,
 } from '../controllers/hotelController';
-import { authenticateToken } from '../middleware/authMiddleware';
+import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 import { validateRequest } from '../middleware/validate';
 import { cacheResponse, invalidateRouteCache } from '../lib/cache';
@@ -168,7 +168,7 @@ router.delete('/operations/tariffs/:id', authenticateToken, financeAdminRoles, d
 // Physical Hotel Rooms & Housekeeping
 router.get('/operations/rooms', authenticateToken, hospReadRoles, getHotelRooms);
 router.post('/operations/rooms', authenticateToken, hospMutateRoles, validateRequest({ body: createRoomSchema }), createHotelRoom);
-router.patch('/operations/rooms/:id', authenticateToken, hospMutateRoles, updateHotelRoom);
+router.patch('/operations/rooms/:id', authenticateToken, hospMutateRoles, validateRequest({ body: createRoomSchema.partial() }), updateHotelRoom);
 router.delete('/operations/rooms/:id', authenticateToken, hospMutateRoles, deleteHotelRoom);
 
 // Maintenance Request logging
@@ -201,9 +201,18 @@ router.delete('/operations/winter-ops/:id', authenticateToken, hospMutateRoles, 
 router.get('/operations/reviews', authenticateToken, hospReadRoles, getHotelReviews);
 router.post('/operations/reviews', authenticateToken, hospMutateRoles, createHotelReview);
 
-// Base Hotel CRUD (GET / & GET /:id remain public for storefront)
-router.get('/', cacheResponse(300), getHotels);
-router.get('/:id', cacheResponse(300), getHotelById);
+// Staff use the same directory URLs as the storefront. Only anonymous
+// public listings may use the shared cache, even within a single tenant.
+const publicHotelCache = cacheResponse(300);
+const hotelDirectory: import('express').RequestHandler = (req, res, next) => {
+  if (req.headers.authorization || req.headers['x-portal-key'] || (req as any).user) {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return optionalAuthenticate(req, res, next);
+  }
+  return publicHotelCache(req, res, next);
+};
+router.get('/', hotelDirectory, getHotels);
+router.get('/:id', hotelDirectory, getHotelById);
 router.post(
   '/',
   authenticateToken,

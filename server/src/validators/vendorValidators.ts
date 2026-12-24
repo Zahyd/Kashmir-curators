@@ -11,6 +11,24 @@ export const ALLOWED_VENDOR_CATEGORIES = [
 
 export type VendorCategoryValue = (typeof ALLOWED_VENDOR_CATEGORIES)[number];
 
+// Numeric form fields may arrive as strings. Blank fields, booleans and
+// arrays must never be coerced to a capacity or rate of zero.
+const inventoryNumber = z.union([
+  z.number(),
+  z.string().trim().regex(/^-?\d+(?:\.\d+)?$/).transform(Number),
+]);
+
+export const supplyAllotmentSchema = z.object({
+  entityType: z.string().trim().toUpperCase().pipe(z.enum(['HOTEL', 'HOUSEBOAT', 'CAB', 'PACKAGE', 'LISTING'])),
+  itemId: z.string().trim().min(1),
+  roomCategory: z.string().trim().max(120).regex(/[a-z0-9]/i).nullish(),
+  startDate: z.string().trim().min(1),
+  endDate: z.string().trim().min(1).optional(),
+  totalUnits: inventoryNumber,
+  netRate: inventoryNumber.nullish(),
+  isBlocked: z.boolean().optional(),
+});
+
 const nonEmptyTrimmed = (label: string, min = 2, max = 160) =>
   z
     .string({ message: `${label} is required.` })

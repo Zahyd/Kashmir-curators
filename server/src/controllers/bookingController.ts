@@ -1,6 +1,7 @@
 import prisma from '../lib/prisma';
 import { Request, Response } from 'express';
 import { withStrictTenantScope, withTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
+import { cancelMarketplaceBooking, MarketplaceBookingConflict, marketplaceReference, paymentReviewIds } from '../services/marketplace/checkout';
 
 export const getAllBookings = async (req: any, res: Response) => {
   try {
@@ -156,6 +157,9 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
 
 export const createBooking = async (req: any, res: Response) => {
   const { type, itemName, bookingDate, totalAmount, details, clientEmail, clientName, clientPhone, packageId, hotelId, cabId } = req.body;
+  if (marketplaceReference(details)) {
+    return res.status(409).json({ error: 'Use the accepted quote to create a marketplace booking.' });
+  }
   
   try {
     const isStaff = ['admin', 'operations', 'sales'].includes(String(req.user?.role || '').toLowerCase());
@@ -268,6 +272,7 @@ export const createBooking = async (req: any, res: Response) => {
 
 export const getMyBookings = async (req: any, res: Response) => {
   try {
+    res.setHeader('Cache-Control', 'private, no-store');
     const bookings = await prisma.booking.findMany({
       where: { userId: req.user.id },
       orderBy: { createdAt: 'desc' }
@@ -285,7 +290,16 @@ export const getMyBookings = async (req: any, res: Response) => {
       return { ...b, details };
     });
 
-    res.json(parsedBookings);
+    const active = new Map<string, string>();
+    for (const booking of parsedBookings) {
+      const reference = marketplaceReference(booking.details);
+      if (reference && ['pending', 'confirmed'].includes(booking.status)) active.set(booking.id, reference.inquiryId);
+    }
+    const reviews = await paymentReviewIds(prisma, [...active.values()]);
+    res.json(parsedBookings.map(booking => {
+      const inquiryId = active.get(booking.id);
+      return inquiryId ? { ...booking, paymentUnderReview: reviews.has(inquiryId) } : booking;
+    }));
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch bookings' });
   }
@@ -301,8 +315,14 @@ export const updateBookingStatus = async (req: any, res: Response) => {
       return res.status(404).json({ error: 'Booking not found' });
     }
     const isStaff = ['admin', 'operations', 'sales'].includes(String(req.user?.role || '').toLowerCase());
-    if ((existing.userId !== req.user?.id && !isStaff) || !canAccessTenantRecord(req, existing.organizationId)) {
+    const reference = marketplaceReference(existing.details);
+    const ownTrip = reference && req.user?.role === 'user' && existing.userId === req.user.id;
+    if (!ownTrip && ((existing.userId !== req.user?.id && !isStaff) || !canAccessTenantRecord(req, existing.organizationId))) {
       return res.status(403).json({ error: 'Forbidden: You are not authorized to modify this booking' });
+    }
+    if (marketplaceReference(details) || (reference && (status !== 'cancelled' || details !== undefined ||
+        itemName !== undefined || bookingDate !== undefined || totalAmount !== undefined))) {
+      return res.status(409).json({ error: 'The accepted quote and supplier response control this booking.' });
     }
 
     const updateData: any = {};
@@ -322,19 +342,14 @@ export const updateBookingStatus = async (req: any, res: Response) => {
     if (bookingDate !== undefined) updateData.bookingDate = new Date(bookingDate);
     if (itemName !== undefined) updateData.itemName = itemName;
 
-    const booking = await prisma.booking.update({
-      where: { id },
-      data: updateData,
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-            phone: true,
-          }
-        }
-      }
-    });
+    const include = { user: { select: { name: true, email: true, phone: true } } } as const;
+    if (reference) {
+      await cancelMarketplaceBooking(existing, reference.inquiryId, ownTrip ? 'Traveller' : 'Operations');
+    }
+    const booking = reference
+      ? await prisma.booking.findUnique({ where: { id }, include })
+      : await prisma.booking.update({ where: { id }, data: updateData, include });
+    if (!booking) return res.status(404).json({ error: 'Booking not found' });
 
     // Auto-generate cab for confirmed package booking
     if (booking.type === 'package' && booking.status === 'confirmed') {
@@ -384,6 +399,7 @@ export const updateBookingStatus = async (req: any, res: Response) => {
 
     res.json(parsedBooking);
   } catch (error) {
+    if (error instanceof MarketplaceBookingConflict) return res.status(409).json({ error: error.message });
     console.error('Failed to update booking:', error);
     res.status(500).json({ error: 'Failed to update booking' });
   }
@@ -399,6 +415,9 @@ export const deleteBooking = async (req: any, res: Response) => {
     const isStaff = ['admin', 'operations', 'sales'].includes(String(req.user?.role || '').toLowerCase());
     if ((existing.userId !== req.user?.id && !isStaff) || !canAccessTenantRecord(req, existing.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: You are not authorized to delete this booking' });
+    }
+    if (marketplaceReference(existing.details)) {
+      return res.status(409).json({ error: 'Cancel the booking to preserve its payment record.' });
     }
 
     const booking = await prisma.booking.delete({

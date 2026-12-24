@@ -1,3 +1,13 @@
+// CRM and Partner Hub display stay details. Only the reception workflow
+// needs response tokens, guest identity documents and private desk notes.
+export const reservationSummarySelect = {
+  id: true, hotelId: true, bookingReference: true, guestName: true, status: true,
+  checkIn: true, checkOut: true, roomType: true, roomsCount: true, adults: true, children: true,
+  mealPlan: true, totalAmount: true, hotelDues: true, paymentStatus: true, confirmationStage: true,
+  hotelConfirmationNumber: true, createdAt: true, updatedAt: true,
+  hotel: { select: { id: true, name: true, location: true } },
+} as const;
+
 /**
  * Parses and enforces `PortalAccessKey.propertyScope` ("ALL" or comma-separated hotel IDs)
  * on Hospitality CRS and Hotel Inventory endpoints.

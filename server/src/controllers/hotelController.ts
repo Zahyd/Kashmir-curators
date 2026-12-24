@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import type { HousekeepingTask, Prisma } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { withTenantScope, withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { invalidateRouteCache } from '../lib/cache';
@@ -20,6 +21,36 @@ const parseHotel = (hotel: any) => ({
   roomTypes: safeParse(hotel.roomTypes),
 });
 
+function hotelDirectoryQuery(req: any, id?: string) {
+  const role = String(req.user?.role || '').toLowerCase();
+  const staff = ['admin', 'finance', 'operations', 'hospitality', 'sales'].includes(role);
+  const finance = ['admin', 'finance'].includes(role);
+  const scoped = resolveScopedHotelWhere({
+    ...(staff && (id || req.query.all === 'true') ? {} : { isActive: true }),
+    ...(!staff ? { moderationStatus: 'VERIFIED', visibilityScope: { not: 'PRIVATE_TENANT' } } : {}),
+  }, req.user, null, 'id');
+  if (id) scoped.where.id = id; // getHotelById has already checked the property scope.
+  return {
+    where: staff ? withStrictTenantScope(scoped.where, req.tenantId)
+      : withTenantScope(scoped.where, req.storefrontTenantId || req.tenantId),
+    select: {
+      id: true, name: true, location: true, description: true, address: true, image: true,
+      starRating: true, rating: true, reviewCount: true, amenities: true, roomTypes: true,
+      isActive: true, pricePerNight: true, taxRatePct: true, cancellationPolicy: true,
+      ...(staff ? {
+        contactName: true, contactEmail: true, contactPhone: true, receptionEmail: true, reservationsEmail: true,
+        managerName: true, whatsappNumber: true, alternatePhone: true, emergencyContact: true,
+        seasonalPricing: true, organizationId: true, visibilityScope: true, moderationStatus: true,
+        createdAt: true, updatedAt: true,
+      } : {}),
+      ...(finance ? {
+        bankName: true, bankAccountNumber: true, bankAccountName: true, bankIfsc: true,
+        paymentTerms: true, commissionStructure: true,
+      } : {}),
+    },
+  } as const;
+}
+
 const normalizeHotelId = (val: any): string | undefined => {
   if (!val) return undefined;
   const trimmed = String(val).trim();
@@ -29,11 +60,8 @@ const normalizeHotelId = (val: any): string | undefined => {
 
 export const getHotels = async (req: any, res: Response) => {
   try {
-    const { all } = req.query;
-    const baseWhere = all === 'true' ? {} : { isActive: true };
-    const scoped = resolveScopedHotelWhere(baseWhere, req.user, null, 'id');
     const hotels = await prisma.hotel.findMany({
-      where: withTenantScope(scoped.where, req.tenantId),
+      ...hotelDirectoryQuery(req),
       orderBy: { createdAt: 'desc' },
     });
     res.json(hotels.map(parseHotel));
@@ -49,7 +77,7 @@ export const getHotelById = async (req: any, res: Response) => {
     if (!canAccessScopedHotel(req.user, hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Portal key scope excludes this property' });
     }
-    const hotel = await prisma.hotel.findUnique({ where: { id: hotelId } });
+    const hotel = await prisma.hotel.findFirst(hotelDirectoryQuery(req, hotelId));
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
     res.json(parseHotel(hotel));
   } catch (error) {
@@ -166,7 +194,7 @@ export const updateHotel = async (req: any, res: Response) => {
     const { id } = req.params;
     const existing = await prisma.hotel.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, existing.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.organizationId) || !canAccessScopedHotel(req.user, existing.id)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel modification denied' });
     }
 
@@ -248,7 +276,7 @@ export const updateHotelBankDetails = async (req: any, res: Response) => {
     const { id } = req.params;
     const existing = await prisma.hotel.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, existing.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.organizationId) || !canAccessScopedHotel(req.user, existing.id)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel bank modification denied' });
     }
 
@@ -323,7 +351,7 @@ export const deleteHotel = async (req: any, res: Response) => {
   try {
     const existing = await prisma.hotel.findUnique({ where: { id: req.params.id } });
     if (!existing) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, existing.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.organizationId) || !canAccessScopedHotel(req.user, existing.id)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel deletion denied' });
     }
 
@@ -563,10 +591,7 @@ export const getHotelsDashboard = async (req: any, res: Response) => {
 export const getRoomCategories = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
-    const where: any = {
-      hotel: withStrictTenantScope({}, req.tenantId),
-      ...(hotelId ? { hotelId } : {}),
-    };
+    const { where } = resolveScopedHotelWhere({ hotel: withStrictTenantScope({}, req.tenantId) }, req.user, hotelId);
     const categories = await prisma.roomCategory.findMany({
       where,
       include: { hotel: { select: { id: true, name: true, location: true } } },
@@ -587,7 +612,7 @@ export const createRoomCategory = async (req: any, res: Response) => {
     }
     const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+    if (!canAccessTenantRecord(req, hotel.organizationId) || !canAccessScopedHotel(req.user, hotel.id)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant category creation denied' });
     }
 
@@ -638,7 +663,7 @@ export const updateRoomCategory = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Room category not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant category modification denied' });
     }
 
@@ -689,11 +714,18 @@ export const deleteRoomCategory = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Room category not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant category deletion denied' });
     }
-
-    await prisma.roomCategory.delete({ where: { id } });
+    // This foreign key cascades; deleting a category must never erase an
+    // occupied room or silently remove physical inventory.
+    const removed = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "RoomCategory" WHERE "id" = ${id} FOR UPDATE`;
+      if (await tx.hotelRoom.count({ where: { categoryId: id } })) return false;
+      await tx.roomCategory.delete({ where: { id } });
+      return true;
+    });
+    if (!removed) return res.status(409).json({ error: 'Move or remove the rooms in this category first.' });
 
     const payload = {
       type: 'DELETE',
@@ -918,11 +950,9 @@ export const deleteSeasonalRate = async (req: any, res: Response) => {
 export const getHotelRooms = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    const { where } = resolveScopedHotelWhere({ hotel: withStrictTenantScope({}, req.tenantId) }, req.user, hotelId);
     const rooms = await prisma.hotelRoom.findMany({
-      where: {
-        hotel: withStrictTenantScope({}, req.tenantId),
-        ...(hotelId ? { hotelId } : {}),
-      },
+      where,
       include: {
         category: true,
         hotel: { select: { id: true, name: true, location: true } },
@@ -934,6 +964,25 @@ export const getHotelRooms = async (req: any, res: Response) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+// Room numbers identify maintenance and turnover work as well as check-in
+// selections. Serialize numbering changes even when no room has that number yet.
+async function roomNumberTaken(tx: Prisma.TransactionClient, hotelId: string, roomNumber: string) {
+  await tx.$queryRaw`SELECT "id" FROM "Hotel" WHERE "id" = ${hotelId} FOR UPDATE`;
+  return tx.hotelRoom.findFirst({ where: { hotelId, roomNumber }, select: { id: true } });
+}
+
+async function openRoomTasks(tx: Prisma.TransactionClient, room: { id: string; hotelId: string; roomNumber: string }) {
+  await tx.$queryRaw`SELECT "id" FROM "HotelRoom" WHERE "id" = ${room.id} FOR UPDATE`;
+  const where = { hotelId: room.hotelId, roomNumber: room.roomNumber };
+  const maintenance = await tx.maintenanceRequest.findFirst({
+    where: { ...where, status: { in: ['PENDING', 'IN_PROGRESS'] } }, select: { id: true },
+  });
+  const cleaning = await tx.housekeepingTask.findFirst({
+    where: { ...where, status: { notIn: ['CLEAN', 'INSPECTED'] } }, select: { id: true },
+  });
+  return { maintenance, cleaning };
+}
 
 export const createHotelRoom = async (req: any, res: Response) => {
   const {
@@ -956,29 +1005,35 @@ export const createHotelRoom = async (req: any, res: Response) => {
     }
     const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+    if (!canAccessTenantRecord(req, hotel.organizationId) || !canAccessScopedHotel(req.user, hotel.id)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant room creation denied' });
     }
+    if (!await prisma.roomCategory.findFirst({ where: { id: categoryId, hotelId: cleanHotelId } })) {
+      return res.status(400).json({ error: 'Choose a category at this property.' });
+    }
 
-    const room = await prisma.hotelRoom.create({
-      data: {
-        hotelId: cleanHotelId,
-        categoryId,
-        roomNumber: String(roomNumber).trim(),
-        floor: floor ? String(floor).trim() : null,
-        status: status || 'AVAILABLE',
-        operationalStatus: operationalStatus || 'AVAILABLE_CLEAN',
-        housekeeping: housekeeping || 'CLEAN',
-        bukhariActive: Boolean(bukhariActive),
-        electricWarmerActive: Boolean(electricWarmerActive),
-        assignedHousekeeper: assignedHousekeeper || null,
-        housekeepingPriority: housekeepingPriority || 'NORMAL',
-      },
-      include: {
-        category: true,
-        hotel: { select: { id: true, name: true, location: true } },
-      },
+    const number = String(roomNumber).trim();
+    const room = await prisma.$transaction(async tx => {
+      if (await roomNumberTaken(tx, cleanHotelId, number)) return null;
+      return tx.hotelRoom.create({
+        data: {
+          hotelId: cleanHotelId, categoryId, roomNumber: number,
+          floor: floor ? String(floor).trim() : null,
+          status: status || 'AVAILABLE',
+          operationalStatus: operationalStatus || 'AVAILABLE_CLEAN',
+          housekeeping: housekeeping || 'CLEAN',
+          bukhariActive: Boolean(bukhariActive),
+          electricWarmerActive: Boolean(electricWarmerActive),
+          assignedHousekeeper: assignedHousekeeper || null,
+          housekeepingPriority: housekeepingPriority || 'NORMAL',
+        },
+        include: {
+          category: true,
+          hotel: { select: { id: true, name: true, location: true } },
+        },
+      });
     });
+    if (!room) return res.status(409).json({ error: 'This property already has a room with that number.' });
 
     const payload = {
       type: 'CREATE',
@@ -1025,8 +1080,19 @@ export const updateHotelRoom = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Room not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant room modification denied' });
+    }
+    if (existing.currentReservationId && (
+      (categoryId !== undefined && categoryId !== existing.categoryId) ||
+      (roomNumber !== undefined && String(roomNumber).trim() !== existing.roomNumber) ||
+      (status !== undefined && status !== existing.status) ||
+      (operationalStatus !== undefined && operationalStatus !== existing.operationalStatus)
+    )) {
+      return res.status(409).json({ error: 'Move or check out the guest before changing an assigned room.' });
+    }
+    if (categoryId !== undefined && !await prisma.roomCategory.findFirst({ where: { id: categoryId, hotelId: existing.hotelId } })) {
+      return res.status(400).json({ error: 'Choose a category at this property.' });
     }
 
     const updateData: any = {};
@@ -1042,14 +1108,26 @@ export const updateHotelRoom = async (req: any, res: Response) => {
     if (housekeepingPriority !== undefined) updateData.housekeepingPriority = housekeepingPriority;
     if (maintenanceNotes !== undefined) updateData.maintenanceNotes = maintenanceNotes;
 
-    const room = await prisma.hotelRoom.update({
-      where: { id },
-      data: updateData,
-      include: {
-        category: true,
-        hotel: { select: { id: true, name: true, location: true } },
-      },
+    const room = await prisma.$transaction(async tx => {
+      const renaming = roomNumber !== undefined && updateData.roomNumber !== existing.roomNumber;
+      if (renaming && await roomNumberTaken(tx, existing.hotelId, updateData.roomNumber)) return null;
+      if (renaming || status !== undefined || operationalStatus !== undefined || housekeeping !== undefined) {
+        const { maintenance, cleaning } = await openRoomTasks(tx, existing);
+        if (renaming && (maintenance || cleaning)) return null;
+        if (maintenance && ((status !== undefined && status !== 'MAINTENANCE') ||
+            (operationalStatus !== undefined && !['UNDER_MAINTENANCE', 'OUT_OF_SERVICE'].includes(operationalStatus)))) return null;
+        if (cleaning && (['CLEAN', 'INSPECTED'].includes(housekeeping) || operationalStatus === 'AVAILABLE_CLEAN')) return null;
+      }
+      return tx.hotelRoom.update({
+        where: { id, updatedAt: existing.updatedAt, currentReservationId: existing.currentReservationId ?? null },
+        data: updateData,
+        include: {
+          category: true,
+          hotel: { select: { id: true, name: true, location: true } },
+        },
+      });
     });
+    if (!room) return res.status(409).json({ error: 'Check for a duplicate room number or unfinished maintenance and housekeeping tasks.' });
 
     const payload = {
       type: 'UPDATE',
@@ -1070,6 +1148,7 @@ export const updateHotelRoom = async (req: any, res: Response) => {
 
     res.json(room);
   } catch (error: any) {
+    if (error.code === 'P2025') return res.status(409).json({ error: 'The room changed. Refresh to check its assignment.' });
     res.status(500).json({ error: error.message });
   }
 };
@@ -1082,11 +1161,17 @@ export const deleteHotelRoom = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Room not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant room deletion denied' });
     }
-
-    await prisma.hotelRoom.delete({ where: { id } });
+    const removed = await prisma.$transaction(async tx => {
+      const { maintenance, cleaning } = await openRoomTasks(tx, existing);
+      if (maintenance || cleaning) return null;
+      return tx.hotelRoom.deleteMany({
+        where: { id, currentReservationId: null, updatedAt: existing.updatedAt, status: { not: 'OCCUPIED' } },
+      });
+    });
+    if (!removed?.count) return res.status(409).json({ error: 'Check the room assignment and finish any open tasks before deleting this room.' });
 
     const payload = {
       type: 'DELETE',
@@ -1112,14 +1197,46 @@ export const deleteHotelRoom = async (req: any, res: Response) => {
 };
 
 // --- Housekeeping & Maintenance Request ---
+// Desk, maintenance and housekeeping writes all touch the same room. Read its
+// current assignment only after taking the row lock, in the task transaction.
+async function lockTaskRoom(tx: Prisma.TransactionClient, { hotelId, roomNumber }: { hotelId: string; roomNumber: string }) {
+  await tx.$queryRaw`SELECT "id" FROM "HotelRoom" WHERE "hotelId" = ${hotelId}
+    AND "roomNumber" = ${roomNumber} ORDER BY "id" FOR UPDATE`;
+  return tx.hotelRoom.findFirst({ where: { hotelId, roomNumber } });
+}
+
+async function syncMaintenance(tx: Prisma.TransactionClient, { hotelId, roomNumber }: { hotelId: string; roomNumber: string }) {
+  const room = await lockTaskRoom(tx, { hotelId, roomNumber });
+  if (!room || room.operationalStatus === 'OUT_OF_SERVICE') return;
+  const open = await tx.maintenanceRequest.findFirst({
+    where: { hotelId, roomNumber, status: { in: ['PENDING', 'IN_PROGRESS'] } }, select: { id: true },
+  });
+  if (open) {
+    await tx.hotelRoom.update({
+      where: { id: room.id }, data: { status: 'MAINTENANCE', operationalStatus: 'UNDER_MAINTENANCE' },
+    });
+  } else if (room.operationalStatus === 'UNDER_MAINTENANCE') {
+    const stay = room.currentReservationId && await tx.hotelReservation.findUnique({
+      where: { id: room.currentReservationId }, select: { status: true },
+    });
+    const occupied = stay && stay.status === 'Checked-In';
+    const available = ['CLEAN', 'INSPECTED'].includes(room.housekeeping) ? 'AVAILABLE_CLEAN' : 'AVAILABLE_DIRTY';
+    await tx.hotelRoom.update({
+      where: { id: room.id },
+      data: {
+        status: occupied ? 'OCCUPIED' : 'AVAILABLE',
+        operationalStatus: occupied ? 'OCCUPIED' : room.currentReservationId ? 'RESERVED' : available,
+      },
+    });
+  }
+}
+
 export const getMaintenanceRequests = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    const { where } = resolveScopedHotelWhere({ hotel: withStrictTenantScope({}, req.tenantId) }, req.user, hotelId);
     const logs = await prisma.maintenanceRequest.findMany({
-      where: {
-        hotel: withStrictTenantScope({}, req.tenantId),
-        ...(hotelId ? { hotelId } : {}),
-      },
+      where,
       include: { hotel: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
     });
@@ -1138,33 +1255,25 @@ export const createMaintenanceRequest = async (req: any, res: Response) => {
     }
     const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+    if (!canAccessTenantRecord(req, hotel.organizationId) || !canAccessScopedHotel(req.user, hotel.id)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant maintenance creation denied' });
     }
 
-    const request = await prisma.maintenanceRequest.create({
-      data: {
-        hotelId: cleanHotelId,
-        roomNumber: String(roomNumber).trim(),
-        task: String(task).trim(),
-        priority: priority || 'MEDIUM',
-        status: status || 'PENDING',
-        cost: Number(cost || 0),
-        loggedBy: req.user?.name || 'Operator',
-      },
-    });
-
-    if (request.status === 'IN_PROGRESS' || request.status === 'PENDING') {
-      const room = await prisma.hotelRoom.findFirst({
-        where: { hotelId: cleanHotelId, roomNumber: String(roomNumber).trim() },
+    const request = await prisma.$transaction(async tx => {
+      const created = await tx.maintenanceRequest.create({
+        data: {
+          hotelId: cleanHotelId,
+          roomNumber: String(roomNumber).trim(),
+          task: String(task).trim(),
+          priority: priority || 'MEDIUM',
+          status: status || 'PENDING',
+          cost: Number(cost || 0),
+          loggedBy: req.user?.name || 'Operator',
+        },
       });
-      if (room) {
-        await prisma.hotelRoom.update({
-          where: { id: room.id },
-          data: { status: 'MAINTENANCE', operationalStatus: 'UNDER_MAINTENANCE' },
-        });
-      }
-    }
+      if (created.status !== 'RESOLVED') await syncMaintenance(tx, created);
+      return created;
+    });
 
     const payload = {
       type: 'CREATE',
@@ -1203,31 +1312,23 @@ export const updateMaintenanceRequest = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Maintenance request not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant maintenance update denied' });
     }
 
-    const request = await prisma.maintenanceRequest.update({
-      where: { id },
-      data: {
-        status: status !== undefined ? status : undefined,
-        cost: cost !== undefined ? Number(cost) : undefined,
-        priority: priority !== undefined ? priority : undefined,
-        task: task !== undefined ? String(task).trim() : undefined,
-      },
-    });
-
-    if (status === 'RESOLVED') {
-      const room = await prisma.hotelRoom.findFirst({
-        where: { hotelId: request.hotelId, roomNumber: request.roomNumber },
+    const request = await prisma.$transaction(async tx => {
+      const updated = await tx.maintenanceRequest.update({
+        where: { id },
+        data: {
+          status,
+          cost: cost !== undefined ? Number(cost) : undefined,
+          priority,
+          task: task !== undefined ? String(task).trim() : undefined,
+        },
       });
-      if (room) {
-        await prisma.hotelRoom.update({
-          where: { id: room.id },
-          data: { status: 'AVAILABLE', operationalStatus: room.housekeeping === 'DIRTY' ? 'AVAILABLE_DIRTY' : 'AVAILABLE_CLEAN' },
-        });
-      }
-    }
+      if (status !== undefined) await syncMaintenance(tx, updated);
+      return updated;
+    });
 
     const payload = {
       type: 'UPDATE',
@@ -1265,11 +1366,14 @@ export const deleteMaintenanceRequest = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Maintenance request not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant maintenance deletion denied' });
     }
 
-    await prisma.maintenanceRequest.delete({ where: { id } });
+    await prisma.$transaction(async tx => {
+      const deleted = await tx.maintenanceRequest.delete({ where: { id } });
+      if (deleted.status !== 'RESOLVED') await syncMaintenance(tx, deleted);
+    });
 
     const payload = {
       type: 'DELETE',
@@ -1545,14 +1649,32 @@ export const createHotelReview = async (req: any, res: Response) => {
 };
 
 // --- Housekeeping CMS ---
+async function syncHousekeeping(tx: Prisma.TransactionClient, task: HousekeepingTask, created = false) {
+  const { hotelId, roomNumber } = task;
+  const room = await lockTaskRoom(tx, task);
+  if (!room) return;
+  const unfinished = await tx.housekeepingTask.findFirst({
+    where: { hotelId, roomNumber, status: { notIn: ['CLEAN', 'INSPECTED'] } }, select: { id: true },
+  });
+  const housekeeping = unfinished ? 'DIRTY' : task.status;
+  const available = !room.currentReservationId && room.status === 'AVAILABLE' &&
+    ['AVAILABLE_DIRTY', 'AVAILABLE_CLEAN'].includes(room.operationalStatus);
+  await tx.hotelRoom.update({
+    where: { id: room.id },
+    data: {
+      housekeeping,
+      ...(available ? { operationalStatus: unfinished ? 'AVAILABLE_DIRTY' : 'AVAILABLE_CLEAN' } : {}),
+      assignedHousekeeper: created ? task.assignedTo || room.assignedHousekeeper : task.assignedTo,
+      ...(created ? { housekeepingPriority: task.priority } : {}),
+    },
+  });
+}
+
 export const getHousekeepingTasks = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   const { status, priority } = req.query;
   try {
-    const where: any = {
-      hotel: withStrictTenantScope({}, req.tenantId),
-      ...(hotelId ? { hotelId } : {}),
-    };
+    const { where } = resolveScopedHotelWhere({ hotel: withStrictTenantScope({}, req.tenantId) }, req.user, hotelId);
     if (status && status !== 'ALL') where.status = String(status);
     if (priority && priority !== 'ALL') where.priority = String(priority);
 
@@ -1576,36 +1698,25 @@ export const createHousekeepingTask = async (req: any, res: Response) => {
     }
     const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+    if (!canAccessTenantRecord(req, hotel.organizationId) || !canAccessScopedHotel(req.user, hotel.id)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant housekeeping creation denied' });
     }
 
-    const task = await prisma.housekeepingTask.create({
-      data: {
-        hotelId: cleanHotelId,
-        roomNumber: String(roomNumber).trim(),
-        taskType: taskType || 'TURNOVER',
-        priority: priority || 'NORMAL',
-        status: 'DIRTY',
-        assignedTo: assignedTo || null,
-        notes: notes || null,
-      },
-    });
-
-    const room = await prisma.hotelRoom.findFirst({
-      where: { hotelId: cleanHotelId, roomNumber: String(roomNumber).trim() },
-    });
-    if (room) {
-      await prisma.hotelRoom.update({
-        where: { id: room.id },
+    const task = await prisma.$transaction(async tx => {
+      const created = await tx.housekeepingTask.create({
         data: {
-          housekeeping: 'DIRTY',
-          operationalStatus: room.status === 'OCCUPIED' ? 'OCCUPIED' : 'AVAILABLE_DIRTY',
-          assignedHousekeeper: assignedTo || room.assignedHousekeeper,
-          housekeepingPriority: priority || 'NORMAL',
+          hotelId: cleanHotelId,
+          roomNumber: String(roomNumber).trim(),
+          taskType: taskType || 'TURNOVER',
+          priority: priority || 'NORMAL',
+          status: 'DIRTY',
+          assignedTo: assignedTo || null,
+          notes: notes || null,
         },
       });
-    }
+      await syncHousekeeping(tx, created, true);
+      return created;
+    });
 
     const payload = {
       type: 'HOUSEKEEPING_TASK_CREATED',
@@ -1644,7 +1755,7 @@ export const updateHousekeepingTask = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Housekeeping task not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant housekeeping update denied' });
     }
 
@@ -1660,38 +1771,11 @@ export const updateHousekeepingTask = async (req: any, res: Response) => {
     if (linenChanged !== undefined) updateData.linenChanged = Boolean(linenChanged);
     if (inspectedBy !== undefined) updateData.inspectedBy = inspectedBy;
 
-    const task = await prisma.housekeepingTask.update({
-      where: { id },
-      data: updateData,
+    const task = await prisma.$transaction(async tx => {
+      const updated = await tx.housekeepingTask.update({ where: { id }, data: updateData });
+      await syncHousekeeping(tx, updated);
+      return updated;
     });
-
-    const room = await prisma.hotelRoom.findFirst({
-      where: { hotelId: task.hotelId, roomNumber: task.roomNumber },
-    });
-
-    if (room) {
-      let roomHk = 'DIRTY';
-      let operationalStatus = room.operationalStatus;
-
-      if (task.status === 'CLEAN') {
-        roomHk = 'CLEAN';
-        if (room.status === 'AVAILABLE') operationalStatus = 'AVAILABLE_CLEAN';
-      } else if (task.status === 'INSPECTED') {
-        roomHk = 'INSPECTED';
-        if (room.status === 'AVAILABLE') operationalStatus = 'AVAILABLE_CLEAN';
-      } else if (task.status === 'IN_PROGRESS') {
-        roomHk = 'DIRTY';
-      }
-
-      await prisma.hotelRoom.update({
-        where: { id: room.id },
-        data: {
-          housekeeping: roomHk,
-          operationalStatus,
-          assignedHousekeeper: task.assignedTo,
-        },
-      });
-    }
 
     const payload = {
       type: 'HOUSEKEEPING_TASK_UPDATED',
@@ -1729,7 +1813,7 @@ export const deleteHousekeepingTask = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Housekeeping task not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant housekeeping deletion denied' });
     }
 
