@@ -136,8 +136,8 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
-          'hidden lg:flex flex-col shrink-0 border-r border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-[var(--dds-text-primary)] transition-all duration-200 min-h-screen sticky top-0',
-          isCollapsed ? 'w-20' : 'w-68'
+          'hidden lg:flex flex-col shrink-0 border-r border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-[var(--dds-text-primary)] transition-[width] duration-200 h-screen sticky top-0',
+          isCollapsed ? 'w-20' : 'w-[272px]'
         )}
       >
         <div className="p-4 border-b border-[var(--dds-border-subtle)] flex items-center justify-between gap-2">

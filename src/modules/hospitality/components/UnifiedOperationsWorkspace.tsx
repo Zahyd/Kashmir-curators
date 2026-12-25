@@ -448,14 +448,14 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       )}
 
       {/* Top Action Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 min-h-[48px]">
+        <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight">Operations Dashboard &amp; Live Reservations</h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
             Real-time database KPIs, front-desk check-in/out orchestration, and CRS dispatch monitoring.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {onNavigateTab && (
             <Button variant="outline" size="sm" onClick={() => onNavigateTab('reception')}>
               Open Reception Queue
@@ -471,72 +471,72 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
       {/* Live DB KPI Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Total Reservations</span>
-            <CalendarCheck className="h-4 w-4 text-emerald-500" />
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">Total Reservations</span>
+            <CalendarCheck className="h-4 w-4 shrink-0 text-emerald-500" />
           </div>
-          <p className="text-2xl font-bold">{kpis?.totalReservations ?? 0}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xl font-bold tabular-nums">{kpis?.totalReservations ?? 0}</p>
+          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
             {kpis?.upcomingCheckIns ?? 0} arrivals in 48h
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Pending Hotel</span>
-            <Clock className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">Pending Hotel</span>
+            <Clock className="h-4 w-4 shrink-0 text-[var(--dds-accent-saffron-ink)]" />
           </div>
-          <p className="text-2xl font-bold">{kpis?.pendingHotelResponses ?? 0}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xl font-bold tabular-nums">{kpis?.pendingHotelResponses ?? 0}</p>
+          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
             {kpis?.alternativeOffered ?? 0} alternatives offered
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Confirmed / In-House</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">Confirmed / In-House</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
           </div>
-          <p className="text-2xl font-bold">
+          <p className="text-2xl font-bold tabular-nums">
             {(kpis?.hotelConfirmed ?? 0)} / {(kpis?.guestCheckedIn ?? 0)}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
             {kpis?.todayCheckOuts ?? 0} check-outs today
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Room Occupancy</span>
-            <BedDouble className="h-4 w-4 text-blue-500" />
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">Room Occupancy</span>
+            <BedDouble className="h-4 w-4 shrink-0 text-blue-500" />
           </div>
-          <p className="text-2xl font-bold">{opsDash?.occupancyRate ?? 0}%</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-2xl font-bold tabular-nums">{opsDash?.occupancyRate ?? 0}%</p>
+          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
             {opsDash?.occupiedRooms ?? 0} / {opsDash?.totalRooms ?? 0} rooms occupied
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Gross Booking Value</span>
-            <IndianRupee className="h-4 w-4 text-emerald-600" />
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">Gross Booking Value</span>
+            <IndianRupee className="h-4 w-4 shrink-0 text-emerald-600" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold truncate">{formatInr(kpis?.totalRevenue)}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xl sm:text-2xl font-bold truncate tabular-nums">{formatInr(kpis?.totalRevenue)}</p>
+          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
             {kpis?.guestVoucherDispatched ?? 0} vouchers sent
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>Outstanding Hotel Dues</span>
-            <Sparkles className="h-4 w-4 text-purple-500" />
+        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="truncate">Outstanding Hotel Dues</span>
+            <Sparkles className="h-4 w-4 shrink-0 text-purple-500" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold truncate">
+          <p className="text-xl sm:text-2xl font-bold truncate tabular-nums">
             {formatInr(kpis?.outstandingHotelPayments)}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
             {canSeeFinance ? 'Synced with settlement ledger' : `${opsDash?.housekeeping?.dirty ?? 0} dirty rooms`}
           </p>
         </div>

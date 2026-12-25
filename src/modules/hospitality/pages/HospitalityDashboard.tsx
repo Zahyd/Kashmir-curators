@@ -403,7 +403,7 @@ export const HospitalityDashboard: React.FC = () => {
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5 truncate">
+              <p className="text-xs text-muted-foreground mt-0.5 truncate tabular-nums min-h-[16px]">
                 {selectedHotel ? `${selectedHotel.name} (${selectedHotel.location})` : `Portfolio View • ${hotels.length} Properties Synced`}
                 {effectiveSession?.assignedName ? ` • ${effectiveSession.assignedName}` : ''}
               </p>
