@@ -380,6 +380,9 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
         toast.success(`Template (${templateType}) sent to ${lead.customerName}`);
         fetchLeadData();
         onUpdateLead();
+      } else {
+        const data = await res.json().catch(() => null);
+        toast.error(data?.error || 'Failed to send template');
       }
     } catch {
       toast.error('Failed to send template');
@@ -526,6 +529,29 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
           {/* TAB 1: TRAVELER PROFILE */}
           <TabsContent value="profile" className="space-y-5 m-0 focus-visible:outline-none">
+            {(lead.activities?.filter((act: any) =>
+              ['PAYMENT_REVIEW', 'REFUND_REVIEW', 'SUPPLIER_DISPATCH_FAILED'].includes(act.type)
+            ) || []).length > 0 && (
+              <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-rose-500">
+                    Action required: operator review flagged
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('timeline')}
+                    className="text-[11px] font-semibold text-rose-500 underline"
+                  >
+                    View timeline
+                  </button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  {lead.activities.find((act: any) =>
+                    ['PAYMENT_REVIEW', 'REFUND_REVIEW', 'SUPPLIER_DISPATCH_FAILED'].includes(act.type)
+                  )?.description}
+                </p>
+              </div>
+            )}
             {/* Lead Score Card */}
             <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-[#C68B3C]/25 flex items-center justify-between">
               <div>
@@ -892,23 +918,33 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               <p className="text-xs text-muted-foreground text-center py-8">No historical activity recorded.</p>
             ) : (
               <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-border/60">
-                {lead.activities?.map((act: any) => (
-                  <div key={act.id} className="relative group">
-                    <div className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-amber-500 ring-4 ring-card" />
-                    <div className="p-3 rounded-xl bg-muted/30 border border-border/50 text-xs space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-foreground">{act.title}</span>
-                        <span className="text-[10px] text-muted-foreground font-mono">
-                          {new Date(act.createdAt).toLocaleString()}
-                        </span>
+                {lead.activities?.map((act: any) => {
+                  const isReview = ['PAYMENT_REVIEW', 'REFUND_REVIEW', 'SUPPLIER_DISPATCH_FAILED'].includes(act.type);
+                  return (
+                    <div key={act.id} className="relative group">
+                      <div className={`absolute -left-6 top-1 w-3 h-3 rounded-full ring-4 ring-card ${isReview ? 'bg-rose-500' : 'bg-amber-500'}`} />
+                      <div className={`p-3 rounded-xl border text-xs space-y-1 ${isReview ? 'bg-rose-500/10 border-rose-500/30' : 'bg-muted/30 border-border/50'}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-bold text-foreground truncate">{act.title}</span>
+                            {isReview && (
+                              <Badge variant="outline" className="text-[9px] border-rose-500/40 text-rose-500 shrink-0">
+                                {String(act.type).replace(/_/g, ' ')}
+                              </Badge>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-muted-foreground font-mono shrink-0">
+                            {new Date(act.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground">{act.description}</p>
+                        {act.performedBy && (
+                          <p className="text-[10px] text-[var(--dds-accent-saffron-ink)] font-semibold">By: {act.performedBy}</p>
+                        )}
                       </div>
-                      <p className="text-muted-foreground">{act.description}</p>
-                      {act.performedBy && (
-                        <p className="text-[10px] text-[var(--dds-accent-saffron-ink)] font-semibold">By: {act.performedBy}</p>
-                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </TabsContent>

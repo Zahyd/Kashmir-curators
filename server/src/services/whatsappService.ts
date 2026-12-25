@@ -256,12 +256,8 @@ export class WhatsAppWorkflowEngine {
     const phoneId = env.WHATSAPP_PHONE_NUMBER_ID;
 
     if (!accessToken || !phoneId) {
-      console.log(`\n======================================================`);
-      console.log(`📲 [WhatsApp Simulator] OUTBOUND RESPONSE TO: ${to}`);
-      console.log(`💬 Message:\n${replyText}`);
-      console.log(`======================================================\n`);
       console.log(`[n8n Node: WhatsApp Message Dispatcher] Mode: SIMULATION (Meta tokens missing in .env).`);
-      return true;
+      return false;
     }
 
     try {
@@ -310,12 +306,8 @@ export const whatsappService = {
     const phoneId = env.WHATSAPP_PHONE_NUMBER_ID;
 
     if (!accessToken || !phoneId) {
-      console.log(`\n======================================================`);
-      console.log(`📲 [WhatsApp Image Simulator] OUTBOUND RESPONSE TO: ${to}`);
-      console.log(`🖼️ Image Link: ${imageUrl}`);
-      if (caption) console.log(`💬 Caption: ${caption}`);
-      console.log(`======================================================\n`);
-      return true;
+      console.log(`[WhatsApp Service] Mode: SIMULATION (Meta tokens missing in .env).`);
+      return false;
     }
 
     try {

@@ -111,6 +111,9 @@ export default function LeadCommandDrawer({
   const notes: LeadNoteItem[] = detail?.internalNotes || [];
   const reminders: LeadReminderItem[] = detail?.reminders || [];
   const activities: LeadActivityItem[] = detail?.activities || [];
+  const reviewActivities = activities.filter((a) =>
+    ['PAYMENT_REVIEW', 'REFUND_REVIEW', 'SUPPLIER_DISPATCH_FAILED'].includes(a.type)
+  );
 
   const handleStageChange = async (nextStage: string) => {
     setBusyAction(true);
@@ -383,6 +386,26 @@ export default function LeadCommandDrawer({
 
           {drawerTab === 'overview' && (
             <div className="space-y-4">
+              {reviewActivities.length > 0 && (
+                <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      Action required ({reviewActivities.length} review item{reviewActivities.length === 1 ? '' : 's'})
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerTab('activity')}
+                      className="text-[11px] font-semibold text-rose-200 underline hover:text-white"
+                    >
+                      View timeline
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-rose-200/90">
+                    {reviewActivities[0].title}: {reviewActivities[0].description}
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3 p-4 rounded-xl bg-[#0F141C] border border-white/10 text-xs">
                 <div>
                   <span className="text-[10px] uppercase text-slate-500 font-bold">Destination</span>
@@ -605,23 +628,39 @@ export default function LeadCommandDrawer({
               {activities.length === 0 ? (
                 <p className="text-center text-xs text-slate-500 py-8">No activities logged yet.</p>
               ) : (
-                activities.map((act) => (
-                  <div key={act.id} className="p-3 rounded-xl bg-[#0F141C] border border-white/10 flex items-start gap-3">
-                    <div className="w-2 h-2 rounded-full bg-amber-400 mt-1.5 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-white">{act.title}</p>
-                        <span className="text-[10px] text-slate-500 shrink-0">
-                          {new Date(act.createdAt).toLocaleString()}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{act.description}</p>
-                      {act.performedBy && (
-                        <p className="text-[10px] font-mono text-[#E4B169]/80 mt-1">By: {act.performedBy}</p>
+                activities.map((act) => {
+                  const isReview = ['PAYMENT_REVIEW', 'REFUND_REVIEW', 'SUPPLIER_DISPATCH_FAILED'].includes(act.type);
+                  return (
+                    <div
+                      key={act.id}
+                      className={cn(
+                        'p-3 rounded-xl border flex items-start gap-3',
+                        isReview ? 'bg-rose-500/10 border-rose-500/30' : 'bg-[#0F141C] border-white/10'
                       )}
+                    >
+                      <div className={cn('w-2 h-2 rounded-full mt-1.5 shrink-0', isReview ? 'bg-rose-400' : 'bg-amber-400')} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className={cn('text-xs font-bold truncate', isReview ? 'text-rose-200' : 'text-white')}>{act.title}</p>
+                            {isReview && (
+                              <Badge className="text-[9px] bg-rose-500/20 text-rose-200 border border-rose-500/30 shrink-0">
+                                {act.type.replace(/_/g, ' ')}
+                              </Badge>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-slate-500 shrink-0">
+                            {new Date(act.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className={cn('text-[11px] mt-0.5', isReview ? 'text-rose-100/85' : 'text-slate-400')}>{act.description}</p>
+                        {act.performedBy && (
+                          <p className="text-[10px] font-mono text-[#E4B169]/80 mt-1">By: {act.performedBy}</p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}

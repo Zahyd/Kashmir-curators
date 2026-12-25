@@ -31,6 +31,10 @@ function getActivityIcon(type: string) {
   switch (type) {
     case 'PAYMENT_CAPTURED':
       return <CreditCard className="w-3.5 h-3.5 text-emerald-400" />;
+    case 'PAYMENT_REVIEW':
+    case 'REFUND_REVIEW':
+    case 'SUPPLIER_DISPATCH_FAILED':
+      return <AlertCircle className="w-3.5 h-3.5 text-rose-400" />;
     case 'STAGE_CHANGE':
       return <GitBranch className="w-3.5 h-3.5 text-[#E4B169]" />;
     case 'DOCUMENT_UPLOADED':
@@ -144,6 +148,9 @@ export default function RecentActivityTimeline({ onInspectLeadId, limit = 10 }: 
             <option value="ALL" className="bg-[#0B0F17]">All Events</option>
             <option value="STAGE_CHANGE" className="bg-[#0B0F17]">Stage Moves</option>
             <option value="PAYMENT_CAPTURED" className="bg-[#0B0F17]">Payments</option>
+            <option value="PAYMENT_REVIEW" className="bg-[#0B0F17]">Payment Reviews</option>
+            <option value="REFUND_REVIEW" className="bg-[#0B0F17]">Refund Reviews</option>
+            <option value="SUPPLIER_DISPATCH_FAILED" className="bg-[#0B0F17]">Dispatch Issues</option>
             <option value="NOTE_ADDED" className="bg-[#0B0F17]">Team Notes</option>
             <option value="DOCUMENT_UPLOADED" className="bg-[#0B0F17]">Documents</option>
           </select>

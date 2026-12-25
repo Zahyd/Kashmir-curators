@@ -44,6 +44,7 @@ test('concurrent captures for the last room preserve both credits and accept exa
   const { handleRazorpayWebhook } = await import('../../src/controllers/paymentController');
   const { receptionConfirmBooking, assignRoom, checkInGuest, checkOutGuest } =
     await import('../../src/controllers/hotelReservationController');
+  const { createHotelRoom } = await import('../../src/controllers/hotelController');
   const app = express();
   app.use(express.json({ verify: (req: any, _res, buf) => { req.rawBody = buf; } }));
   app.post('/capture', handleRazorpayWebhook);
@@ -56,6 +57,7 @@ test('concurrent captures for the last room preserve both credits and accept exa
   app.post('/desk/:id/assign', assignRoom);
   app.post('/desk/:id/in', checkInGuest);
   app.post('/desk/:id/out', checkOutGuest);
+  app.post('/desk/rooms', createHotelRoom);
   const server = app.listen(0, '127.0.0.1');
   t.after(async () => {
     server.close();
@@ -92,7 +94,14 @@ test('concurrent captures for the last room preserve both credits and accept exa
   const category = await prisma.roomCategory.create({
     data: { hotelId, name: 'Deluxe', basePrice: 4000, amenities: '[]' },
   });
-  await prisma.hotelRoom.create({ data: { hotelId, categoryId: category.id, roomNumber: '1' } });
+  // Both desks see the room as missing. Only the transaction that obtains
+  // the property lock first may create it and increase physical capacity.
+  const createRooms = await Promise.all(['1', ' 1 '].map(roomNumber => fetch(`${base}/desk/rooms`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hotelId, categoryId: category.id, roomNumber }),
+  })));
+  assert.deepEqual(createRooms.map(response => response.status).sort(), [201, 409]);
+  assert.equal(await prisma.hotelRoom.count({ where: { hotelId } }), 1);
   const createCapture = async (guest: string, start: Date, end: Date) => {
     const inquiry = await prisma.inquiry.create({ data: {
       organizationId, userId, customerName: guest, email, phone: '+919900112233', destination: 'Gulmarg',

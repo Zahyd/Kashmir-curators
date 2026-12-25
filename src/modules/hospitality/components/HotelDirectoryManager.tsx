@@ -78,6 +78,7 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
   onHotelsUpdated,
 }) => {
   const canEditDirectory = canManageHotelDirectory(activeRole);
+  const canEditTerms = activeRole === 'admin';
   const [hotels, setHotels] = useState<HotelRecord[]>([]);
   const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -170,8 +171,10 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
         contactPhone: form.contactPhone.trim() || null,
         whatsappNumber: form.whatsappNumber.trim() || null,
         address: form.address.trim() || null,
-        paymentTerms: form.paymentTerms.trim() || null,
-        commissionStructure: form.commissionStructure.trim() || null,
+        ...(canEditTerms ? {
+          paymentTerms: form.paymentTerms.trim() || null,
+          commissionStructure: form.commissionStructure.trim() || null,
+        } : {}),
         taxRatePct: Number(form.taxRatePct) || 12,
         isActive: form.isActive,
       };
@@ -471,14 +474,14 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
                   onChange={(e) => setForm((f) => ({ ...f, managerName: e.target.value }))}
                 />
               </div>
-              <div className="space-y-1">
+              {canEditTerms && <div className="space-y-1">
                 <label className="text-xs font-medium">Payment / Commission Terms</label>
                 <Input
                   value={form.paymentTerms}
                   onChange={(e) => setForm((f) => ({ ...f, paymentTerms: e.target.value }))}
                   placeholder="e.g. Weekly NEFT Settlement"
                 />
-              </div>
+              </div>}
             </div>
 
             <div className="grid sm:grid-cols-2 gap-3">

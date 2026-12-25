@@ -1,5 +1,6 @@
 import prisma from '../lib/prisma';
 import env from '../config/env';
+import { storefrontUrl } from '../lib/storefrontUrl';
 
 export interface LeadAnalysisResult {
   inquiryId: string;
@@ -163,6 +164,7 @@ export class AICopilotService {
     const customer = inquiry.customerName || 'Valued Traveler';
     const destination = inquiry.destination || 'Kashmir Paradise';
     const duration = inquiry.duration || '5 Nights / 6 Days';
+    const proposalUrl = () => storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}`).href;
 
     let content = '';
     let subject = '';
@@ -174,7 +176,7 @@ export class AICopilotService {
           break;
 
         case 'QUOTE_DISPATCH':
-          content = `Hello *${customer}*! 🏔️\n\nYour bespoke *Kashmir Curators Proposal* for *${destination}* is ready for your review!\n\n✨ *Trip Highlights*:\n• Duration: ${duration}\n• Travelers: ${inquiry.travelers || '2 Guests'}\n• Curated Hotels & Private 4x4 Heated Vehicle\n\n📄 *View Your Interactive Proposal*: https://kashmir-curators.vercel.app/itinerary/${inquiry.id}\n\nPlease review and let us know if you would like any changes to the dates, stays, or activities!`;
+          content = `Hello *${customer}*! 🏔️\n\nYour Kashmir Curators proposal for *${destination}* is ready.\n\nDuration: ${duration}\nTravelers: ${inquiry.travelers || '2 Guests'}\n\nReview your proposal: ${proposalUrl()}\n\nLet us know if you would like to change the dates, stays, or activities.`;
           break;
 
         case 'FOLLOW_UP':
@@ -188,7 +190,7 @@ export class AICopilotService {
     } else {
       // EMAIL FORMAT
       subject = `Your Bespoke Kashmir Curators Itinerary for ${destination}`;
-      content = `Dear ${customer},\n\nThank you for choosing Kashmir Curators as your trusted travel partner. We have tailored a private itinerary for your upcoming holiday to ${destination} (${duration}).\n\nEvery journey with Kashmir Curators includes official J&K Tourism accredited logistics, 24/7 on-ground concierge support, and vetted luxury accommodations.\n\nYou can review your live interactive proposal here: https://kashmir-curators.vercel.app/itinerary/${inquiry.id}\n\nPlease let us know if you wish to adjust any aspect of the plan.\n\nWarm regards,\n\nKashmir Curators Operations Desk\nSrinagar, Jammu & Kashmir`;
+      content = `Dear ${customer},\n\nYour itinerary for ${destination} (${duration}) is ready to review:\n${proposalUrl()}\n\nPlease let us know if you would like to change the dates, stays, or activities.\n\nWarm regards,\nKashmir Curators Operations Desk\nSrinagar, Jammu & Kashmir`;
     }
 
     return {

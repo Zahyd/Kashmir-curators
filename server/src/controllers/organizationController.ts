@@ -9,6 +9,7 @@ import {
   isPlatformPrivilegedUser,
 } from '../lib/tenant';
 import { normalizeHostname } from '../lib/storefrontUrl';
+import { publicHotelSelect } from '../lib/propertyScope';
 import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
 
 const ALLOWED_PARTNER_ORG_TYPES = new Set(['AGENCY', 'HOTEL_OPERATOR', 'FLEET_PROVIDER']);
@@ -212,6 +213,9 @@ export const getOrganizationById = async (req: TenantRequest, res: Response): Pr
             }
           : {}),
         hotels: {
+          ...(!isPrivilegedViewer ? { where: {
+            isActive: true, moderationStatus: 'VERIFIED', visibilityScope: { not: 'PRIVATE_TENANT' },
+          } } : {}),
           select: { id: true, name: true, location: true, starRating: true, isActive: true },
           take: 20
         },
@@ -529,6 +533,7 @@ export const resolveStorefront = async (req: TenantRequest, res: Response): Prom
         take: 24,
       }),
       prisma.hotel.findMany({
+        select: publicHotelSelect,
         where: {
           organizationId: org.id,
           isActive: true,

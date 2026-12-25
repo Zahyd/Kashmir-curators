@@ -68,3 +68,19 @@ export function resolveScopedHotelWhere(
 
   return { where: baseWhere, denied: false };
 }
+
+// The main directory and custom-domain storefronts expose the same listing.
+export const publicHotelSelect = {
+  id: true, name: true, location: true, description: true, address: true, image: true,
+  starRating: true, rating: true, reviewCount: true, amenities: true, roomTypes: true,
+  isActive: true, pricePerNight: true, taxRatePct: true, cancellationPolicy: true,
+} as const;
+
+// Reservation responses need desk contacts, but never the hotel's bank details.
+export const reservationHotel = {
+  select: {
+    id: true, name: true, location: true, image: true, address: true, starRating: true,
+    contactName: true, contactEmail: true, contactPhone: true, managerName: true,
+    receptionEmail: true, reservationsEmail: true, whatsappNumber: true,
+  },
+} as const;

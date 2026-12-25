@@ -451,14 +451,14 @@ export const emailQueueService = {
           html: emailHtml,
           idempotencyKey: data.searchIntentId ? `nudge-${data.searchIntentId}` : undefined
         });
-        emailSent = emailResult.success;
+        emailSent = emailResult.success && emailResult.provider !== 'SIMULATION';
       } catch (emailErr: any) {
         console.warn('[CustomerNudge] Email delivery error:', emailErr.message);
       }
     }
 
     // 5. Update CustomerSearchIntent status
-    if (data.searchIntentId) {
+    if (data.searchIntentId && (whatsappSent || emailSent)) {
       const channel = (whatsappSent && emailSent) ? 'BOTH' : whatsappSent ? 'WHATSAPP' : 'EMAIL';
       await p.customerSearchIntent.update({
         where: { id: data.searchIntentId },

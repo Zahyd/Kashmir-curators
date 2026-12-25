@@ -151,7 +151,7 @@ router.post('/webhooks/inbound-email', receiveInboundWebhook);
 
 // AI Agent Manual Parsing & Smart Actions (Authenticated for Staff)
 router.post('/ai/parse-reply', authenticateToken, hospMutate, parseRawHotelReply);
-router.get('/ai/agent-logs', authenticateToken, hospRead, getAiAgentLogs);
+router.get('/ai/agent-logs', authenticateToken, hospMutate, getAiAgentLogs);
 router.post('/ai/smart-followup/:reservationId', authenticateToken, hospMutate, triggerSmartFollowUp);
 
 // Hospitality Authentication Gate & Key Verification
@@ -172,7 +172,7 @@ router.get('/operations/kpi-summary', authenticateToken, hospRead, getHospitalit
 // Authenticated private operations routes
 router.get(['/', '/reservations'], authenticateToken, hospRead, getReservations);
 router.get(['/:id', '/reservations/:id'], authenticateToken, hospRead, getReservationById);
-router.get(['/:id/email-logs', '/reservations/:id/email-logs'], authenticateToken, hospRead, getReservationEmailLogs);
+router.get(['/:id/email-logs', '/reservations/:id/email-logs'], authenticateToken, hospMutate, getReservationEmailLogs);
 router.post('/reservations/:id/email-logs/:dispatchId/release', authenticateToken, hospMutate, releaseInterruptedEmail);
 router.post(['/', '/reservations'], authenticateToken, hospMutate, validateRequest({ body: createReservationSchema }), createReservation);
 router.patch(['/:id', '/reservations/:id'], authenticateToken, hospMutate, validateRequest({ body: updateReservationSchema }), updateReservation);

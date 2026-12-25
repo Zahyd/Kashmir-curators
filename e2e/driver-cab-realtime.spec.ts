@@ -1,6 +1,7 @@
 import { test, expect, BrowserContext } from '@playwright/test';
 
 const API_ORIGIN = `http://127.0.0.1:${process.env.E2E_API_PORT || '5099'}`;
+const pickupDate = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
 
 async function stubExternalAssets(context: BrowserContext) {
   await context.route('**/*fonts.googleapis.com/**', (route) =>
@@ -108,7 +109,7 @@ test.describe('Real-Time Driver Cockpit, KYC RBAC & Tourist Auto Pop-Up Cab Card
     }
     await expect(driverPage.getByText(/Finding Trips in Kashmir/i)).toBeVisible({ timeout: 15_000 });
 
-    // 2. Tourist Context signs in & visits /cabs -> Auto Pop-Up Cab UI Cards automatically appear
+    // 2. The storefront supplies the pickup date; the traveller opens the matching panel.
     const touristLoginRes = await request.post(`${API_ORIGIN}/api/auth/login`, {
       data: { email: 'tourist001@kashmircabs.test', password: 'TouristPass123!' },
     });
@@ -125,11 +126,12 @@ test.describe('Real-Time Driver Cockpit, KYC RBAC & Tourist Auto Pop-Up Cab Card
     );
     const touristPage = await touristCtx.newPage();
 
-    await touristPage.goto('/cabs');
+    await touristPage.goto(`/cabs?checkIn=${pickupDate}`);
+    await touristPage.getByTestId('reopen-cab-popup-btn').click();
 
     const popup = touristPage.getByTestId('auto-cab-popup-cards');
     await expect(popup).toBeVisible({ timeout: 15_000 });
-    await expect(popup.getByText(/1 Chauffeurs Live/i)).toBeVisible({ timeout: 10_000 });
+    await expect(popup.getByText('1 driver online', { exact: true })).toBeVisible({ timeout: 10_000 });
     await expect(popup.getByText('Toyota Innova Crysta')).toBeVisible();
 
     // Select quick corridor & send live ride request from Auto Pop-Up Card
@@ -243,7 +245,8 @@ test.describe('Real-Time Driver Cockpit, KYC RBAC & Tourist Auto Pop-Up Cab Card
     const touristPageErrors: string[] = [];
     mobileTouristPage.on('pageerror', (err) => touristPageErrors.push(err.message));
 
-    await mobileTouristPage.goto('/cabs');
+    await mobileTouristPage.goto(`/cabs?checkIn=${pickupDate}`);
+    await mobileTouristPage.getByTestId('reopen-cab-popup-btn').click();
     const popup = mobileTouristPage.getByTestId('auto-cab-popup-cards');
     await expect(popup).toBeVisible({ timeout: 15_000 });
 
@@ -265,6 +268,7 @@ test.describe('Real-Time Driver Cockpit, KYC RBAC & Tourist Auto Pop-Up Cab Card
     await reopenBtn.click();
     await expect(popup).toBeVisible();
 
+    await popup.getByRole('button', { name: /Srinagar ➔ Gulmarg/i }).click();
     await popup.getByRole('button', { name: /Request Live Ride/i }).first().click({ timeout: 10_000 });
     await expect(popup.getByText(/Live Dispatch Offers/i)).toBeVisible({ timeout: 15_000 });
 

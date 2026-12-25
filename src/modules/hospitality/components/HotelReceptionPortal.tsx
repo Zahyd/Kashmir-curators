@@ -161,8 +161,9 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
     setSubmitting(true);
     try {
       const targetEmail = res.receptionEmail || res.hotel?.receptionEmail || res.hotel?.contactEmail || '';
-      await hospitalityApi.sendReceptionEmail(res.id, targetEmail || undefined);
-      toast.success('Reception confirmation portal email dispatched.');
+      const delivery = await hospitalityApi.sendReceptionEmail(res.id, targetEmail || undefined);
+      const notify = delivery.simulated || delivery.alreadySent ? toast.warning : toast.success;
+      notify(delivery.message);
       await loadData();
       onRefreshParent?.();
     } catch (err: any) {

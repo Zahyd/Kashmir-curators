@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import prisma from '../lib/prisma';
 import { emailText, receptionUrl } from './notificationService';
+import { storefrontUrl } from '../lib/storefrontUrl';
 import { isMarketplaceStay } from './marketplace/checkout';
 
 export interface InboundParsedResult {
@@ -428,7 +429,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     </p>
 
     <div style="text-align: center;">
-      <a href="https://kashmir-curators.vercel.app/hotels?search=${encodeURIComponent(entity)}" class="btn">
+      <a href="${emailText(storefrontUrl(`/hotels?search=${encodeURIComponent(entity)}`).href)}" class="btn">
         View Available Suites & Reserve &rarr;
       </a>
     </div>

@@ -62,9 +62,9 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     const imgLoaded = await photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
     expect(imgLoaded).toBe(true);
 
-    // Toggle between default Night Mode and Daylight Mode and verify both stay accessible
-    const themeToggle = page.getByRole('button', { name: /Toggle theme/i });
-    await expect(themeToggle).toBeVisible();
+    // Toggle between Daylight Mode and Night Mode via the Navbar preferences menu
+    const prefsMenu = page.getByRole('button', { name: /Language & display currency/i });
+    await expect(prefsMenu).toBeVisible();
 
     // Keyboard navigation focus check
     await page.getByLabel(/Email address/i).focus();
@@ -81,7 +81,8 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     expect(axeLight.violations).toEqual([]);
     await captureArtifact(page, 'vendor-desktop-signin-light', testInfo);
 
-    await themeToggle.click();
+    await prefsMenu.click();
+    await page.getByRole('menuitem', { name: /Dark theme/i }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     const axeNight = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -89,7 +90,8 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     expect(axeNight.violations).toEqual([]);
 
     await captureArtifact(page, 'vendor-desktop-signin', testInfo);
-    await themeToggle.click();
+    await prefsMenu.click();
+    await page.getByRole('menuitem', { name: /Light theme/i }).click();
 
     expect(errors).toEqual([]);
     await ctx.close();

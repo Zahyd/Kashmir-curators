@@ -102,14 +102,14 @@ export const notificationService = {
     subject: string;
     html: string;
     idempotencyKey?: string;
-  }): Promise<{ success: boolean; messageId?: string; provider: string; error?: string; inProgress?: boolean; alreadySent?: boolean }> {
+  }): Promise<{ success: boolean; messageId?: string; provider: string; error?: string; inProgress?: boolean; alreadySent?: boolean; previousAttemptAt?: Date }> {
     const { reservationId, organizationId, emailType, to, recipientName, html, requireDelivery } = params;
     // Two manual sends for the same version must share one delivery claim.
     // Explicit resends after the desk has logged a successful send use a new version.
     const idempotencyKey = params.idempotencyKey ?? (requireDelivery && params.reservationVersion != null
       ? `marketplace-email:${reservationId}:${emailType}:${params.reservationVersion}` : undefined);
     const subject = params.subject.replace(/[\r\n]+/g, ' ');
-    if (requireDelivery && (typeof to !== 'string' || !/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(to))) {
+    if ((reservationId || requireDelivery) && (typeof to !== 'string' || !/^[^\s,;<>@]+@[^\s,;<>@]+\.[^\s,;<>@]+$/.test(to))) {
       return { success: false, provider: 'SYSTEM', error: 'A single recipient email address is required.' };
     }
 
@@ -142,14 +142,17 @@ export const notificationService = {
           return { success: false, inProgress: true, provider: existing.provider, error: 'No provider receipt was recorded. Check delivery before retrying.' };
         }
         if (existing.recipientEmail !== to) {
-          return { success: false, provider: 'SYSTEM', error: 'This message was sent to a different address. Check delivery history.' };
+          return { success: false, inProgress: true, provider: 'SYSTEM', error: 'This message was sent to a different address. Check delivery history.' };
         }
-        return { success: true, alreadySent: true, messageId: existing.messageId ?? undefined, provider: existing.provider };
+        return {
+          success: true, alreadySent: true, previousAttemptAt: existing.lastAttemptAt ?? existing.createdAt,
+          messageId: existing.messageId ?? undefined, provider: existing.provider,
+        };
       }
       const claim = await prisma.emailDispatchRecord.updateMany({
         where: {
           id: existing.id, attempts: existing.attempts,
-          OR: [{ status: { in: ['PENDING', 'FAILED'] } }, { status: 'SENT', provider: 'SIMULATION' }],
+          OR: [{ status: { in: ['PENDING', 'FAILED', 'SIMULATED'] } }, { status: 'SENT', provider: 'SIMULATION' }],
         },
         data: {
           status: 'RETRYING', provider: 'SYSTEM', attempts: { increment: 1 }, lastAttemptAt: new Date(),
@@ -169,21 +172,33 @@ export const notificationService = {
     let errorMessage: string | undefined;
     let success = false;
     const uncertain = async (source: string) => {
-      if (dispatchId && attempt) await markDeliveryUnknown(dispatchId, attempt, source);
+      if (dispatchId && attempt) {
+        await markDeliveryUnknown(dispatchId, attempt, source);
+      } else if (reservationId) {
+        await prisma.emailDispatchRecord.create({
+          data: {
+            reservationId, organizationId, emailType, recipientEmail: to, recipientName,
+            subject, provider: source, status: 'DELIVERY_UNKNOWN', errorMessage: checkDelivery,
+            deliveryMetadata: JSON.stringify({ timestamp: new Date().toISOString(), to, subject }),
+          },
+        }).catch((err: unknown) => {
+          console.error('[NotificationService] Failed to persist DELIVERY_UNKNOWN audit:', err);
+        });
+      }
       return { success: false, inProgress: true, provider: source, error: checkDelivery };
     };
 
     // 2. Try Gmail SMTP first if available
     if (transporter) {
       try {
-        console.log(`[Nodemailer] Dispatching ${emailType} to ${to} via Gmail SMTP...`);
+        console.log(`[Nodemailer] Dispatching ${emailType} via Gmail SMTP...`);
         const info = await transporter.sendMail({
           from: `"Kashmir Curators Operations" <${process.env.GMAIL_USER}>`,
           to,
           subject,
           html,
         });
-        if (requireDelivery && (!info?.messageId || info.rejected?.length ||
+        if ((reservationId || requireDelivery) && (!info?.messageId || info.rejected?.length ||
             !info.accepted?.some(address => String(address).toLowerCase() === to.toLowerCase()))) {
           if (!info?.rejected?.length) return uncertain('GMAIL_SMTP');
           throw Object.assign(new Error('SMTP rejected the recipient.'), { code: 'EENVELOPE' });
@@ -192,11 +207,11 @@ export const notificationService = {
         messageId = info?.messageId || `gmail-${Date.now()}`;
         status = 'SENT';
         success = true;
-        console.log(`[Nodemailer] Successfully delivered message ${messageId}`);
+        console.log(`[Nodemailer] Provider accepted ${emailType}`);
       } catch (smtpErr: any) {
         // A disconnect after DATA is ambiguous. Only fall back to another
         // provider on a clear refusal or an error before submission.
-        if (requireDelivery && !(smtpErr.responseCode >= 400 && smtpErr.responseCode < 600) &&
+        if ((reservationId || requireDelivery) && !(smtpErr.responseCode >= 400 && smtpErr.responseCode < 600) &&
             !['EAUTH', 'EENVELOPE', 'EDNS', 'ECONNECTION'].includes(smtpErr.code) &&
             !['CONN', 'AUTH', 'MAIL FROM', 'RCPT TO'].includes(smtpErr.command)) {
           return uncertain('GMAIL_SMTP');
@@ -210,7 +225,7 @@ export const notificationService = {
     if (!success && resend) {
       try {
         const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
-        console.log(`[Resend] Dispatching ${emailType} to ${to}...`);
+        console.log(`[Resend] Dispatching ${emailType}...`);
         const { data, error } = await resend.emails.send({
           from: `Kashmir Curators <${fromEmail}>`,
           to,
@@ -242,14 +257,14 @@ export const notificationService = {
     }
 
     // 4. Fallback simulation mode if neither provider is active
-    if (!success && !transporter && !resend && requireDelivery) {
+    if (!success && !transporter && !resend && (requireDelivery || process.env.NODE_ENV === 'production')) {
       errorMessage = 'Email delivery is not configured.';
     } else if (!success && !transporter && !resend) {
       provider = 'SIMULATION';
       messageId = `sim-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      status = 'SENT';
+      status = 'SIMULATED';
       success = true;
-      console.log(`[SIMULATED EMAIL] To: ${to} | Subject: ${subject} | ID: ${messageId}`);
+      console.log(`[SIMULATED EMAIL] ${emailType} | ID: ${messageId}`);
     }
 
     if (!success) {

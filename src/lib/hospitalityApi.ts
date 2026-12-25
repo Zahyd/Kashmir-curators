@@ -356,16 +356,22 @@ export const hospitalityApi = {
     }),
 
   sendReceptionEmail: (id: string, recipientEmail?: string) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/send-reception-email`, {
-      method: 'POST',
-      body: JSON.stringify({ recipientEmail }),
-    }),
+    request<{ success: boolean; message: string; simulated?: boolean; alreadySent?: boolean; reservation?: any; publicUrl?: string }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/send-reception-email`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ recipientEmail }),
+      }
+    ),
 
   resendReservationEmail: (id: string, emailType: string, recipientEmail?: string) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/resend-email`, {
-      method: 'POST',
-      body: JSON.stringify({ emailType, recipientEmail }),
-    }),
+    request<{ success: boolean; message: string; simulated?: boolean; result?: { alreadySent?: boolean } }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/resend-email`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ emailType, recipientEmail }),
+      }
+    ),
 
   getReservationEmailLogs: (id: string) =>
     request<any[]>(`/api/hospitality/reservations/${encodeURIComponent(id)}/email-logs`),
@@ -377,10 +383,13 @@ export const hospitalityApi = {
     }),
 
   dispatchGuestVoucher: (id: string, payload: { recipientEmail?: string; customNotes?: string }) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/dispatch-guest-voucher`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    request<{ success: boolean; message: string; simulated?: boolean; dispatchResult?: { alreadySent?: boolean }; reservation?: any }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/dispatch-guest-voucher`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   checkInGuest: (id: string, payload: { assignedRoomNumber?: string; assignedRoomNumbers?: string[]; guestIdType?: string; guestIdNumber?: string }) =>
     request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/check-in`, {

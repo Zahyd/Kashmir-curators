@@ -172,6 +172,8 @@ class CronService {
           if (res.status !== 'Sent' || !(res.receptionEmail || res.hotel?.contactEmail) ||
               (res.confirmationDeadline && res.confirmationDeadline > now) || !await verifiedStayForEmail(res)) continue;
         }
+        if (!marketplace && (res.status !== 'Sent' || (res.confirmationDeadline && res.confirmationDeadline > now) ||
+            (res.tokenExpiresAt && res.tokenExpiresAt <= now))) continue;
         if (reminderCount > 4) continue;
         const { subject, html, urgencyLevel } = await aiAgentService.generateSmartFollowUp({
           reservation: res,
@@ -208,7 +210,7 @@ class CronService {
           'new-system-event',
           {
             type: 'RESPONSE_REMINDER',
-            message: `AI Agent dispatched ${urgencyLevel.toLowerCase()} reminder #${reminderCount} to ${res.hotel?.name || 'Hotel'} for ${res.guestName}`,
+            message: `Hotel response reminder #${reminderCount} sent`,
             booking: { id: res.id, entityType: 'reservation', organizationId: res.organizationId || res.hotel?.organizationId || null }
           },
           {

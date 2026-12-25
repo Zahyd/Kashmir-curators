@@ -3,6 +3,13 @@ import type { Prisma } from '@prisma/client';
 import { notificationService, receptionUrl } from './notificationService';
 import { linkedBooking, marketplaceReference, matchesPaidStay, requestedService, syncMarketplaceBooking } from './marketplace/checkout';
 
+// Shared notifications trigger a refresh. Contact details and private notes
+// stay behind the authenticated inquiry endpoint.
+function inquiryEvent(inquiry: { id: string; organizationId: string | null; userId: string | null; leadStage: string }) {
+  const { id, organizationId, userId, leadStage } = inquiry;
+  return { id, organizationId, userId, leadStage, entityType: 'inquiry' };
+}
+
 export async function flagDispatchFailure(reservationId: string) {
   const stay = await prisma.hotelReservation.findUnique({ where: { id: reservationId } });
   if (!stay?.inquiryId || stay.status !== 'Pending' || stay.confirmationStage !== 'PENDING_RESPONSE') return;
@@ -70,8 +77,8 @@ export const bookingAutomationService = {
       await notificationService.emitSystemEvent(
         io,
         'UPDATE',
-        `Lead Stage Update: ${inquiry.customerName}'s trip transitioned to ${stageName}`,
-        { ...updatedInquiry, entityType: 'inquiry' }
+        `Trip status updated: ${stageName}`,
+        inquiryEvent(updatedInquiry)
       );
 
       // 5. Automated trigger execution based on target stage
@@ -298,8 +305,8 @@ export const bookingAutomationService = {
         await notificationService.emitSystemEvent(
           io,
           'UPDATE',
-          `Supplier Dispatched: Lodging request sent to ${res.hotel.name} for ${inquiry.customerName}`,
-          { ...inquiry, entityType: 'inquiry' }
+          `Lodging request sent to ${res.hotel.name}`,
+          inquiryEvent(inquiry)
         );
       }
     } catch (error: any) {
@@ -319,8 +326,8 @@ export const bookingAutomationService = {
       await notificationService.emitSystemEvent(
         io,
         'UPDATE',
-        `Ready for Voucher: All supplier bookings confirmed for ${inquiry.customerName}. Vouchers ready for export.`,
-        { ...inquiry, entityType: 'inquiry' }
+        'All suppliers confirmed. Vouchers are ready for export.',
+        inquiryEvent(inquiry)
       );
     } catch (error: any) {
       console.error('[BookingAutomation] Auto voucher notification failed:', error.message);

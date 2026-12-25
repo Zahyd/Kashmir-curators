@@ -827,7 +827,14 @@ export default function CMSReservations() {
           createdList.push(resObj);
         }
         
-        toast.success(`Initialized ${createdList.length} B2B reservation(s) successfully`);
+        const unsent = createdList.filter(stay => stay.deliveryMessage && !stay.receptionEmailSent);
+        if (unsent.length) {
+          toast.warning(`Created ${createdList.length} reservation(s). Check ${unsent.length} reception email(s).`, {
+            description: unsent[0].deliveryMessage,
+          });
+        } else {
+          toast.success(`Created ${createdList.length} reservation(s).`);
+        }
         setCreatedReservations(createdList);
         setShowShareScreen(true);
         fetchReservations();

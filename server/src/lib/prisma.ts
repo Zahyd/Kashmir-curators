@@ -18,6 +18,8 @@ const tunedDatabaseUrl = buildResilientDatabaseUrl(process.env.DATABASE_URL);
 function createBasePrismaClient(): PrismaClient {
   const client = new PrismaClient({
     ...(tunedDatabaseUrl ? { datasources: { db: { url: tunedDatabaseUrl } } } : {}),
+    // Interactive transactions serialize booking/room/ledger locks across pooled connections.
+    transactionOptions: { maxWait: 10_000, timeout: 20_000 },
     log:
       process.env.NODE_ENV === 'development'
         ? [

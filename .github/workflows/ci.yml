@@ -170,8 +170,20 @@ jobs:
         run: npm run test:pg
 
   e2e-and-a11y-regression:
-    name: Full-Stack Playwright E2E, RBAC, Responsive & axe-core Audit
-    runs-on: ubuntu-latest
+    name: Playwright (${{ matrix.suite }})
+    # Playwright's screenshot paths and font rendering are platform specific.
+    # Keep the original Chrome/Windows comparisons separate from the Linux tests.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: Browsing, RBAC and accessibility
+            os: ubuntu-latest
+            filter: --grep-invert
+          - suite: Storefront visual regression
+            os: windows-latest
+            filter: --grep
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     needs: [frontend-quality, backend-security-and-integration, postgres-integration-gate]
     steps:
@@ -190,23 +202,28 @@ jobs:
           npm install --legacy-peer-deps
           cd server && npm ci && npx prisma generate
 
-      - name: Install Playwright Chromium browser
+      - name: Install Playwright Chromium browser (Linux)
+        if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium
 
-      - name: Run full Playwright E2E, Security, Mobile & Accessibility suite
+      - name: Install Playwright Chromium browser (Windows)
+        if: runner.os == 'Windows'
+        run: npx playwright install chromium
+
+      - name: Run Playwright checks
         env:
           CI: 'true'
           DATABASE_URL: postgresql://test:test@127.0.0.1:5432/kashmir_test
           DATABASE_URL_UNPOOLED: postgresql://test:test@127.0.0.1:5432/kashmir_test
           JWT_SECRET: ci-e2e-jwt-signing-secret-32chars
           BETTER_AUTH_SECRET: ci-e2e-better-auth-secret-32ch
-        run: npm run test:e2e
+        run: npm run test:e2e -- ${{ matrix.filter }} "storefront [0-9]" --update-snapshots=none
 
       - name: Upload Playwright test artifacts & screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-regression-artifacts
+          name: playwright-regression-artifacts-${{ matrix.os }}
           path: test-results/
           retention-days: 14
 

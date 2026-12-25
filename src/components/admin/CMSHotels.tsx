@@ -132,7 +132,8 @@ const defaultHotel: Omit<Hotel, 'id'> = {
 };
 
 export default function CMSHotels() {
-  const { systemEvents } = useTeamAuth();
+  const { systemEvents, teamUser } = useTeamAuth();
+  const canEditTerms = teamUser?.role?.toLowerCase() === 'admin';
   
   // Navigation & Role simulation
   const [currentTab, setCurrentTab] = useState<'operations' | 'registry' | 'rooms' | 'housekeeping' | 'settlements' | 'analytics'>('operations');
@@ -262,13 +263,12 @@ export default function CMSHotels() {
         fetchDashboardKpi();
         if (selectedHotelId) fetchOperationalData(selectedHotelId);
       }
-      if (latestEvent.message && (
-        latestEvent.message.includes('room') || 
-        latestEvent.message.includes('maintenance') || 
-        latestEvent.message.includes('settlement')
-      )) {
-        fetchDashboardKpi();
-        if (selectedHotelId) fetchOperationalData(selectedHotelId);
+      if (latestEvent.message) {
+        const msg = latestEvent.message.toLowerCase();
+        if (msg.includes('room') || msg.includes('maintenance') || msg.includes('settlement')) {
+          fetchDashboardKpi();
+          if (selectedHotelId) fetchOperationalData(selectedHotelId);
+        }
       }
     }
   }, [systemEvents, selectedHotelId]);
@@ -475,6 +475,8 @@ export default function CMSHotels() {
 
     const dataToSave = {
       ...formData,
+      paymentTerms: canEditTerms ? formData.paymentTerms : undefined,
+      commissionStructure: canEditTerms ? formData.commissionStructure : undefined,
       amenities: amenitiesInput.split('\n').map(s => s.trim()).filter(Boolean),
       roomTypes: roomTypes,
     };
@@ -1799,7 +1801,7 @@ export default function CMSHotels() {
                       className="bg-white/5 border-white/10 rounded-xl h-11 text-xs"
                     />
                   </div>
-                  <div>
+                  {canEditTerms && <div>
                     <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">Settlement Terms</label>
                     <select
                       value={formData.paymentTerms || 'Prepayment'}
@@ -1811,10 +1813,10 @@ export default function CMSHotels() {
                       <option value="Credit 30 Days" className="bg-[#090e13]">Credit 30 Days</option>
                       <option value="On Checkout" className="bg-[#090e13]">Dues on Checkout</option>
                     </select>
-                  </div>
+                  </div>}
                 </div>
 
-                <div>
+                {canEditTerms && <div>
                   <label className="text-[10px] font-bold uppercase tracking-widest text-white/40 block mb-1">B2B Commission Structure</label>
                   <Input
                     value={formData.commissionStructure || ''}
@@ -1822,7 +1824,7 @@ export default function CMSHotels() {
                     placeholder="e.g. 15% on Gross Booking Rate"
                     className="bg-white/5 border-white/10 rounded-xl h-11 text-xs"
                   />
-                </div>
+                </div>}
               </div>
             )}
           </div>

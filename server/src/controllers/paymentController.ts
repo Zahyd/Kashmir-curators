@@ -9,7 +9,7 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
 import { timingSafeStringEqual } from '../lib/webhookSecurity';
-import { advanceInr, canFulfilRequest, canPayProposal, hasPaymentReview, linkedBooking, marketplaceReference, requestedService, requestPaidStay } from '../services/marketplace/checkout';
+import { advanceInr, canFulfilRequest, canPayProposal, marketplaceCheckoutQuote, linkedBooking, marketplaceReference, requestedService, requestPaidStay } from '../services/marketplace/checkout';
 import { recordProviderRefund } from '../services/marketplace/refunds';
 import { isRefundEntry } from '../lib/paymentLedger';
 import { storefrontUrl } from '../lib/storefrontUrl';
@@ -60,26 +60,9 @@ async function checkoutTerms(inquiry:Inquiry, amount:number, req:Request) {
   }
   let quoteId:string | undefined;
   if (marketplace) {
-    const quote = await prisma.inquiryQuote.findFirst({
-      where:{inquiryId:inquiry.id,organizationId:inquiry.organizationId || '',status:'ACCEPTED'},
-    });
-    if (!inquiry.userId || !quote || quote.currency !== 'INR' || Number(quote.priceInr) !== total ||
-        (quote.validUntil && quote.validUntil <= new Date())) {
-      return {error:'This selection needs a new quote. Please contact your operator.',status:409} as const;
-    }
-    if (await linkedBooking(prisma, inquiry, quote)) {
-      return { error: 'This quote already has a booking. Check your itinerary for its status.', status: 409 } as const;
-    }
-    if (await hasPaymentReview(prisma, inquiry.id)) {
-      return { error: 'Your operator is checking an earlier payment. Please contact them before paying again.', status: 409 } as const;
-    }
-    if (!await canFulfilRequest(inquiry)) {
-      return {error:'This selection needs a new quote. Please contact your operator.',status:409} as const;
-    }
-    if (!process.env.FRONTEND_URL) {
-      return { error: 'Payment return links are not configured. Contact your operator.', status: 503 } as const;
-    }
-    quoteId = quote.id;
+    const quote = await marketplaceCheckoutQuote(inquiry);
+    if (quote.error) return { error: quote.error, status: quote.status };
+    quoteId = quote.quoteId;
   }
   return {owner,quoteId,total};
 }
@@ -176,8 +159,7 @@ async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquir
     .catch(error=>console.error('[PaymentWebhook] Supplier dispatch failed',error.message));
   io?.to(`user-${ownerId}`).emit('booking-updated',{type:'UPDATE',booking:result.booking});
   realtimeBus.publish('PAYMENT_CONFIRMED',{
-    bookingId:result.booking.id,inquiryId,paymentId,amount,status:result.booking.status,
-    booking:result.booking,organizationId:result.booking.organizationId,
+    bookingId: result.booking.id, inquiryId, status: result.booking.status, organizationId: result.booking.organizationId,
   },{io,tenantId:result.booking.organizationId});
   return res.json({success:true,ledgerId:result.ledger.id,bookingStatus:result.booking.status});
 }
@@ -509,13 +491,18 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
 
     // 2. Generate unique payment reference
     const paymentId = `TXN-KC-${inquiryId.substring(0, 6).toUpperCase()}-${Date.now().toString().slice(-6)}`;
+    const checkoutUrl = storefrontUrl(`/payment-request/${encodeURIComponent(paymentId)}`).href;
     
     // Create Razorpay Order
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     
     let razorpayOrderId = 'MOCK_ORDER_' + Date.now();
-    if (keyId && keySecret) {
+    if (!keyId || !keySecret) {
+      if (process.env.NODE_ENV === 'production') {
+        return res.status(503).json({ error: 'Online payments are unavailable. Please contact the booking team.' });
+      }
+    } else {
       try {
         const orderRes = await fetch('https://api.razorpay.com/v1/orders', {
           method: 'POST',
@@ -543,6 +530,7 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
         razorpayOrderId = orderData.id;
       } catch (err: any) {
         console.error('[Razorpay] Order creation failed:', err.message);
+        return res.status(502).json({ error: 'Failed to initialize Razorpay payment order.' });
       }
     }
 
@@ -559,8 +547,6 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
     });
 
     // 4. Construct WhatsApp Message text
-    const frontendUrl = process.env.FRONTEND_URL || 'https://kashmir-curators.vercel.app';
-    const checkoutUrl = `${frontendUrl}/payment-request/${paymentId}`;
     const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(checkoutUrl)}&bgcolor=faf9f6&color=0a0f12&margin=20`;
 
     const messageText = `🏔️ *Kashmir Curators - Payment Request* 🏔️\n\nHi *${customerName}*,\n\nHere is your secure checkout link for your Kashmir expedition:\n\n*Amount:* ₹${parseFloat(amount).toLocaleString()}\n*Reference ID:* ${paymentId}\n\n📲 *Direct Payment Link:*\n${checkoutUrl}\n\nClick this link to pay instantly using *UPI*, *Cards*, or *Netbanking*.\n\nWe look forward to welcoming you to Kashmir! ✨`;
@@ -591,14 +577,12 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
       inquiryId,
       paymentId,
       amount: parseFloat(amount),
-      checkoutUrl,
-      customerName,
-      ledgerEntry,
       organizationId: tenantId
     }, { io: reqWithIo.io, tenantId });
     realtimeBus.publish('new-system-event', {
       type: 'CREATE',
-      message: `Payment request of ₹${parseFloat(amount).toLocaleString()} sent to ${customerName} on WhatsApp. Ref: ${paymentId}`,
+      message: `Payment request created (Ref: ${paymentId})`,
+      booking: { id: inquiryId, entityType: 'inquiry', organizationId: tenantId },
       timestamp: new Date().toISOString()
     }, { io: reqWithIo.io, tenantId });
 
@@ -1597,19 +1581,16 @@ export const verifyManualPayment = async (req: Request, res: Response) => {
 
     realtimeBus.publish('PAYMENT_CONFIRMED', {
       inquiryId,
-      amount: parsedAmount,
-      utrNumber: cleanUtr,
       markConfirmed,
-      ledgerEntry,
-      lead: updatedInquiry,
+      status: nextStage,
       organizationId: tenantId
     }, { io: (req as any).io, tenantId, userIds: targetUserIds });
     realtimeBus.publish('STAGE_UPDATED', { leadId: inquiryId, stage: nextStage, lead: updatedInquiry }, { io: (req as any).io, tenantId, userIds: targetUserIds });
     realtimeBus.publish('ACTIVITY_LOGGED', { ...activity, inquiry: updatedInquiry }, { io: (req as any).io, tenantId, userIds: targetUserIds });
     realtimeBus.publish('new-system-event', {
       type: 'PAYMENT',
-      message: `Manual UTR ₹${parsedAmount.toLocaleString('en-IN')} recorded for ${inquiry.customerName} (${cleanUtr})`,
-      booking: { ...updatedInquiry, entityType: 'inquiry' },
+      message: markConfirmed ? 'Manual payment verified' : 'Manual payment logged',
+      booking: { id: inquiryId, organizationId: tenantId, userId: inquiry.userId, leadStage: nextStage, entityType: 'inquiry' },
       notification,
       timestamp: new Date().toISOString()
     }, { io: (req as any).io, tenantId, userIds: targetUserIds });

@@ -4,7 +4,7 @@ import http from 'node:http';
 import { createHmac } from 'node:crypto';
 import express from 'express';
 import jwt from 'jsonwebtoken';
-import { resetTestState, inMemoryPrisma, ioSpy } from './helpers/testHarness';
+import { resetTestState, inMemoryPrisma, ioSpy, ioEvents } from './helpers/testHarness';
 
 const { optionalAuthenticate } = require('../src/middleware/authMiddleware');
 const { tenantMiddleware } = require('../src/middleware/tenantMiddleware');
@@ -83,6 +83,7 @@ describe('Phase 4: Consumer Marketplace, Collections, Wishlist & Quote Compariso
     app.use('/api/finance', require('../src/routes/financeRoutes').default);
     app.use('/api/hospitality', hospitalityRoutes);
     app.use('/api/hotels', require('../src/routes/hotelRoutes').default);
+    app.use('/api/whatsapp', require('../src/routes/whatsappRoutes').default);
     app.use('/api/bookings', bookingRoutes);
 
     await new Promise<void>((resolve) => {
@@ -397,6 +398,7 @@ describe('Phase 4: Consumer Marketplace, Collections, Wishlist & Quote Compariso
     }});
     const previous=process.env.RAZORPAY_WEBHOOK_SECRET;
     process.env.RAZORPAY_WEBHOOK_SECRET='test-only-stay';
+    const eventsBeforeCapture = ioEvents.length;
     try {
       const signature=createHmac('sha256','test-only-stay').update(body).digest('hex');
       for (let i=0;i<2;i++) {
@@ -411,6 +413,9 @@ describe('Phase 4: Consumer Marketplace, Collections, Wishlist & Quote Compariso
     const [booking]=await inMemoryPrisma.booking.findMany();
     assert.equal(booking.status,'pending');
     assert.equal(booking.type,'hotel');
+    const shared = ioEvents.slice(eventsBeforeCapture).filter(e => e.room === `tenant-${organizationId}`);
+    assert.ok(shared.some(e => e.event === 'PAYMENT_CONFIRMED' && e.payload.bookingId === booking.id));
+    assert.doesNotMatch(JSON.stringify(shared), /pay_stay|guest1@test\.local|9900110098|secureToken/);
     const reservations=await inMemoryPrisma.hotelReservation.findMany();
     assert.equal(reservations.length,1);
     const stay=reservations[0];
@@ -543,6 +548,57 @@ describe('Phase 4: Consumer Marketplace, Collections, Wishlist & Quote Compariso
     };
   }
 
+  it('shares payment and confirmation messages only at the corresponding stage of a marketplace stay', async t => {
+    const { inquiryId, organizationId, reception, booking } = await seedPaidStay();
+    const phone = '+919991112222';
+    await inMemoryPrisma.inquiry.update({ where: { id: inquiryId }, data: { phone } });
+    await inMemoryPrisma.user.create({ data: { id: 'ops', role: 'operations', organizationId, email: 'ops@test.local' } });
+    const staff = makeToken('operations', 'ops', { organizationId });
+    const env = require('../src/config/env').default;
+    const prior = { token: env.WHATSAPP_ACCESS_TOKEN, phoneId: env.WHATSAPP_PHONE_NUMBER_ID, url: process.env.FRONTEND_URL };
+    t.after(() => {
+      env.WHATSAPP_ACCESS_TOKEN = prior.token;
+      env.WHATSAPP_PHONE_NUMBER_ID = prior.phoneId;
+      if (prior.url === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = prior.url;
+    });
+    process.env.FRONTEND_URL = 'https://storefront.test';
+    env.WHATSAPP_ACCESS_TOKEN = 'mock';
+    env.WHATSAPP_PHONE_NUMBER_ID = 'mock';
+    const { WhatsAppWorkflowEngine } = require('../src/services/whatsappService');
+    const sender = t.mock.method(WhatsAppWorkflowEngine, 'executeWhatsAppSenderNode', async () => true);
+    const send = (templateType: string, to = phone, trip = inquiryId) => reqJson(baseUrl, 'POST', '/api/whatsapp/send-template',
+      { phone: to, templateType, inquiryId: trip, customData: { paymentId: 'legacy-payment' } }, staff);
+    assert.equal((await send('PROPOSAL_DISPATCH', '+919990000000')).status, 403);
+    assert.equal((await send('PAYMENT_REQUEST')).status, 409);
+    assert.equal((await send('BOOKING_CONFIRMATION')).status, 409);
+    assert.equal(sender.mock.callCount(), 0);
+    assert.equal((await reqJson(baseUrl, 'POST', `${reception}/confirm-booking`, { hotelConfirmationNumber: 'HT-42' })).status, 200);
+    const sent = await send('BOOKING_CONFIRMATION');
+    assert.equal(sent.status, 200);
+    assert.ok(sent.body.message.content.includes(`https://storefront.test/itinerary/${inquiryId}`));
+    await inMemoryPrisma.leadActivity.create({ data: { inquiryId, type: 'PAYMENT_REVIEW' } });
+    assert.equal((await send('BOOKING_CONFIRMATION')).status, 409);
+    assert.equal(sender.mock.callCount(), 1);
+    assert.equal(await inMemoryPrisma.whatsAppMessage.count({ where: { inquiryId } }), 1);
+    assert.equal((await inMemoryPrisma.booking.findUnique({ where: { id: booking.id } })).status, 'confirmed');
+
+    const unpaid = await inMemoryPrisma.inquiry.create({ data: {
+      organizationId, userId: 'traveller', sourceCta: 'TRIP_REQUEST_WIZARD', leadStage: 'PAYMENT_PENDING', netPrice: 9000, phone,
+    } });
+    assert.equal((await send('PAYMENT_REQUEST', phone, unpaid.id)).status, 409);
+    await inMemoryPrisma.inquiryQuote.create({ data: {
+      inquiryId: unpaid.id, organizationId, status: 'ACCEPTED', title: 'Trip', currency: 'INR', priceInr: 9000,
+    } });
+    const request = await send('PAYMENT_REQUEST', phone, unpaid.id);
+    assert.equal(request.status, 200);
+    assert.ok(request.body.message.content.includes(`https://storefront.test/itinerary/${unpaid.id}`));
+    assert.doesNotMatch(request.body.message.content, /legacy-payment|payment-request|immediately upon payment/);
+    await inMemoryPrisma.leadActivity.create({ data: { inquiryId: unpaid.id, type: 'PAYMENT_REVIEW' } });
+    assert.equal((await send('PAYMENT_REQUEST', phone, unpaid.id)).status, 409);
+    assert.equal(sender.mock.callCount(), 2);
+  });
+
   it('matches processed Razorpay refunds to the deposit and keeps active rooms for review until cancellation', async t => {
     const { booking, stay, userId, organizationId, itinerary, reception } = await seedPaidStay();
     const secret = 'test-refund-webhook';
@@ -656,13 +712,27 @@ describe('Phase 4: Consumer Marketplace, Collections, Wishlist & Quote Compariso
     const { stay, desk, reception, booking, userId } = await seedPaidStay();
     const api = `/api/hospitality/${stay.id}`;
     const hotelId = stay.hotelId;
+    await inMemoryPrisma.hotel.update({ where: { id: hotelId }, data: {
+      bankAccountNumber: 'private-account', receptionEmail: 'private@hotel.test',
+    } });
     for (const role of ['sales', 'finance']) {
       await inMemoryPrisma.user.create({ data: { id: role, role, organizationId: stay.organizationId, email: `${role}@test.local` } });
       const reader = makeToken(role, role, { organizationId: stay.organizationId });
       const single = await reqJson(baseUrl, 'GET', api, undefined, reader);
       assert.equal(single.status, 200);
       assert.equal(single.body.secureToken, undefined);
-      assert.equal((await reqJson(baseUrl, 'GET', '/api/hospitality/reservations', undefined, reader)).body[0].secureToken, undefined);
+      assert.equal(single.body.hotel.name, 'Lodge');
+      assert.equal(single.body.hotel.bankAccountNumber, undefined);
+      const list = await reqJson(baseUrl, 'GET', '/api/hospitality/reservations', undefined, reader);
+      for (const record of [single.body, list.body[0]]) {
+        assert.equal(record.id, stay.id);
+        assert.equal(record.hotel.receptionEmail, undefined);
+        for (const field of ['secureToken', 'inquiry', 'guestEmail', 'guestPhone', 'guestIdNumber', 'emailDispatches', 'auditLogs']) {
+          assert.equal(record[field], undefined);
+        }
+      }
+      assert.equal((await reqJson(baseUrl, 'GET', `${api}/email-logs`, undefined, reader)).status, 403);
+      assert.equal((await reqJson(baseUrl, 'GET', '/api/hospitality/ai/agent-logs', undefined, reader)).status, 403);
       const lead = await reqJson(baseUrl, 'GET', `/api/crm/leads/${stay.inquiryId}`, undefined, reader);
       assert.equal(lead.status, 200);
       assert.equal(lead.body.hotelReservations[0].id, stay.id);
@@ -925,6 +995,36 @@ describe('Phase 4: Consumer Marketplace, Collections, Wishlist & Quote Compariso
     assert.equal((await inMemoryPrisma.hotelReservation.findUnique({ where: { id: stay.id } })).status, 'Sent');
     assert.equal(tracker.mock.callCount(), 0);
     assert.equal((await check()).attempts, 3);
+  });
+
+  it('reports recovered provider receipts without claiming a second manual email was sent', async t => {
+    const { stay, desk, organizationId } = await seedPaidStay();
+    const { initialConfirmationKey } = require('../src/services/notificationService');
+    const previous = process.env.FRONTEND_URL;
+    process.env.FRONTEND_URL = 'https://storefront.test';
+    t.after(() => {
+      if (previous === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = previous;
+    });
+    const recipientEmail = 'desk@test.local';
+    const record = await inMemoryPrisma.emailDispatchRecord.create({ data: {
+      reservationId: stay.id, organizationId, emailType: 'CONFIRMATION_REQUEST', recipientEmail,
+      idempotencyKey: initialConfirmationKey(stay), status: 'SENT', provider: 'GMAIL_SMTP',
+      messageId: 'existing-receipt', attempts: 1,
+    } });
+    const send = (address: string) => reqJson(baseUrl, 'POST', `/api/hospitality/${stay.id}/send-reception-email`,
+      { recipientEmail: address }, desk);
+    const mismatch = await send('other@test.local');
+    assert.equal(mismatch.status, 409);
+    assert.match(mismatch.body.error, /different address/);
+    const recovered = await send(recipientEmail);
+    assert.equal(recovered.status, 200);
+    assert.equal(recovered.body.alreadySent, true);
+    assert.match(recovered.body.message, /No additional email/);
+    assert.equal(recovered.body.reservation.status, 'Sent');
+    assert.match(recovered.body.reservation.auditLogs, /Receipt Recovered/);
+    assert.equal(await inMemoryPrisma.emailDispatchRecord.count(), 1);
+    assert.equal((await inMemoryPrisma.emailDispatchRecord.findUnique({ where: { id: record.id } })).attempts, 1);
   });
 
   it('uses only the accepted quote for itinerary status and staff confirmation', async () => {

@@ -9,7 +9,7 @@ import { isMarketplaceStay, MarketplaceBookingConflict, syncMarketplaceStay, ver
 import { withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import { realtimeBus } from '../lib/realtimeBus';
-import { canAccessScopedHotel, parsePermittedHotelIds, resolveScopedHotelWhere } from '../lib/propertyScope';
+import { canAccessScopedHotel, parsePermittedHotelIds, reservationHotel, reservationSummarySelect, resolveScopedHotelWhere } from '../lib/propertyScope';
 import {
   InventoryConflictError,
   normalizeRoomCategoryKey,
@@ -58,12 +58,21 @@ const checkDuplicateConflict = async (hotelId: string, guestName: string, checkI
   return !!overlapping;
 };
 
-// A token grants the ability to respond for the property. A read-only
-// finance or sales account must not be able to obtain that permission.
-function staffReservation(req: AuthRequest, reservation: HotelReservation) {
-  if (['admin', 'operations', 'hospitality'].includes(String(req.user?.role).toLowerCase())) return reservation;
-  const { secureToken, guestIdNumber, assignedEmployeeCode, ...readOnly } = reservation;
-  return readOnly;
+// Read-only views must also exclude contacts and tokens inside nested
+// inquiries, messages and audit entries. Select only what these views display.
+function staffReservationFields(req: AuthRequest, list = false) {
+  if (['admin', 'operations', 'hospitality'].includes(String(req.user?.role).toLowerCase())) {
+    return { include: {
+      hotel: reservationHotel, inquiry: true,
+      ...(list ? { emailDispatches: { orderBy: { createdAt: 'desc' }, take: 5 } } : {}),
+    } };
+  }
+  return { select: {
+    ...reservationSummarySelect, organizationId: true, lifecycleStatus: true, destination: true,
+    guestVoucherDispatched: true, assignedRoomNumber: true, confirmationDeadline: true,
+    confirmedRoomsCount: true, confirmedRoomType: true, confirmedMealPlan: true,
+    contractRate: true, commissionRate: true, profitMargin: true, outstandingAmount: true,
+  } };
 }
 
 // Retrieve all reservations with enhanced multi-parameter filtering
@@ -135,14 +144,7 @@ export const getReservations = async (req: AuthRequest, res: Response) => {
 
     const reservations = await p.hotelReservation.findMany({
       where: withStrictTenantScope(where, req.tenantId),
-      include: {
-        hotel: true,
-        inquiry: true,
-        emailDispatches: {
-          orderBy: { createdAt: 'desc' },
-          take: 5
-        }
-      },
+      ...staffReservationFields(req, true),
       orderBy: { createdAt: 'desc' }
     });
 
@@ -177,7 +179,7 @@ export const getReservations = async (req: AuthRequest, res: Response) => {
       });
 
       return {
-        ...staffReservation(req, resItem),
+        ...resItem,
         hasConflict: isConflicting
       };
     });
@@ -357,10 +359,7 @@ export const getReservationById = async (req: AuthRequest, res: Response) => {
     const p = prisma as any;
     const reservation = await p.hotelReservation.findUnique({
       where: { id: req.params.id },
-      include: {
-        hotel: true,
-        inquiry: true
-      }
+      ...staffReservationFields(req)
     });
 
     if (!reservation) {
@@ -379,7 +378,7 @@ export const getReservationById = async (req: AuthRequest, res: Response) => {
     );
 
     res.json({
-      ...staffReservation(req, reservation),
+      ...reservation,
       hasConflict
     });
   } catch (error: any) {
@@ -405,6 +404,7 @@ const emitReservationRealtime = (
     const { id, status, confirmationStage, entityType } = eventPayload.booking;
     eventPayload = {
       ...eventPayload,
+      message: status ? `Reservation updated: ${status}` : 'Reservation updated',
       booking: { id, status, confirmationStage, entityType, hotelId: targetHotelId, organizationId: targetTenantId },
     };
   }
@@ -500,7 +500,7 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       const existingKeyRes = await p.hotelReservation.findUnique({
         where: { idempotencyKey },
         include: {
-          hotel: true,
+          hotel: reservationHotel,
           inquiry: true,
           emailDispatches: { orderBy: { createdAt: 'desc' } }
         }
@@ -561,14 +561,14 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
     const employeeCode = req.user?.accessKey ? req.user.id : assignedEmployeeCode || req.user?.code || 'KC-OPS-01';
 
     // Initial audit log
-    const auditLogs = JSON.stringify([
+    const creationHistory = [
       {
         timestamp: new Date().toISOString(),
-        action: 'Reservation Dispatched to Hotel',
+        action: 'Reservation Created',
         user: employeeName,
-        details: `Voucher reference ${generatedRef} dispatched to ${hotelRecord?.name || 'Hotel'} (${receptionContact}). Target: ${receptionEmail || 'Desk'}. Deadline: ${deadline.toLocaleString()}.`
+        details: `Voucher reference ${generatedRef} for ${hotelRecord.name}. Deadline: ${deadline.toLocaleString()}.`
       }
-    ]);
+    ];
 
     // Validate createdById relation safety
     let validUserId: string | null = null;
@@ -581,11 +581,11 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    const initialLifecycle = (receptionEmail && dispatchEmailImmediately !== false) ? 'SENT_TO_HOTEL' : 'NEW';
+    const requestEmail = dispatchEmailImmediately !== false && status !== 'Confirmed';
     const checkInDate = new Date(checkIn);
     const checkOutDate = new Date(checkOut);
 
-    const reservation = await p.$transaction(async (tx: any) => {
+    let reservation = await p.$transaction(async (tx: any) => {
       await reserveHotelInventoryOrThrow(tx, {
         hotelId,
         hotelName: hotelRecord?.name,
@@ -613,9 +613,9 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           childrenAges: childrenAges || null,
           mealPlan: mealPlan || 'EP',
           specialRequests: specialRequests || null,
-          status: status || (receptionEmail && dispatchEmailImmediately !== false ? 'Sent' : 'Pending'),
+          status: status === 'Sent' ? 'Pending' : status || 'Pending',
           confirmationStage: 'PENDING_RESPONSE',
-          lifecycleStatus: initialLifecycle,
+          lifecycleStatus: 'NEW',
           paymentStatus: paymentStatus || 'Unpaid',
           bookingReference: generatedRef,
           holdUntil: holdUntil ? new Date(holdUntil) : null,
@@ -647,23 +647,50 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           receptionContact,
           receptionEmail,
           receptionPhone,
-          auditLogs,
+          auditLogs: JSON.stringify(creationHistory),
           organizationId: resolveWriteTenantId(req)
         },
         include: {
-          hotel: true,
+          hotel: reservationHotel,
           inquiry: true,
           emailDispatches: true
         }
       });
     });
 
-    // Auto-dispatch email to hotel reception if email provided and not explicitly disabled
-    if (receptionEmail && dispatchEmailImmediately !== false) {
+    // The reservation is already committed. A failed email must leave it
+    // available to the desk without prompting the operator to book it twice.
+    let deliveryMessage: string | undefined;
+    let receptionEmailSent = false;
+    if (requestEmail && !receptionEmail) {
+      deliveryMessage = 'Add a reception email address to send the request.';
+    } else if (requestEmail) {
       try {
-        await notificationService.sendHotelReservationRequest(reservation, receptionUrl(secureToken), idempotencyKey);
+        const delivery = await notificationService.sendHotelReservationRequest(reservation, receptionUrl(secureToken), idempotencyKey);
+        receptionEmailSent = delivery.success && delivery.provider !== 'SIMULATION';
+        deliveryMessage = delivery.success
+          ? deliveryNotice(delivery, 'The email provider accepted the reception request.')
+          : delivery.inProgress ? 'Check delivery history before resending.' : 'Reception email failed. Check the address and provider.';
+        if (receptionEmailSent) {
+          reservation = await p.hotelReservation.update({
+            where: { id: reservation.id, updatedAt: reservation.updatedAt },
+            data: {
+              status: reservation.status === 'Pending' ? 'Sent' : reservation.status,
+              lifecycleStatus: 'SENT_TO_HOTEL',
+              auditLogs: JSON.stringify([...creationHistory, {
+                timestamp: new Date().toISOString(), action: 'Reception Email Accepted', user: employeeName, details: deliveryMessage,
+              }]),
+            },
+            include: { hotel: reservationHotel, inquiry: true, emailDispatches: true },
+          });
+        }
       } catch (emailErr: any) {
-        console.error('[ReservationsController] Immediate email dispatch error:', emailErr.message);
+        if (receptionEmailSent && emailErr?.code === 'P2025') {
+          deliveryMessage = 'The email provider accepted the reception request, but the reservation changed concurrently. Refresh before resending.';
+        } else {
+          deliveryMessage = 'Check the reservation and email delivery history before resending.';
+        }
+        console.error('[ReservationsController] Immediate email dispatch error:', emailErr.code || 'Dispatch interrupted');
       }
     }
 
@@ -671,7 +698,7 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       req,
       {
         type: 'CREATE',
-        message: `New reservation voucher ${generatedRef} for ${guestName} dispatched to ${hotelRecord?.name || 'hotel'}`,
+        message: 'Reservation created',
         booking: { ...reservation, entityType: 'reservation' },
       },
       reservation.hotelId,
@@ -680,6 +707,8 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
 
     res.status(201).json({
       ...reservation,
+      deliveryMessage,
+      receptionEmailSent,
       hasConflict
     });
   } catch (error: any) {
@@ -869,7 +898,7 @@ export const updateReservation = async (req: AuthRequest, res: Response) => {
     const updated = updateData.status || changingInventory
       ? await recordHotelResponse(existing, updateData)
       : await p.hotelReservation.update({
-          where: { id, updatedAt: existing.updatedAt }, data: updateData, include: { hotel: true, inquiry: true },
+          where: { id, updatedAt: existing.updatedAt }, data: updateData, include: { hotel: reservationHotel, inquiry: true },
         });
     if (!updated) return res.status(409).json({ error: 'The reservation has changed or is closed.' });
 
@@ -949,7 +978,7 @@ async function recordHotelResponse(
     if (!claim.count) return null;
     const reservation = await tx.hotelReservation.findUnique({
       where: { id: existing.id },
-      include: { hotel: true, inquiry: true },
+      include: { hotel: reservationHotel, inquiry: true },
     });
     if (!reservation) throw new Error('Reservation no longer exists');
     if (['Rejected', 'Cancelled'].includes(reservation.status)) {
@@ -1068,67 +1097,10 @@ export const confirmReservation = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// Simulate quote dispatch to hotel partner (via email or WhatsApp)
+// This legacy route has a tracked email implementation only.
 export const simulateSendQuote = async (req: AuthRequest, res: Response) => {
-  try {
-    const p = prisma as any;
-    const { id } = req.params;
-    const { channel } = req.body; // 'email' | 'whatsapp'
-    if (channel === 'email') return sendReceptionEmail(req, res);
-
-    const existing = await p.hotelReservation.findUnique({
-      where: { id },
-      include: { hotel: true }
-    });
-    if (!existing) return res.status(404).json({ error: 'Reservation not found' });
-    if (!canAccessTenantRecord(req, existing.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant quote dispatch denied' });
-    }
-    if (isMarketplaceStay(existing)) {
-      return res.status(409).json({ error: 'Use the tracked reception email for a paid reservation.' });
-    }
-
-    let history = [];
-    try {
-      history = JSON.parse(existing.auditLogs || '[]');
-    } catch (e) {
-      history = [];
-    }
-
-    const username = req.user?.name || req.user?.email || 'Operations Desk';
-    history.push({
-      timestamp: new Date().toISOString(),
-      action: 'Request Dispatched',
-      user: username,
-      details: `Reservation quote request transmitted to ${existing.hotel.name} via ${channel || 'Operations Link'}.`
-    });
-
-    const updated = await recordHotelResponse(existing, {
-      status: 'Sent',
-      auditLogs: JSON.stringify(history)
-    });
-    if (!updated) return res.status(409).json({ error: 'The reservation has changed or is closed.' });
-
-    emitReservationRealtime(
-      req,
-      {
-        type: 'UPDATE',
-        message: `Quote request sent to hotel: ${existing.hotel.name} for ${updated.guestName}`,
-        booking: { ...updated, entityType: 'reservation' },
-      },
-      updated.hotelId,
-      updated.organizationId
-    );
-
-    res.json({
-      success: true,
-      message: `Quote successfully dispatched via ${channel || 'email'}.`,
-      reservation: updated
-    });
-  } catch (error: any) {
-    console.error('[ReservationsController] Send request error:', error);
-    res.status(500).json({ error: 'Failed to dispatch quote' });
-  }
+  if (req.body?.channel === 'email') return sendReceptionEmail(req, res);
+  return res.status(409).json({ error: 'Select the tracked reception email to contact the hotel.' });
 };
 
 // Delete a B2B reservation
@@ -1139,7 +1111,7 @@ export const deleteReservation = async (req: AuthRequest, res: Response) => {
 
     const existing = await p.hotelReservation.findUnique({ 
       where: { id },
-      include: { hotel: true }
+      include: { hotel: reservationHotel }
     });
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (!canAccessTenantRecord(req, existing.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
@@ -1189,7 +1161,7 @@ const findPublicReservationByLookup = async (p: any, lookupKey: string) => {
     where: {
       secureToken: lookupKey,
     },
-    include: { hotel: true },
+    include: { hotel: reservationHotel },
   });
 };
 
@@ -1618,7 +1590,7 @@ export const receptionRequestClarification = async (req: Request, res: Response)
         ...(acceptsHotelResponse(existing) ? { respondedAt: new Date(), respondedBy: responder } : {}),
         auditLogs: JSON.stringify(history)
       },
-      include: { hotel: true, inquiry: true }
+      include: { hotel: reservationHotel, inquiry: true }
     });
 
     emitReservationRealtime(
@@ -1651,7 +1623,7 @@ export const employeeAcceptAlternative = async (req: AuthRequest, res: Response)
 
     const existing = await p.hotelReservation.findUnique({
       where: { id },
-      include: { hotel: true }
+      include: { hotel: reservationHotel }
     });
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
@@ -1726,7 +1698,7 @@ export const regenerateSecureToken = async (req: AuthRequest, res: Response) => 
 
     const existing = await p.hotelReservation.findUnique({
       where: { id },
-      include: { hotel: true }
+      include: { hotel: reservationHotel }
     });
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
@@ -1767,14 +1739,14 @@ export const regenerateSecureToken = async (req: AuthRequest, res: Response) => 
           ? { confirmationStage: 'PENDING_RESPONSE', lifecycleStatus: 'PENDING_HOTEL_RESPONSE' } : {}),
         auditLogs: JSON.stringify(history)
       },
-      include: { hotel: true, inquiry: true }
+      include: { hotel: reservationHotel, inquiry: true }
     });
 
     emitReservationRealtime(
       req,
       {
         type: 'UPDATE',
-        message: `Secure reception token regenerated for ${updated.guestName}`,
+        message: 'Reception link regenerated',
         booking: { ...updated, entityType: 'reservation' }
       },
       updated.hotelId,
@@ -1792,6 +1764,12 @@ export const regenerateSecureToken = async (req: AuthRequest, res: Response) => 
   }
 };
 
+function deliveryNotice(delivery: { provider: string; alreadySent?: boolean }, sentMessage: string) {
+  if (delivery.alreadySent) return 'The provider already accepted this email. No additional email was sent.';
+  if (delivery.provider === 'SIMULATION') return 'Email simulation only. No email was sent.';
+  return sentMessage;
+}
+
 // 8. Send / Resend Reception Portal Email (Authenticated)
 export const sendReceptionEmail = async (req: AuthRequest, res: Response) => {
   try {
@@ -1801,7 +1779,7 @@ export const sendReceptionEmail = async (req: AuthRequest, res: Response) => {
 
     const reservation = await p.hotelReservation.findUnique({
       where: { id },
-      include: { hotel: true }
+      include: { hotel: reservationHotel }
     });
 
     if (!reservation) return res.status(404).json({ error: 'Reservation not found' });
@@ -1824,6 +1802,9 @@ export const sendReceptionEmail = async (req: AuthRequest, res: Response) => {
     if (!delivery.success || (isMarketplaceStay(reservation) && delivery.provider === 'SIMULATION')) {
       return res.status(502).json({ error: 'Failed to send the reception email. Check the email provider.' });
     }
+    if (delivery.provider === 'SIMULATION') {
+      return res.json({ success: true, simulated: true, message: deliveryNotice(delivery, ''), reservation, publicUrl });
+    }
 
     let history = [];
     try { history = JSON.parse(reservation.auditLogs || '[]'); } catch (e) { history = []; }
@@ -1832,24 +1813,24 @@ export const sendReceptionEmail = async (req: AuthRequest, res: Response) => {
 
     history.push({
       timestamp: new Date().toISOString(),
-      action: 'Reception Email Dispatched',
+      action: delivery.alreadySent ? 'Reception Email Receipt Recovered' : 'Reception Email Dispatched',
       user: employeeName,
-      details: `Confirmation portal link emailed to ${targetEmail}.`
+      details: deliveryNotice(delivery, `Confirmation portal link emailed to ${targetEmail}.`)
     });
 
     const updated = await recordHotelResponse(reservation, {
       receptionEmail: targetEmail,
-      status: reservation.status === 'Pending' && delivery.provider !== 'SIMULATION' ? 'Sent' : reservation.status,
-      ...(isMarketplaceStay(reservation) && reservation.status === 'Pending' ? { lifecycleStatus: 'PENDING_HOTEL_RESPONSE' } : {}),
+      status: reservation.status === 'Pending' ? 'Sent' : reservation.status,
+      ...(reservation.status === 'Pending' ? { lifecycleStatus: isMarketplaceStay(reservation) ? 'PENDING_HOTEL_RESPONSE' : 'SENT_TO_HOTEL' } : {}),
       auditLogs: JSON.stringify(history)
     });
-    if (!updated) return res.status(409).json({ error: 'The reservation has changed or is closed.' });
+    if (!updated) return res.status(409).json({ error: 'The reservation changed during dispatch. Check delivery history before resending.' });
 
     emitReservationRealtime(
       req,
       {
         type: 'UPDATE',
-        message: `Reception confirmation email dispatched to ${targetEmail}`,
+        message: 'Reception email processed',
         booking: { ...updated, entityType: 'reservation' }
       },
       updated.hotelId,
@@ -1858,7 +1839,8 @@ export const sendReceptionEmail = async (req: AuthRequest, res: Response) => {
 
     res.json({
       success: true,
-      message: `Reservation portal email successfully dispatched to ${targetEmail}`,
+      alreadySent: !!delivery.alreadySent,
+      message: deliveryNotice(delivery, `Reservation portal email successfully dispatched to ${targetEmail}`),
       reservation: updated,
       publicUrl
     });
@@ -1955,7 +1937,7 @@ async function updateFrontDeskStay(
       if (!assigned.count) throw new MarketplaceBookingConflict('The selected room is no longer available.');
     }
     const updated = await tx.hotelReservation.findUnique({
-      where: { id: stay.id }, include: { hotel: true, inquiry: true },
+      where: { id: stay.id }, include: { hotel: reservationHotel, inquiry: true },
     });
     if (!updated) throw new MarketplaceBookingConflict('The reservation is no longer available.');
     return updated;
@@ -2188,7 +2170,7 @@ export const dispatchGuestVoucher = async (req: AuthRequest, res: Response) => {
 
     const reservation = await p.hotelReservation.findUnique({
       where: { id },
-      include: { hotel: true }
+      include: { hotel: reservationHotel }
     });
 
     if (!reservation) return res.status(404).json({ error: 'Reservation not found' });
@@ -2216,14 +2198,17 @@ export const dispatchGuestVoucher = async (req: AuthRequest, res: Response) => {
     if (!dispatchResult.success || (isMarketplaceStay(reservation) && dispatchResult.provider === 'SIMULATION')) {
       return res.status(502).json({ error: 'Failed to send the guest voucher. Check the email provider.' });
     }
+    if (dispatchResult.provider === 'SIMULATION') {
+      return res.json({ success: true, simulated: true, message: deliveryNotice(dispatchResult, ''), dispatchResult, reservation });
+    }
 
     let history = [];
     try { history = JSON.parse(reservation.auditLogs || '[]'); } catch (e) { history = []; }
     history.push({
       timestamp: new Date().toISOString(),
-      action: 'Guest Booking Voucher Dispatched',
+      action: dispatchResult.alreadySent ? 'Guest Voucher Receipt Recovered' : 'Guest Booking Voucher Dispatched',
       user: employeeName,
-      details: `Official guest voucher dispatched to ${targetEmail}. Provider: ${(dispatchResult as any)?.provider || 'SYSTEM'}. Message ID: ${(dispatchResult as any)?.messageId || 'N/A'}.${customNotes ? ` Notes: "${customNotes}"` : ''}`
+      details: deliveryNotice(dispatchResult, `Official guest voucher dispatched to ${targetEmail}. Provider: ${dispatchResult.provider}. Message ID: ${dispatchResult.messageId || 'N/A'}.${customNotes ? ` Notes: "${customNotes}"` : ''}`)
     });
 
     const updated = await p.hotelReservation.update({
@@ -2231,20 +2216,20 @@ export const dispatchGuestVoucher = async (req: AuthRequest, res: Response) => {
       data: {
         guestEmail: targetEmail,
         guestVoucherDispatched: true,
-        guestVoucherDispatchedAt: new Date(),
+        guestVoucherDispatchedAt: dispatchResult.previousAttemptAt ?? new Date(),
         voucherApprovedBy: employeeName,
         voucherApprovedAt: new Date(),
         ...(!isMarketplaceStay(reservation) || reservation.status === 'Confirmed' ? { lifecycleStatus: 'VOUCHER_SENT' } : {}),
         auditLogs: JSON.stringify(history)
       },
-      include: { hotel: true, inquiry: true, emailDispatches: true }
+      include: { hotel: reservationHotel, inquiry: true, emailDispatches: true }
     });
 
     emitReservationRealtime(
       req,
       {
         type: 'VOUCHER_DISPATCHED',
-        message: `Official booking voucher for ${updated.guestName} dispatched to ${targetEmail}`,
+        message: 'Guest booking voucher dispatched',
         booking: { ...updated, entityType: 'reservation' }
       },
       updated.hotelId,
@@ -2253,7 +2238,7 @@ export const dispatchGuestVoucher = async (req: AuthRequest, res: Response) => {
 
     res.json({
       success: true,
-      message: `Booking voucher successfully dispatched to ${targetEmail}!`,
+      message: deliveryNotice(dispatchResult, `Booking voucher successfully dispatched to ${targetEmail}.`),
       dispatchResult,
       reservation: updated
     });
@@ -2273,7 +2258,7 @@ export const resendReservationEmail = async (req: AuthRequest, res: Response) =>
 
     const reservation = await p.hotelReservation.findUnique({
       where: { id },
-      include: { hotel: true }
+      include: { hotel: reservationHotel }
     });
 
     if (!reservation) return res.status(404).json({ error: 'Reservation not found' });
@@ -2291,14 +2276,16 @@ export const resendReservationEmail = async (req: AuthRequest, res: Response) =>
           ? ['Confirmed', 'Checked-In', 'Checked-Out'].includes(reservation.status) && await verifiedStayForEmail(reservation, true)
           : acceptsHotelResponse(reservation) && await verifiedStayForEmail(reservation);
       if (!allowed) return res.status(409).json({ error: 'This email does not match the current reservation status.' });
-      if (emailType !== 'GUEST_VOUCHER' && !(recipientEmail || reservation.receptionEmail || reservation.hotel?.contactEmail)) {
-        return res.status(400).json({ error: 'A hotel reception email address is required.' });
-      }
     }
-    const publicUrl = reservation.secureToken && !['CANCELLATION', 'GUEST_VOUCHER', 'BOOKING_CONFIRMATION'].includes(emailType) &&
-      (!reservation.tokenExpiresAt || reservation.tokenExpiresAt > new Date())
-      ? receptionUrl(reservation.secureToken) : '';
-    const voucherUrl = guestBookingUrl(reservation);
+    if (emailType !== 'GUEST_VOUCHER' && !(recipientEmail || reservation.receptionEmail || reservation.hotel?.contactEmail)) {
+      return res.status(400).json({ error: 'A hotel reception email address is required.' });
+    }
+    const needsLink = !['CANCELLATION', 'GUEST_VOUCHER', 'BOOKING_CONFIRMATION'].includes(emailType);
+    if (needsLink && (!acceptsHotelResponse(reservation) || !reservation.secureToken ||
+        (reservation.tokenExpiresAt && reservation.tokenExpiresAt <= new Date()))) {
+      return res.status(409).json({ error: 'This reservation is closed or has no active reception link.' });
+    }
+    const publicUrl = needsLink ? receptionUrl(reservation.secureToken) : '';
 
     let result: any;
     const employeeName = req.user?.name || req.user?.assignedName || req.user?.email || 'Operations Officer';
@@ -2326,7 +2313,7 @@ export const resendReservationEmail = async (req: AuthRequest, res: Response) =>
       case 'GUEST_VOUCHER':
         result = await notificationService.sendGuestBookingVoucher(
           { ...reservation, guestEmail: recipientEmail || reservation.guestEmail },
-          voucherUrl
+          guestBookingUrl(reservation)
         );
         break;
       case 'CANCELLATION':
@@ -2347,30 +2334,34 @@ export const resendReservationEmail = async (req: AuthRequest, res: Response) =>
     if (!result?.success || (isMarketplaceStay(reservation) && result.provider === 'SIMULATION')) {
       return res.status(502).json({ error: 'Email could not be sent. Check the email provider and recipient.' });
     }
+    if (result.provider === 'SIMULATION') {
+      return res.json({ success: true, simulated: true, message: deliveryNotice(result, ''), result });
+    }
     let history = [];
     try { history = JSON.parse(reservation.auditLogs || '[]'); } catch (e) { history = []; }
     history.push({
       timestamp: new Date().toISOString(),
-      action: `Email Dispatched (${emailType || 'CONFIRMATION_REQUEST'})`,
+      action: `${result.alreadySent ? 'Email Receipt Recovered' : 'Email Dispatched'} (${emailType || 'CONFIRMATION_REQUEST'})`,
       user: employeeName,
-      details: `Dispatched to ${recipientEmail || (emailType === 'GUEST_VOUCHER' ? reservation.guestEmail : reservation.receptionEmail || reservation.hotel?.contactEmail)}. Provider: ${result.provider}.`
+      details: deliveryNotice(result, `Dispatched to ${recipientEmail || (emailType === 'GUEST_VOUCHER' ? reservation.guestEmail : reservation.receptionEmail || reservation.hotel?.contactEmail)}. Provider: ${result.provider}.`)
     });
 
     const updated = await p.hotelReservation.update({
       where: { id, updatedAt: reservation.updatedAt },
       data: {
         auditLogs: JSON.stringify(history),
-        ...(isMarketplaceStay(reservation) && reservation.status === 'Pending' && (!emailType || emailType === 'CONFIRMATION_REQUEST')
-          ? { status: 'Sent', lifecycleStatus: 'PENDING_HOTEL_RESPONSE', receptionEmail: recipientEmail || reservation.receptionEmail || reservation.hotel?.contactEmail } : {}),
+        ...(reservation.status === 'Pending' && (!emailType || emailType === 'CONFIRMATION_REQUEST')
+          ? { status: 'Sent', lifecycleStatus: isMarketplaceStay(reservation) ? 'PENDING_HOTEL_RESPONSE' : 'SENT_TO_HOTEL',
+              receptionEmail: recipientEmail || reservation.receptionEmail || reservation.hotel?.contactEmail } : {}),
       },
-      include: { hotel: true, inquiry: true, emailDispatches: true }
+      include: { hotel: reservationHotel, inquiry: true, emailDispatches: true }
     });
 
     emitReservationRealtime(
       req,
       {
         type: 'UPDATE',
-        message: `Email (${emailType || 'CONFIRMATION_REQUEST'}) dispatched for ${reservation.guestName}`,
+        message: 'Reservation email processed',
         booking: { ...updated, entityType: 'reservation' }
       },
       updated.hotelId,
@@ -2379,7 +2370,7 @@ export const resendReservationEmail = async (req: AuthRequest, res: Response) =>
 
     res.json({
       success: result?.success ?? true,
-      message: `Email dispatch processed successfully. Provider: ${result?.provider}`,
+      message: deliveryNotice(result, `Email dispatch processed successfully. Provider: ${result.provider}`),
       result
     });
   } catch (error: any) {
@@ -2498,7 +2489,7 @@ export const managerOverrideStatus = async (req: AuthRequest, res: Response) => 
           respondedAt: new Date(), respondedBy: employeeName,
         })
       : await p.hotelReservation.update({
-          where: { id, updatedAt: reservation.updatedAt }, data: updateData, include: { hotel: true, inquiry: true, emailDispatches: true },
+          where: { id, updatedAt: reservation.updatedAt }, data: updateData, include: { hotel: reservationHotel, inquiry: true, emailDispatches: true },
         });
     if (!updated) return res.status(409).json({ error: 'The reservation has changed or is closed.' });
 

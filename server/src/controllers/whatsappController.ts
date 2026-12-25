@@ -6,6 +6,8 @@ import { AuthRequest } from '../middleware/authMiddleware';
 import { realtimeBus } from '../lib/realtimeBus';
 import { verifyMetaHmacSignature } from '../lib/webhookSecurity';
 import { DEFAULT_TENANT_ID, canAccessTenantRecord, withStrictTenantScope } from '../lib/tenant';
+import { storefrontUrl } from '../lib/storefrontUrl';
+import { hasPaymentReview, linkedBooking, marketplaceCheckoutQuote } from '../services/marketplace/checkout';
 
 /**
  * GET /api/whatsapp
@@ -250,18 +252,42 @@ export const sendTemplateMessage = async (req: AuthRequest, res: Response): Prom
     const customerName = inquiry?.customerName || customData?.name || 'Valued Traveler';
     const destination = inquiry?.destination || customData?.destination || 'Kashmir';
     let bodyText = '';
+    const marketplace = inquiry?.sourceCta === 'TRIP_REQUEST_WIZARD';
+    if (['PROPOSAL_DISPATCH', 'PAYMENT_REQUEST', 'BOOKING_CONFIRMATION'].includes(templateType) && !inquiry) {
+      return res.status(404).json({ error: 'Select an existing inquiry before sharing a booking link.' });
+    }
+    if (marketplace) {
+      const recipient = String(phone).replace(/\D/g, '');
+      if (!recipient || recipient !== String(inquiry.phone).replace(/\D/g, '')) {
+        return res.status(403).json({ error: 'Use the traveller’s contact number for this trip.' });
+      }
+      if (templateType === 'PAYMENT_REQUEST') {
+        const quote = await marketplaceCheckoutQuote(inquiry);
+        if (quote.error) return res.status(quote.status).json({ error: quote.error });
+      } else if (templateType === 'BOOKING_CONFIRMATION') {
+        const booking = await linkedBooking(prisma, inquiry);
+        if (inquiry.leadStage !== 'CONFIRMED' || booking?.status !== 'confirmed' || !booking.paymentVerified ||
+            booking.details.needsReview || await hasPaymentReview(prisma, inquiry.id)) {
+          return res.status(409).json({ error: 'Check payment and supplier confirmation before sending this message.' });
+        }
+      }
+    }
+    const itineraryUrl = () => storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}`).href;
 
     switch (templateType) {
       case 'PROPOSAL_DISPATCH':
-        bodyText = `Hello *${customerName}*! 🏔️\n\nYour customized Kashmir itinerary proposal for *${destination}* is ready!\n\n✨ View interactive proposal:\nhttps://kashmir-curators.vercel.app/itinerary/${inquiryId || ''}\n\nOur concierge is standing by to answer your questions!`;
+        bodyText = `Hello *${customerName}*! Your itinerary for *${destination}* is ready to review:\n${itineraryUrl()}`;
         break;
 
-      case 'PAYMENT_REQUEST':
-        bodyText = `Hello *${customerName}*! 💳\n\nTo lock in your VIP hotel allotments and private 4x4 cab for *${destination}*, please complete your advance deposit securely:\n\n🔗 https://kashmir-curators.vercel.app/payment-request/${customData?.paymentId || inquiryId}\n\nReceipt and booking confirmation are issued immediately upon payment.`;
+      case 'PAYMENT_REQUEST': {
+        const link = marketplace ? itineraryUrl()
+          : storefrontUrl(`/payment-request/${encodeURIComponent(customData?.paymentId || inquiryId)}`).href;
+        bodyText = `Hello *${customerName}*! Review your trip to *${destination}* and pay your deposit here:\n${link}\n\nWe’ll confirm the booking after payment verification and supplier confirmation.`;
         break;
+      }
 
       case 'BOOKING_CONFIRMATION':
-        bodyText = `🎉 *Booking Confirmed!* 🎉\n\nDear *${customerName}*, your trip to *${destination}* is officially confirmed!\n\nYour confirmed hotel vouchers and cab details are accessible at:\nhttps://kashmir-curators.vercel.app/itinerary/${inquiryId}\n\nWelcome to Kashmir! ✨`;
+        bodyText = `Dear *${customerName}*, your trip to *${destination}* is confirmed. View your itinerary here:\n${itineraryUrl()}`;
         break;
 
       default:
@@ -270,7 +296,12 @@ export const sendTemplateMessage = async (req: AuthRequest, res: Response): Prom
 
     const agentName = req.user?.name || req.user?.email || 'Operations Desk';
 
-    await WhatsAppWorkflowEngine.executeWhatsAppSenderNode(phone, bodyText);
+    if (!env.WHATSAPP_ACCESS_TOKEN || !env.WHATSAPP_PHONE_NUMBER_ID) {
+      return res.status(503).json({ error: 'WhatsApp delivery is not configured.' });
+    }
+    if (!await WhatsAppWorkflowEngine.executeWhatsAppSenderNode(phone, bodyText)) {
+      return res.status(502).json({ error: 'WhatsApp did not acknowledge the message. Check delivery before retrying.' });
+    }
 
     const messageRecord = await prisma.whatsAppMessage.create({
       data: {

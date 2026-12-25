@@ -95,6 +95,35 @@ export async function hasPaymentReview(db: Prisma.TransactionClient, inquiryId: 
   return (await paymentReviewIds(db, [inquiryId])).has(inquiryId);
 }
 
+// The desk's payment reminders and both providers must agree on which
+// accepted quote can be paid. The gateway checks again when checkout starts.
+export async function marketplaceCheckoutQuote(
+  inquiry: Inquiry
+): Promise<
+  | { quoteId: string; error?: never; status?: never }
+  | { quoteId?: never; error: string; status: 409 | 503 }
+> {
+  const needsQuote = { error: 'This selection needs a new quote. Please contact your operator.', status: 409 } as const;
+  if (!inquiry.userId || !inquiry.organizationId || !canPayProposal(inquiry)) return needsQuote;
+  const quote = await prisma.inquiryQuote.findFirst({
+    where: { inquiryId: inquiry.id, organizationId: inquiry.organizationId, status: 'ACCEPTED' },
+    select: { id: true, currency: true, priceInr: true, validUntil: true },
+  });
+  if (!quote || quote.currency !== 'INR' || Number(quote.priceInr) !== Number(inquiry.netPrice) ||
+      (quote.validUntil && quote.validUntil <= new Date())) return needsQuote;
+  if (await linkedBooking(prisma, inquiry, quote)) {
+    return { error: 'This quote already has a booking. Check your itinerary for its status.', status: 409 } as const;
+  }
+  if (await hasPaymentReview(prisma, inquiry.id)) {
+    return { error: 'Your operator is checking an earlier payment. Please contact them before paying again.', status: 409 } as const;
+  }
+  if (!await canFulfilRequest(inquiry)) return needsQuote;
+  if (!process.env.FRONTEND_URL?.trim()) {
+    return { error: 'Payment return links are not configured. Contact your operator.', status: 503 } as const;
+  }
+  return { quoteId: quote.id } as const;
+}
+
 export async function hasAcceptedQuote(db: Prisma.TransactionClient, inquiryId: string) {
   return !!await db.inquiryQuote.findFirst({
     where: { inquiryId, status: 'ACCEPTED' }, select: { id: true },

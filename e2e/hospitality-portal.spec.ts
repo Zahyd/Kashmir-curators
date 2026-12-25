@@ -385,6 +385,12 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
     const createdBooking = await createRes.json();
     expect(createdBooking.guestName).toBe('Tariq Lone');
     expect(createdBooking.roomType).toBe('Standard');
+    expect(createdBooking.receptionEmailSent).toBe(true);
+    expect(createdBooking.status).toBe('Sent');
+    expect(createdBooking.hotel).not.toHaveProperty('bankAccountNumber');
+    expect(createdBooking.emailDispatches).toMatchObject([
+      { emailType: 'CONFIRMATION_REQUEST', status: 'SENT', provider: 'GMAIL_SMTP', messageId: expect.stringMatching(/^e2e-/) },
+    ]);
 
     // Reload persistence check
     await page.reload();
@@ -1057,8 +1063,8 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
         hotelId: 'h-houseboat-1',
         guestName: 'Bilal LiveSync',
         guestPhone: '+919811998877',
-        checkIn: futureDateStr(2),
-        checkOut: futureDateStr(5),
+        checkIn: futureDateStr(15),
+        checkOut: futureDateStr(18),
         roomType: 'Royal Cedar Suite',
         roomsCount: 1,
         mealPlan: 'MAP',

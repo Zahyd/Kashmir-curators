@@ -140,7 +140,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
       const computedTotal =
         Number(dispatchForm.totalAmount) > 0 ? Number(dispatchForm.totalAmount) : rate * rooms * nights;
 
-      await hospitalityApi.createReservation({
+      const created = await hospitalityApi.createReservation({
         hotelId: dispatchForm.hotelId,
         guestName: dispatchForm.guestName.trim(),
         guestEmail: dispatchForm.guestEmail.trim() || undefined,
@@ -156,7 +156,8 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
         specialRequests: dispatchForm.specialRequests.trim() || undefined,
         dispatchEmailImmediately: true,
       });
-      toast.success('Booking request created & dispatched to hotel.');
+      const notify = created.deliveryMessage && !created.receptionEmailSent ? toast.warning : toast.success;
+      notify('Booking request created.', { description: created.deliveryMessage });
       setDispatchForm((prev) => ({
         ...prev,
         guestName: '',
@@ -205,11 +206,12 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
     if (!voucherTarget) return;
     setSubmitting(true);
     try {
-      await hospitalityApi.dispatchGuestVoucher(voucherTarget.id, {
+      const delivery = await hospitalityApi.dispatchGuestVoucher(voucherTarget.id, {
         recipientEmail: voucherForm.recipientEmail.trim() || undefined,
         customNotes: voucherForm.customNotes.trim() || undefined,
       });
-      toast.success('Official guest booking voucher dispatched.');
+      const notify = delivery.simulated || delivery.dispatchResult?.alreadySent ? toast.warning : toast.success;
+      notify(delivery.message);
       setVoucherTarget(null);
       await loadReservations();
       onRefreshParent?.();
@@ -247,8 +249,9 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
 
   const handleResendEmail = async (res: ReservationRecord, emailType: string) => {
     try {
-      await hospitalityApi.resendReservationEmail(res.id, emailType);
-      toast.success(`Email (${emailType}) dispatched.`);
+      const delivery = await hospitalityApi.resendReservationEmail(res.id, emailType);
+      const notify = delivery.simulated || delivery.result?.alreadySent ? toast.warning : toast.success;
+      notify(delivery.message);
       await loadReservations();
     } catch (err: any) {
       toast.error(err?.message || 'Failed to dispatch email.');
@@ -541,11 +544,11 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex flex-wrap justify-end gap-1.5">
-                        <Button size="sm" variant="outline" onClick={() => handleOpenLogs(res)} className="h-7 px-2 text-xs gap-1">
-                          <FileText className="h-3 w-3" /> Logs
-                        </Button>
                         {canMutate && (
                           <>
+                            <Button size="sm" variant="outline" onClick={() => handleOpenLogs(res)} className="h-7 px-2 text-xs gap-1">
+                              <FileText className="h-3 w-3" /> Logs
+                            </Button>
                             <Button
                               size="sm"
                               variant="outline"
@@ -733,7 +736,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
                 <div key={log.id} className="rounded-lg border border-border p-3 space-y-1">
                   <div className="flex items-center justify-between">
                     <Badge variant="outline">{log.emailType}</Badge>
-                    <Badge>{log.status}</Badge>
+                    <Badge>{log.provider === 'SIMULATION' ? 'SIMULATED' : log.status}</Badge>
                   </div>
                   <p className="font-medium">{log.subject}</p>
                   <p className="text-muted-foreground">

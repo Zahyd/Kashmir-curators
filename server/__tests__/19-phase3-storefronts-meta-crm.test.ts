@@ -229,10 +229,22 @@ describe('Phase 3: Multi-Tenant Storefronts, Meta Leadgen & Unified CRM Pipeline
     assert.equal(unverifiedResolve.status, 404);
 
     // Verified slug storefront resolution succeeds cleanly without secrets
+    await inMemoryPrisma.hotel.create({ data: {
+      id: 'alpine-property', organizationId: 'org-alpine-a', name: 'Alpine Hotel',
+      receptionEmail: 'desk@alpine.test', bankAccountNumber: 'private-account',
+    } });
+    await inMemoryPrisma.hotel.create({ data: {
+      id: 'hidden-property', organizationId: 'org-alpine-a', name: 'Private Hotel', visibilityScope: 'PRIVATE_TENANT',
+    } });
+    const publicOrg = await reqJson(baseUrl, 'GET', '/api/organizations/org-alpine-a');
+    assert.equal(publicOrg.status, 200);
+    assert.deepEqual(publicOrg.body.organization.hotels.map((h: any) => h.id), ['alpine-property']);
     const slugResolve = await reqJson(baseUrl, 'GET', '/api/organizations/storefronts/alpine-a');
     assert.equal(slugResolve.status, 200);
     assert.equal(slugResolve.body.storefront.branding.agencyName, 'Alpine A Luxury');
     assert.equal(slugResolve.body.packages.length, 1);
+    assert.equal(slugResolve.body.hotels.find((h: any) => h.id === 'alpine-property').name, 'Alpine Hotel');
+    assert.doesNotMatch(JSON.stringify(slugResolve.body.hotels), /desk@alpine|private-account|hidden-property/);
 
     // Scoped sitemap uses verified domain & tenant packages
     const sitemapRes = await reqJson(baseUrl, 'GET', '/sitemap.xml', undefined, undefined, {

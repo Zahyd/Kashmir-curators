@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { availabilityFor, isHouseboatName, travelDates } from '../src/services/marketplace/availability';
+import { storefrontUrl } from '../src/lib/storefrontUrl';
 
 const now = new Date('2027-01-02T18:45:00Z'); // Jan 3 in Kashmir
 const dates = travelDates('2027-01-03','2027-01-06',now)!;
@@ -34,4 +35,24 @@ test('ordinary homestays are distinct from houseboats', () => {
   assert.ok(isHouseboatName('Heritage houseboats'));
   assert.ok(isHouseboatName('HOUSE_BOAT'));
   assert.equal(isHouseboatName('Homestay','Lake View House'),false);
+});
+
+test('private booking links require an explicit HTTPS storefront in production', t => {
+  const previous = { NODE_ENV: process.env.NODE_ENV, FRONTEND_URL: process.env.FRONTEND_URL };
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env.NODE_ENV = 'production';
+  delete process.env.FRONTEND_URL;
+  assert.throws(() => storefrontUrl('/hospitality'), /FRONTEND_URL/);
+  process.env.FRONTEND_URL = 'https://staging.example.test/';
+  assert.equal(storefrontUrl('/itinerary/123').href, 'https://staging.example.test/itinerary/123');
+  assert.throws(() => storefrontUrl('//outside.example.test/itinerary/123'), /HTTPS/);
+  process.env.FRONTEND_URL = 'http://127.0.0.1:5174';
+  assert.throws(() => storefrontUrl('/hospitality'), /HTTPS/);
+  process.env.NODE_ENV = 'test';
+  assert.equal(storefrontUrl('/hospitality').origin, 'http://127.0.0.1:5174');
 });

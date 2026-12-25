@@ -215,7 +215,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
     }
     setSubmitting(true);
     try {
-      await hospitalityApi.createReservation({
+      const created = await hospitalityApi.createReservation({
         hotelId: newForm.hotelId,
         guestName: newForm.guestName.trim(),
         guestEmail: newForm.guestEmail.trim() || undefined,
@@ -232,7 +232,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         specialRequests: newForm.specialRequests.trim() || undefined,
         dispatchEmailImmediately: newForm.dispatchEmailImmediately,
       });
-      toast.success('Reservation created and synced to database.');
+      const notify = created.deliveryMessage && !created.receptionEmailSent ? toast.warning : toast.success;
+      notify('Reservation created.', { description: created.deliveryMessage });
       setCreateOpen(false);
       await loadWorkspaceData();
       onRefreshParent?.();
@@ -360,8 +361,9 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         toast.error('Please add a guest email by editing the reservation before dispatching voucher.');
         return;
       }
-      await hospitalityApi.dispatchGuestVoucher(res.id, { recipientEmail: res.guestEmail });
-      toast.success(`Official guest voucher dispatched to ${res.guestEmail}.`);
+      const delivery = await hospitalityApi.dispatchGuestVoucher(res.id, { recipientEmail: res.guestEmail });
+      const notify = delivery.simulated || delivery.dispatchResult?.alreadySent ? toast.warning : toast.success;
+      notify(delivery.message);
       await loadWorkspaceData();
       onRefreshParent?.();
     } catch (err: any) {

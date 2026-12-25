@@ -149,6 +149,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
   const [customFareMap, setCustomFareMap] = useState<Record<string, string>>({});
   const [counterMap, setCounterMap] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const onlineLabel = `${onlineDriversCount} ${onlineDriversCount === 1 ? 'driver' : 'drivers'} online`;
 
   if (!open) {
     return (
@@ -164,7 +165,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
         </span>
         <Car className="w-4 h-4 text-[#E4B169]" />
         <span className="text-xs font-bold tracking-wide">
-          {onlineDriversCount > 0 ? `${onlineDriversCount} drivers online` : 'Compare vehicles'}
+          {onlineDriversCount > 0 ? onlineLabel : 'Compare vehicles'}
         </span>
       </button>
     );
@@ -181,7 +182,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
           <div className="flex items-center gap-2 mb-1">
             <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold uppercase tracking-wider gap-1">
               <Radio className="w-3 h-3 animate-pulse" />
-              {onlineDriversCount > 0 ? `${onlineDriversCount} drivers online` : 'Vehicles on request'}
+              {onlineDriversCount > 0 ? onlineLabel : 'Vehicles on request'}
             </Badge>
             {estimatedKm && <span className="text-[10px] text-white/75 font-mono">~{estimatedKm} km</span>}
           </div>

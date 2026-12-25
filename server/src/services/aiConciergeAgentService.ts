@@ -2,6 +2,7 @@ import { GoogleGenAI } from '@google/genai';
 import prisma from '../lib/prisma';
 import { detectLeadOrigin } from '../routes/metaLeadRoutes';
 import { notificationService } from './notificationService';
+import { storefrontUrl } from '../lib/storefrontUrl';
 
 export interface ConciergeReplyResult {
   replyText: string;
@@ -156,7 +157,7 @@ export class AIConciergeAgentService {
         }
 
         result.inquiryId = existingInquiry.id;
-        result.proposalUrl = `${FRONTEND_URL}/itinerary/${existingInquiry.id}`;
+        result.proposalUrl = storefrontUrl(`/itinerary/${encodeURIComponent(existingInquiry.id)}`).href;
 
         // Append proposal link if sufficient info exists and link is not already in text
         if (!result.replyText.includes('/itinerary/') && result.proposalUrl) {
@@ -265,7 +266,7 @@ RETURN STRICT JSON ONLY:
     if (lower.includes('agent') || lower.includes('b2b') || lower.includes('dmc') || lower.includes('wholesale') || lower.includes('markup')) {
       return {
         intent: 'B2B_TRAVEL_AGENT',
-        replyText: `💼 *Salam Partner! Welcome to Kashmir Curators B2B DMC.* 🏔️\n\nWe provide contracted wholesale net tariffs for 5-star Gulmarg ski resorts, heritage Nigeen houseboats, and 1,200+ commercial 4x4 cabs, along with our AI Travel CRM.\n\n👉 *Access B2B Agency Rates & Onboarding here:* \n${FRONTEND_URL}/agent/apply\n\nOur trade desk manager will verify your agency credentials within 2 business hours! ✨`
+        replyText: `💼 *Salam Partner! Welcome to Kashmir Curators B2B DMC.* 🏔️\n\nWe provide contracted wholesale net tariffs for 5-star Gulmarg ski resorts, heritage Nigeen houseboats, and 1,200+ commercial 4x4 cabs, along with our AI Travel CRM.\n\n👉 *Access B2B Agency Rates & Onboarding here:* \n${storefrontUrl('/agent/apply').href}\n\nOur trade desk manager will verify your agency credentials within 2 business hours! ✨`
       };
     }
 
@@ -273,7 +274,7 @@ RETURN STRICT JSON ONLY:
     if (lower.includes('driver') || lower.includes('cab') || lower.includes('taxi') || lower.includes('innova') || lower.includes('car') || lower.includes('vehicle')) {
       return {
         intent: 'CAB_DRIVER_FLEET',
-        replyText: `🚖 *Salam Driver Partner!* 🏔️\n\nKashmir Curators operates a verified tourist transport network with guaranteed daily duties, digital passenger clearance passes, and direct weekly payouts with zero delays.\n\n👉 *Register your vehicle with our fleet operations here:* \n${FRONTEND_URL}/driver\n\nOur Srinagar transport desk will reach out once your RC and commercial permit are reviewed!`
+        replyText: `🚖 *Salam Driver Partner!* 🏔️\n\nKashmir Curators operates a verified tourist transport network with guaranteed daily duties, digital passenger clearance passes, and direct weekly payouts with zero delays.\n\n👉 *Register your vehicle with our fleet operations here:* \n${storefrontUrl('/driver').href}\n\nOur Srinagar transport desk will reach out once your RC and commercial permit are reviewed!`
       };
     }
 
@@ -281,7 +282,7 @@ RETURN STRICT JSON ONLY:
     if (lower.includes('hotel') && (lower.includes('tieup') || lower.includes('list') || lower.includes('property') || lower.includes('owner'))) {
       return {
         intent: 'HOTELIER_SUPPLIER',
-        replyText: `🏨 *Salam Hotelier Partner!* 🏔️\n\nWe partner with premier boutique hotels, heritage houseboats on Nigeen Lake, and alpine cottages across Srinagar, Gulmarg, and Pahalgam for guaranteed winter occupancy.\n\n👉 *Review our Hospitality Operations Portal:* \n${FRONTEND_URL}/hospitality`
+        replyText: `🏨 *Salam Hotelier Partner!* 🏔️\n\nWe partner with premier boutique hotels, heritage houseboats on Nigeen Lake, and alpine cottages across Srinagar, Gulmarg, and Pahalgam for guaranteed winter occupancy.\n\n👉 *Review our Hospitality Operations Portal:* \n${storefrontUrl('/hospitality').href}`
       };
     }
 

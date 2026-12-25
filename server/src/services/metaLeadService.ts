@@ -6,7 +6,7 @@ import { broadcastSalesEvent } from '../routes/salesRoutes';
 import { notificationService } from './notificationService';
 import { realtimeBus } from '../lib/realtimeBus';
 import { decryptSecretToken } from '../lib/cryptoTokens';
-import { resolvePublicAppBaseUrl } from '../lib/storefrontUrl';
+import { resolvePublicAppBaseUrl, storefrontUrl } from '../lib/storefrontUrl';
 import { DEFAULT_TENANT_ID } from '../lib/tenant';
 
 export interface MetaLeadFieldData {
@@ -280,8 +280,10 @@ export class MetaLeadAutomationService {
     const conciergeName = assignedStaff?.name || `${operatorBrandName} Concierge Desk`;
     const conciergeCode = assignedStaff?.employeeCode || assignedStaff?.code || 'CONCIERGE';
 
-    const baseUrl = resolvePublicAppBaseUrl(null, resolvedOrg);
-    const proposalUrl = `${baseUrl}/itinerary/${inquiry.id}`;
+    const path = `/itinerary/${encodeURIComponent(inquiry.id)}`;
+    const proposalUrl = resolvedOrg?.domain && resolvedOrg.domainVerifiedAt
+      ? new URL(path, resolvePublicAppBaseUrl(null, resolvedOrg)).href
+      : storefrontUrl(path).href;
 
     const whatsAppMessage =
       `🏔️ *GREETINGS FROM ${operatorBrandName.toUpperCase()}* 🏔️\n\n` +

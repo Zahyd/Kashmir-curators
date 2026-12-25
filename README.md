@@ -46,6 +46,8 @@ The Kashmir Curators is a comprehensive travel platform designed to provide cura
 - Frontend runs on: `http://localhost:8080`
 - Backend runs on: `http://localhost:5000`
 
+See [Booking verification and release checks](docs/booking-release.md) for isolated test commands, payment callbacks, reception email configuration and the staging checklist.
+
 ## License
 
 Private and Confidential. All rights reserved.

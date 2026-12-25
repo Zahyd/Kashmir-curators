@@ -113,7 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       newSocket.on('new-system-event', (data) => {
-        if (data.booking?.entityType === 'inquiry' && data.booking.email === user.email) {
+        if (data.booking?.entityType === 'inquiry' &&
+            (data.booking.userId ? data.booking.userId === user.id : data.booking.email === user.email)) {
           fetchInquiries(activeToken);
           toast.success(`Proposal Status Update`, {
             description: data.message,

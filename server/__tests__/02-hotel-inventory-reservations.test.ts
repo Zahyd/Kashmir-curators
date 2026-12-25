@@ -2,6 +2,7 @@ import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import { startTestServer, resetTestState, inMemoryPrisma, ioEvents, TestServerHandle } from './helpers/testHarness';
+import { notificationService } from '../src/services/notificationService';
 
 function makeToken(role = 'operations', id = 'ops-user-1') {
   return jwt.sign({ id, email: `${id}@kashmircurators.com`, role, name: 'Ops Manager' }, process.env.JWT_SECRET!);
@@ -107,7 +108,89 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
     assert.equal(dashRes.body.housekeeping.dirty, 1);
   });
 
-  it('computes net cost, profit margin, idempotency, and duplicate conflict detection on reservations', async () => {
+  it('keeps bank details scoped to finance and off shared property and settlement events', async () => {
+    const ops = makeToken();
+    const hotel = await srv.request('POST', '/api/hotels', {
+      token: adminToken, body: {
+        name: 'Lake View', location: 'Srinagar', receptionEmail: 'private@hotel.test',
+        bankAccountNumber: 'private-account', paymentTerms: 'private-terms',
+      },
+    });
+    assert.equal(hotel.status, 201);
+    const hotelId = hotel.body.id;
+    const path = `/api/hotels/${hotelId}`;
+    assert.equal((await srv.request('POST', '/api/hotels', {
+      token: ops, body: { name: 'Test', location: 'Srinagar', bankIfsc: 'unauthorized' },
+    })).status, 403);
+    assert.equal((await srv.request('PATCH', path, { token: ops, body: { bankAccountNumber: null } })).status, 403);
+    const edit = await srv.request('PATCH', path, { token: ops, body: { location: 'Dal Lake' } });
+    assert.equal(edit.status, 200);
+    assert.equal(edit.body.bankAccountNumber, undefined);
+    assert.equal(edit.body.paymentTerms, undefined);
+    const settlements = '/api/hotels/operations/settlements';
+    const created = await srv.request('POST', settlements, {
+      token: adminToken, body: { hotelId, amount: 1200, notes: 'private-note', transactionRef: 'private-reference' },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.bankAccountNumber, 'private-account');
+    const entry = `${settlements}/${created.body.id}`;
+    const restricted = jwt.sign({ id: 'fin', role: 'finance', propertyScope: 'other' }, process.env.JWT_SECRET!);
+    for (const suffix of ['', '/ledger']) {
+      const denied = await srv.request('GET', `${settlements}${suffix}?hotelId=${hotelId}`, { token: restricted });
+      assert.equal(denied.status, 403);
+      const scoped = await srv.request('GET', `${settlements}${suffix}`, { token: restricted });
+      assert.equal(scoped.status, 200);
+      assert.doesNotMatch(JSON.stringify(scoped.body), /private-account/);
+    }
+    assert.equal((await srv.request('PATCH', entry, { token: restricted, body: { amount: 1 } })).status, 403);
+    assert.equal((await srv.request('DELETE', entry, { token: restricted })).status, 403);
+    assert.equal((await srv.request('PATCH', entry, { token: adminToken, body: { amount: 1300 } })).status, 200);
+    assert.ok(ioEvents.some(e => e.event === 'settlement-updated' && e.payload.settlementId === created.body.id));
+    assert.doesNotMatch(JSON.stringify(ioEvents), /private[-@]/);
+  });
+
+  it('keeps manual reservations pending when email is disabled, simulated or refused', async t => {
+    const hotel = await inMemoryPrisma.hotel.create({ data: {
+      name: 'Lake House', receptionEmail: 'desk@lake.test',
+    } });
+    const path = '/api/hospitality/reservations';
+    const create = (guestName: string, dispatchEmailImmediately = true) => srv.request('POST', path, {
+      token: adminToken, body: {
+        hotelId: hotel.id, guestName, guestEmail: 'guest@example.test', dispatchEmailImmediately,
+        checkIn: '2099-06-11', checkOut: '2099-06-12',
+      },
+    });
+    const disabled = await create('Disabled', false);
+    assert.equal(disabled.body.status, 'Pending');
+    assert.equal(await inMemoryPrisma.emailDispatchRecord.count(), 0);
+    const simulated = await create('Simulated');
+    assert.equal(simulated.status, 201);
+    assert.equal(simulated.body.receptionEmailSent, false);
+    assert.match(simulated.body.deliveryMessage, /simulation/i);
+    assert.equal(simulated.body.lifecycleStatus, 'NEW');
+    assert.equal((await inMemoryPrisma.emailDispatchRecord.findFirst()).status, 'SIMULATED');
+    for (const action of ['send-reception-email', 'resend-email', 'dispatch-guest-voucher']) {
+      const result = await srv.request('POST', `${path}/${simulated.body.id}/${action}`, { token: adminToken, body: {} });
+      assert.equal(result.status, 200);
+      assert.equal(result.body.simulated, true);
+      assert.match(result.body.message, /No email was sent/);
+    }
+    const stored = await inMemoryPrisma.hotelReservation.findUnique({ where: { id: simulated.body.id } });
+    assert.equal(stored.status, 'Pending');
+    assert.ok(!stored.guestVoucherDispatched);
+    assert.doesNotMatch(stored.auditLogs, /Dispatched/);
+    t.mock.method(notificationService, 'sendTrackedEmail', async () => ({ success: false, provider: 'GMAIL_SMTP' }));
+    const failed = await create('Refused');
+    assert.equal(failed.status, 201);
+    assert.equal(failed.body.status, 'Pending');
+    assert.match(failed.body.deliveryMessage, /failed/i);
+    assert.equal(await inMemoryPrisma.hotelReservation.count(), 3);
+  });
+
+  it('computes net cost, profit margin, idempotency, and duplicate conflict detection on reservations', async t => {
+    const mail = t.mock.method(notificationService, 'sendTrackedEmail', async () => ({
+      success: true, provider: 'GMAIL_SMTP', messageId: 'accepted-request',
+    }));
     const hotel = await inMemoryPrisma.hotel.create({
       data: {
         name: 'Taj Dal View',
@@ -119,6 +202,7 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
         amenities: '[]',
         roomTypes: '["Deluxe"]',
         receptionEmail: 'reservations@tajdal.test',
+        bankAccountNumber: 'private-account',
       },
     });
 
@@ -147,10 +231,14 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
     assert.equal(createRes.body.profitMargin, 14000);
     assert.equal(createRes.body.hasConflict, false);
     assert.equal(createRes.body.lifecycleStatus, 'SENT_TO_HOTEL');
+    assert.equal(createRes.body.status, 'Sent');
+    assert.equal(createRes.body.receptionEmailSent, true);
     assert.ok(createRes.body.secureToken);
+    assert.equal(createRes.body.hotel.bankAccountNumber, undefined);
 
     // Socket.IO event emitted to admin-room & hotel room
     assert.ok(ioEvents.some((e) => e.room === `hotel-${hotel.id}` && e.event === 'hotel-crs-inquiry'));
+    assert.doesNotMatch(JSON.stringify(ioEvents), /private-account|reservations@tajdal|Rohan Malhotra/);
 
     // Repeating with the same idempotencyKey returns existing 200 without creating a second row
     const replayRes = await srv.request('POST', '/api/hospitality/reservations', {
@@ -167,6 +255,7 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
     });
     assert.equal(replayRes.status, 200);
     assert.equal(replayRes.body.id, createRes.body.id);
+    assert.equal(mail.mock.callCount(), 1);
     assert.equal(await inMemoryPrisma.hotelReservation.count(), 1);
 
     // Overlapping booking for same guest at same hotel triggers hasConflict: true
@@ -262,7 +351,7 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
     assert.equal(expiredCall.status, 410);
   });
 
-  it('enforces room readiness on check-in, automates housekeeping turnover on check-out, and supports voucher dispatch & override', async () => {
+  it('enforces room readiness on check-in, automates housekeeping turnover on check-out, and supports voucher dispatch & override', async t => {
     const hotel = await inMemoryPrisma.hotel.create({
       data: {
         name: 'Nedous Hotel',
@@ -348,6 +437,9 @@ describe('Hotel Inventory, Reservations, Reception Portal & Front-Desk Operation
     assert.equal(hkTasks[0].roomNumber, '203');
 
     // Dispatch guest voucher
+    t.mock.method(notificationService, 'sendTrackedEmail', async () => ({
+      success: true, provider: 'GMAIL_SMTP', messageId: 'accepted-voucher',
+    }));
     const voucherRes = await srv.request('POST', `/api/hospitality/${resId}/dispatch-guest-voucher`, {
       token: adminToken,
       body: { customNotes: 'Early check-in requested' },

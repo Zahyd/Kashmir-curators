@@ -4,7 +4,7 @@ import prisma from '../lib/prisma';
 import { withTenantScope, withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { invalidateRouteCache } from '../lib/cache';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
-import { canAccessScopedHotel, parsePermittedHotelIds, resolveScopedHotelWhere } from '../lib/propertyScope';
+import { canAccessScopedHotel, parsePermittedHotelIds, publicHotelSelect, resolveScopedHotelWhere } from '../lib/propertyScope';
 
 const safeParse = (str: any) => {
   if (!str || typeof str !== 'string') return Array.isArray(str) ? str : [];
@@ -21,6 +21,16 @@ const parseHotel = (hotel: any) => ({
   roomTypes: safeParse(hotel.roomTypes),
 });
 
+const financialFields = {
+  bankName: true, bankAccountNumber: true, bankAccountName: true, bankIfsc: true,
+  paymentTerms: true, commissionStructure: true,
+} as const;
+
+function forbiddenFinancialEdit(req: any) {
+  return String(req.user?.role).toLowerCase() !== 'admin' &&
+    Object.keys(financialFields).some(field => req.body[field] !== undefined);
+}
+
 function hotelDirectoryQuery(req: any, id?: string) {
   const role = String(req.user?.role || '').toLowerCase();
   const staff = ['admin', 'finance', 'operations', 'hospitality', 'sales'].includes(role);
@@ -34,19 +44,14 @@ function hotelDirectoryQuery(req: any, id?: string) {
     where: staff ? withStrictTenantScope(scoped.where, req.tenantId)
       : withTenantScope(scoped.where, req.storefrontTenantId || req.tenantId),
     select: {
-      id: true, name: true, location: true, description: true, address: true, image: true,
-      starRating: true, rating: true, reviewCount: true, amenities: true, roomTypes: true,
-      isActive: true, pricePerNight: true, taxRatePct: true, cancellationPolicy: true,
+      ...publicHotelSelect,
       ...(staff ? {
         contactName: true, contactEmail: true, contactPhone: true, receptionEmail: true, reservationsEmail: true,
         managerName: true, whatsappNumber: true, alternatePhone: true, emergencyContact: true,
         seasonalPricing: true, organizationId: true, visibilityScope: true, moderationStatus: true,
         createdAt: true, updatedAt: true,
       } : {}),
-      ...(finance ? {
-        bankName: true, bankAccountNumber: true, bankAccountName: true, bankIfsc: true,
-        paymentTerms: true, commissionStructure: true,
-      } : {}),
+      ...(finance ? financialFields : {}),
     },
   } as const;
 }
@@ -87,6 +92,9 @@ export const getHotelById = async (req: any, res: Response) => {
 
 export const createHotel = async (req: any, res: Response) => {
   try {
+    if (forbiddenFinancialEdit(req)) {
+      return res.status(403).json({ error: 'Finance access is required to set settlement details.' });
+    }
     const {
       name,
       location,
@@ -162,14 +170,14 @@ export const createHotel = async (req: any, res: Response) => {
       organizationId: resolveWriteTenantId(req),
     };
 
-    const hotel = await prisma.hotel.create({ data });
+    const hotel = await prisma.hotel.create({ data, select: hotelDirectoryQuery(req).select });
     invalidateRouteCache('/hotels');
 
     const payload = {
       type: 'CREATE',
       message: `New hotel added: ${hotel.name}`,
-      hotel: parseHotel(hotel),
-      booking: { ...hotel, entityType: 'hotel' },
+      hotelId: hotel.id,
+      booking: { id: hotel.id, entityType: 'hotel' },
     };
     publishHospitalityEvent('hotel-updated', payload, {
       io: req.io,
@@ -191,6 +199,9 @@ export const createHotel = async (req: any, res: Response) => {
 
 export const updateHotel = async (req: any, res: Response) => {
   try {
+    if (forbiddenFinancialEdit(req)) {
+      return res.status(403).json({ error: 'Finance access is required to change settlement details.' });
+    }
     const { id } = req.params;
     const existing = await prisma.hotel.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Hotel not found' });
@@ -244,14 +255,15 @@ export const updateHotel = async (req: any, res: Response) => {
     const hotel = await prisma.hotel.update({
       where: { id },
       data: updateData,
+      select: hotelDirectoryQuery(req).select,
     });
     invalidateRouteCache('/hotels');
 
     const payload = {
       type: 'UPDATE',
       message: `Hotel ${hotel.name} updated`,
-      hotel: parseHotel(hotel),
-      booking: { ...hotel, entityType: 'hotel' },
+      hotelId: hotel.id,
+      booking: { id: hotel.id, entityType: 'hotel' },
     };
     publishHospitalityEvent('hotel-updated', payload, {
       io: req.io,
@@ -1402,10 +1414,12 @@ export const deleteMaintenanceRequest = async (req: any, res: Response) => {
 export const getVendorSettlements = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    const scope = resolveScopedHotelWhere({}, req.user, hotelId);
+    if (scope.denied) return res.status(403).json({ error: 'Property outside settlement scope.' });
     const settlements = await prisma.vendorSettlement.findMany({
       where: {
         hotel: withStrictTenantScope({}, req.tenantId),
-        ...(hotelId ? { hotelId } : {}),
+        ...scope.where,
       },
       include: { hotel: { select: { id: true, name: true } } },
       orderBy: { payoutDate: 'desc' },
@@ -1438,7 +1452,7 @@ export const createVendorSettlement = async (req: any, res: Response) => {
     }
     const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, hotel.organizationId)) {
+    if (!canAccessTenantRecord(req, hotel.organizationId) || !canAccessScopedHotel(req.user, cleanHotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant settlement creation denied' });
     }
 
@@ -1466,9 +1480,9 @@ export const createVendorSettlement = async (req: any, res: Response) => {
 
     const payload = {
       type: 'CREATE',
-      message: `Settlement ${settlement.status} recorded for ${hotel.name}: ₹${settlement.netPaid}`,
+      message: `Settlement recorded for ${hotel.name}`,
       hotelId: cleanHotelId,
-      settlement,
+      settlementId: settlement.id,
     };
     publishHospitalityEvent('settlement-updated', payload, {
       io: req.io,
@@ -1507,7 +1521,7 @@ export const updateVendorSettlement = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Settlement record not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant settlement modification denied' });
     }
 
@@ -1533,7 +1547,7 @@ export const updateVendorSettlement = async (req: any, res: Response) => {
       type: 'UPDATE',
       message: `Settlement updated for ${existing.hotel?.name || 'Property'}: ${settlement.status}`,
       hotelId: existing.hotelId,
-      settlement,
+      settlementId: settlement.id,
     };
     publishHospitalityEvent('settlement-updated', payload, {
       io: req.io,
@@ -1560,7 +1574,7 @@ export const deleteVendorSettlement = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Settlement record not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant settlement deletion denied' });
     }
 
@@ -2053,6 +2067,8 @@ export const deleteWinterOpsLog = async (req: any, res: Response) => {
 export const getSettlementLedger = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    const scope = resolveScopedHotelWhere({}, req.user, hotelId);
+    if (scope.denied) return res.status(403).json({ error: 'Property outside settlement scope.' });
     const tenantHotelScope = withStrictTenantScope({}, req.tenantId);
 
     let hotelRecord: any = null;
@@ -2077,13 +2093,10 @@ export const getSettlementLedger = async (req: any, res: Response) => {
       }
     }
 
-    const reservationFilter = withStrictTenantScope(
-      hotelId ? { hotelId } : {},
-      req.tenantId
-    );
+    const reservationFilter = withStrictTenantScope(scope.where, req.tenantId);
     const settlementFilter: any = {
       hotel: tenantHotelScope,
-      ...(hotelId ? { hotelId } : {}),
+      ...scope.where,
     };
 
     const reservations = await prisma.hotelReservation.findMany({

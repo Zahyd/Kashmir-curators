@@ -240,6 +240,9 @@ export const triggerSmartFollowUp = async (req: AuthRequest, res: Response) => {
     if (dispatchResult.alreadySent) {
       return res.status(200).json({ success: true, message: 'This reminder was already sent.', urgencyLevel, dispatchResult });
     }
+    if (dispatchResult.provider === 'SIMULATION') {
+      return res.json({ success: true, simulated: true, message: 'Email simulation only. No reminder was sent.', urgencyLevel, dispatchResult });
+    }
 
     // Log AI Agent Action
     await p.aiAgentActionLog.create({

@@ -218,6 +218,24 @@ app.use(
   authLimiter
 );
 
+// Dedicated limiter for public payment-request and reception-token endpoints
+const publicTokenLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests for this booking link. Please try again later.' },
+  skip: () => process.env.NODE_ENV === 'test' || process.env.E2E_TEST === 'true',
+});
+app.use(
+  [
+    '/api/payments/request',
+    '/api/hospitality/public',
+    '/api/hospitality/reservations/public',
+  ],
+  publicTokenLimiter
+);
+
 // Defense-in-depth: automatically normalize duplicate /api/api to /api
 app.use((req, res, next) => {
   if (req.url.startsWith('/api/api/')) {
