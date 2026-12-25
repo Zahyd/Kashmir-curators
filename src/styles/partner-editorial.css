@@ -353,7 +353,7 @@ html:not(.dark) .pt-page > .kc-header {
 /* ---------- Asymmetric Editorial Hero ---------- */
 .pt-hero {
   padding-block: clamp(28px, 4vw, 56px) clamp(36px, 5vw, 72px);
-  align-items: center;
+  align-items: start;
 }
 
 .pt-hero-banner {
@@ -365,7 +365,8 @@ html:not(.dark) .pt-page > .kc-header {
   grid-column: 1 / span 5;
   display: grid;
   gap: clamp(16px, 1.8vw, 24px);
-  align-content: center;
+  align-content: start;
+  padding-top: clamp(4px, 1.6vw, 28px);
 }
 
 .pt-hero-actions {
