@@ -46,16 +46,16 @@ const CATEGORY_ICONS: Record<VendorCategoryId, typeof BedDouble> = {
   RESTAURANT: UtensilsCrossed,
 };
 
-const LABEL_CLASS = 'block text-sm font-semibold text-[#111439] dark:text-slate-200';
+const LABEL_CLASS = 'block text-sm font-semibold text-[var(--pt-ink)]';
 const INPUT_CLASS =
-  'min-h-[44px] rounded-xl border-slate-300 bg-white text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 sm:text-sm';
+  'min-h-[46px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] text-base text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-muted)]/70 focus-visible:border-[var(--pt-pine-ink)] focus-visible:ring-[var(--pt-pine-ink)] sm:text-sm';
 const SELECT_TRIGGER_CLASS =
-  'min-h-[44px] rounded-xl border-slate-300 bg-white text-base text-[#111439] focus:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white sm:text-sm';
+  'min-h-[46px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] text-base text-[var(--pt-ink)] focus:ring-[var(--pt-pine-ink)] sm:text-sm';
 const SELECT_CONTENT_CLASS =
-  'border-slate-200 bg-white text-[#111439] dark:border-white/15 dark:bg-[#0c1218] dark:text-white';
+  'border-[var(--pt-border-strong)] bg-[var(--pt-surface)] text-[var(--pt-ink)]';
 const SELECT_ITEM_CLASS =
-  'text-[#111439] focus:bg-[#C68B3C]/15 focus:text-[var(--dds-ink-primary)] dark:focus:text-amber-300';
-const ERROR_TEXT_CLASS = 'text-xs font-medium text-rose-700 dark:text-rose-400';
+  'text-[var(--pt-ink)] focus:bg-[var(--pt-accent-soft)] focus:text-[var(--pt-ink)]';
+const ERROR_TEXT_CLASS = 'text-xs font-medium text-[var(--pt-danger-ink)]';
 
 interface PartnerApplicationWizardProps {
   draft: PartnerApplicationDraft;
@@ -195,17 +195,17 @@ export function PartnerApplicationWizard({
   return (
     <section
       aria-labelledby="partner-apply-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0c1218] sm:p-8"
+      className="pt-vendor-card p-6 sm:p-8 lg:p-9"
     >
-      <div className="mb-6 border-b border-slate-200 pb-5 dark:border-white/10">
+      <div className="mb-6 border-b border-[var(--pt-border)] pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
+          <p className="pt-eyebrow">
             {mode === 'resubmit' ? 'Update application' : 'Partner application'}
           </p>
           <button
             type="button"
             onClick={onBackToSignIn}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#111439] underline underline-offset-4 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-amber-300 dark:hover:bg-white/10"
+            className="pt-link !min-h-[36px] text-sm"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{isAuthenticated ? 'Cancel' : 'Back to sign in'}</span>
@@ -214,12 +214,25 @@ export function PartnerApplicationWizard({
 
         <h1
           id="partner-apply-heading"
-          className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--dds-ink-primary)] sm:text-3xl"
+          className="mt-2 font-display text-2xl font-medium tracking-tight text-[var(--pt-ink)] sm:text-3xl"
         >
-          {mode === 'resubmit' ? 'Update your partner application' : 'Become a Kashmir Curators partner'}
+          {mode === 'resubmit' ? (
+            <>
+              Update your{' '}
+              <em className="font-normal text-[var(--pt-pine-ink)]" style={{ fontFamily: 'var(--kc-serif)' }}>
+                partner application
+              </em>
+            </>
+          ) : (
+            <>
+              Become a Kashmir Curators{' '}
+              <em className="font-normal text-[var(--pt-pine-ink)]" style={{ fontFamily: 'var(--kc-serif)' }}>
+                partner
+              </em>
+            </>
+          )}
         </h1>
 
-        {/* 3-Step Indicator */}
         <ol className="mt-5 grid grid-cols-3 gap-2" aria-label="Application progress">
           {steps.map((item) => {
             const isCurrent = step === item.num;
@@ -228,29 +241,33 @@ export function PartnerApplicationWizard({
               <li
                 key={item.num}
                 aria-current={isCurrent ? 'step' : undefined}
-                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                className={`rounded-2xl border px-3 py-2.5 text-left transition-colors ${
                   isCurrent
-                    ? 'border-amber-500 bg-amber-50/70 dark:border-amber-400/70 dark:bg-[var(--dds-accent-saffron-soft)]'
+                    ? 'border-[var(--pt-pine-ink)] bg-[var(--pt-pine-soft)]'
                     : isCompleted
-                      ? 'border-emerald-500/40 bg-emerald-50/60 dark:border-emerald-400/30 dark:bg-emerald-500/10'
-                      : 'border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.02]'
+                      ? 'border-[var(--pt-ok-ink)]/30 bg-[var(--pt-ok-bg)]'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-surface-soft)]'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   <span
                     className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                       isCurrent
-                        ? 'bg-[#C68B3C] text-[#090F0D]'
+                        ? 'bg-[#0b3028] text-[#faf9f6] dark:bg-[#efd59f] dark:text-[#0b3028]'
                         : isCompleted
-                          ? 'bg-emerald-500 text-white'
-                          : 'bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300'
+                          ? 'bg-[var(--pt-ok-ink)] text-white dark:text-[#0b221c]'
+                          : 'bg-[var(--pt-surface-deep)] text-[var(--pt-ink-muted)]'
                     }`}
                   >
                     {isCompleted ? <Check className="h-3 w-3" aria-hidden="true" /> : item.num}
                   </span>
                   <span
                     className={`truncate text-xs font-semibold sm:text-sm ${
-                      isCurrent ? 'text-[#111439] dark:text-amber-300' : 'text-slate-600 dark:text-slate-300'
+                      isCurrent
+                        ? 'text-[var(--pt-ink)]'
+                        : isCompleted
+                          ? 'text-[var(--pt-ok-ink)]'
+                          : 'text-[var(--pt-ink-muted)]'
                     }`}
                   >
                     {item.label}
@@ -265,10 +282,10 @@ export function PartnerApplicationWizard({
       {stepError && (
         <div
           role="alert"
-          className={`mb-5 rounded-xl border px-4 py-3 text-sm ${
+          className={`mb-5 rounded-2xl border px-4 py-3 text-sm ${
             submitConflictCode
-              ? 'border-amber-500/50 bg-amber-50 text-amber-950 dark:bg-[var(--dds-accent-saffron-soft)] dark:text-amber-200'
-              : 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200'
+              ? 'border-[var(--pt-gold-border)] bg-[var(--pt-warn-bg)] text-[var(--pt-warn-ink)]'
+              : 'border-[var(--pt-danger-ink)]/30 bg-[var(--pt-danger-bg)] text-[var(--pt-danger-ink)]'
           }`}
         >
           <div className="flex items-start gap-2.5">
@@ -280,7 +297,7 @@ export function PartnerApplicationWizard({
                   type="button"
                   size="sm"
                   onClick={() => onConflictSignIn(effectiveEmail)}
-                  className="min-h-[38px] rounded-lg bg-amber-500 px-3 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                  className="pt-btn-primary !min-h-[38px] rounded-full !px-4 !text-xs"
                 >
                   Sign in with {effectiveEmail}
                 </Button>
@@ -294,10 +311,10 @@ export function PartnerApplicationWizard({
       {step === 1 && (
         <div className="space-y-6">
           <div>
-            <h2 id="category-step-heading" className="font-display text-lg font-bold text-[var(--dds-ink-primary)]">
+            <h2 id="category-step-heading" className="font-display text-lg font-semibold text-[var(--pt-ink)]">
               Step 1: Choose your business category
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-[var(--pt-ink-muted)]">
               Pick the option that best matches what you operate in Kashmir.
             </p>
           </div>
@@ -317,29 +334,32 @@ export function PartnerApplicationWizard({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => handleSelectCategory(cat.id)}
-                  className={`flex min-h-[82px] w-full items-start gap-3.5 rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 ${
+                  className={`flex min-h-[84px] w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-pine-ink)] ${
                     isSelected
-                      ? 'border-2 border-amber-500 bg-amber-50/70 shadow-sm dark:border-amber-400 dark:bg-[var(--dds-accent-saffron-soft)]'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.02] dark:hover:border-white/25 dark:hover:bg-white/[0.05]'
+                      ? 'border-2 border-[var(--pt-pine-ink)] bg-[var(--pt-pine-soft)] shadow-sm'
+                      : 'border-[var(--pt-border)] bg-[var(--pt-bg)] hover:border-[var(--pt-border-strong)] hover:bg-[var(--pt-surface-soft)]'
                   }`}
                 >
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
                       isSelected
-                        ? 'border-amber-500 bg-[#C68B3C] text-[#090F0D]'
-                        : 'border-slate-200 bg-slate-50 text-[#111439] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#E4B169]'
+                        ? 'border-[#0b3028] bg-[#0b3028] text-[#faf9f6] dark:border-[#efd59f] dark:bg-[#efd59f] dark:text-[#0b3028]'
+                        : 'border-[var(--pt-border)] bg-[var(--pt-surface)] text-[var(--pt-pine-ink)]'
                     }`}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[var(--dds-ink-primary)]">{cat.label}</span>
+                      <span className="font-semibold text-[var(--pt-ink)]">{cat.label}</span>
                       {isSelected && (
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#0b3028] dark:bg-[#efd59f]"
+                          aria-hidden="true"
+                        />
                       )}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{cat.summary}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--pt-ink-muted)]">{cat.summary}</p>
                   </div>
                 </button>
               );
@@ -350,10 +370,10 @@ export function PartnerApplicationWizard({
             <Button
               type="button"
               onClick={handleAdvanceFromStep1}
-              className="min-h-[48px] w-full rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400 sm:w-auto"
+              className="pt-btn-primary w-full rounded-full sm:w-auto"
             >
               <span>Continue to details</span>
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -363,20 +383,19 @@ export function PartnerApplicationWizard({
       {step === 2 && selectedMeta && (
         <div className="space-y-6">
           <div>
-            <h2 className="font-display text-lg font-bold text-[var(--dds-ink-primary)]">
+            <h2 className="font-display text-lg font-semibold text-[var(--pt-ink)]">
               Step 2: Business &amp; contact details
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-[var(--pt-ink-muted)]">
               Category selected:{' '}
-              <span className="font-semibold text-amber-700 dark:text-amber-300">{selectedMeta.label}</span>
+              <span className="font-semibold text-[var(--pt-accent)]">{selectedMeta.label}</span>
             </p>
           </div>
 
-          {/* Shared Business & Contact Fields */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="partner-company-name" className={LABEL_CLASS}>
-                Business name <span className="text-rose-600 dark:text-rose-400">*</span>
+                Business name <span className="text-[var(--pt-danger-ink)]">*</span>
               </label>
               <Input
                 id="partner-company-name"
@@ -387,14 +406,12 @@ export function PartnerApplicationWizard({
                 aria-invalid={Boolean(fieldErrors.companyName)}
                 className={INPUT_CLASS}
               />
-              {fieldErrors.companyName && (
-                <p className={ERROR_TEXT_CLASS}>{fieldErrors.companyName}</p>
-              )}
+              {fieldErrors.companyName && <p className={ERROR_TEXT_CLASS}>{fieldErrors.companyName}</p>}
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="partner-contact-person" className={LABEL_CLASS}>
-                Contact person <span className="text-rose-600 dark:text-rose-400">*</span>
+                Contact person <span className="text-[var(--pt-danger-ink)]">*</span>
               </label>
               <Input
                 id="partner-contact-person"
@@ -405,14 +422,12 @@ export function PartnerApplicationWizard({
                 aria-invalid={Boolean(fieldErrors.contactPerson)}
                 className={INPUT_CLASS}
               />
-              {fieldErrors.contactPerson && (
-                <p className={ERROR_TEXT_CLASS}>{fieldErrors.contactPerson}</p>
-              )}
+              {fieldErrors.contactPerson && <p className={ERROR_TEXT_CLASS}>{fieldErrors.contactPerson}</p>}
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="partner-phone" className={LABEL_CLASS}>
-                Phone or WhatsApp <span className="text-rose-600 dark:text-rose-400">*</span>
+                Phone or WhatsApp <span className="text-[var(--pt-danger-ink)]">*</span>
               </label>
               <Input
                 id="partner-phone"
@@ -424,14 +439,12 @@ export function PartnerApplicationWizard({
                 aria-invalid={Boolean(fieldErrors.phone)}
                 className={INPUT_CLASS}
               />
-              {fieldErrors.phone && (
-                <p className={ERROR_TEXT_CLASS}>{fieldErrors.phone}</p>
-              )}
+              {fieldErrors.phone && <p className={ERROR_TEXT_CLASS}>{fieldErrors.phone}</p>}
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="partner-email" className={LABEL_CLASS}>
-                Business email <span className="text-rose-600 dark:text-rose-400">*</span>
+                Business email <span className="text-[var(--pt-danger-ink)]">*</span>
               </label>
               <Input
                 id="partner-email"
@@ -442,21 +455,16 @@ export function PartnerApplicationWizard({
                 value={effectiveEmail}
                 onChange={(e) => updateField('email', e.target.value)}
                 aria-invalid={Boolean(fieldErrors.email)}
-                className={`${INPUT_CLASS} disabled:bg-slate-100 disabled:opacity-90 dark:disabled:bg-white/[0.04]`}
+                className={`${INPUT_CLASS} disabled:bg-[var(--pt-surface-soft)] disabled:opacity-90`}
               />
-              {fieldErrors.email && (
-                <p className={ERROR_TEXT_CLASS}>{fieldErrors.email}</p>
-              )}
+              {fieldErrors.email && <p className={ERROR_TEXT_CLASS}>{fieldErrors.email}</p>}
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="partner-location" className={LABEL_CLASS}>
-                Primary valley or town <span className="text-rose-600 dark:text-rose-400">*</span>
+                Primary valley or town <span className="text-[var(--pt-danger-ink)]">*</span>
               </label>
-              <Select
-                value={draft.location}
-                onValueChange={(val) => updateField('location', val)}
-              >
+              <Select value={draft.location} onValueChange={(val) => updateField('location', val)}>
                 <SelectTrigger id="partner-location" className={SELECT_TRIGGER_CLASS}>
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
@@ -468,15 +476,13 @@ export function PartnerApplicationWizard({
                   ))}
                 </SelectContent>
               </Select>
-              {fieldErrors.location && (
-                <p className={ERROR_TEXT_CLASS}>{fieldErrors.location}</p>
-              )}
+              {fieldErrors.location && <p className={ERROR_TEXT_CLASS}>{fieldErrors.location}</p>}
             </div>
 
             {!isAuthenticated && (
               <div className="space-y-1.5">
                 <label htmlFor="partner-password" className={LABEL_CLASS}>
-                  Account password <span className="text-rose-600 dark:text-rose-400">*</span>
+                  Account password <span className="text-[var(--pt-danger-ink)]">*</span>
                 </label>
                 <Input
                   id="partner-password"
@@ -490,19 +496,17 @@ export function PartnerApplicationWizard({
                   aria-invalid={Boolean(fieldErrors.password)}
                   className={INPUT_CLASS}
                 />
-                {fieldErrors.password && (
-                  <p className={ERROR_TEXT_CLASS}>{fieldErrors.password}</p>
-                )}
+                {fieldErrors.password && <p className={ERROR_TEXT_CLASS}>{fieldErrors.password}</p>}
               </div>
             )}
           </div>
 
           {/* Conditional Category-Specific Fields */}
-          <div className="rounded-xl border border-[#C68B3C]/30 bg-amber-50/50 p-4 dark:bg-amber-500/[0.05] sm:p-5">
-            <h3 className="font-display text-base font-bold text-[#111439] dark:text-amber-300">
+          <div className="pt-subpanel border-[var(--pt-gold-border)]">
+            <h3 className="font-display text-base font-semibold text-[var(--pt-ink)]">
               {selectedMeta.label} details
             </h3>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+            <p className="mt-0.5 text-xs text-[var(--pt-ink-muted)]">
               Tailored information for our partner verification team.
             </p>
 
@@ -510,7 +514,7 @@ export function PartnerApplicationWizard({
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="partner-accommodation-type" className={LABEL_CLASS}>
-                    Accommodation type <span className="text-rose-600 dark:text-rose-400">*</span>
+                    Accommodation type <span className="text-[var(--pt-danger-ink)]">*</span>
                   </label>
                   <Select
                     value={draft.accommodationType}
@@ -547,9 +551,7 @@ export function PartnerApplicationWizard({
                     aria-invalid={Boolean(fieldErrors.unitCount)}
                     className={INPUT_CLASS}
                   />
-                  {fieldErrors.unitCount && (
-                    <p className={ERROR_TEXT_CLASS}>{fieldErrors.unitCount}</p>
-                  )}
+                  {fieldErrors.unitCount && <p className={ERROR_TEXT_CLASS}>{fieldErrors.unitCount}</p>}
                 </div>
               </div>
             )}
@@ -558,12 +560,9 @@ export function PartnerApplicationWizard({
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="partner-vehicle-type" className={LABEL_CLASS}>
-                    Vehicle type <span className="text-rose-600 dark:text-rose-400">*</span>
+                    Vehicle type <span className="text-[var(--pt-danger-ink)]">*</span>
                   </label>
-                  <Select
-                    value={draft.vehicleType}
-                    onValueChange={(val) => updateField('vehicleType', val)}
-                  >
+                  <Select value={draft.vehicleType} onValueChange={(val) => updateField('vehicleType', val)}>
                     <SelectTrigger id="partner-vehicle-type" className={SELECT_TRIGGER_CLASS}>
                       <SelectValue placeholder="Choose vehicle type" />
                     </SelectTrigger>
@@ -575,14 +574,12 @@ export function PartnerApplicationWizard({
                       ))}
                     </SelectContent>
                   </Select>
-                  {fieldErrors.vehicleType && (
-                    <p className={ERROR_TEXT_CLASS}>{fieldErrors.vehicleType}</p>
-                  )}
+                  {fieldErrors.vehicleType && <p className={ERROR_TEXT_CLASS}>{fieldErrors.vehicleType}</p>}
                 </div>
 
                 <div className="space-y-1.5">
                   <label htmlFor="partner-seating-capacity" className={LABEL_CLASS}>
-                    Passenger seating capacity <span className="text-rose-600 dark:text-rose-400">*</span>
+                    Passenger seating capacity <span className="text-[var(--pt-danger-ink)]">*</span>
                   </label>
                   <Input
                     id="partner-seating-capacity"
@@ -609,7 +606,7 @@ export function PartnerApplicationWizard({
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="partner-service-offered" className={LABEL_CLASS}>
-                    Service offered <span className="text-rose-600 dark:text-rose-400">*</span>
+                    Service offered <span className="text-[var(--pt-danger-ink)]">*</span>
                   </label>
                   <Select
                     value={draft.serviceOffered}
@@ -682,7 +679,6 @@ export function PartnerApplicationWizard({
             )}
           </div>
 
-          {/* Optional Rate & Verification Details */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <label htmlFor="partner-base-price" className={LABEL_CLASS}>
@@ -698,9 +694,7 @@ export function PartnerApplicationWizard({
                 aria-invalid={Boolean(fieldErrors.basePrice)}
                 className={INPUT_CLASS}
               />
-              {fieldErrors.basePrice && (
-                <p className={ERROR_TEXT_CLASS}>{fieldErrors.basePrice}</p>
-              )}
+              {fieldErrors.basePrice && <p className={ERROR_TEXT_CLASS}>{fieldErrors.basePrice}</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -739,7 +733,7 @@ export function PartnerApplicationWizard({
               placeholder="Share key rooms, winter heating, snow-chain vehicles, or specialty dishes..."
               value={draft.description}
               onChange={(e) => updateField('description', e.target.value)}
-              className="min-h-[84px] rounded-xl border-slate-300 bg-white text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
+              className="min-h-[88px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] text-base text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-muted)]/70 focus-visible:border-[var(--pt-pine-ink)] focus-visible:ring-[var(--pt-pine-ink)] sm:text-sm"
             />
           </div>
 
@@ -751,19 +745,19 @@ export function PartnerApplicationWizard({
                 setStepError(null);
                 setStep(1);
               }}
-              className="min-h-[48px] rounded-xl border-slate-300 bg-white px-5 text-sm font-semibold text-[#111439] hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
+              className="pt-btn-secondary rounded-full"
             >
-              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+              <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
               <span>Back to category</span>
             </Button>
 
             <Button
               type="button"
               onClick={handleAdvanceFromStep2}
-              className="min-h-[48px] rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400"
+              className="pt-btn-primary rounded-full"
             >
               <span>Review application</span>
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
@@ -773,42 +767,42 @@ export function PartnerApplicationWizard({
       {step === 3 && selectedMeta && (
         <div className="space-y-6">
           <div>
-            <h2 className="font-display text-lg font-bold text-[var(--dds-ink-primary)]">
+            <h2 className="font-display text-lg font-semibold text-[var(--pt-ink)]">
               Step 3: Review and submit
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-[var(--pt-ink-muted)]">
               Confirm your details before sending your application to our Srinagar verification team.
             </p>
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="pt-subpanel">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pt-accent)]">
                   Business category
                 </h3>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs font-semibold text-[#111439] underline underline-offset-4 hover:text-amber-700 dark:text-amber-300 dark:hover:text-amber-200"
+                  className="pt-link !min-h-0 text-xs"
                 >
                   Edit category
                 </button>
               </div>
-              <p className="mt-1.5 text-base font-semibold text-[var(--dds-ink-primary)]">
+              <p className="mt-1.5 text-base font-semibold text-[var(--pt-ink)]">
                 {selectedMeta.label}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <div className="pt-subpanel">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-accent-saffron-ink)]">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--pt-accent)]">
                   Business &amp; service details
                 </h3>
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="text-xs font-semibold text-[#111439] underline underline-offset-4 hover:text-amber-700 dark:text-amber-300 dark:hover:text-amber-200"
+                  className="pt-link !min-h-0 text-xs"
                 >
                   Edit details
                 </button>
@@ -816,36 +810,36 @@ export function PartnerApplicationWizard({
 
               <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-xs text-slate-500 dark:text-slate-400">Business name</dt>
-                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.companyName}</dd>
+                  <dt className="text-xs text-[var(--pt-ink-muted)]">Business name</dt>
+                  <dd className="font-semibold text-[var(--pt-ink)]">{draft.companyName}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500 dark:text-slate-400">Contact person</dt>
-                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.contactPerson}</dd>
+                  <dt className="text-xs text-[var(--pt-ink-muted)]">Contact person</dt>
+                  <dd className="font-semibold text-[var(--pt-ink)]">{draft.contactPerson}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500 dark:text-slate-400">Phone / WhatsApp</dt>
-                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.phone}</dd>
+                  <dt className="text-xs text-[var(--pt-ink-muted)]">Phone / WhatsApp</dt>
+                  <dd className="font-semibold text-[var(--pt-ink)]">{draft.phone}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500 dark:text-slate-400">Email</dt>
-                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{effectiveEmail}</dd>
+                  <dt className="text-xs text-[var(--pt-ink-muted)]">Email</dt>
+                  <dd className="font-semibold text-[var(--pt-ink)]">{effectiveEmail}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-slate-500 dark:text-slate-400">Location</dt>
-                  <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.location}</dd>
+                  <dt className="text-xs text-[var(--pt-ink-muted)]">Location</dt>
+                  <dd className="font-semibold text-[var(--pt-ink)]">{draft.location}</dd>
                 </div>
 
                 {(draft.category === 'HOTEL' || draft.category === 'HOMESTAY') && (
                   <>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">Accommodation type</dt>
-                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.accommodationType}</dd>
+                      <dt className="text-xs text-[var(--pt-ink-muted)]">Accommodation type</dt>
+                      <dd className="font-semibold text-[var(--pt-ink)]">{draft.accommodationType}</dd>
                     </div>
                     {draft.unitCount && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">Rooms / units</dt>
-                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.unitCount}</dd>
+                        <dt className="text-xs text-[var(--pt-ink-muted)]">Rooms / units</dt>
+                        <dd className="font-semibold text-[var(--pt-ink)]">{draft.unitCount}</dd>
                       </div>
                     )}
                   </>
@@ -854,12 +848,12 @@ export function PartnerApplicationWizard({
                 {draft.category === 'CAB' && (
                   <>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">Vehicle type</dt>
-                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.vehicleType}</dd>
+                      <dt className="text-xs text-[var(--pt-ink-muted)]">Vehicle type</dt>
+                      <dd className="font-semibold text-[var(--pt-ink)]">{draft.vehicleType}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">Seating capacity</dt>
-                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.seatingCapacity} seats</dd>
+                      <dt className="text-xs text-[var(--pt-ink-muted)]">Seating capacity</dt>
+                      <dd className="font-semibold text-[var(--pt-ink)]">{draft.seatingCapacity} seats</dd>
                     </div>
                   </>
                 )}
@@ -869,25 +863,25 @@ export function PartnerApplicationWizard({
                   draft.category === 'RESTAURANT') && (
                   <>
                     <div>
-                      <dt className="text-xs text-slate-500 dark:text-slate-400">Service offered</dt>
-                      <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.serviceOffered}</dd>
+                      <dt className="text-xs text-[var(--pt-ink-muted)]">Service offered</dt>
+                      <dd className="font-semibold text-[var(--pt-ink)]">{draft.serviceOffered}</dd>
                     </div>
                     {draft.languages && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">Languages</dt>
-                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.languages}</dd>
+                        <dt className="text-xs text-[var(--pt-ink-muted)]">Languages</dt>
+                        <dd className="font-semibold text-[var(--pt-ink)]">{draft.languages}</dd>
                       </div>
                     )}
                     {draft.sessionDuration && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">Session duration</dt>
-                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.sessionDuration}</dd>
+                        <dt className="text-xs text-[var(--pt-ink-muted)]">Session duration</dt>
+                        <dd className="font-semibold text-[var(--pt-ink)]">{draft.sessionDuration}</dd>
                       </div>
                     )}
                     {draft.seatingCapacity && (
                       <div>
-                        <dt className="text-xs text-slate-500 dark:text-slate-400">Dining capacity</dt>
-                        <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.seatingCapacity} seats</dd>
+                        <dt className="text-xs text-[var(--pt-ink-muted)]">Dining capacity</dt>
+                        <dd className="font-semibold text-[var(--pt-ink)]">{draft.seatingCapacity} seats</dd>
                       </div>
                     )}
                   </>
@@ -895,28 +889,30 @@ export function PartnerApplicationWizard({
 
                 {draft.basePrice && (
                   <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">Starting rate</dt>
-                    <dd className="font-semibold text-[var(--dds-ink-primary)]">₹{Number(draft.basePrice).toLocaleString()}</dd>
+                    <dt className="text-xs text-[var(--pt-ink-muted)]">Starting rate</dt>
+                    <dd className="font-semibold text-[var(--pt-ink)] tabular-nums">
+                      ₹{Number(draft.basePrice).toLocaleString()}
+                    </dd>
                   </div>
                 )}
                 {draft.gstin && (
                   <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">GSTIN / registration</dt>
-                    <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.gstin}</dd>
+                    <dt className="text-xs text-[var(--pt-ink-muted)]">GSTIN / registration</dt>
+                    <dd className="font-semibold text-[var(--pt-ink)]">{draft.gstin}</dd>
                   </div>
                 )}
                 {draft.payoutUpi && (
                   <div>
-                    <dt className="text-xs text-slate-500 dark:text-slate-400">Payout UPI / bank</dt>
-                    <dd className="font-semibold text-[var(--dds-ink-primary)]">{draft.payoutUpi}</dd>
+                    <dt className="text-xs text-[var(--pt-ink-muted)]">Payout UPI / bank</dt>
+                    <dd className="font-semibold text-[var(--pt-ink)]">{draft.payoutUpi}</dd>
                   </div>
                 )}
               </dl>
             </div>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-950 dark:bg-emerald-500/10 dark:text-emerald-200">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--pt-ok-ink)]/25 bg-[var(--pt-ok-bg)] px-4 py-3 text-sm text-[var(--pt-ok-ink)]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               After submission, your application stays in review until our team verifies your business details. You can track live status updates here at any time.
             </span>
@@ -930,9 +926,9 @@ export function PartnerApplicationWizard({
                 setStepError(null);
                 setStep(2);
               }}
-              className="min-h-[48px] rounded-xl border-slate-300 bg-white px-5 text-sm font-semibold text-[#111439] hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
+              className="pt-btn-secondary rounded-full"
             >
-              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+              <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
               <span>Back to details</span>
             </Button>
 
@@ -940,7 +936,7 @@ export function PartnerApplicationWizard({
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="min-h-[48px] rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-60"
+              className="pt-btn-primary rounded-full"
             >
               {isSubmitting ? (
                 <>

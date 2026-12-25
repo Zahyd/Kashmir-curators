@@ -84,6 +84,7 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     await prefsMenu.click();
     await page.getByRole('menuitem', { name: /Dark theme/i }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(page.getByRole('menu')).toHaveCount(0);
     const axeNight = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze();

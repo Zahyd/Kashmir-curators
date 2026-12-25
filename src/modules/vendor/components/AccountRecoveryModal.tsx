@@ -125,12 +125,12 @@ export function AccountRecoveryModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-[#111439] shadow-2xl dark:border-white/10 dark:bg-[#0c1218] dark:text-white">
+      <DialogContent className="pt-vendor-card max-w-md rounded-3xl border-[var(--pt-border-strong)] bg-[var(--pt-surface)] p-6 text-[var(--pt-ink)] shadow-2xl">
         <DialogHeader className="text-left">
-          <DialogTitle className="font-display text-xl font-bold text-[var(--dds-ink-primary)]">
+          <DialogTitle className="font-display text-xl font-medium text-[var(--pt-ink)]">
             Recover Partner Hub access
           </DialogTitle>
-          <DialogDescription className="text-sm text-slate-600 dark:text-slate-300">
+          <DialogDescription className="text-sm text-[var(--pt-ink-muted)]">
             {step === 'request' &&
               'Enter your partner email address to receive a 6-digit password reset code.'}
             {step === 'verify' &&
@@ -143,9 +143,9 @@ export function AccountRecoveryModal({
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200"
+            className="flex items-start gap-2 rounded-2xl border border-[var(--pt-danger-ink)]/30 bg-[var(--pt-danger-bg)] px-3.5 py-2.5 text-sm text-[var(--pt-danger-ink)]"
           >
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700 dark:text-rose-400" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -153,9 +153,9 @@ export function AccountRecoveryModal({
         {statusMessage && step !== 'request' && (
           <div
             role="status"
-            className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"
+            className="flex items-start gap-2 rounded-2xl border border-[var(--pt-ok-ink)]/25 bg-[var(--pt-ok-bg)] px-3.5 py-2.5 text-sm text-[var(--pt-ok-ink)]"
           >
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
@@ -163,7 +163,7 @@ export function AccountRecoveryModal({
         {step === 'request' && (
           <form onSubmit={handleRequestCode} noValidate className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="recovery-email" className="block text-sm font-semibold text-[#111439] dark:text-slate-200">
+              <label htmlFor="recovery-email" className="block text-sm font-semibold text-[var(--pt-ink)]">
                 Email address
               </label>
               <Input
@@ -177,7 +177,7 @@ export function AccountRecoveryModal({
                   setEmail(e.target.value);
                   if (errorMessage) setErrorMessage(null);
                 }}
-                className="min-h-[44px] rounded-xl border-slate-300 bg-white px-3.5 text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
+                className="min-h-[46px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] px-3.5 text-base text-[var(--pt-ink)] sm:text-sm"
               />
             </div>
 
@@ -186,14 +186,14 @@ export function AccountRecoveryModal({
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
-                className="min-h-[44px] flex-1 rounded-xl border-slate-300 bg-white text-[#111439] hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
+                className="pt-btn-secondary flex-1 rounded-full"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="min-h-[44px] flex-1 rounded-xl bg-amber-500 font-bold text-slate-950 hover:bg-amber-400"
+                className="pt-btn-primary flex-1 rounded-full"
               >
                 {isLoading ? (
                   <>
@@ -211,7 +211,7 @@ export function AccountRecoveryModal({
         {step === 'verify' && (
           <form onSubmit={handleResetPassword} noValidate className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="recovery-code" className="block text-sm font-semibold text-[#111439] dark:text-slate-200">
+              <label htmlFor="recovery-code" className="block text-sm font-semibold text-[var(--pt-ink)]">
                 6-digit recovery code
               </label>
               <Input
@@ -227,15 +227,12 @@ export function AccountRecoveryModal({
                   setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
                   if (errorMessage) setErrorMessage(null);
                 }}
-                className="min-h-[44px] rounded-xl border-slate-300 bg-white px-3.5 font-mono text-base tracking-[0.25em] text-[#111439] placeholder:tracking-normal placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
+                className="min-h-[46px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] px-3.5 font-mono text-base tracking-[0.25em] text-[var(--pt-ink)] placeholder:tracking-normal sm:text-sm"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label
-                htmlFor="recovery-new-password"
-                className="block text-sm font-semibold text-[#111439] dark:text-slate-200"
-              >
+              <label htmlFor="recovery-new-password" className="block text-sm font-semibold text-[var(--pt-ink)]">
                 New password
               </label>
               <div className="relative">
@@ -251,13 +248,13 @@ export function AccountRecoveryModal({
                     setNewPassword(e.target.value);
                     if (errorMessage) setErrorMessage(null);
                   }}
-                  className="min-h-[44px] rounded-xl border-slate-300 bg-white pr-12 pl-3.5 text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-amber-500 dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 sm:text-sm"
+                  className="min-h-[46px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] pr-12 pl-3.5 text-base text-[var(--pt-ink)] sm:text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide new password' : 'Show new password'}
-                  className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-[#111439] dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                  className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-soft)] hover:text-[var(--pt-ink)]"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -272,14 +269,14 @@ export function AccountRecoveryModal({
                   setErrorMessage(null);
                   setStep('request');
                 }}
-                className="min-h-[44px] flex-1 rounded-xl border-slate-300 bg-white text-[#111439] hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]"
+                className="pt-btn-secondary flex-1 rounded-full"
               >
                 Request new code
               </Button>
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="min-h-[44px] flex-1 rounded-xl bg-amber-500 font-bold text-slate-950 hover:bg-amber-400"
+                className="pt-btn-primary flex-1 rounded-full"
               >
                 {isLoading ? (
                   <>
@@ -302,23 +299,23 @@ export function AccountRecoveryModal({
                 onRecovered(email);
                 onOpenChange(false);
               }}
-              className="min-h-[44px] w-full rounded-xl bg-amber-500 font-bold text-slate-950 hover:bg-amber-400"
+              className="pt-btn-primary w-full rounded-full"
             >
               Return to Sign in
             </Button>
           </div>
         )}
 
-        <div className="border-t border-slate-200 pt-3 text-xs text-slate-600 dark:border-white/10 dark:text-slate-300">
+        <div className="border-t border-[var(--pt-border)] pt-3 text-xs text-[var(--pt-ink-muted)]">
           <p className="flex items-center gap-1.5">
-            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
+            <PhoneCall className="h-3.5 w-3.5 shrink-0 text-[var(--pt-accent)]" aria-hidden="true" />
             <span>
               Signed up with Google or locked out? Use{' '}
-              <Link to="/auth?redirect=/vendor" className="font-semibold text-[#111439] underline dark:text-amber-300">
+              <Link to="/auth?redirect=/vendor" className="font-semibold text-[var(--pt-ink)] underline">
                 Google Sign-in
               </Link>{' '}
               or call{' '}
-              <a href="tel:+919103798448" className="font-semibold text-[#111439] underline dark:text-amber-300">
+              <a href="tel:+919103798448" className="font-semibold text-[var(--pt-ink)] underline">
                 +91 91037 98448
               </a>
               .

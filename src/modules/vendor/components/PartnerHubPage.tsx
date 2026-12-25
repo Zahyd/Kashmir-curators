@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Loader2, LogOut, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
+import SeoMeta from '@/components/SeoMeta';
+import { BRAND_CONFIG } from '@/config/brand';
+import { PublicMarketplaceShell } from '@/components/dds';
 import { Button } from '@/components/ui/button';
 import { API_BASE_URL } from '@/lib/api';
 import { getPrimaryAuthToken } from '@/lib/authSession';
@@ -25,6 +26,7 @@ import {
   ApplicationStatusCard,
   PartnerApplicationRecord,
 } from './ApplicationStatusCard';
+import '@/styles/partner-editorial.css';
 
 export function PartnerHubPage() {
   const navigate = useNavigate();
@@ -294,9 +296,9 @@ export function PartnerHubPage() {
   const renderPrimaryColumn = () => {
     if (authLoading || (isAuthenticated && loadingApplication && !application)) {
       return (
-        <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0c1218]">
-          <Loader2 className="h-6 w-6 animate-spin text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
-          <p className="mt-3 text-sm font-medium text-slate-600 dark:text-slate-300">Checking partner account...</p>
+        <div className="pt-vendor-card flex min-h-[360px] flex-col items-center justify-center p-8 text-center">
+          <Loader2 className="h-6 w-6 animate-spin text-[var(--pt-accent)]" aria-hidden="true" />
+          <p className="mt-3 text-sm font-medium text-[var(--pt-ink-muted)]">Checking partner account...</p>
         </div>
       );
     }
@@ -341,16 +343,19 @@ export function PartnerHubPage() {
 
     if (isAuthenticated && user) {
       return (
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0c1218] sm:p-8">
-          <div className="mb-5 border-b border-slate-200 pb-4 dark:border-white/10">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-600/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-300">
+        <section className="pt-vendor-card p-6 sm:p-8 lg:p-9">
+          <div className="mb-6 border-b border-[var(--pt-border)] pb-5">
+            <span className="pt-badge pt-badge-ok">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Signed in as {user.name || user.email}</span>
             </span>
-            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[var(--dds-ink-primary)] sm:text-3xl">
-              Partner Hub
+            <h1 className="mt-3 font-display text-3xl font-medium tracking-tight text-[var(--pt-ink)]">
+              Partner{' '}
+              <em className="font-normal text-[var(--pt-pine-ink)]" style={{ fontFamily: 'var(--kc-serif)' }}>
+                Hub
+              </em>
             </h1>
-            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-2 text-sm leading-relaxed text-[var(--pt-ink-muted)]">
               {alternatePortalShortcut
                 ? 'Your account already has active dashboard access, or you can apply with a business listing.'
                 : 'No partner application is linked to this account yet. Submit a three-step application to join our verified network.'}
@@ -359,10 +364,7 @@ export function PartnerHubPage() {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {alternatePortalShortcut && (
-              <Link
-                to={alternatePortalShortcut.to}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 text-sm font-bold text-slate-950 hover:bg-amber-400"
-              >
+              <Link to={alternatePortalShortcut.to} className="pt-btn-primary">
                 <span>{alternatePortalShortcut.label}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -374,8 +376,8 @@ export function PartnerHubPage() {
               onClick={handleOpenApplication}
               className={
                 alternatePortalShortcut
-                  ? 'min-h-[48px] rounded-xl border-2 border-[#111439] bg-white px-5 text-sm font-semibold text-[#111439] hover:bg-[#111439] hover:text-white dark:border-amber-400/70 dark:bg-transparent dark:text-amber-300 dark:hover:bg-amber-500 dark:hover:text-slate-950'
-                  : 'min-h-[48px] rounded-xl bg-amber-500 px-6 text-sm font-bold text-slate-950 hover:bg-amber-400'
+                  ? 'pt-btn-secondary min-h-[46px] rounded-full px-5'
+                  : 'pt-btn-primary min-h-[46px] rounded-full px-6'
               }
             >
               <span>Become a partner</span>
@@ -389,7 +391,7 @@ export function PartnerHubPage() {
                 logout();
                 setApplication(null);
               }}
-              className="min-h-[48px] rounded-xl px-4 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-[#111439] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+              className="min-h-[46px] rounded-full px-4 text-sm font-semibold text-[var(--pt-ink-muted)] hover:bg-[var(--pt-surface-soft)] hover:text-[var(--pt-ink)]"
             >
               <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
               <span>Sign out</span>
@@ -412,56 +414,48 @@ export function PartnerHubPage() {
     );
   };
 
+  const base = BRAND_CONFIG.domainUrl.replace(/\/$/, '');
+
   return (
-    <div className="min-h-screen bg-[var(--dds-bg-canvas)] font-sans text-[var(--dds-ink-primary)] flex flex-col dds-transition">
-      <Navbar />
+    <PublicMarketplaceShell className="pt-page vendor-page">
+      <SeoMeta
+        title="Partner Hub — Sign In & Onboarding"
+        description="Apply to list your Kashmir hotel, houseboat, homestay, cab fleet, guide service, activity, or dining experience on Kashmir Curators."
+        canonical={`${base}/vendor`}
+        image={`${base}/images/kashmir/share.jpg`}
+      />
 
-      <main className="flex flex-1 flex-col">
-        {/* Destination OS Onboarding Header Strip */}
-        <div className="border-b border-white/10 bg-[#090F0D] dds-os-grid-bg text-white">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="space-y-1">
-              <Link
-                to="/"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 text-sm font-semibold text-white/85 dds-transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E4B169]"
-              >
-                <ArrowLeft className="h-4 w-4 shrink-0 text-[#E4B169]" aria-hidden="true" />
-                <span>Back to traveler site</span>
-              </Link>
-              <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#E4B169]">
-                04 / Partner Onboarding · Verified Supply Registry
-              </p>
-            </div>
-
-            <ol
-              aria-label="Partner onboarding steps"
-              className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono text-[11px] text-white/85"
+      {/* Editorial top strip (div, not section, so mobile main section always points to the form card first) */}
+      <div className="pt-vendor-strip">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link
+              to="/"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-2 py-1 -ml-2 text-sm font-medium text-[var(--pt-ink-soft)] transition-colors hover:text-[var(--pt-ink)]"
             >
-              <li className="inline-flex items-center gap-1.5 rounded-md border border-[#E4B169]/40 bg-[#C68B3C]/15 px-2.5 py-1 text-white">
-                <span className="font-bold text-[#E4B169]">01</span>
-                <span>Apply / Sign In</span>
-              </li>
-              <span className="text-white/60" aria-hidden="true">→</span>
-              <li className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1">
-                <span className="font-bold text-[#E4B169]">02</span>
-                <span>Local KYC Review</span>
-              </li>
-              <span className="text-white/60" aria-hidden="true">→</span>
-              <li className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2.5 py-1">
-                <span className="font-bold text-emerald-300">03</span>
-                <span>Storefront Live</span>
-              </li>
-            </ol>
+              <ArrowLeft className="h-4 w-4 shrink-0 text-[var(--pt-accent)]" aria-hidden="true" />
+              <span>Back to traveler site</span>
+            </Link>
+            <p className="pt-eyebrow-plain">Partner Onboarding · Verified Supply Registry</p>
           </div>
-        </div>
 
-        <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-6 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:items-start lg:gap-8">
-          <div className="order-1 lg:col-span-7">{renderPrimaryColumn()}</div>
-          <PartnerVisualPanel />
+          <ol
+            aria-label="Partner onboarding steps"
+            className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs font-medium text-[var(--pt-ink-muted)]"
+          >
+            <li className="pt-badge pt-badge-accent">Apply / Sign In</li>
+            <span aria-hidden="true">→</span>
+            <li className="pt-badge">Local KYC Review</li>
+            <span aria-hidden="true">→</span>
+            <li className="pt-badge pt-badge-ok">Storefront Live</li>
+          </ol>
         </div>
-      </main>
+      </div>
 
-      <Footer />
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-6 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:items-start lg:gap-8">
+        <div className="order-1 lg:col-span-7">{renderPrimaryColumn()}</div>
+        <PartnerVisualPanel />
+      </div>
 
       <AccountRecoveryModal
         open={recoveryOpen}
@@ -472,6 +466,6 @@ export function PartnerHubPage() {
           toast.success('Password updated. Sign in with your new password.');
         }}
       />
-    </div>
+    </PublicMarketplaceShell>
   );
 }

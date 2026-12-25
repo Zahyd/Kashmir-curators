@@ -56,19 +56,20 @@ export function PartnerSignInForm({
   return (
     <section
       aria-labelledby="partner-signin-heading"
-      className="rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] p-5 shadow-sm sm:p-8"
+      className="pt-vendor-card p-6 sm:p-8 lg:p-9"
     >
-      <div className="mb-6 border-b border-[var(--dds-border-strong)] pb-5">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--dds-accent-saffron-ink)]">
-          Partner access
-        </p>
+      <div className="mb-6 border-b border-[var(--pt-border)] pb-5">
+        <p className="pt-eyebrow">Partner Access</p>
         <h1
           id="partner-signin-heading"
-          className="mt-1.5 dds-os-display text-2xl tracking-tight text-[var(--dds-ink-primary)] sm:text-3xl"
+          className="mt-2 font-display text-3xl font-medium tracking-tight text-[var(--pt-ink)] sm:text-[34px]"
         >
-          Sign in to Partner Hub
+          Sign in to{' '}
+          <em className="font-normal text-[var(--pt-pine-ink)]" style={{ fontFamily: 'var(--kc-serif)' }}>
+            Partner Hub
+          </em>
         </h1>
-        <p className="mt-1.5 text-sm text-[var(--dds-ink-muted)]">
+        <p className="mt-2 text-sm leading-relaxed text-[var(--pt-ink-muted)]">
           Access your partner console, manage listings, or check the status of your application.
         </p>
       </div>
@@ -76,9 +77,9 @@ export function PartnerSignInForm({
       {errorMessage && (
         <div
           role="alert"
-          className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-3 text-sm text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-200"
+          className="mb-5 flex items-start gap-2.5 rounded-2xl border border-[var(--pt-danger-ink)]/30 bg-[var(--pt-danger-bg)] px-4 py-3 text-sm text-[var(--pt-danger-ink)]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700 dark:text-rose-400" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
@@ -87,7 +88,7 @@ export function PartnerSignInForm({
         <div className="space-y-1.5">
           <label
             htmlFor="partner-signin-email"
-            className="block text-sm font-semibold text-[#111439] dark:text-slate-200"
+            className="block text-sm font-semibold text-[var(--pt-ink)]"
           >
             Email address
           </label>
@@ -103,7 +104,7 @@ export function PartnerSignInForm({
               setEmail(e.target.value);
               if (errorMessage) setErrorMessage(null);
             }}
-            className="min-h-[44px] rounded-xl border-slate-300 bg-white px-3.5 text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 dark:focus-visible:ring-offset-[#0c1218] sm:text-sm"
+            className="min-h-[46px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] px-3.5 text-base text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-muted)]/70 focus-visible:border-[var(--pt-pine-ink)] focus-visible:ring-2 focus-visible:ring-[var(--pt-pine-ink)] sm:text-sm"
           />
         </div>
 
@@ -111,14 +112,14 @@ export function PartnerSignInForm({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="partner-signin-password"
-              className="block text-sm font-semibold text-[#111439] dark:text-slate-200"
+              className="block text-sm font-semibold text-[var(--pt-ink)]"
             >
               Password
             </label>
             <button
               type="button"
               onClick={() => onOpenRecovery(email.trim())}
-              className="inline-flex min-h-[36px] items-center rounded-md px-1 text-sm font-semibold text-[#8F5D1B] underline underline-offset-4 transition-colors hover:text-[#101714] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C68B3C] dark:text-[#E4B169] dark:hover:text-[#FAF9F6]"
+              className="inline-flex min-h-[36px] items-center rounded-md px-1 text-sm font-semibold text-[var(--pt-accent)] underline underline-offset-4 transition-colors hover:text-[var(--pt-pine-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-pine-ink)]"
             >
               Forgot password?
             </button>
@@ -137,13 +138,13 @@ export function PartnerSignInForm({
                 setPassword(e.target.value);
                 if (errorMessage) setErrorMessage(null);
               }}
-              className="min-h-[44px] rounded-xl border-slate-300 bg-white pr-12 pl-3.5 text-base text-[#111439] placeholder:text-slate-400 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:border-white/15 dark:bg-[#080c11] dark:text-white dark:placeholder:text-slate-500 dark:focus-visible:ring-offset-[#0c1218] sm:text-sm"
+              className="min-h-[46px] rounded-xl border-[var(--pt-border-strong)] bg-[var(--pt-bg)] pr-12 pl-3.5 text-base text-[var(--pt-ink)] placeholder:text-[var(--pt-ink-muted)]/70 focus-visible:border-[var(--pt-pine-ink)] focus-visible:ring-2 focus-visible:ring-[var(--pt-pine-ink)] sm:text-sm"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#111439] focus-visible:outline-2 focus-visible:outline-amber-500 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              className="absolute top-1/2 right-1 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--pt-ink-muted)] transition-colors hover:bg-[var(--pt-surface-soft)] hover:text-[var(--pt-ink)] focus-visible:outline-2 focus-visible:outline-[var(--pt-pine-ink)]"
             >
               {showPassword ? (
                 <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -157,7 +158,7 @@ export function PartnerSignInForm({
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 min-h-[48px] w-full rounded-xl bg-[#163D32] px-5 text-sm font-semibold text-[#FAF9F6] shadow-xs transition-colors hover:bg-[#1E4F41] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C68B3C] disabled:opacity-60"
+          className="pt-btn-primary mt-2 min-h-[48px] w-full rounded-full"
         >
           {isSubmitting ? (
             <>
@@ -169,31 +170,30 @@ export function PartnerSignInForm({
           )}
         </Button>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[var(--pt-ink-muted)]">
           <button
             type="button"
             onClick={() => onOpenRecovery(email.trim())}
-            className="font-medium text-[#111439] underline underline-offset-4 hover:text-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-200 dark:hover:text-[#E4B169]"
+            className="font-medium text-[var(--pt-ink-soft)] underline underline-offset-4 hover:text-[var(--pt-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-pine-ink)]"
           >
             Recover account access
           </button>
           <Link
             to="/auth?redirect=/vendor"
-            className="font-medium text-slate-600 underline underline-offset-4 hover:text-[#111439] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 dark:text-slate-300 dark:hover:text-[#E4B169]"
+            className="font-medium text-[var(--pt-ink-soft)] underline underline-offset-4 hover:text-[var(--pt-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pt-pine-ink)]"
           >
             Use Google sign-in instead
           </Link>
         </div>
       </form>
 
-      {/* Distinct onboarding callout for new businesses */}
-      <div className="mt-7 rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-subtle)] p-4 sm:p-5">
+      <div className="mt-7 rounded-2xl border border-[var(--pt-border)] bg-[var(--pt-surface-soft)] p-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="dds-os-display text-base text-[var(--dds-ink-primary)]">
+            <h2 className="font-display text-base font-semibold text-[var(--pt-ink)]">
               New to Kashmir Curators?
             </h2>
-            <p className="mt-1 text-sm text-[var(--dds-ink-muted)]">
+            <p className="mt-1 text-sm text-[var(--pt-ink-muted)]">
               Apply in three steps for stays, houseboats, taxis, guides, activities, or dining.
             </p>
           </div>
@@ -201,10 +201,10 @@ export function PartnerSignInForm({
             type="button"
             variant="outline"
             onClick={onStartApplication}
-            className="min-h-[44px] shrink-0 rounded-lg border-2 border-[#090F0D] bg-[var(--dds-bg-surface)] px-5 text-sm font-semibold text-[#090F0D] hover:bg-[#090F0D] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C68B3C] dark:border-[#E4B169] dark:text-[#E4B169] dark:hover:bg-[#C68B3C] dark:hover:text-[#090F0D]"
+            className="pt-btn-secondary min-h-[44px] shrink-0 rounded-full px-5"
           >
             <span>Become a partner</span>
-            <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
