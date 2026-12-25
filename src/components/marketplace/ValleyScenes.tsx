@@ -12,16 +12,17 @@ const scenes = [
   { name: 'Summer', hi: 'गर्मी', photo: 'meadow', place: 'Pahalgam', town: 'Pahalgam', months: 'Jun – Aug', copy: 'Follow the Lidder upstream from Pahalgam. Spend a long afternoon in the meadows with the mountains in view.' },
   { name: 'Autumn', hi: 'पतझड़', photo: 'chinar', place: 'Chinar Bagh, Srinagar', town: 'Srinagar', months: 'Sep – Nov', copy: 'Find copper leaves along the water in Chinar Bagh, then stop for saffron kahwa on the way back to the old city.' },
 ];
-export function Landscape({ name, sizes, priority = false, onLoad }: {
-  name: string; sizes: string; priority?: boolean; onLoad?: () => void;
+export function Landscape({ name, sizes, priority = false, onLoad, onError, alt = '', widths: availableWidths }: {
+  name: string; sizes: string; priority?: boolean; onLoad?: () => void; onError?: () => void;
+  alt?: string; widths?: readonly number[];
 }) {
-  const widths = name === 'dal' ? [640,1280,1920,2560] : scenes.some(s => s.photo === name) ? [640,1280,1920] : [640,1280];
+  const widths = availableWidths ?? (name === 'dal' ? [640,1280,1920,2560] : scenes.some(s => s.photo === name) ? [640,1280,1920] : [640,1280]);
   const srcSet = (ext: string) => widths.map(w => `/images/kashmir/${name}-${w}.${ext} ${w}w`).join(',');
   return <picture>
     <source type="image/avif" srcSet={srcSet('avif')} sizes={sizes}/>
-    <img alt="" src={`/images/kashmir/${name}-1280.webp`} srcSet={srcSet('webp')} sizes={sizes}
+    <img alt={alt} src={`/images/kashmir/${name}-1280.webp`} srcSet={srcSet('webp')} sizes={sizes}
       width={1280} height={850} fetchPriority={priority ? 'high' : 'auto'} decoding="async"
-      loading={priority || onLoad ? 'eager' : 'lazy'} onLoad={onLoad} />
+      loading={priority || onLoad ? 'eager' : 'lazy'} onLoad={onLoad} onError={onError} />
   </picture>;
 }
 

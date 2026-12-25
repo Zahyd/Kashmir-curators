@@ -51,7 +51,14 @@ export function PartnerHubPage() {
   const [recoveryEmailPrefill, setRecoveryEmailPrefill] = useState('');
   const [signInEmailPrefill, setSignInEmailPrefill] = useState('');
 
-  const [draft, setDraft] = useState<PartnerApplicationDraft>(() => createInitialApplicationDraft());
+  const [draft, setDraft] = useState<PartnerApplicationDraft>(() => {
+    // The hospitality gallery can suggest a category. The applicant still
+    // reviews it in the first step, and existing applications load separately.
+    const category = searchParams.get('category');
+    return createInitialApplicationDraft(
+      activeView === 'apply' && (category === 'HOTEL' || category === 'HOMESTAY') ? { category } : {}
+    );
+  });
   const [application, setApplication] = useState<PartnerApplicationRecord | null>(null);
   const [loadingApplication, setLoadingApplication] = useState(false);
 

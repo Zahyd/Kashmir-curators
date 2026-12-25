@@ -113,7 +113,7 @@ test.describe('Portal RBAC Routing, Profile Dropdown, Security & Accessibility E
     await page.getByTestId('dropdown-portal-hospitality').click();
     await expect(page).toHaveURL(/\/hospitality\/landing/, { timeout: 15_000 });
     await expect(page.getByTestId('hospitality-landing-status-banner')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: /Direct Hospitality CRS Desk/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /Your Property\.\s*Our Marketplace\./i })).toBeVisible({ timeout: 15_000 });
 
     // 3. Chauffeur Cockpit -> /driver/landing
     await page.getByTestId('navbar-profile-trigger').click();

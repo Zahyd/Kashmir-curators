@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 
 interface PublicMarketplaceShellProps {
   children: React.ReactNode;
+  header?: React.ReactNode;
   hideFooter?: boolean;
   bottomBar?: React.ReactNode;
   className?: string;
@@ -12,6 +13,7 @@ interface PublicMarketplaceShellProps {
 
 export const PublicMarketplaceShell: React.FC<PublicMarketplaceShellProps> = ({
   children,
+  header,
   hideFooter = false,
   bottomBar,
   className,
@@ -25,7 +27,7 @@ export const PublicMarketplaceShell: React.FC<PublicMarketplaceShellProps> = ({
       )}
     >
       <a className="kc-skip" href="#market-content">Skip to content</a>
-      <Navbar />
+      {header ?? <Navbar />}
       <main id="market-content" className="flex-1">{children}</main>
       {!hideFooter && <Footer />}
       {bottomBar}
