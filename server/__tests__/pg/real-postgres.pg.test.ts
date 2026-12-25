@@ -26,7 +26,9 @@ function withSingleConnection(rawUrl: string): string {
 const dbUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || '';
 
 describe('PostgreSQL 16 Real Schema, Migration, Backfill & Advisory Lock Gate', () => {
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({
+    transactionOptions: { maxWait: 10_000, timeout: 20_000 },
+  });
   const lockHolder = new PrismaClient({
     datasources: {
       db: {

@@ -11,7 +11,7 @@
     "seed": "ts-node prisma/seed.ts",
     "backfill:tenants": "ts-node src/scripts/backfillTenantSpine.ts",
     "test": "node -r ts-node/register/transpile-only --test __tests__/*.test.ts",
-    "test:pg": "node -r ts-node/register/transpile-only --test __tests__/pg/*.pg.test.ts",
+    "test:pg": "node -r ts-node/register/transpile-only --test --test-concurrency=1 __tests__/pg/*.pg.test.ts",
     "test:coverage": "node --experimental-test-coverage -r ts-node/register/transpile-only --test __tests__/*.test.ts"
   },
   "keywords": [],

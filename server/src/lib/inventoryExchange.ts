@@ -211,8 +211,11 @@ export async function expireStaleRateHolds(db: any = prisma, now: Date = new Dat
       expiredCount += 1;
     };
     // A Prisma interactive transaction client already owns the transaction.
-    if (typeof db.$transaction === 'function') await db.$transaction(expire);
-    else await expire(db);
+    if (typeof db.$transaction === 'function') {
+      await db.$transaction(expire, { maxWait: 10_000, timeout: 20_000 });
+    } else {
+      await expire(db);
+    }
   }
 
   return expiredCount;
@@ -353,7 +356,7 @@ export async function acquireSupplyHold(params: {
     });
 
     return holdRow;
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
 
   return serializeRateHold(created);
 }
@@ -394,7 +397,7 @@ export async function releaseRateHold(
     if (released.count) await decrementHeldUnitsOnAllotments(tx, existing);
     const updated = await tx.rateHold.findUnique({ where: { id: existing.id } });
     return serializeRateHold(updated);
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
 }
 
 // Holds, reservations and releases all use the specific category if present,
@@ -652,7 +655,7 @@ export async function upsertSupplyAllotment(params: {
       }));
     }
     return results;
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
 }
 
 export function serializeRateHold(hold: any) {
