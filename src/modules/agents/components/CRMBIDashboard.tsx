@@ -31,6 +31,7 @@ const PRIMARY_FUNNEL_STAGES = [
   { stage: 'QUOTE_SENT', label: 'Quote Dispatched', color: 'bg-purple-500' },
   { stage: 'NEGOTIATION', label: 'Under Negotiation', color: 'bg-pink-500' },
   { stage: 'PAYMENT_PENDING', label: 'Payment Pending', color: 'bg-amber-500' },
+  { stage: 'PAYMENT_RECEIVED', label: 'Payment Received', color: 'bg-lime-600' },
   { stage: 'CONFIRMED', label: 'Confirmed & Booked', color: 'bg-emerald-500' },
   { stage: 'COMPLETED', label: 'Trip Completed', color: 'bg-teal-500' }
 ];

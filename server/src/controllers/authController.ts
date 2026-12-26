@@ -39,8 +39,8 @@ export const register = async (req: Request, res: Response) => {
   const normalizedEmail = String(email || '').trim().toLowerCase();
   const cleanName = String(name || '').trim();
 
-  if (!normalizedEmail || !cleanName || !password || String(password).length < 6) {
-    return res.status(400).json({ error: 'Valid name, email, and password (min 6 characters) are required' });
+  if (!normalizedEmail || !cleanName || !password || String(password).length < 6 || String(password).length > 128) {
+    return res.status(400).json({ error: 'Valid name, email, and password (6–128 characters) are required' });
   }
 
   try {
@@ -61,19 +61,6 @@ export const register = async (req: Request, res: Response) => {
 
     const token = signAuthJwt(user, '7d');
     const portalAccess = await computePortalAccessForIdentity(user);
-
-    // Synchronize user account into Neon Hosted Better Auth when configured
-    const neonAuthUrl = process.env.NEON_AUTH_BASE_URL;
-    if (neonAuthUrl) {
-      fetch(`${neonAuthUrl}/sign-up/email`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Origin': process.env.FRONTEND_URL || 'https://kashmir-curators.vercel.app'
-        },
-        body: JSON.stringify({ email: normalizedEmail, password, name: cleanName })
-      }).catch(neonErr => console.warn('Neon Better Auth background sync notice:', neonErr));
-    }
 
     res.status(201).json({
       user: { id: user.id, email: user.email, name: user.name, role: user.role, portalAccess },
@@ -96,6 +83,8 @@ export const login = async (req: Request, res: Response) => {
         ? await prisma.user.findUnique({ where: { email: String(email).trim() } })
         : null);
     if (!user || !user.password) {
+      // Constant-time dummy compare to avoid user-existence timing oracle
+      await bcrypt.compare(String(password || ''), '$2a$10$CwTycUXWue0Thq9StjUM0uJ8lA3lM4X0K6d5P8e0Q5sM7dB4fF8iS');
       return res.status(400).json({ error: 'Invalid email or password' });
     }
 
@@ -124,6 +113,22 @@ export const login = async (req: Request, res: Response) => {
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to login' });
+  }
+};
+
+export const logout = async (req: any, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    if (userId && !req.user?.accessKey) {
+      await prisma.user.update({
+        where: { id: String(userId) },
+        data: { sessionVersion: { increment: 1 } },
+      }).catch(() => null);
+      await prisma.session.deleteMany({ where: { userId: String(userId) } }).catch(() => null);
+    }
+    return res.json({ success: true });
+  } catch {
+    return res.json({ success: true });
   }
 };
 
@@ -371,8 +376,10 @@ export const teamVerifyOtp = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Security verification code has expired. Please request a new one.' });
     }
 
-    // 3. Enforce code equivalence with bounded attempts — NO master OTP bypass
-    if (otp !== record.value) {
+    // 3. Enforce code equivalence with constant-time compare and bounded attempts — NO master OTP bypass
+    const providedHash = crypto.createHash('sha256').update(String(otp).trim()).digest();
+    const expectedHash = crypto.createHash('sha256').update(String(record.value || '').trim()).digest();
+    if (!crypto.timingSafeEqual(providedHash, expectedHash)) {
       const nextAttempts = (otpFailureCounts.get(normalizedCode) || 0) + 1;
       if (nextAttempts >= MAX_OTP_ATTEMPTS) {
         otpFailureCounts.delete(normalizedCode);
@@ -389,18 +396,15 @@ export const teamVerifyOtp = async (req: Request, res: Response) => {
     otpFailureCounts.delete(normalizedCode);
     await prisma.verification.delete({ where: { id: record.id } });
 
-    // 5. Retrieve the full verified user details from database
+    // 5. Retrieve the full verified user details from database (exact employeeCode match only)
     let user = await prisma.user.findUnique({
-      where: { employeeCode: code.toUpperCase() }
+      where: { employeeCode: normalizedCode }
     });
 
     if (!user) {
       user = await prisma.user.findFirst({
         where: {
-          OR: [
-            { employeeCode: { equals: code, mode: 'insensitive' } },
-            { email: { startsWith: code.toLowerCase() } }
-          ]
+          employeeCode: { equals: normalizedCode, mode: 'insensitive' }
         }
       });
     }
@@ -560,8 +564,17 @@ export const updateProfile = async (req: any, res: Response) => {
     }
 
     const dataToUpdate: any = {};
-    if (name) dataToUpdate.name = name;
-    if (email) dataToUpdate.email = email.trim();
+    if (name) dataToUpdate.name = String(name).trim();
+    if (email && String(email).trim()) {
+      const normalizedEmail = String(email).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return res.status(400).json({ error: 'Please enter a valid email address.' });
+      }
+      if (normalizedEmail !== String(currentUser.email || '').toLowerCase()) {
+        dataToUpdate.email = normalizedEmail;
+        dataToUpdate.emailVerified = false;
+      }
+    }
     if (phone !== undefined) dataToUpdate.phone = phone;
     if (image !== undefined) dataToUpdate.image = image;
     if (uploadedDocuments !== undefined) {
@@ -616,13 +629,31 @@ export const updateProfile = async (req: any, res: Response) => {
       });
     }
     if (password) {
-      dataToUpdate.password = await bcrypt.hash(password, 10);
+      const nextPassword = String(password);
+      if (nextPassword.length < 6 || nextPassword.length > 128) {
+        return res.status(400).json({ error: 'New password must be between 6 and 128 characters.' });
+      }
+      if (currentUser.password) {
+        const currentPassword = String(req.body.currentPassword || '');
+        if (!currentPassword) {
+          return res.status(400).json({ error: 'Current password is required to change your password.' });
+        }
+        const okCurrent = await bcrypt.compare(currentPassword, currentUser.password);
+        if (!okCurrent) {
+          return res.status(403).json({ error: 'Current password is incorrect.' });
+        }
+      }
+      dataToUpdate.password = await bcrypt.hash(nextPassword, 10);
+      dataToUpdate.sessionVersion = { increment: 1 };
     }
 
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: dataToUpdate
     });
+    if (password) {
+      await prisma.session.deleteMany({ where: { userId } }).catch(() => null);
+    }
 
     res.json({
       success: true,
@@ -676,7 +707,10 @@ async function handleVerifiedGoogleAuth(
       }
       const tokenInfo: any = await tokenInfoRes.json();
       const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
-      if (configuredClientId && !tokenInfo?.mockedExternalFetch) {
+      if (process.env.NODE_ENV === 'production' && !configuredClientId) {
+        return res.status(503).json({ error: 'Google OAuth client ID is not configured on server' });
+      }
+      if (configuredClientId) {
         const tokenAudience = String(tokenInfo?.aud || tokenInfo?.azp || '').trim();
         if (!tokenAudience || tokenAudience !== configuredClientId) {
           return res.status(401).json({ error: 'Google access token audience mismatch' });
@@ -690,7 +724,7 @@ async function handleVerifiedGoogleAuth(
         return res.status(401).json({ error: 'Invalid Google access token' });
       }
       const data: any = await response.json();
-      if (!data?.mockedExternalFetch && data.email_verified !== true && data.email_verified !== 'true') {
+      if (data.email_verified !== true && data.email_verified !== 'true') {
         return res.status(401).json({ error: 'Google account email address is not verified' });
       }
       email = data.email || '';

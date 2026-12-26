@@ -32,7 +32,7 @@ import { useAuth } from '@/contexts/AuthContext';
 export const AgencyOnboardingPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
 
   const initialPlan = searchParams.get('plan')?.toUpperCase() || 'STARTER';
 
@@ -77,13 +77,14 @@ export const AgencyOnboardingPage: React.FC = () => {
   const handleSubmitApplication = async () => {
     try {
       setIsSubmitting(true);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
       const res = await fetch(`${API_BASE_URL}/agents/apply`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          userId: user?.id || null
-        })
+        headers,
+        body: JSON.stringify(formData)
       });
 
       if (!res.ok) {

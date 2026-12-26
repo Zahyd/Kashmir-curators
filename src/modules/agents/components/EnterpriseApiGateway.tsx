@@ -107,7 +107,7 @@ export const EnterpriseApiGateway: React.FC<EnterpriseApiGatewayProps> = ({
                 <Badge className="bg-purple-500 text-white font-bold text-[10px]">Enterprise Only</Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
-                Connect your booking engine to live PostgreSQL Kashmir hotel, cab, and package tariffs. Upgrade to Enterprise to provision production API keys.
+                Connect your booking engine to live Kashmir hotel, cab, and package tariffs. Upgrade to Enterprise to provision production API keys.
               </p>
             </div>
           </div>
@@ -128,11 +128,11 @@ export const EnterpriseApiGateway: React.FC<EnterpriseApiGatewayProps> = ({
               </div>
               <h2 className="text-xl font-bold text-foreground">Direct B2B XML/REST Inventory Feed</h2>
               <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-xs font-bold">
-                Live PostgreSQL Feed ({agencyCode})
+                Live Inventory Feed ({agencyCode})
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground max-w-xl">
-              Live wholesale tariffs pulled directly from PostgreSQL Hotel, Cab, and Package tables.
+              Live wholesale tariffs pulled directly from verified Hotel, Cab, and Package inventory.
             </p>
           </div>
         </div>
@@ -188,7 +188,7 @@ export const EnterpriseApiGateway: React.FC<EnterpriseApiGatewayProps> = ({
               Live Database Feed Inspector
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Queries `/api/agents/api-feed` directly against live PostgreSQL inventory.
+              Queries `/api/agents/api-feed` directly against live verified inventory.
             </p>
           </div>
 

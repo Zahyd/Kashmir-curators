@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Kashmir Curators — Shared Editorial Workspace OS Design Tokens
+   Used by /auth, /hospitality, and /agent to match /, /profile, and
+   partner editorial landing pages without modifying storefront.css,
+   hospitality-landing.css, or partner-editorial.css.
+   ========================================================================== */
+
+.ws-shell {
+  --ws-bg: #f8f7f3;
+  --ws-surface: #ffffff;
+  --ws-surface-soft: #f2efe8;
+  --ws-surface-tint: #ebe6da;
+  --ws-border: rgba(21, 25, 23, 0.1);
+  --ws-border-strong: rgba(21, 25, 23, 0.18);
+  --ws-ink: #151917;
+  --ws-ink-soft: #334039;
+  --ws-ink-muted: #4f5c55;
+  --ws-pine: #103d32;
+  --ws-pine-hover: #175243;
+  --ws-pine-soft: rgba(16, 61, 50, 0.08);
+  --ws-accent-ink: #103d32;
+  --ws-on-pine: #faf9f6;
+  --ws-gold: #c6a354;
+  --ws-gold-ink: #724d18;
+  --ws-gold-soft: rgba(198, 163, 84, 0.16);
+  --ws-ok-bg: #e5f3eb;
+  --ws-ok-ink: #14532d;
+  --ws-warn-bg: #fbf1de;
+  --ws-warn-ink: #73440a;
+  --ws-err-bg: #fae8e8;
+  --ws-err-ink: #8a1c1c;
+  --ws-info-bg: #e8f0f6;
+  --ws-info-ink: #16405c;
+  --ws-shadow-card: 0 12px 32px -18px rgba(16, 61, 50, 0.16), 0 1px 2px rgba(21, 25, 23, 0.05);
+  --ws-shadow-hero: 0 24px 56px -26px rgba(16, 61, 50, 0.24), 0 1px 3px rgba(21, 25, 23, 0.08);
+  --ws-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --ws-font-serif: 'Instrument Serif', Georgia, serif;
+  --ws-font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+
+  /* Compatibility aliases so existing DDS sub-components never hit undefined tokens */
+  --dds-bg-canvas: var(--ws-bg);
+  --dds-bg-surface: var(--ws-surface);
+  --dds-bg-subtle: var(--ws-surface-soft);
+  --dds-bg-elevated: var(--ws-surface-tint);
+  --dds-border-subtle: var(--ws-border);
+  --dds-border-strong: var(--ws-border-strong);
+  --dds-ink-primary: var(--ws-ink);
+  --dds-ink-secondary: var(--ws-ink-soft);
+  --dds-ink-muted: var(--ws-ink-muted);
+  --dds-text-primary: var(--ws-ink);
+  --dds-text-muted: var(--ws-ink-muted);
+  --dds-accent-saffron-ink: var(--ws-gold-ink);
+  --dds-accent-saffron-soft: var(--ws-gold-soft);
+
+  min-height: 100dvh;
+  background-color: var(--ws-bg);
+  color: var(--ws-ink);
+  font-family: var(--ws-font-sans);
+  overflow-x: clip;
+}
+
+.dark .ws-shell {
+  --ws-bg: #0f1512;
+  --ws-surface: #151e1a;
+  --ws-surface-soft: #1b2621;
+  --ws-surface-tint: #223029;
+  --ws-border: rgba(250, 249, 246, 0.11);
+  --ws-border-strong: rgba(250, 249, 246, 0.22);
+  --ws-ink: #f8f7f3;
+  --ws-ink-soft: #d4dcd8;
+  --ws-ink-muted: #aab6b0;
+  --ws-pine: #2a6e59;
+  --ws-pine-hover: #35866d;
+  --ws-pine-soft: rgba(42, 110, 89, 0.22);
+  --ws-accent-ink: #7ee0b4;
+  --ws-on-pine: #ffffff;
+  --ws-gold: #dfc07a;
+  --ws-gold-ink: #efd59f;
+  --ws-gold-soft: rgba(223, 192, 122, 0.16);
+  --ws-ok-bg: rgba(22, 101, 52, 0.3);
+  --ws-ok-ink: #96f2b5;
+  --ws-warn-bg: rgba(146, 86, 14, 0.32);
+  --ws-warn-ink: #fdd982;
+  --ws-err-bg: rgba(153, 27, 27, 0.32);
+  --ws-err-ink: #fdb4b4;
+  --ws-info-bg: rgba(22, 78, 99, 0.34);
+  --ws-info-ink: #93d5f5;
+  --ws-shadow-card: 0 14px 36px -20px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(250, 249, 246, 0.06);
+  --ws-shadow-hero: 0 28px 64px -26px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(250, 249, 246, 0.08);
+
+  --dds-bg-canvas: var(--ws-bg);
+  --dds-bg-surface: var(--ws-surface);
+  --dds-bg-subtle: var(--ws-surface-soft);
+  --dds-bg-elevated: var(--ws-surface-tint);
+  --dds-border-subtle: var(--ws-border);
+  --dds-border-strong: var(--ws-border-strong);
+  --dds-ink-primary: var(--ws-ink);
+  --dds-ink-secondary: var(--ws-ink-soft);
+  --dds-ink-muted: var(--ws-ink-muted);
+  --dds-text-primary: var(--ws-ink);
+  --dds-text-muted: var(--ws-ink-muted);
+  --dds-accent-saffron-ink: var(--ws-gold-ink);
+  --dds-accent-saffron-soft: var(--ws-gold-soft);
+}
+
+.ws-display {
+  font-family: var(--ws-font-display);
+  letter-spacing: -0.03em;
+}
+
+.ws-serif {
+  font-family: var(--ws-font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.ws-card {
+  background-color: var(--ws-surface);
+  border: 1px solid var(--ws-border);
+  border-radius: 18px;
+  box-shadow: var(--ws-shadow-card);
+}
+
+.ws-input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--ws-border-strong);
+  background-color: var(--ws-surface);
+  color: var(--ws-ink);
+  font-size: 16px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+@media (min-width: 640px) {
+  .ws-input {
+    font-size: 14px;
+  }
+}
+
+.ws-input::placeholder {
+  color: var(--ws-ink-muted);
+  opacity: 0.78;
+}
+
+.ws-input:focus-visible {
+  outline: none;
+  border-color: var(--ws-pine);
+  box-shadow: 0 0 0 3px var(--ws-pine-soft);
+}
+
+.ws-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  background-color: var(--ws-pine);
+  color: var(--ws-on-pine);
+  font-weight: 600;
+  font-size: 14px;
+  transition: background-color 180ms ease, opacity 180ms ease;
+}
+
+.ws-btn-primary:hover:not(:disabled) {
+  background-color: var(--ws-pine-hover);
+}
+
+.ws-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ws-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  background-color: var(--ws-surface);
+  border: 1px solid var(--ws-border-strong);
+  color: var(--ws-ink);
+  font-weight: 600;
+  font-size: 14px;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.ws-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ws-surface-soft);
+}
+
+.ws-skeleton {
+  background: linear-gradient(90deg, var(--ws-surface-soft) 25%, var(--ws-surface-tint) 50%, var(--ws-surface-soft) 75%);
+  background-size: 200% 100%;
+  animation: wsShimmer 1.6s ease-in-out infinite;
+  border-radius: 12px;
+}
+
+@keyframes wsShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ws-num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-skeleton {
+    animation: none;
+  }
+  .ws-shell * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

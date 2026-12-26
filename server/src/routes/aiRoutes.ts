@@ -96,8 +96,34 @@ Return ONLY a valid JSON object matching:
   }
 });
 
+async function ensureCopilotInquiryAccess(req: any, res: Response, next: any) {
+  const role = String(req.user?.role || '').toLowerCase();
+  if (['admin', 'operations', 'sales'].includes(role)) return next();
+  const inquiryId = req.body?.inquiryId;
+  if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
+  try {
+    const inq = await prisma.inquiry.findUnique({
+      where: { id: String(inquiryId) },
+      select: { id: true, agentId: true, userId: true, organizationId: true, assignedTo: true },
+    });
+    if (!inq) return res.status(404).json({ error: 'Inquiry not found' });
+    const uid = String(req.user?.id || '');
+    const email = String(req.user?.email || '').toLowerCase();
+    const orgId = req.user?.organizationId ? String(req.user.organizationId) : null;
+    const owns =
+      inq.agentId === uid ||
+      inq.userId === uid ||
+      (email && String(inq.assignedTo || '').toLowerCase() === email) ||
+      (orgId && orgId !== 'kc-primary-dmc' && inq.organizationId === orgId);
+    if (!owns) return res.status(403).json({ error: 'Forbidden: Inquiry outside your agency workspace' });
+    return next();
+  } catch {
+    return res.status(500).json({ error: 'Unable to verify inquiry access' });
+  }
+}
+
 // AI Copilot: Comprehensive Lead Analysis & Explainable Scoring
-router.post('/copilot/analyze-lead', authenticateToken, authorizeRoles('admin', 'operations', 'sales'), async (req: Request, res: Response) => {
+router.post('/copilot/analyze-lead', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 
@@ -111,7 +137,7 @@ router.post('/copilot/analyze-lead', authenticateToken, authorizeRoles('admin', 
 });
 
 // AI Copilot: Contextual Sales Reply Generator (Human-in-the-Loop)
-router.post('/copilot/suggest-reply', authenticateToken, authorizeRoles('admin', 'operations', 'sales'), async (req: Request, res: Response) => {
+router.post('/copilot/suggest-reply', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId, channel = 'WHATSAPP', goal = 'GREETING_INQUIRY', customNotes } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 
@@ -125,7 +151,7 @@ router.post('/copilot/suggest-reply', authenticateToken, authorizeRoles('admin',
 });
 
 // AI Copilot: Inventory Suggestions from authorized Hotels & Cabs
-router.post('/copilot/recommend-inventory', authenticateToken, authorizeRoles('admin', 'operations', 'sales'), async (req: Request, res: Response) => {
+router.post('/copilot/recommend-inventory', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 
@@ -139,7 +165,7 @@ router.post('/copilot/recommend-inventory', authenticateToken, authorizeRoles('a
 });
 
 // AI Copilot: Lead Conversation & Notes Summary
-router.post('/copilot/summarize-lead', authenticateToken, authorizeRoles('admin', 'operations', 'sales'), async (req: Request, res: Response) => {
+router.post('/copilot/summarize-lead', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 

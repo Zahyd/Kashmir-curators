@@ -30,8 +30,9 @@ import B2BInventoryBrowser from '../components/B2BInventoryBrowser';
 import SubscriptionPlanModal, { SaaSPlanId } from '../components/SubscriptionPlanModal';
 import WhiteLabelBrandingCard from '../components/WhiteLabelBrandingCard';
 import UsageQuotaMeter from '../components/UsageQuotaMeter';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
+import { useTheme } from '@/contexts/ThemeContext';
+import { Sun, Moon } from 'lucide-react';
+import '@/styles/workspace-os.css';
 import AgentLandingPage from './AgentLandingPage';
 import LeadDetailDrawer from '../components/LeadDetailDrawer';
 import CRMBIDashboard from '../components/CRMBIDashboard';
@@ -71,6 +72,7 @@ interface RealtimeLeadSocketPayload {
 
 export const AgentDashboard: React.FC = () => {
   const { user, token, isAuthenticated, isLoading: authLoading, portalAccess, refreshUserProfile } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const agentPermission = resolvePortalRouting({ authUser: user, portalAccess }).resolvePortal('agent');
   const [activeTab, setActiveTab] = useState<AgentTab>('overview');
 
@@ -239,6 +241,9 @@ export const AgentDashboard: React.FC = () => {
     socket.on('disconnect', () => {
       setRealtimeStatus('reconnecting');
     });
+    socket.on('connect_error', () => {
+      setRealtimeStatus('offline');
+    });
 
     const heartbeatTimer = setInterval(() => {
       if (socket.connected) measureHeartbeat();
@@ -271,6 +276,7 @@ export const AgentDashboard: React.FC = () => {
       'BOOKING_STATUS_UPDATED',
       'booking-updated',
       'whatsapp-message-received',
+      'whatsapp-message-sent',
       'agent-workspace-updated'
     ];
     silentSyncEvents.forEach((evt) => {
@@ -321,7 +327,16 @@ export const AgentDashboard: React.FC = () => {
           'lead-updated',
           'STAGE_UPDATED',
           'LEAD_STAGE_UPDATED',
+          'LEAD_CLAIMED',
+          'lead-assigned',
+          'lead-note-added',
+          'reminder-scheduled',
+          'reminder-updated',
           'PAYMENT_CONFIRMED',
+          'BOOKING_STATUS_UPDATED',
+          'booking-updated',
+          'whatsapp-message-received',
+          'whatsapp-message-sent',
           'agent-workspace-updated',
           'permissions-updated',
           'partner-status-updated',
@@ -448,12 +463,23 @@ export const AgentDashboard: React.FC = () => {
   };
 
   const handleUpgradePlan = async (planId: SaaSPlanId, billingCycle: 'MONTHLY' | 'ANNUAL') => {
+    const authToken = token || localStorage.getItem('auth_token') || '';
     if (planId === 'STARTER') {
+      const downgradeRes = await fetch(`${API_BASE_URL}/agents/plan/downgrade`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+      });
+      if (!downgradeRes.ok) {
+        const err = await downgradeRes.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to switch to Starter plan');
+      }
       setCurrentPlan('STARTER');
+      fetchData();
       return;
     }
-
-    const authToken = token || localStorage.getItem('auth_token') || '';
 
     const orderRes = await fetch(`${API_BASE_URL}/payments/razorpay/create-subscription-order`, {
       method: 'POST',
@@ -477,7 +503,7 @@ export const AgentDashboard: React.FC = () => {
         key: orderData.keyId,
         amount: Math.round(orderData.amount * 100),
         currency: orderData.currency || 'INR',
-        name: 'Kashmir Connect Travel OS',
+        name: 'Kashmir Curators B2B',
         description: `B2B SaaS Subscription - ${planId.replace('_', ' ')} (${billingCycle})`,
         order_id: orderData.orderId,
         handler: async function (response: RazorpaySuccessResponse) {
@@ -550,10 +576,8 @@ export const AgentDashboard: React.FC = () => {
     agencyBranding?.agencyName || agentProfile?.companyName || agentStats?.organization?.name || user?.name || 'Registered Travel Partner';
 
   return (
-    <div className="min-h-[100dvh] bg-[var(--dds-bg-canvas)] text-[var(--dds-text-primary)] flex flex-col overflow-x-hidden selection:bg-[#C68B3C] selection:text-[#101714]">
-      <Navbar />
-
-      <div className="flex-1 flex flex-col lg:flex-row pt-20 sm:pt-24">
+    <div className="ws-shell min-h-[100dvh] flex flex-col overflow-x-clip">
+      <div className="flex-1 flex flex-col lg:flex-row">
         <AgentSidebar
           activeTab={activeTab}
           onTabChange={setActiveTab}
@@ -561,54 +585,68 @@ export const AgentDashboard: React.FC = () => {
           plan={currentPlan}
           agentCode={displayAgentCode}
           companyName={displayCompanyName}
+          teamSeatsCount={agentStats?.teamSeatsCount}
         />
 
-        <main className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
           <ErrorBoundary variant="panel">
             {/* Top Command Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--dds-border-subtle)] pb-5 min-h-[164px] sm:min-h-[92px]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5 min-h-[96px]" style={{ borderColor: 'var(--ws-border)' }}>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-nowrap overflow-hidden min-h-[26px]">
+                <div className="flex items-center gap-2 flex-wrap min-h-[26px]">
                   <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      realtimeStatus === 'connected'
-                        ? 'bg-[#163D32] dark:bg-emerald-400'
-                        : realtimeStatus === 'reconnecting'
-                          ? 'bg-[#C68B3C]'
-                          : 'bg-[var(--dds-text-muted)]'
-                    }`}
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor:
+                        realtimeStatus === 'connected'
+                          ? 'var(--ws-ok-ink)'
+                          : realtimeStatus === 'reconnecting'
+                            ? 'var(--ws-gold)'
+                            : 'var(--ws-err-ink)',
+                    }}
                   />
-                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--dds-text-muted)] whitespace-nowrap truncate">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap" style={{ color: 'var(--ws-ink-muted)' }}>
                     B2B DMC Workspace
                   </span>
-                  <span className="text-[10px] bg-[#C68B3C]/15 border border-[#C68B3C]/35 text-[#8F5D1B] dark:text-[#E4B169] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0" style={{ backgroundColor: 'var(--ws-gold-soft)', color: 'var(--ws-gold-ink)' }}>
                     {currentPlan.replace('_', ' ')}
                   </span>
                   <Badge
                     variant="outline"
-                    className={`text-[10px] font-mono gap-1 whitespace-nowrap shrink-0 rounded-md ${
-                      realtimeStatus === 'connected'
-                        ? 'border-[#163D32]/30 text-[#163D32] dark:text-emerald-300 bg-[#163D32]/5'
-                        : 'border-[#C68B3C]/35 text-[#8F5D1B] dark:text-[#E4B169]'
-                    }`}
+                    className="text-[11px] gap-1 whitespace-nowrap shrink-0 rounded-full ws-num"
+                    style={{
+                      backgroundColor:
+                        realtimeStatus === 'connected'
+                          ? 'var(--ws-ok-bg)'
+                          : realtimeStatus === 'reconnecting'
+                            ? 'var(--ws-warn-bg)'
+                            : 'var(--ws-err-bg)',
+                      color:
+                        realtimeStatus === 'connected'
+                          ? 'var(--ws-ok-ink)'
+                          : realtimeStatus === 'reconnecting'
+                            ? 'var(--ws-warn-ink)'
+                            : 'var(--ws-err-ink)',
+                      borderColor: 'transparent',
+                    }}
                   >
                     {realtimeStatus === 'connected' ? (
                       <>
-                        <Wifi className="w-3 h-3" />
+                        <Wifi className="w-3 h-3" aria-hidden="true" />
                         <span>
-                          LIVE ({realtimeMode === 'websocket' ? 'WS' : 'SSE'}
-                          {latencyMs !== null ? ` • ${latencyMs}ms` : ''})
+                          Live ({realtimeMode === 'websocket' ? 'WS' : 'SSE'}
+                          {latencyMs !== null ? ` · ${latencyMs}ms` : ''})
                         </span>
                       </>
                     ) : (
                       <>
-                        <WifiOff className="w-3 h-3" />
-                        <span>{realtimeStatus === 'reconnecting' ? 'RECONNECTING' : 'SYNCED'}</span>
+                        <WifiOff className="w-3 h-3" aria-hidden="true" />
+                        <span>{realtimeStatus === 'reconnecting' ? 'Reconnecting' : 'Offline'}</span>
                       </>
                     )}
                   </Badge>
                 </div>
-                <h1 className="dds-os-display text-2xl sm:text-3xl font-medium text-[var(--dds-text-primary)] tracking-tight mt-1">
+                <h1 className="ws-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1" style={{ color: 'var(--ws-ink)' }}>
                   {activeTab === 'overview' && 'Agent Command Desk'}
                   {activeTab === 'crm' && 'Travel CRM & Lead Pipeline'}
                   {activeTab === 'branding' && 'White-Label Agency Identity & Itinerary Styling'}
@@ -624,13 +662,22 @@ export const AgentDashboard: React.FC = () => {
                 </h1>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={toggleTheme}
+                  aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                  className="rounded-xl h-9 w-9"
+                >
+                  {theme === 'dark' ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={fetchData}
                   disabled={isLoading}
-                  className="rounded-xl text-xs gap-1.5"
+                  className="rounded-xl text-xs gap-1.5 h-9"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
                   <span>Sync</span>
@@ -852,7 +899,9 @@ export const AgentDashboard: React.FC = () => {
                             >
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-bold text-sm text-foreground">{l.customerName}</span>
-                                <Badge variant="outline" className="text-[10px]">{l.leadStage}</Badge>
+                                <Badge variant="outline" className="text-[11px] capitalize">
+                                  {String(l.leadStage || 'NEW_LEAD').replace(/_/g, ' ').toLowerCase()}
+                                </Badge>
                               </div>
                               <p className="text-xs text-muted-foreground mb-3">
                                 {l.destination} • {l.duration} • {l.travelers}
@@ -927,7 +976,7 @@ export const AgentDashboard: React.FC = () => {
                       <Award className="w-10 h-10 text-emerald-500/50" />
                       <p className="font-bold text-sm text-foreground">No Settlement Transactions Logged Yet</p>
                       <p className="text-xs text-muted-foreground max-w-sm">
-                        Verified client payments and B2B settlements recorded in PostgreSQL stream here automatically.
+                        Verified client payments and B2B settlements stream here automatically.
                       </p>
                     </div>
                   ) : (
@@ -974,7 +1023,7 @@ export const AgentDashboard: React.FC = () => {
               <span>Create Traveler Quotation Lead</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Saves a real inquiry record to PostgreSQL and launches Itinerary Builder immediately.
+              Saves a new inquiry record and launches Itinerary Builder immediately.
             </DialogDescription>
           </DialogHeader>
 
@@ -1086,8 +1135,6 @@ export const AgentDashboard: React.FC = () => {
         onOpenQuoteBuilder={handleOpenQuoteModal}
         realtimeVersion={realtimeVersion}
       />
-
-      <Footer />
     </div>
   );
 };

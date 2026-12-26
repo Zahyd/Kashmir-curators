@@ -97,8 +97,8 @@ test.describe('Kashmir Curators Agent Command Desk Real-Time E2E', () => {
     await page.getByRole('button', { name: 'Save Team Seat' }).click();
     await expect(page.getByText('Bilal Sofi', { exact: true })).toBeVisible();
 
-    // Navigate to B2B Wholesale Supply -> verify live DB hotel & cab render + rate hold
-    await page.getByRole('button', { name: 'B2B Wholesale Supply' }).click();
+    // Navigate to Wholesale Supply -> verify live DB hotel & cab render + rate hold
+    await page.getByRole('button', { name: 'Wholesale Supply' }).click();
     await expect(page.getByText('Nigeen Royal Cedar Houseboat')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText(/Toyota Innova Crysta/)).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Lock B2B Rate for 48h' }).first().click();

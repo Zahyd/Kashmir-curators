@@ -233,6 +233,7 @@ app.use(
     '/api/payments/request',
     '/api/hospitality/public',
     '/api/hospitality/reservations/public',
+    '/api/agents/application-status',
   ],
   publicTokenLimiter
 );
@@ -248,13 +249,25 @@ app.use((req, res, next) => {
 // Stripe webhook needs raw body parser
 app.post('/api/payments/stripe/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
 
-app.use(express.json({
+const jsonParser = express.json({
   limit: '50mb',
   verify: (req: any, _res, buf) => {
     req.rawBody = buf;
   }
-}));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+});
+const urlencodedParser = express.urlencoded({ limit: '50mb', extended: true });
+const BETTER_AUTH_RAW_PREFIXES = [
+  '/api/auth/get-session',
+  '/api/auth/sign-in/',
+  '/api/auth/sign-up/',
+  '/api/auth/sign-out',
+  '/api/auth/callback/',
+];
+const isBetterAuthRawPath = (path: string) =>
+  BETTER_AUTH_RAW_PREFIXES.some((prefix) => path.startsWith(prefix));
+
+app.use((req, res, next) => (isBetterAuthRawPath(req.path) ? next() : jsonParser(req, res, next)));
+app.use((req, res, next) => (isBetterAuthRawPath(req.path) ? next() : urlencodedParser(req, res, next)));
 app.use(requestCorrelationMiddleware);
 app.use(tenantMiddleware);
 

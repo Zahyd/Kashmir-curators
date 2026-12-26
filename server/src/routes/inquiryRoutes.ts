@@ -16,9 +16,35 @@ import {
 } from '../controllers/inquiryController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
+import prisma from '../lib/prisma';
 
 const router = Router();
 const crmRoles = authorizeRoles('admin', 'operations', 'sales', 'marketing');
+const crmOrAgentRoles = authorizeRoles('admin', 'operations', 'sales', 'marketing', 'agent');
+
+async function ensureAgentOwnsInquiry(req: any, res: any, next: any) {
+  const role = String(req.user?.role || '').toLowerCase();
+  if (['admin', 'operations', 'sales', 'marketing'].includes(role)) return next();
+  try {
+    const inq = await prisma.inquiry.findUnique({
+      where: { id: String(req.params.id) },
+      select: { id: true, agentId: true, userId: true, organizationId: true, assignedTo: true },
+    });
+    if (!inq) return res.status(404).json({ error: 'Inquiry not found' });
+    const uid = String(req.user?.id || '');
+    const email = String(req.user?.email || '').toLowerCase();
+    const orgId = req.user?.organizationId ? String(req.user.organizationId) : null;
+    const owns =
+      inq.agentId === uid ||
+      inq.userId === uid ||
+      (email && String(inq.assignedTo || '').toLowerCase() === email) ||
+      (orgId && orgId !== 'kc-primary-dmc' && inq.organizationId === orgId);
+    if (!owns) return res.status(403).json({ error: 'Forbidden: Inquiry outside your agency workspace' });
+    return next();
+  } catch {
+    return res.status(500).json({ error: 'Unable to verify inquiry access' });
+  }
+}
 
 // Public Lead Capture Engine Routes (Frictionless, No Auth Wall)
 router.post('/quick-capture', captureQuickLead);
@@ -30,9 +56,9 @@ router.post('/search-intents/:id/nudge-now', authenticateToken, crmRoles, trigge
 
 router.get('/public/:id', getPublicInquiryItinerary);
 router.get('/', authenticateToken, crmRoles, getInquiries);
-router.patch('/:id', authenticateToken, crmRoles, updateInquiry);
+router.patch('/:id', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, updateInquiry);
 router.delete('/:id', authenticateToken, authorizeRoles('admin', 'operations'), deleteInquiry);
-router.post('/:id/send-proposal', authenticateToken, crmRoles, sendProposal);
+router.post('/:id/send-proposal', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, sendProposal);
 router.post('/quote', getDynamicQuote);
 
 /**

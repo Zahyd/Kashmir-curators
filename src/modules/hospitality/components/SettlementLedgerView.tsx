@@ -372,9 +372,14 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
           </p>
           <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80 font-medium">
             Next cycle:{' '}
-            {data?.summary?.nextSettlementDate
-              ? new Date(data.summary.nextSettlementDate).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })
-              : 'Weekly Cycle'}
+            {(() => {
+              const raw = data?.summary?.nextSettlementDate;
+              if (!raw) return 'Weekly Cycle';
+              const parsed = new Date(raw);
+              return Number.isNaN(parsed.getTime())
+                ? raw
+                : parsed.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+            })()}
           </p>
         </Card>
       </div>
@@ -682,8 +687,8 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
                     className="w-full h-9 rounded-xl border border-input bg-background px-2 text-xs"
                   >
                     <option value="PENDING">PENDING</option>
-                    <option value="PROCESSING">PROCESSING</option>
                     <option value="COMPLETED">COMPLETED</option>
+                    <option value="REJECTED">REJECTED</option>
                   </select>
                 </div>
                 <div className="space-y-1">

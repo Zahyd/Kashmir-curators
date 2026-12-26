@@ -86,14 +86,17 @@ interface LeadKanbanBoardProps {
 }
 
 export const CRM_STAGES = [
-  { id: 'NEW_LEAD', label: 'Fresh Inquiries', color: 'border-l-blue-500 bg-blue-500/5', badge: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
-  { id: 'FOLLOW_UP', label: 'Follow Up', color: 'border-l-indigo-500 bg-indigo-500/5', badge: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20' },
-  { id: 'QUOTE_SENT', label: 'Quote Dispatched', color: 'border-l-purple-500 bg-purple-500/5', badge: 'bg-purple-500/10 text-purple-500 border-purple-500/20' },
-  { id: 'NEGOTIATION', label: 'Negotiation', color: 'border-l-pink-500 bg-pink-500/5', badge: 'bg-pink-500/10 text-pink-500 border-pink-500/20' },
+  { id: 'NEW_LEAD', label: 'Fresh Inquiries', color: 'border-l-blue-500 bg-blue-500/5', badge: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
+  { id: 'CLAIMED', label: 'Claimed', color: 'border-l-sky-500 bg-sky-500/5', badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
+  { id: 'FOLLOW_UP', label: 'Follow Up', color: 'border-l-indigo-500 bg-indigo-500/5', badge: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
+  { id: 'QUOTE_SENT', label: 'Quote Dispatched', color: 'border-l-purple-500 bg-purple-500/5', badge: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' },
+  { id: 'NEGOTIATION', label: 'Negotiation', color: 'border-l-pink-500 bg-pink-500/5', badge: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20' },
   { id: 'PAYMENT_PENDING', label: 'Payment Pending', color: 'border-l-amber-500 bg-amber-500/5', badge: 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/25' },
-  { id: 'CONFIRMED', label: 'Booked & Paid', color: 'border-l-emerald-500 bg-emerald-500/5', badge: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
-  { id: 'COMPLETED', label: 'Trip Executed', color: 'border-l-teal-500 bg-teal-500/5', badge: 'bg-teal-500/10 text-teal-500 border-teal-500/20' },
-  { id: 'CANCELLED', label: 'Lost / Closed', color: 'border-l-red-500 bg-red-500/5', badge: 'bg-red-500/10 text-red-500 border-red-500/20' }
+  { id: 'PAYMENT_RECEIVED', label: 'Payment Received', color: 'border-l-lime-600 bg-lime-500/5', badge: 'bg-lime-500/10 text-lime-700 dark:text-lime-400 border-lime-500/20' },
+  { id: 'CONFIRMED', label: 'Booked & Confirmed', color: 'border-l-emerald-500 bg-emerald-500/5', badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
+  { id: 'COMPLETED', label: 'Trip Executed', color: 'border-l-teal-500 bg-teal-500/5', badge: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20' },
+  { id: 'LOST', label: 'Lost', color: 'border-l-rose-500 bg-rose-500/5', badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
+  { id: 'CANCELLED', label: 'Cancelled', color: 'border-l-red-500 bg-red-500/5', badge: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20' }
 ];
 
 // Helper to resolve lead stage with fallback

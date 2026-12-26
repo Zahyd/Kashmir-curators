@@ -275,7 +275,7 @@ export const AgencyTeamManager: React.FC<AgencyTeamManagerProps> = ({
               <span>Provision Agency Team Seat</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Saves a persisted staff seat under <strong>{agencyName}</strong> in PostgreSQL.
+              Saves a staff seat under <strong>{agencyName}</strong>.
             </DialogDescription>
           </DialogHeader>
 

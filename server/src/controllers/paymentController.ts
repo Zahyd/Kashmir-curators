@@ -1106,20 +1106,21 @@ export const createSubscriptionOrder = async (req: any, res: Response) => {
     return res.status(400).json({ error: 'Invalid billing cycle. Must be MONTHLY or ANNUAL' });
   }
 
-  // Exact pricing per requirement R3
+  // Single source of truth aligned with GET /api/agents/plans
   let amount = 0;
   if (planId === 'PRO_DMC' || planId === 'PROFESSIONAL') {
-    amount = billingCycle === 'ANNUAL' ? 15999 : 1999;
+    amount = billingCycle === 'ANNUAL' ? 28790 : 2999;
   } else if (planId === 'ENTERPRISE') {
-    amount = billingCycle === 'ANNUAL' ? 39999 : 4999;
+    amount = billingCycle === 'ANNUAL' ? 76790 : 7999;
   } else {
     return res.status(400).json({ error: 'Invalid subscription plan selected' });
   }
 
   const keyId = process.env.RAZORPAY_KEY_ID || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  const allowSimulation = process.env.NODE_ENV !== 'production' && (!keyId || !keySecret);
 
-  let razorpayOrderId = `ORDER_SUB_${Date.now()}`;
+  let razorpayOrderId = allowSimulation ? `ORDER_SUB_${Date.now()}` : '';
 
   if (keyId && keySecret) {
     try {
@@ -1144,10 +1145,17 @@ export const createSubscriptionOrder = async (req: any, res: Response) => {
       if (orderRes.ok) {
         const orderData = await orderRes.json();
         razorpayOrderId = orderData.id;
+      } else if (!allowSimulation) {
+        return res.status(502).json({ error: 'Unable to create Razorpay subscription order right now.' });
       }
     } catch (err: any) {
+      if (!allowSimulation) {
+        return res.status(502).json({ error: 'Unable to reach Razorpay order gateway.' });
+      }
       console.warn('[Razorpay] Order API fallback:', err.message);
     }
+  } else if (!allowSimulation) {
+    return res.status(503).json({ error: 'Razorpay billing gateway is not configured.' });
   }
 
   return res.status(200).json({
@@ -1183,12 +1191,17 @@ export const verifySubscriptionPayment = async (req: any, res: Response) => {
     return res.status(400).json({ error: 'Invalid subscription plan ID' });
   }
 
+  if (billingCycle !== undefined && billingCycle !== 'MONTHLY' && billingCycle !== 'ANNUAL') {
+    return res.status(400).json({ error: 'Invalid billing cycle. Must be MONTHLY or ANNUAL' });
+  }
+  const normalizedCycle = billingCycle === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY';
+
   const keyId = process.env.RAZORPAY_KEY_ID || '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   const isSimulation = process.env.NODE_ENV === 'development' && (req.headers['x-simulation-mode'] === 'true' || !keySecret);
   const amount = normalizedPlan === 'PRO_DMC'
-    ? (billingCycle === 'ANNUAL' ? 15999 : 1999)
-    : (billingCycle === 'ANNUAL' ? 39999 : 4999);
+    ? (normalizedCycle === 'ANNUAL' ? 28790 : 2999)
+    : (normalizedCycle === 'ANNUAL' ? 76790 : 7999);
 
   if (!isSimulation) {
     if (!razorpay_signature || !razorpay_order_id || !razorpay_payment_id) {

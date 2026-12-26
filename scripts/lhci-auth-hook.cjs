@@ -94,6 +94,7 @@ function getStorageForPath(pathname, tokens) {
       hospitality_session: JSON.stringify({
         role: 'admin',
         name: tokens.adminUser?.name || 'Director 001',
+        assignedName: tokens.adminUser?.name || 'Director 001',
         accessKey: 'ADMIN001',
       }),
     };

@@ -234,7 +234,32 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
       data: { status: 'APPROVED' }
     });
 
-    // 2. Branding persistence
+    // 2. Branding requires PRO_DMC or ENTERPRISE (STARTER blocked server-side)
+    const starterBrandFail = await reqJson(
+      baseUrl,
+      'PUT',
+      '/api/agents/branding',
+      { agencyName: 'Blocked Starter Brand', agencyTagline: 'Curated Luxury', logoUrl: '', primaryColor: '#059669', phone: '+919906000001', website: 'zahidtravels.in' },
+      tokenA
+    );
+    assert.equal(starterBrandFail.status, 403);
+
+    const statsStarter = await reqJson(baseUrl, 'GET', '/api/agents/stats', undefined, tokenA);
+    assert.equal(statsStarter.status, 200);
+    assert.equal(statsStarter.body.leadsLimit, 15);
+
+    // 3. Team quota enforcement: Starter allows 1 primary owner -> creating a 2nd rejects with 403
+    const starterSeatFail = await reqJson(
+      baseUrl,
+      'POST',
+      '/api/agents/team',
+      { name: 'Extra Rep', email: 'rep@agency.test', role: 'CONCIERGE' },
+      tokenA
+    );
+    assert.equal(starterSeatFail.status, 403);
+
+    // Upgrade profile to PRO_DMC and verify branding + 2nd seat succeed
+    await inMemoryPrisma.agentProfile.update({ where: { userId: 'agent-a' }, data: { plan: 'PRO_DMC' } });
     const brandRes = await reqJson(
       baseUrl,
       'PUT',
@@ -248,20 +273,6 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
     const statsAfterBrand = await reqJson(baseUrl, 'GET', '/api/agents/stats', undefined, tokenA);
     assert.equal(statsAfterBrand.status, 200);
     assert.equal(statsAfterBrand.body.branding.agencyName, 'Zahid Couture Kashmir');
-    assert.equal(statsAfterBrand.body.leadsLimit, 15);
-
-    // 3. Team quota enforcement: Starter allows 1 primary owner -> creating a 2nd rejects with 403
-    const starterSeatFail = await reqJson(
-      baseUrl,
-      'POST',
-      '/api/agents/team',
-      { name: 'Extra Rep', email: 'rep@agency.test', role: 'CONCIERGE' },
-      tokenA
-    );
-    assert.equal(starterSeatFail.status, 403);
-
-    // Upgrade profile to PRO_DMC and verify 2nd seat succeeds + 4th rejects
-    await inMemoryPrisma.agentProfile.update({ where: { userId: 'agent-a' }, data: { plan: 'PRO_DMC' } });
     const seat2 = await reqJson(
       baseUrl,
       'POST',
@@ -288,15 +299,18 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
     assert.equal(holdRes.status, 201);
     assert.ok(holdRes.body.hold.id.startsWith('HOLD-'));
 
-    // 5. XML & JSON Feed from real DB
+    // 5. XML & JSON Feed and API key generation require ENTERPRISE plan
+    const xmlDenied = await reqJson(baseUrl, 'GET', '/api/agents/api-feed?category=hotels&format=xml', undefined, tokenA);
+    assert.equal(xmlDenied.status, 403);
+    const keyDenied = await reqJson(baseUrl, 'POST', '/api/agents/api-keys/regenerate', {}, tokenA);
+    assert.equal(keyDenied.status, 403);
+
+    await inMemoryPrisma.agentProfile.update({ where: { userId: 'agent-a' }, data: { plan: 'ENTERPRISE' } });
+    await inMemoryPrisma.organization.updateMany({ where: { name: 'Zahid Couture Kashmir' }, data: { tier: 'ENTERPRISE' } });
     const xmlRes = await reqJson(baseUrl, 'GET', '/api/agents/api-feed?category=hotels&format=xml', undefined, tokenA);
     assert.equal(xmlRes.status, 200);
     assert.ok(xmlRes.body.xml.includes('Khyber Winter Lodge'));
 
-    // Enterprise key generation requires ENTERPRISE plan
-    const keyDenied = await reqJson(baseUrl, 'POST', '/api/agents/api-keys/regenerate', {}, tokenA);
-    assert.equal(keyDenied.status, 403);
-    await inMemoryPrisma.agentProfile.update({ where: { userId: 'agent-a' }, data: { plan: 'ENTERPRISE' } });
     const keyAllowed = await reqJson(baseUrl, 'POST', '/api/agents/api-keys/regenerate', {}, tokenA);
     assert.equal(keyAllowed.status, 200);
     assert.ok(keyAllowed.body.apiKey.startsWith('kcb2b_live_'));

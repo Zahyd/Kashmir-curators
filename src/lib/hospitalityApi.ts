@@ -19,6 +19,26 @@ function resolveHospitalityUrl(path: string): string {
   return `${base}${cleanPath}`;
 }
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
+async function fetchWithTimeout(url: string, options: RequestInit): Promise<Response> {
+  if (options.signal) {
+    return fetch(url, options);
+  }
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err: unknown) {
+    if ((err as { name?: string })?.name === 'AbortError') {
+      throw new HospitalityApiError('Request timed out. The server may be busy — please retry.', 408);
+    }
+    throw err;
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     ...getHospitalityHeaders(),
@@ -29,7 +49,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(resolveHospitalityUrl(path), {
+  const res = await fetchWithTimeout(resolveHospitalityUrl(path), {
     ...options,
     headers,
   });
@@ -68,7 +88,7 @@ async function requestPublic<T>(path: string, options: RequestInit = {}): Promis
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(resolveHospitalityUrl(path), {
+  const res = await fetchWithTimeout(resolveHospitalityUrl(path), {
     ...options,
     headers,
   });

@@ -4,7 +4,6 @@ import { io, Socket } from 'socket.io-client';
 
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
 import { clearPrimaryAuthToken, getPrimaryAuthToken, setPrimaryAuthToken } from '@/lib/authSession';
-import { neonAuth } from '@/lib/neonAuth';
 import type { ServerPortalAccessContext } from '@/lib/portalRoutingEngine';
 import { setSentryUserContext } from '@/lib/sentry';
 import type { CustomerBooking as Booking } from '@/modules/customer-profile/types';
@@ -172,6 +171,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Cross-tab session synchronization (sign-out & account switch propagation)
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'auth_token' || event.key === 'token') {
+        if (!event.newValue) {
+          setSentryUserContext(null);
+          setUser(null);
+          setToken(null);
+          setPortalAccess(null);
+          setBookings([]);
+          setInquiries([]);
+        } else if (event.newValue !== token) {
+          setToken(event.newValue);
+          void fetchUserProfile(event.newValue);
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [token]);
+
   const fetchUserProfile = async (authToken: string) => {
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
@@ -230,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ email, password })
       });
       
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
         setUser(data.user);
         setSentryUserContext({ id: data.user?.id, role: data.user?.role });
@@ -238,17 +258,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
         setPrimaryAuthToken(data.token);
         fetchBookings(data.token);
-        fetchInquiries(data.token, data.user?.role);
+        fetchInquiries(data.token, data.user?.role, data.user?.email);
         return {
           success: true,
           user: data.user,
           portalAccess: data.portalAccess || data.user?.portalAccess || null,
         };
       } else {
-        return { success: false, error: data.error };
+        return { success: false, error: data.error || 'Unable to sign in. Please verify your email and password.' };
       }
-    } catch (error) {
-      return { success: false, error: 'Network error' };
+    } catch {
+      return { success: false, error: 'Unable to reach the server. Please check your connection and try again.' };
     }
   };
 
@@ -259,8 +279,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params)
       });
-      
-      const data = await response.json();
+
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
         setUser(data.user);
         setSentryUserContext({ id: data.user?.id, role: data.user?.role });
@@ -268,51 +288,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
         setPrimaryAuthToken(data.token);
         fetchBookings(data.token);
-        fetchInquiries(data.token, data.user?.role);
+        fetchInquiries(data.token, data.user?.role, data.user?.email);
         return {
           success: true,
           user: data.user,
           portalAccess: data.portalAccess || data.user?.portalAccess || null,
         };
       } else {
-        return { success: false, error: data.error };
+        return { success: false, error: data.error || 'Google sign-in failed. Please try email and password.' };
       }
-    } catch (error) {
-      return { success: false, error: 'Network error' };
+    } catch {
+      return { success: false, error: 'Unable to reach the server. Please check your connection and try again.' };
     }
   };
 
   const signup = async (name: string, email: string, password: string) => {
     try {
-      // 1. Direct registration with Neon Hosted Better Auth
-      neonAuth.signUp({ email, password, name }).catch(neonErr => {
-        console.warn('Neon Better Auth direct registration notice:', neonErr);
-      });
-
-      // 2. Primary CRM profile & session generation
       const response = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password })
       });
-      
-      const data = await response.json();
+
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
         setUser(data.user);
         setSentryUserContext({ id: data.user?.id, role: data.user?.role });
         setToken(data.token);
+        setPortalAccess(data.portalAccess || data.user?.portalAccess || null);
         setPrimaryAuthToken(data.token);
         return { success: true };
       } else {
-        return { success: false, error: data.error };
+        return { success: false, error: data.error || 'Unable to create your account right now.' };
       }
-    } catch (error) {
-      return { success: false, error: 'Network error' };
+    } catch {
+      return { success: false, error: 'Unable to reach the server. Please check your connection and try again.' };
     }
   };
 
   const logout = () => {
-    neonAuth.signOut().catch(() => {});
+    const activeToken = token || getPrimaryAuthToken();
+    if (activeToken) {
+      fetch(`${API_URL}/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${activeToken}` },
+      }).catch(() => {});
+    }
     setSentryUserContext(null);
     setUser(null);
     setToken(null);
@@ -369,7 +390,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (currentToken) fetchBookings(currentToken);
   };
 
-  const fetchInquiries = async (authToken: string, roleOverride?: string) => {
+  const fetchInquiries = async (authToken: string, roleOverride?: string, emailOverride?: string) => {
     try {
       const effectiveRole = String(roleOverride || user?.role || '').toLowerCase();
       if (effectiveRole === 'agent') {
@@ -377,7 +398,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           headers: { Authorization: `Bearer ${authToken}` }
         });
         if (res.ok) {
-          const data = await res.json();
+          const data = await res.json().catch(() => []);
           setInquiries(Array.isArray(data) ? data : []);
         }
         return;
@@ -389,9 +410,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { 'Authorization': `Bearer ${authToken}` }
       });
       if (response.ok) {
-        const data = await response.json();
-        const userEmail = user?.email || (await fetch(`${API_URL}/auth/me`, { headers: { 'Authorization': `Bearer ${authToken}` } }).then(r => r.json())).email;
-        setInquiries(data.filter((i: any) => i.email === userEmail));
+        const data = await response.json().catch(() => []);
+        const userEmail = String(emailOverride || user?.email || '').toLowerCase();
+        if (Array.isArray(data) && userEmail) {
+          setInquiries(data.filter((i: Inquiry) => String(i.email || '').toLowerCase() === userEmail));
+        }
       }
     } catch (error) {
       console.error('Failed to fetch inquiries', error);

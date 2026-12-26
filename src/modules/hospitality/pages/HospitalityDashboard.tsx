@@ -13,7 +13,10 @@ import {
   ArrowLeft,
   Lock,
   ChevronDown,
+  Moon,
+  Sun,
 } from 'lucide-react';
+import '@/styles/workspace-os.css';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -28,6 +31,7 @@ import { toast } from 'sonner';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import {
   canAccessHospitalityPortal,
   canViewHospitalityFinance,
@@ -67,6 +71,7 @@ export const HospitalityDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, logout: authLogout } = useAuth();
   const { teamUser, isTeamAuthenticated, teamLogout } = useTeamAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const [session, setSession] = useState<HospitalitySession | null>(() => getHospitalitySession());
   const [activeTab, setActiveTabState] = useState<string>(() => {
@@ -91,12 +96,30 @@ export const HospitalityDashboard: React.FC = () => {
 
   const [selectedHotelId, setSelectedHotelId] = useState<string>('ALL');
   const [hotels, setHotels] = useState<HotelRecord[]>([]);
+  const [hotelsLoaded, setHotelsLoaded] = useState(false);
+  const [headerError, setHeaderError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine);
   const [pendingResponsesCount, setPendingResponsesCount] = useState(0);
   const [presenceCount, setPresenceCount] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandSearch, setCommandSearch] = useState('');
   const [refreshTick, setRefreshTick] = useState(0);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOffline(false);
+      setRefreshTick((t) => t + 1);
+    };
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const urlParams = new URLSearchParams(location.search);
   const publicReceptionToken = urlParams.get('token') || '';
@@ -176,7 +199,7 @@ export const HospitalityDashboard: React.FC = () => {
       : hasUserHospitality && user
         ? {
             id: user.id,
-            accessKey: (user as any).employeeCode || 'STAFF',
+            accessKey: user.employeeCode || 'STAFF',
             assignedName: user.name || user.email,
             role: user.role || 'operations',
             portalType: 'STAFF_AUTH',
@@ -189,20 +212,27 @@ export const HospitalityDashboard: React.FC = () => {
   const loadHeaderMetadata = useCallback(async () => {
     if (!isAuthorized) return;
     setIsSyncing(true);
+    setHeaderError(null);
     try {
-      const [hotelList, kpiRes, presenceRes] = await Promise.all([
-        hospitalityApi.getHotels(true).catch(() => []),
-        hospitalityApi.getKpiSummary(selectedHotelId).catch(() => null),
-        hospitalityApi.getLivePresence().catch(() => null),
+      const [hotelResult, kpiResult, presenceResult] = await Promise.allSettled([
+        hospitalityApi.getHotels(true),
+        hospitalityApi.getKpiSummary(selectedHotelId),
+        hospitalityApi.getLivePresence(),
       ]);
-      if (Array.isArray(hotelList)) {
-        setHotels(hotelList);
+
+      if (hotelResult.status === 'fulfilled' && Array.isArray(hotelResult.value)) {
+        setHotels(hotelResult.value);
+        setHotelsLoaded(true);
+        setLastSyncedAt(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
+      } else if (hotelResult.status === 'rejected') {
+        const msg = hotelResult.reason instanceof Error ? hotelResult.reason.message : 'Unable to load properties.';
+        setHeaderError(msg);
       }
-      if (kpiRes && typeof kpiRes.pendingHotelResponses === 'number') {
-        setPendingResponsesCount(kpiRes.pendingHotelResponses);
+      if (kpiResult.status === 'fulfilled' && kpiResult.value && typeof kpiResult.value.pendingHotelResponses === 'number') {
+        setPendingResponsesCount(kpiResult.value.pendingHotelResponses);
       }
-      if (presenceRes && typeof presenceRes.totalActive === 'number') {
-        setPresenceCount(presenceRes.totalActive);
+      if (presenceResult.status === 'fulfilled' && presenceResult.value && typeof presenceResult.value.totalActive === 'number') {
+        setPresenceCount(presenceResult.value.totalActive);
       }
     } finally {
       setIsSyncing(false);
@@ -214,15 +244,37 @@ export const HospitalityDashboard: React.FC = () => {
   }, [loadHeaderMetadata, refreshTick]);
 
   const handleRealtimeEvent = useCallback(
-    (eventName: HospitalityRealtimeEventName, payload: any) => {
+    (eventName: HospitalityRealtimeEventName, payload: Record<string, unknown>) => {
+      // Handle real-time portal key revocation immediately
+      if (eventName === 'portal-key-status-updated' && session?.accessKey) {
+        const eventKey = String(payload?.accessKey || '').toUpperCase();
+        const eventStatus = String(payload?.status || '').toUpperCase();
+        if (eventKey && eventKey === session.accessKey.toUpperCase() && eventStatus && eventStatus !== 'ACTIVE') {
+          toast.error('Your Hospitality access key was revoked or expired.');
+          clearHospitalitySession();
+          setSession(null);
+          return;
+        }
+      }
+      // Avoid cascading full reloads on high-frequency presence heartbeats
+      if (eventName === 'employee-pulse' || eventName === 'notification:acked') return;
+      if (eventName === 'EMPLOYEE_STATUS_CHANGED') {
+        hospitalityApi
+          .getLivePresence()
+          .then((res) => {
+            if (res && typeof res.totalActive === 'number') setPresenceCount(res.totalActive);
+          })
+          .catch(() => {});
+        return;
+      }
       setRefreshTick((t) => t + 1);
       if (eventName === 'hotel-reply-processed' || eventName === 'hotel-crs-inquiry') {
-        if (payload?.message) {
+        if (typeof payload?.message === 'string' && payload.message) {
           toast.info(payload.message);
         }
       }
     },
-    []
+    [session?.accessKey]
   );
 
   const { connectionStatus, latencyMs } = useHospitalityRealtime({
@@ -347,7 +399,7 @@ export const HospitalityDashboard: React.FC = () => {
   const selectedHotel = hotels.find((h) => h.id === selectedHotelId) || null;
 
   return (
-    <div className="min-h-screen flex bg-[var(--dds-bg-canvas)] text-[var(--dds-text-primary)] pb-16 lg:pb-0">
+    <div className="ws-shell min-h-screen flex pb-16 lg:pb-0">
       <HospitalitySidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -367,33 +419,34 @@ export const HospitalityDashboard: React.FC = () => {
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-nowrap overflow-hidden">
-                <h1 className="dds-os-display text-lg sm:text-xl font-medium tracking-tight truncate">
+                <h1 className="ws-display text-lg sm:text-xl font-semibold tracking-tight truncate">
                   Unified Hotel Operations &amp; Reservation Dashboard
                 </h1>
                 <Badge
                   variant="outline"
                   className={
                     connectionStatus === 'connected'
-                      ? 'bg-[#163D32]/10 text-[#163D32] dark:text-emerald-300 border-[#163D32]/25 text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
+                      ? 'bg-[var(--ws-ok-bg)] text-[var(--ws-ok-ink)] border-transparent text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full ws-num min-w-[92px] justify-center'
                       : connectionStatus === 'reconnecting'
-                        ? 'bg-[#C68B3C]/15 text-[#8F5D1B] dark:text-[#E4B169] border-[#C68B3C]/30 text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
-                        : 'bg-[var(--dds-bg-elevated)] text-[var(--dds-text-muted)] text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-md'
+                        ? 'bg-[var(--ws-warn-bg)] text-[var(--ws-warn-ink)] border-transparent text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full'
+                        : 'bg-[var(--ws-surface-soft)] text-[var(--ws-ink-muted)] border-[var(--ws-border)] text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full'
                   }
+                  title={latencyMs ? `Connection latency: ${latencyMs}ms` : undefined}
                 >
                   {connectionStatus === 'connected' ? (
                     <>
-                      <Wifi className="h-3 w-3 text-[#163D32] dark:text-emerald-400" />
-                      <span>Live WS{latencyMs ? ` • ${latencyMs}ms` : ''}</span>
+                      <Wifi className="h-3 w-3" aria-hidden="true" />
+                      <span>Live WS{latencyMs ? ` · ${latencyMs}ms` : ''}</span>
                     </>
                   ) : connectionStatus === 'reconnecting' ? (
                     <>
-                      <Clock className="h-3 w-3" />
-                      <span>CRS Reconnecting</span>
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      <span>Reconnecting</span>
                     </>
                   ) : (
                     <>
-                      <WifiOff className="h-3 w-3" />
-                      <span>Live CRS Offline</span>
+                      <WifiOff className="h-3 w-3" aria-hidden="true" />
+                      <span>Offline</span>
                     </>
                   )}
                 </Badge>
@@ -403,9 +456,13 @@ export const HospitalityDashboard: React.FC = () => {
                   </Badge>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5 truncate tabular-nums min-h-[16px]">
-                {selectedHotel ? `${selectedHotel.name} (${selectedHotel.location})` : `Portfolio View • ${hotels.length} Properties Synced`}
-                {effectiveSession?.assignedName ? ` • ${effectiveSession.assignedName}` : ''}
+              <p className="text-xs mt-0.5 truncate ws-num min-h-[16px]" style={{ color: 'var(--ws-ink-muted)' }}>
+                {selectedHotel
+                  ? `${selectedHotel.name} (${selectedHotel.location})`
+                  : hotelsLoaded
+                    ? `Portfolio · ${hotels.length} ${hotels.length === 1 ? 'property' : 'properties'}`
+                    : 'Syncing properties…'}
+                {lastSyncedAt ? ` · Updated ${lastSyncedAt}` : ''}
               </p>
             </div>
 
@@ -453,6 +510,17 @@ export const HospitalityDashboard: React.FC = () => {
                 type="button"
                 variant="outline"
                 size="icon"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                className="h-9 w-9"
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
                 onClick={() => setRefreshTick((t) => t + 1)}
                 aria-label="Refresh Hospitality Data"
                 className="h-9 w-9"
@@ -460,8 +528,8 @@ export const HospitalityDashboard: React.FC = () => {
                 <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
               </Button>
 
-              <Badge className="hidden md:inline-flex bg-[#163D32]/15 text-[#163D32] dark:text-emerald-300 border border-[#163D32]/25 uppercase text-[11px] gap-1 rounded-md">
-                <ShieldCheck className="h-3 w-3" /> {activeRole}
+              <Badge className="hidden md:inline-flex bg-[var(--ws-pine-soft)] text-[var(--ws-accent-ink)] border border-transparent uppercase text-[11px] gap-1 rounded-full">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" /> {activeRole}
               </Badge>
 
               <Button
@@ -470,9 +538,10 @@ export const HospitalityDashboard: React.FC = () => {
                 size="sm"
                 onClick={handleLogout}
                 aria-label="Lock"
+                title="Sign out and lock Hospitality Desk"
                 className="h-9 px-2.5 text-xs gap-1.5"
               >
-                <Lock className="h-3.5 w-3.5" />
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Lock</span>
               </Button>
             </div>
@@ -480,7 +549,20 @@ export const HospitalityDashboard: React.FC = () => {
         </header>
 
         {/* Main Active Section */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto space-y-4">
+          {isOffline && (
+            <div role="status" className="rounded-xl px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3" style={{ backgroundColor: 'var(--ws-warn-bg)', color: 'var(--ws-warn-ink)' }}>
+              <span>You appear to be offline. Showing cached data until your connection returns.</span>
+            </div>
+          )}
+          {headerError && (
+            <div role="alert" className="rounded-xl px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-3" style={{ backgroundColor: 'var(--ws-err-bg)', color: 'var(--ws-err-ink)' }}>
+              <span>{headerError}</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => setRefreshTick((t) => t + 1)} className="h-7 text-xs">
+                Retry
+              </Button>
+            </div>
+          )}
           {(activeTab === 'overview' || activeTab === 'dashboard') && (
             <UnifiedOperationsWorkspace
               selectedHotelId={selectedHotelId}

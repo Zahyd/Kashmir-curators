@@ -58,6 +58,15 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
+
   const normalizedRole = normalizeHospitalityRole(activeRole || session?.role);
   const canSeeFinance = canViewHospitalityFinance(normalizedRole);
 
@@ -174,19 +183,20 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                title={isCollapsed ? item.label : undefined}
-                className={cn(
-                  'w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-left',
-                  isActive
-                    ? 'bg-[#163D32] text-[#FAF9F6] shadow-xs'
-                    : 'text-[var(--dds-text-muted)] hover:bg-[var(--dds-bg-elevated)] hover:text-[var(--dds-text-primary)]',
-                  isCollapsed && 'justify-center px-2'
-                )}
-              >
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => handleSelectTab(item.id)}
+                  title={isCollapsed ? item.label : undefined}
+                  className={cn(
+                    'w-full min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left',
+                    isActive
+                      ? 'bg-[var(--ws-pine)] text-[var(--ws-on-pine)]'
+                      : 'text-[var(--ws-ink-muted)] hover:bg-[var(--ws-surface-soft)] hover:text-[var(--ws-ink)]',
+                    isCollapsed && 'justify-center px-2'
+                  )}
+                >
                 <Icon className="h-4 w-4 shrink-0" />
                 {!isCollapsed && (
                   <>
@@ -211,19 +221,13 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
 
         <div className="p-3 border-t border-border space-y-2">
           {!isCollapsed && (
-            <div className="rounded-xl bg-muted/60 p-3 text-xs space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-foreground truncate">
-                  {session?.assignedName || 'Operations Officer'}
-                </span>
-                <Badge variant="outline" className="text-[10px] uppercase shrink-0">
-                  <Shield className="h-2.5 w-2.5 mr-1" />
-                  {normalizedRole}
-                </Badge>
-              </div>
-              {session?.designation && (
-                <p className="text-[11px] text-muted-foreground truncate">{session.designation}</p>
-              )}
+            <div className="rounded-xl p-3 text-xs space-y-0.5" style={{ backgroundColor: 'var(--ws-surface-soft)' }}>
+              <p className="font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
+                {session?.assignedName || 'Operations Officer'}
+              </p>
+              <p className="text-[11px] truncate" style={{ color: 'var(--ws-ink-muted)' }}>
+                {session?.designation || session?.accessKey || normalizedRole.toUpperCase()}
+              </p>
             </div>
           )}
 
@@ -276,7 +280,12 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
       </nav>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Hospitality navigation menu"
+          className="lg:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end"
+        >
           <div className="w-72 max-w-[85vw] h-full bg-card border-l border-border p-4 flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <div>

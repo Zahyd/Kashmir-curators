@@ -81,7 +81,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
         <div className="relative flex-1 max-w-sm">
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search live PostgreSQL hotels, cabs, packages..."
+            placeholder="Search hotels, houseboats, cabs, packages..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9 rounded-xl"
@@ -119,7 +119,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
 
       {loading && items.length === 0 ? (
         <Card className="p-8 text-center text-xs text-muted-foreground rounded-3xl">
-          Loading live wholesale inventory from PostgreSQL...
+          Loading live wholesale inventory...
         </Card>
       ) : items.length === 0 ? (
         <Card className="p-8 text-center border-dashed rounded-3xl space-y-2">

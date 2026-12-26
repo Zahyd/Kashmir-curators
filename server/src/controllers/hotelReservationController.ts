@@ -1055,8 +1055,16 @@ export const confirmReservation = async (req: AuthRequest, res: Response) => {
     const nights = calculateNights(existing.checkIn, existing.checkOut);
     const response = hotelRoomResponse(existing, confirmedRoomType, confirmedRoomsCount);
     if (!response) return res.status(400).json({ error: 'Invalid confirmed rooms or category.' });
-    const tariff = confirmedTariff !== undefined ? Number(confirmedTariff) : Number(existing.contractRate || 0);
-    const recalculatedDues = tariff > 0 ? tariff * response.confirmedRoomsCount * nights : existing.hotelDues;
+    const parsedStaffTariff = confirmedTariff !== undefined && confirmedTariff !== '' ? Number(confirmedTariff) : NaN;
+    if (confirmedTariff !== undefined && confirmedTariff !== '' && (!Number.isFinite(parsedStaffTariff) || parsedStaffTariff < 0)) {
+      return res.status(400).json({ error: 'Confirmed tariff must be a non-negative number.' });
+    }
+    const tariff = isMarketplaceStay(existing)
+      ? Number(existing.contractRate || 0)
+      : (Number.isFinite(parsedStaffTariff) ? parsedStaffTariff : Number(existing.contractRate || 0));
+    const recalculatedDues = isMarketplaceStay(existing)
+      ? Number(existing.hotelDues || 0)
+      : (tariff > 0 ? tariff * response.confirmedRoomsCount * nights : existing.hotelDues);
 
     history.push({
       timestamp: new Date().toISOString(),
@@ -1361,8 +1369,17 @@ export const receptionConfirmBooking = async (req: Request, res: Response) => {
     const nights = calculateNights(existing.checkIn, existing.checkOut);
     const response = hotelRoomResponse(existing, confirmedRoomType, confirmedRoomsCount);
     if (!response) return res.status(400).json({ error: 'Invalid confirmed rooms or category.' });
-    const tariff = Number(confirmedTariff) || existing.contractRate || 0;
-    const recalculatedDues = tariff * response.confirmedRoomsCount * nights;
+    // Prevent unauthenticated public confirmation tokens from altering contracted tariff/dues on paid marketplace stays
+    const parsedTariff = confirmedTariff !== undefined && confirmedTariff !== '' ? Number(confirmedTariff) : NaN;
+    if (!isMarketplaceStay(existing) && Number.isFinite(parsedTariff) && parsedTariff < 0) {
+      return res.status(400).json({ error: 'Confirmed tariff must be non-negative.' });
+    }
+    const tariff = isMarketplaceStay(existing)
+      ? Number(existing.contractRate || 0)
+      : (Number.isFinite(parsedTariff) && parsedTariff > 0 ? parsedTariff : Number(existing.contractRate || 0));
+    const recalculatedDues = isMarketplaceStay(existing)
+      ? Number(existing.hotelDues || 0)
+      : tariff * response.confirmedRoomsCount * nights;
 
     let history = [];
     try { history = JSON.parse(existing.auditLogs || '[]'); } catch (e) { history = []; }

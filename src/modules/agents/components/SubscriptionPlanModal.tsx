@@ -47,7 +47,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
         'Up to 15 CRM Leads per month',
         'Standard Kashmir Quote Generator',
         'Public Itinerary Links',
-        'Kashmir Connect watermark',
+        'Kashmir Curators watermark',
         'Community email support'
       ],
       popular: false
@@ -57,33 +57,33 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
       name: 'Pro DMC Operator',
       badge: 'Most Popular',
       tagline: 'For established travel operators scaling high-margin Kashmir tours',
-      monthlyPrice: 1999,
-      annualPrice: 15999, // ₹15,999/yr
+      monthlyPrice: 2999,
+      annualPrice: 28790,
       features: [
         'Unlimited Travel CRM Inquiries & Leads',
         '100% White-Label: Your Agency Logo & Colors on Itineraries',
         'Direct WhatsApp Automated Proposals',
         'Official "Kashmir Verified DMC" QR Seal',
         'Direct wholesale B2B net rates (0% platform markup)',
-        'Live Srinagar Airport & Road advisory radar sync',
+        '3 Team Agent seats with activity tracking',
         'Priority Phone & Operations Concierge'
       ],
       popular: true
     },
     {
       id: 'ENTERPRISE' as SaaSPlanId,
-      name: 'Fleet & Luxury Partner',
+      name: 'Enterprise Network',
       badge: 'DMC Enterprise',
-      tagline: 'Multi-seat team management with exclusive wholesale inventory locks',
-      monthlyPrice: 4999,
-      annualPrice: 39999, // ₹39,999/yr
+      tagline: 'Multi-branch team workspace with API feed, custom domain & credit terms',
+      monthlyPrice: 7999,
+      annualPrice: 76790,
       features: [
         'Everything in Pro DMC plan',
-        'Up to 10 Agent & Staff Sub-accounts',
-        'Automated Commission & Split-Settlement Ledgers',
-        'Priority Gulmarg Gondola Phase 1 & 2 Allotment Desk',
-        'Emergency Tourist Rerouting & Wallet Escrow',
-        'Dedicated 24/7 Kashmir Ground Coordinator'
+        'Unlimited team seats & role controls',
+        'Direct XML / REST live inventory feed',
+        'Custom domain client portal',
+        'Net-15 supplier credit terms*',
+        'Dedicated Srinagar Key Account Manager'
       ],
       popular: false
     }

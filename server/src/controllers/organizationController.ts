@@ -240,6 +240,29 @@ export const getOrganizationById = async (req: TenantRequest, res: Response): Pr
       return res.status(404).json({ error: 'Organization not found' });
     }
 
+    if (isPrivilegedViewer && org.settings) {
+      try {
+        const parsedSettings =
+          typeof org.settings === 'string'
+            ? (JSON.parse(org.settings) as Record<string, unknown>)
+            : typeof org.settings === 'object' && org.settings !== null
+              ? { ...(org.settings as Record<string, unknown>) }
+              : null;
+        if (parsedSettings && typeof parsedSettings === 'object') {
+          if (parsedSettings.apiKey) {
+            parsedSettings.apiKeyPrefix =
+              parsedSettings.apiKeyPrefix || `${String(parsedSettings.apiKey).slice(0, 18)}••••`;
+            delete parsedSettings.apiKey;
+          }
+          delete parsedSettings.apiKeyHash;
+          (org as { settings?: unknown }).settings =
+            typeof org.settings === 'string' ? JSON.stringify(parsedSettings) : parsedSettings;
+        }
+      } catch {
+        // Leave unparseable settings untouched
+      }
+    }
+
     res.json({ organization: isPrivilegedViewer ? org : sanitizePublicOrganization(org) });
   } catch (error: any) {
     console.error('getOrganizationById error:', error.message);

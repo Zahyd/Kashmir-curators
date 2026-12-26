@@ -28,7 +28,9 @@ import {
   getAgentDomain,
   updateAgentDomain,
   verifyAgentDomain,
-  getAgentCreditLedger
+  getAgentCreditLedger,
+  getPublicAgentVerification,
+  downgradeAgentPlan
 } from '../controllers/agentController';
 import { createCRMLead } from '../controllers/crmController';
 import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
@@ -43,8 +45,9 @@ const uploadLicense = multer({
 const AGENT_WORKSPACE_ROLES = ['agent', 'admin', 'operations'] as const;
 const agentWorkspaceGuard = [authorizeRoles(...AGENT_WORKSPACE_ROLES), requireApprovedAgentOrStaff] as const;
 
-// Public Agency Onboarding, Plans & Application Status
+// Public Agency Onboarding, Plans, Trust Verification & Application Status
 router.get('/plans', getAgentPlans);
+router.get('/verify/:agentCode', getPublicAgentVerification);
 router.post('/apply', optionalAuthenticate, submitAgencyApplication);
 router.get('/application-status/:query', getApplicationStatus);
 
@@ -92,6 +95,7 @@ router.put('/domain', authenticateToken, ...agentWorkspaceGuard, updateAgentDoma
 router.post('/domain/verify', authenticateToken, ...agentWorkspaceGuard, verifyAgentDomain);
 
 router.get('/credit', authenticateToken, ...agentWorkspaceGuard, getAgentCreditLedger);
+router.post('/plan/downgrade', authenticateToken, ...agentWorkspaceGuard, downgradeAgentPlan);
 
 // Admin Review & Oversight
 router.get('/applications', authenticateToken, authorizeRoles('admin', 'operations'), getApplications);

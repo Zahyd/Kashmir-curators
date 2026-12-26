@@ -20,7 +20,11 @@ export type HospitalityRealtimeEventName =
   | 'settlement-updated'
   | 'employee-attendance-updated'
   | 'employee-presence-refresh'
-  | 'EMPLOYEE_STATUS_CHANGED';
+  | 'EMPLOYEE_STATUS_CHANGED'
+  | 'portal-key-status-updated'
+  | 'permissions-updated'
+  | 'employee-pulse'
+  | 'notification:acked';
 
 const LISTEN_EVENTS: HospitalityRealtimeEventName[] = [
   'new-system-event',
@@ -39,6 +43,10 @@ const LISTEN_EVENTS: HospitalityRealtimeEventName[] = [
   'employee-attendance-updated',
   'employee-presence-refresh',
   'EMPLOYEE_STATUS_CHANGED',
+  'portal-key-status-updated',
+  'permissions-updated',
+  'employee-pulse',
+  'notification:acked',
 ];
 
 export interface UseHospitalityRealtimeOptions {
@@ -131,6 +139,9 @@ export function useHospitalityRealtime({
         });
         if (!streamUrl || isDisposed || sse || socket.connected) return;
         sse = new EventSource(streamUrl);
+        sse.onopen = () => {
+          if (!socket.connected) setConnectionStatus('connected');
+        };
         for (const ev of LISTEN_EVENTS) {
           sse.addEventListener(ev, (msg: MessageEvent) => {
             if (socket.connected) return;

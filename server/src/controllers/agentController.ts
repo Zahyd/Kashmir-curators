@@ -289,7 +289,8 @@ export const submitAgencyApplication = async (req: Request, res: Response): Prom
 
   const authUser = (req as any).user;
   const isAdminCaller = authUser && ['admin', 'operations'].includes(String(authUser.role || '').toLowerCase());
-  const resolvedUserId = isAdminCaller ? (bodyUserId || null) : (authUser?.id || bodyUserId || null);
+  // Never trust an unauthenticated caller-supplied userId (prevents spoofing applications onto victim accounts)
+  const resolvedUserId = isAdminCaller ? (bodyUserId || null) : (authUser?.id || null);
 
   try {
     const year = new Date().getFullYear();
@@ -376,16 +377,30 @@ export const getApplicationStatus = async (req: Request, res: Response): Promise
 
   try {
     const cleanQuery = decodeURIComponent(query as string).trim();
+    const digitsOnly = cleanQuery.replace(/[^0-9]/g, '').slice(-10);
+    const orFilters: any[] = [
+      { applicationRef: { equals: cleanQuery, mode: 'insensitive' } },
+      { email: { equals: cleanQuery.toLowerCase(), mode: 'insensitive' } },
+    ];
+    if (digitsOnly.length >= 7) {
+      orFilters.push({ phone: { contains: digitsOnly } });
+    }
 
     const application = await prisma.agencyApplication.findFirst({
-      where: {
-        OR: [
-          { applicationRef: { equals: cleanQuery, mode: 'insensitive' } },
-          { email: { equals: cleanQuery.toLowerCase(), mode: 'insensitive' } },
-          { phone: { contains: cleanQuery.replace(/[^0-9]/g, '').slice(-10) } }
-        ]
-      },
-      orderBy: { createdAt: 'desc' }
+      where: { OR: orFilters },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        applicationRef: true,
+        agencyName: true,
+        location: true,
+        businessCategory: true,
+        selectedPlan: true,
+        billingCycle: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      }
     });
 
     if (!application) {
@@ -932,7 +947,7 @@ export const getAgentStats = async (req: AuthRequest, res: Response) => {
       .filter((b) => String(b.status).toLowerCase() !== 'cancelled')
       .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
 
-    const totalRevenue = bookingRevenue + (bookings.length === 0 ? inquiryRevenue : 0);
+    const totalRevenue = bookingRevenue + inquiryRevenue;
     const commissionPct = Number(profile?.commissionPct || 10.0);
     const commissionEarned = Math.round((totalRevenue * commissionPct) / 100);
     const settings = parseOrgSettings(org?.settings);
@@ -967,7 +982,8 @@ export const getAgentStats = async (req: AuthRequest, res: Response) => {
         lastCheckedAt: settings.customDomain?.lastCheckedAt || null,
         lastError: settings.customDomain?.lastError || null
       },
-      apiKey: settings.apiKey || null,
+      apiKey: settings.apiKeyPrefix || (settings.apiKey ? `${String(settings.apiKey).slice(0, 18)}••••` : null),
+      hasApiKey: Boolean(settings.apiKeyHash || settings.apiKey),
       teamSeatsCount: Array.isArray(settings.teamSeats) && settings.teamSeats.length > 0 ? settings.teamSeats.length : 1
     });
   } catch (error) {
@@ -1012,6 +1028,10 @@ export const updateAgentBranding = async (req: AuthRequest, res: Response) => {
   try {
     const workspace = await resolveAgentWorkspace(userId, true);
     if (!workspace || !workspace.org) return res.status(404).json({ error: 'Workspace unavailable' });
+    const currentPlan = normalizePlan(workspace.profile?.plan || workspace.org.tier);
+    if (currentPlan === 'STARTER') {
+      return res.status(403).json({ error: 'Upgrade to Professional DMC or Enterprise to customize white-label branding.' });
+    }
 
     const cleanBranding: AgencyBrandingConfig = {
       agencyName: String(agencyName).trim(),
@@ -1423,11 +1443,12 @@ export const holdAgentSupplyRate = async (req: AuthRequest, res: Response) => {
       roomCategory: roomCategory ? String(roomCategory) : null,
       title: String(title),
       netRate: Number(netRate),
+      commissionPct: Number(workspace.profile?.commissionPct || 12),
       quantityHeld: quantityHeld !== undefined ? Number(quantityHeld) : 1,
       startDate,
       endDate,
       ttlMinutes: ttlMinutes !== undefined ? Number(ttlMinutes) : 30,
-    });
+    } as any);
 
     const dbHolds = await prisma.rateHold.findMany({
       where: {
@@ -1539,14 +1560,23 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
     const category = String(req.query.category || 'hotels').toLowerCase();
     const format = String(req.query.format || 'json').toLowerCase();
     const plan = normalizePlan(workspace.profile?.plan || workspace.org?.tier);
+    if (plan !== 'ENTERPRISE') {
+      return res.status(403).json({ error: 'Enterprise plan required to access the live XML/JSON inventory feed.' });
+    }
     const agentCode = workspace.profile?.agentCode || `AGT-${userId.slice(0, 6).toUpperCase()}`;
     const settings = parseOrgSettings(workspace.org?.settings);
-    const apiKey = settings.apiKey || null;
+    const apiKeyMasked = settings.apiKeyPrefix || (settings.apiKey ? `${String(settings.apiKey).slice(0, 18)}••••` : null);
     const discountFactor = 1 - Math.max(5, Math.min(35, Number(workspace.profile?.commissionPct || 12))) / 100;
 
     let payload: any;
     if (category === 'cabs') {
-      const cabs = await prisma.cab.findMany({ where: withTenantScope({ isActive: true }, req.tenantId), take: 25 });
+      const cabs = await prisma.cab.findMany({
+        where: withTenantScope(
+          { isActive: true, moderationStatus: 'VERIFIED', verificationStatus: 'APPROVED', visibilityScope: 'MARKETPLACE_SHARED' },
+          req.tenantId
+        ),
+        take: 25
+      });
       payload = {
         status: 'success',
         timestamp: new Date().toISOString(),
@@ -1565,7 +1595,10 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
         }))
       };
     } else if (category === 'packages') {
-      const packages = await prisma.package.findMany({ where: { isActive: true }, take: 25 }).catch(() => []);
+      const packages = await prisma.package.findMany({
+        where: withTenantScope({ isActive: true, visibilityScope: 'MARKETPLACE_SHARED' }, req.tenantId),
+        take: 25
+      }).catch(() => []);
       payload = {
         status: 'success',
         timestamp: new Date().toISOString(),
@@ -1584,7 +1617,10 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
         }))
       };
     } else {
-      const hotels = await prisma.hotel.findMany({ where: withTenantScope({ isActive: true }, req.tenantId), take: 25 });
+      const hotels = await prisma.hotel.findMany({
+        where: withTenantScope({ isActive: true, moderationStatus: 'VERIFIED', visibilityScope: 'MARKETPLACE_SHARED' }, req.tenantId),
+        take: 25
+      });
       payload = {
         status: 'success',
         timestamp: new Date().toISOString(),
@@ -1626,10 +1662,10 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
         `  <Inventory>\n${xmlItems}\n  </Inventory>\n` +
         `</KashmirCuratorsB2BFeed>`;
 
-      return res.json({ apiKey, plan, agencyCode: agentCode, format: 'XML', xml: xmlPayload, json: payload });
+      return res.json({ apiKey: apiKeyMasked, hasApiKey: Boolean(settings.apiKeyHash || settings.apiKey), plan, agencyCode: agentCode, format: 'XML', xml: xmlPayload, json: payload });
     }
 
-    res.json({ apiKey, plan, agencyCode: agentCode, format: 'JSON', json: payload });
+    res.json({ apiKey: apiKeyMasked, hasApiKey: Boolean(settings.apiKeyHash || settings.apiKey), plan, agencyCode: agentCode, format: 'JSON', json: payload });
   } catch (error) {
     console.error('getAgentApiFeed error:', error);
     res.status(500).json({ error: 'Failed to generate live B2B API feed' });
@@ -1648,16 +1684,20 @@ export const regenerateAgentApiKey = async (req: AuthRequest, res: Response) => 
     }
 
     const agentCode = workspace.profile?.agentCode || `AGT-${userId.slice(0, 6).toUpperCase()}`;
-    const newKey = `kcb2b_live_${agentCode.toLowerCase().replace(/[^a-z0-9]/g, '')}_${crypto.randomBytes(8).toString('hex')}`;
+    const newKey = `kcb2b_live_${agentCode.toLowerCase().replace(/[^a-z0-9]/g, '')}_${crypto.randomBytes(12).toString('hex')}`;
+    const apiKeyHash = crypto.createHash('sha256').update(newKey).digest('hex');
+    const apiKeyPrefix = `${newKey.slice(0, 18)}••••`;
 
     await saveOrganizationSettings(workspace.org.id, (prev) => ({
       ...prev,
-      apiKey: newKey,
+      apiKey: undefined,
+      apiKeyHash,
+      apiKeyPrefix,
       apiKeyUpdatedAt: new Date().toISOString()
     }));
 
-    publishWorkspaceUpdate(req, userId, workspace.org.id, 'api-key', { hasApiKey: true });
-    res.json({ success: true, apiKey: newKey });
+    publishWorkspaceUpdate(req, userId, workspace.org.id, 'api-key', { hasApiKey: true, apiKeyPrefix });
+    res.json({ success: true, apiKey: newKey, apiKeyPrefix });
   } catch (error) {
     console.error('regenerateAgentApiKey error:', error);
     res.status(500).json({ error: 'Failed to regenerate B2B API key' });
@@ -1696,6 +1736,17 @@ export const updateAgentDomain = async (req: AuthRequest, res: Response) => {
   try {
     const workspace = await resolveAgentWorkspace(userId, true);
     if (!workspace || !workspace.org) return res.status(404).json({ error: 'Workspace unavailable' });
+    const domainPlan = normalizePlan(workspace.profile?.plan || workspace.org.tier);
+    if (domainPlan !== 'ENTERPRISE') {
+      return res.status(403).json({ error: 'Enterprise plan required to configure a custom domain.' });
+    }
+    const existingDomainOrg = await prisma.organization.findFirst({
+      where: { domain: rawDomain, NOT: { id: workspace.org.id } },
+      select: { id: true },
+    });
+    if (existingDomainOrg) {
+      return res.status(409).json({ error: 'This domain is already connected to another agency workspace.' });
+    }
 
     const domainCfg: AgencyDomainConfig = {
       domain: rawDomain,
@@ -1724,6 +1775,10 @@ export const verifyAgentDomain = async (req: AuthRequest, res: Response) => {
   try {
     const workspace = await resolveAgentWorkspace(userId, false);
     if (!workspace || !workspace.org) return res.status(404).json({ error: 'Custom domain not configured yet' });
+    const verifyPlan = normalizePlan(workspace.profile?.plan || workspace.org.tier);
+    if (verifyPlan !== 'ENTERPRISE') {
+      return res.status(403).json({ error: 'Enterprise plan required to verify a custom domain.' });
+    }
 
     const settings = parseOrgSettings(workspace.org.settings);
     const domain = String(req.body?.domain || settings.customDomain?.domain || workspace.org.domain || '').trim().toLowerCase();
@@ -1792,10 +1847,10 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
       prisma.booking.findMany({ where: { userId }, orderBy: { createdAt: 'desc' } })
     ]);
 
+    // Exclude SaaS subscription payments (stored under profile.id) from supplier/commission credit ledger
     const refIds = [
       ...bookings.map((b) => b.id),
       ...inquiries.map((i) => i.id),
-      ...(profile?.id ? [profile.id] : [])
     ];
 
     const ledgerRows = refIds.length > 0
@@ -1815,7 +1870,8 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
 
     const commissionPct = Number(profile?.commissionPct || 10.0);
     const confirmedInquiries = inquiries.filter((i) => i.leadStage === 'CONFIRMED' || i.leadStage === 'COMPLETED');
-    const confirmedRevenue = bookings.reduce((s, b) => s + Number(b.totalAmount || 0), 0) ||
+    const confirmedRevenue =
+      bookings.filter((b) => String(b.status).toLowerCase() !== 'cancelled').reduce((s, b) => s + Number(b.totalAmount || 0), 0) +
       confirmedInquiries.reduce((s, i) => s + getInquiryValueINR(i), 0);
 
     const inquiryById = new Map(inquiries.map((i) => [i.id, i]));
@@ -1944,4 +2000,76 @@ export const getAgentPlans = async (_req: Request, res: Response) => {
       }
     ]
   });
+};
+
+/**
+ * GET /api/agents/verify/:agentCode
+ * Public non-PII verification badge endpoint for Partner Trust Seals.
+ */
+export const getPublicAgentVerification = async (req: Request, res: Response): Promise<any> => {
+  const rawCode = String(req.params.agentCode || '').trim().toUpperCase();
+  if (!rawCode || rawCode.length < 4 || rawCode.length > 40) {
+    return res.status(400).json({ error: 'Invalid partner code' });
+  }
+  try {
+    const profile = await prisma.agentProfile.findFirst({
+      where: { agentCode: { equals: rawCode, mode: 'insensitive' } },
+      select: {
+        agentCode: true,
+        companyName: true,
+        status: true,
+        plan: true,
+        createdAt: true,
+        organization: {
+          select: { name: true, city: true, isMarketplaceVerified: true, logo: true, status: true },
+        },
+      },
+    });
+    if (!profile) {
+      return res.status(404).json({ verified: false, error: 'Partner code not found.' });
+    }
+    const isApproved = String(profile.status || '').toUpperCase() === 'APPROVED';
+    return res.json({
+      verified: isApproved,
+      agentCode: profile.agentCode,
+      companyName: profile.companyName || profile.organization?.name || 'Verified Kashmir Partner',
+      city: profile.organization?.city || 'Jammu & Kashmir',
+      logo: profile.organization?.logo || null,
+      status: isApproved ? 'VERIFIED' : String(profile.status || 'PENDING').toUpperCase(),
+      planTier: normalizePlan(profile.plan),
+      verifiedSince: profile.createdAt,
+    });
+  } catch (err) {
+    console.error('getPublicAgentVerification error:', err);
+    return res.status(500).json({ error: 'Unable to verify partner status right now.' });
+  }
+};
+
+/**
+ * POST /api/agents/plan/downgrade
+ * Persists downgrade to STARTER tier on both AgentProfile and Organization in DB.
+ */
+export const downgradeAgentPlan = async (req: AuthRequest, res: Response): Promise<any> => {
+  const userId = String(req.user?.id || '');
+  try {
+    const workspace = await resolveAgentWorkspace(userId, true);
+    if (!workspace || !workspace.org) return res.status(404).json({ error: 'Workspace unavailable' });
+
+    if (workspace.profile) {
+      await prisma.agentProfile.update({
+        where: { id: workspace.profile.id },
+        data: { plan: 'STARTER', billingCycle: 'MONTHLY' },
+      });
+    }
+    await prisma.organization.update({
+      where: { id: workspace.org.id },
+      data: { tier: 'STARTER' },
+    });
+
+    publishWorkspaceUpdate(req, userId, workspace.org.id, 'plan', { plan: 'STARTER' });
+    return res.json({ success: true, plan: 'STARTER' });
+  } catch (err) {
+    console.error('downgradeAgentPlan error:', err);
+    return res.status(500).json({ error: 'Failed to update subscription plan.' });
+  }
 };

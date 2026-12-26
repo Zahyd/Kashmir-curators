@@ -286,9 +286,16 @@ export async function acquireSupplyHold(params: {
 
     const resolvedTitle =
       String(params.title || hotel?.name || cab?.name || pkg?.name || listing?.title || `Supply Item ${itemId}`).trim();
-    const resolvedRate = Number(
-      params.netRate ?? hotel?.pricePerNight ?? cab?.basePrice ?? pkg?.price ?? listing?.basePrice ?? 0
+    const baseRackRate = Number(
+      hotel?.pricePerNight ?? cab?.basePrice ?? pkg?.price ?? listing?.basePrice ?? 0
     );
+    const commissionPct = Math.max(0, Math.min(35, Number((params as { commissionPct?: number }).commissionPct ?? 0)));
+    const fallbackRate = params.netRate !== undefined ? Number(params.netRate) : 0;
+    if (!Number.isFinite(fallbackRate) || fallbackRate < 0) {
+      throw new InventoryConflictError(`Invalid tariff supplied for ${resolvedTitle}.`);
+    }
+    const resolvedRate =
+      baseRackRate > 0 ? Math.round(baseRackRate * (1 - commissionPct / 100)) : fallbackRate;
 
     // 3. Acquire row-level locks on InventoryAllotment records for the date window
     const existingAllotments = await lockedAllotments(tx, entityType, itemId, params.roomCategory, stayDates);

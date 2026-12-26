@@ -46,6 +46,7 @@ const AgencyOnboardingPage = lazy(() => import("./modules/agents/pages/AgencyOnb
 const AgencyStatusPage = lazy(() => import("./modules/agents/pages/AgencyStatusPage"));
 const AgencySuccessPage = lazy(() => import("./modules/agents/pages/AgencySuccessPage"));
 const AgentPricingPage = lazy(() => import("./modules/agents/pages/AgentPricingPage"));
+const PartnerVerifyPage = lazy(() => import("./modules/agents/pages/PartnerVerifyPage"));
 const HospitalityDashboard = lazy(() => import("./modules/hospitality/pages/HospitalityDashboard"));
 const HospitalityLandingPage = lazy(() => import("./modules/hospitality/pages/HospitalityLandingPage"));
 const DriverDashboard = lazy(() => import("./modules/drivers/pages/DriverDashboard"));
@@ -133,6 +134,7 @@ const App = () => {
                         <Route path="/agent/pricing" element={<AgentPricingPage />} />
                         <Route path="/agent/success" element={<AgencySuccessPage />} />
                         <Route path="/agent/landing" element={<AgentLandingPage />} />
+                        <Route path="/verify/:agentCode" element={<PartnerVerifyPage />} />
                         <Route
                           path="/agent"
                           element={

@@ -82,8 +82,15 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
   const [error, setError] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [stageFilter, setStageFilter] = useState('ALL');
+  const hasLoadedOnceRef = React.useRef(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
 
   // Modals State
   const [createOpen, setCreateOpen] = useState(false);
@@ -146,7 +153,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
   });
 
   const loadWorkspaceData = useCallback(async () => {
-    setIsLoading(true);
+    if (!hasLoadedOnceRef.current) setIsLoading(true);
     setError(null);
     try {
       const [kpiData, dashData, resList, roomList] = await Promise.all([
@@ -156,7 +163,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
           hotelId: selectedHotelId,
           status: statusFilter,
           confirmationStage: stageFilter,
-          search: searchTerm.trim() || undefined,
+          search: debouncedSearch || undefined,
         }),
         hospitalityApi.getRooms(selectedHotelId),
       ]);
@@ -164,12 +171,13 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       setOpsDash(dashData);
       setReservations(Array.isArray(resList) ? resList : []);
       setRooms(Array.isArray(roomList) ? roomList : []);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load live hospitality operations data.');
+      hasLoadedOnceRef.current = true;
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load live hospitality operations data.');
     } finally {
       setIsLoading(false);
     }
-  }, [selectedHotelId, statusFilter, stageFilter, searchTerm]);
+  }, [selectedHotelId, statusFilter, stageFilter, debouncedSearch]);
 
   useEffect(() => {
     loadWorkspaceData();
@@ -469,75 +477,103 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         </div>
       </div>
 
-      {/* Live DB KPI Grid */}
+      {/* Live DB KPI Grid — Matched skeletons eliminate misleading 0s during initial fetch */}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">Total Reservations</span>
-            <CalendarCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
+          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span>Total Stays</span>
+            <CalendarCheck className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-accent-ink)' }} aria-hidden="true" />
           </div>
-          <p className="text-2xl font-bold tabular-nums">{kpis?.totalReservations ?? 0}</p>
-          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
-            {kpis?.upcomingCheckIns ?? 0} arrivals in 48h
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-8 w-16 my-0.5" aria-hidden="true" />
+          ) : (
+            <p className="ws-display text-2xl font-semibold ws-num">{kpis?.totalReservations ?? 0}</p>
+          )}
+          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
+            {isLoading && !kpis ? 'Loading…' : `${kpis?.upcomingCheckIns ?? 0} arrivals in 48h`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">Pending Hotel</span>
-            <Clock className="h-4 w-4 shrink-0 text-[var(--dds-accent-saffron-ink)]" />
+        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
+          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span>Pending Hotel</span>
+            <Clock className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-gold-ink)' }} aria-hidden="true" />
           </div>
-          <p className="text-2xl font-bold tabular-nums">{kpis?.pendingHotelResponses ?? 0}</p>
-          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
-            {kpis?.alternativeOffered ?? 0} alternatives offered
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-8 w-16 my-0.5" aria-hidden="true" />
+          ) : (
+            <p className="ws-display text-2xl font-semibold ws-num">{kpis?.pendingHotelResponses ?? 0}</p>
+          )}
+          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
+            {isLoading && !kpis ? 'Loading…' : `${kpis?.alternativeOffered ?? 0} alternatives`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">Confirmed / In-House</span>
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
+          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span>Confirmed / In</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-ok-ink)' }} aria-hidden="true" />
           </div>
-          <p className="text-2xl font-bold tabular-nums">
-            {(kpis?.hotelConfirmed ?? 0)} / {(kpis?.guestCheckedIn ?? 0)}
-          </p>
-          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
-            {kpis?.todayCheckOuts ?? 0} check-outs today
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-8 w-20 my-0.5" aria-hidden="true" />
+          ) : (
+            <p className="ws-display text-2xl font-semibold ws-num">
+              {(kpis?.hotelConfirmed ?? 0)} / {(kpis?.guestCheckedIn ?? 0)}
+            </p>
+          )}
+          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
+            {isLoading && !kpis ? 'Loading…' : `${kpis?.todayCheckOuts ?? 0} check-outs today`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">Room Occupancy</span>
-            <BedDouble className="h-4 w-4 shrink-0 text-blue-500" />
+        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
+          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span>Occupancy</span>
+            <BedDouble className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-info-ink)' }} aria-hidden="true" />
           </div>
-          <p className="text-2xl font-bold tabular-nums">{opsDash?.occupancyRate ?? 0}%</p>
-          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
-            {opsDash?.occupiedRooms ?? 0} / {opsDash?.totalRooms ?? 0} rooms occupied
+          {isLoading && !opsDash ? (
+            <div className="ws-skeleton h-8 w-16 my-0.5" aria-hidden="true" />
+          ) : (
+            <p className="ws-display text-2xl font-semibold ws-num">{opsDash?.occupancyRate ?? 0}%</p>
+          )}
+          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
+            {isLoading && !opsDash ? 'Loading…' : `${opsDash?.occupiedRooms ?? 0} / ${opsDash?.totalRooms ?? 0} occupied`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">Gross Booking Value</span>
-            <IndianRupee className="h-4 w-4 shrink-0 text-emerald-600" />
+        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
+          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span>Gross Volume</span>
+            <IndianRupee className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-ok-ink)' }} aria-hidden="true" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold truncate tabular-nums">{formatInr(kpis?.totalRevenue)}</p>
-          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
-            {kpis?.guestVoucherDispatched ?? 0} vouchers sent
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-8 w-24 my-0.5" aria-hidden="true" />
+          ) : (
+            <p className="ws-display text-xl sm:text-2xl font-semibold truncate ws-num">{formatInr(kpis?.totalRevenue)}</p>
+          )}
+          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
+            {isLoading && !kpis ? 'Loading…' : `${kpis?.guestVoucherDispatched ?? 0} vouchers sent`}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 space-y-1.5 min-h-[108px]">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span className="truncate">Outstanding Hotel Dues</span>
-            <Sparkles className="h-4 w-4 shrink-0 text-purple-500" />
+        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
+          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+            <span>Hotel Dues</span>
+            <Sparkles className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-gold-ink)' }} aria-hidden="true" />
           </div>
-          <p className="text-xl sm:text-2xl font-bold truncate tabular-nums">
-            {formatInr(kpis?.outstandingHotelPayments)}
-          </p>
-          <p className="text-[11px] text-muted-foreground truncate tabular-nums">
-            {canSeeFinance ? 'Synced with settlement ledger' : `${opsDash?.housekeeping?.dirty ?? 0} dirty rooms`}
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-8 w-24 my-0.5" aria-hidden="true" />
+          ) : (
+            <p className="ws-display text-xl sm:text-2xl font-semibold truncate ws-num">
+              {formatInr(kpis?.outstandingHotelPayments)}
+            </p>
+          )}
+          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
+            {isLoading && !kpis
+              ? 'Loading…'
+              : canSeeFinance
+                ? 'Ledger synced'
+                : `${opsDash?.housekeeping?.dirty ?? 0} dirty rooms`}
           </p>
         </div>
       </div>

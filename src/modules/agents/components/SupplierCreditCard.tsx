@@ -71,7 +71,7 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
                 <Badge className="bg-purple-500 text-white font-bold text-[10px]">Enterprise Only</Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
-                Lock hotel, houseboat, and cab allocations on revolving 15-day credit terms backed by real PostgreSQL transaction settlements.
+                Lock hotel, houseboat, and cab allocations on revolving 15-day credit terms backed by verified transaction settlements.
               </p>
             </div>
           </div>
@@ -153,7 +153,7 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
             ₹{(ledger?.settledAmount || 0).toLocaleString('en-IN')}
           </div>
           <p className="text-[11px] text-muted-foreground mt-1">
-            From {entries.length} verified PostgreSQL transactions
+            From {entries.length} verified transactions
           </p>
         </Card>
       </div>
@@ -165,7 +165,7 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
             <Receipt className="w-4 h-4 text-primary" />
             <span>Database Transaction & Credit Ledger</span>
           </CardTitle>
-          <span className="text-xs text-muted-foreground">Live PostgreSQL records only</span>
+          <span className="text-xs text-muted-foreground">Live verified records</span>
         </div>
 
         {loading && !ledger ? (

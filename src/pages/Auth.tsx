@@ -1,172 +1,252 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { 
-  Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, 
-  Briefcase, Building2, Car, Compass, ShieldCheck, 
-  Sparkles, ArrowLeft, Star, Zap, Check, Shield
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  Building2,
+  Car,
+  CheckCircle2,
+  Compass,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  Moon,
+  ShieldCheck,
+  Sun,
+  User,
+  X,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import SeoMeta from '@/components/SeoMeta';
+import { BRAND_CONFIG } from '@/config/brand';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTeamAuth } from '@/contexts/TeamAuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { API_BASE_URL } from '@/lib/api';
-import { cn } from '@/lib/utils';
-import { Logo } from '@/components/ui/Logo';
 import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
+import { cn } from '@/lib/utils';
+import '@/styles/workspace-os.css';
 
 function sanitizeInternalRedirect(raw?: string | null): string {
   const val = String(raw || '').trim();
-  if (!val || !val.startsWith('/') || val.startsWith('//') || val.startsWith('/\\')) {
+  if (!val || /[\r\n\t]/.test(val)) return '';
+  let decoded = val;
+  try {
+    decoded = decodeURIComponent(val);
+  } catch {
     return '';
   }
+  if (!val.startsWith('/') || val.startsWith('//') || val.startsWith('/\\')) return '';
+  if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.startsWith('/\\')) return '';
+  if (val === '/auth' || val.startsWith('/auth?') || val.startsWith('/auth/')) return '';
   return val;
 }
 
 type UserRoleOption = 'traveler' | 'agent' | 'hotel' | 'driver';
 
 interface PortalContextInfo {
-  badge: string;
-  title: string;
+  eyebrow: string;
+  heading: string;
+  emphasis: string;
   description: string;
-  icon: any;
-  accentColor: string;
+  signInCta: string;
+  emailPlaceholder: string;
+  icon: typeof Compass;
   defaultRole: UserRoleOption;
 }
 
+const GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+  '124706954400-n13pas8rtqqmrg3jn64e69eq7u9c099p.apps.googleusercontent.com';
+
 export default function Auth() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const { 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { theme, toggleTheme } = useTheme();
+  const {
     user,
     portalAccess,
-    login, 
-    loginWithGoogleRealtime, 
-    signup, 
-    isAuthenticated, 
-    isLoading, 
-    isAdmin 
+    login,
+    loginWithGoogleRealtime,
+    signup,
+    logout,
+    isAuthenticated,
+    isLoading,
+    isAdmin,
   } = useAuth();
-  
-  const redirectParam = sanitizeInternalRedirect(searchParams.get('redirect'));
-  const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
+  const { teamUser, isTeamAuthenticated, teamLogout } = useTeamAuth();
 
-  const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
+  const redirectParam = sanitizeInternalRedirect(searchParams.get('redirect'));
+  const queryMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login';
+
+  const [mode, setMode] = useState<'login' | 'signup'>(queryMode);
   const [selectedRole, setSelectedRole] = useState<UserRoleOption>('traveler');
-  
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
-  const [resetEmail, setResetEmail] = useState('');
-  
-  const [googleClient, setGoogleClient] = useState<any>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [duplicateEmailHint, setDuplicateEmailHint] = useState(false);
+
+  // Two-step inline password recovery modal
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryStep, setRecoveryStep] = useState<'request' | 'reset'>('request');
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const [recoveryNewPassword, setRecoveryNewPassword] = useState('');
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
+  const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
+  const forgotTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const [googleClient, setGoogleClient] = useState<{ requestAccessToken: () => void } | null>(null);
   const googleLoginHandlerRef = useRef(loginWithGoogleRealtime);
   googleLoginHandlerRef.current = loginWithGoogleRealtime;
 
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    password: ''
+    password: '',
+    confirmPassword: '',
   });
-  
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Dynamic context according to redirect target (e.g. /agent, /hospitality, /driver)
+  // Sync mode reactively when ?mode= changes after mount
+  useEffect(() => {
+    setMode(queryMode);
+    setErrors({});
+    setFormError(null);
+    setDuplicateEmailHint(false);
+  }, [queryMode]);
+
   const portalContext: PortalContextInfo = useMemo(() => {
     if (redirectParam.startsWith('/agent')) {
       return {
-        badge: 'B2B Travel Agent Portal',
-        title: 'Partner DMC Command Deck',
-        description: 'Sign in to access B2B wholesale tariffs, custom quote builder, and verified fleets.',
+        eyebrow: 'B2B Agency Workspace',
+        heading: 'Welcome back to',
+        emphasis: 'your desk.',
+        description: 'Access contracted Kashmir rates, client quotations, and agency team tools.',
+        signInCta: 'Continue to Agent CRM',
+        emailPlaceholder: 'desk@youragency.com',
         icon: Briefcase,
-        accentColor: 'border-[#C68B3C]/40 bg-[#C68B3C]/10 text-[#E4B169]',
-        defaultRole: 'agent'
+        defaultRole: 'agent',
       };
     }
     if (redirectParam.startsWith('/hospitality')) {
       return {
-        badge: 'Hospitality Partner Desk',
-        title: 'Hotelier & Property Operations',
-        description: 'Sign in to manage live room inventory, seasonal pricing, and instant booking approvals.',
+        eyebrow: 'Hospitality Desk',
+        heading: 'Manage your',
+        emphasis: 'property.',
+        description: 'Confirm reservations, manage room inventory, seasonal rates, and guest vouchers.',
+        signInCta: 'Continue to Hospitality Desk',
+        emailPlaceholder: 'reservations@yourproperty.com',
         icon: Building2,
-        accentColor: 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300',
-        defaultRole: 'hotel'
+        defaultRole: 'hotel',
       };
     }
     if (redirectParam.startsWith('/driver')) {
       return {
-        badge: 'Fleet & Driver Network',
-        title: 'Commercial Transport Console',
-        description: 'Sign in to review active passenger manifests, compliance vault, and route radar.',
+        eyebrow: 'Chauffeur Network',
+        heading: 'Sign in to',
+        emphasis: 'dispatch.',
+        description: 'Review assigned airport and valley transfers, compliance documents, and payouts.',
+        signInCta: 'Continue to Chauffeur Cockpit',
+        emailPlaceholder: 'driver@example.com',
         icon: Car,
-        accentColor: 'border-[#2A6B57]/60 bg-[#163D32]/40 text-[#E4B169]',
-        defaultRole: 'driver'
+        defaultRole: 'driver',
       };
     }
-    if (redirectParam.startsWith('/admin')) {
+    if (redirectParam.startsWith('/admin') || redirectParam.startsWith('/sales')) {
       return {
-        badge: 'Director Command Deck',
-        title: 'Executive Admin Access',
-        description: 'Sign in with elevated supervisory credentials for CMS & financial oversight.',
+        eyebrow: 'Operations Access',
+        heading: 'Sign in to',
+        emphasis: 'operations.',
+        description: 'Authorized staff credentials required for oversight and dispatch management.',
+        signInCta: 'Continue to Console',
+        emailPlaceholder: 'staff@kashmircurators.com',
         icon: ShieldCheck,
-        accentColor: 'border-[#C68B3C]/50 bg-[#163D32]/50 text-[#E4B169]',
-        defaultRole: 'traveler'
+        defaultRole: 'traveler',
       };
     }
     return {
-      badge: 'Traveler OS Access',
-      title: 'Destination Operating System',
-      description: 'Sign in to access your Kashmir itineraries, digital vouchers, saved corridors, and ground desk.',
+      eyebrow: 'Kashmir Curators',
+      heading: 'Sign in to',
+      emphasis: 'your journeys.',
+      description: 'Manage bookings, compare custom proposals, download vouchers, and reach our valley desk.',
+      signInCta: 'Sign in',
+      emailPlaceholder: 'you@example.com',
       icon: Compass,
-      accentColor: 'border-white/15 bg-white/5 text-[#E4B169]',
-      defaultRole: 'traveler'
+      defaultRole: 'traveler',
     };
   }, [redirectParam]);
 
-  // Set default role when portal context changes
   useEffect(() => {
-    if (portalContext.defaultRole) {
-      setSelectedRole(portalContext.defaultRole);
-    }
-  }, [portalContext]);
+    setSelectedRole(portalContext.defaultRole);
+  }, [portalContext.defaultRole]);
 
-  // Dynamic Google Sign-In Script Loading & Initialization
+  // Escape-key handling + focus return for recovery dialog
   useEffect(() => {
+    if (!recoveryOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setRecoveryOpen(false);
+        forgotTriggerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [recoveryOpen]);
+
+  // Load Google Identity Services client with popup/cancel error handling
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.defer = true;
     script.onload = () => {
-      if ((window as any).google) {
-        try {
-          const client = (window as any).google.accounts.oauth2.initTokenClient({
-            client_id: '124706954400-n13pas8rtqqmrg3jn64e69eq7u9c099p.apps.googleusercontent.com',
-            scope: 'email profile openid',
-            callback: async (tokenResponse: any) => {
-              if (tokenResponse && tokenResponse.access_token) {
-                setIsProcessing(true);
-                try {
-                  const res = await googleLoginHandlerRef.current({ accessToken: tokenResponse.access_token });
-                  if (res.success) {
-                    toast.success('Successfully authenticated via Google!');
-                  } else {
-                    toast.error(res.error || 'Google Authentication failed');
-                  }
-                } catch (err) {
-                  toast.error('Google authorization error');
-                } finally {
-                  setIsProcessing(false);
+      const g = (window as { google?: { accounts?: { oauth2?: { initTokenClient: (cfg: Record<string, unknown>) => { requestAccessToken: () => void } } } } }).google;
+      if (!g?.accounts?.oauth2) return;
+      try {
+        const client = g.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: 'email profile openid',
+          callback: async (tokenResponse: { access_token?: string; error?: string }) => {
+            if (tokenResponse?.error) {
+              setFormError('Google sign-in was cancelled or denied. You can continue with email and password.');
+              return;
+            }
+            if (tokenResponse?.access_token) {
+              setIsProcessing(true);
+              setFormError(null);
+              try {
+                const res = await googleLoginHandlerRef.current({ accessToken: tokenResponse.access_token });
+                if (res.success) {
+                  toast.success('Signed in with Google.');
+                } else {
+                  setFormError(res.error || 'Google sign-in could not be verified.');
                 }
+              } catch {
+                setFormError('Unable to complete Google sign-in right now.');
+              } finally {
+                setIsProcessing(false);
               }
-            },
-          });
-          setGoogleClient(client);
-        } catch (e) {
-          console.warn('Google client init notice:', e);
-        }
+            }
+          },
+          error_callback: () => {
+            setIsProcessing(false);
+            setFormError('Google sign-in popup was closed or blocked by your browser.');
+          },
+        });
+        setGoogleClient(client);
+      } catch {
+        // Fallback to email/password gracefully
       }
     };
     document.body.appendChild(script);
-
     return () => {
       if (document.body.contains(script)) {
         document.body.removeChild(script);
@@ -174,110 +254,156 @@ export default function Auth() {
     };
   }, []);
 
-  const handleGoogleLogin = () => {
-    if (googleClient) {
-      googleClient.requestAccessToken();
-    } else {
-      toast.error('Google Sign-In is still initializing or blocked. Please sign in with your Email & Password.');
-    }
-  };
-
-  // Redirect once authenticated using permission-aware portal routing & safe internal redirect paths
-  useEffect(() => {
-    if (isAuthenticated && !isLoading) {
+  const resolveDestination = useMemo(() => {
+    return (roleHint?: UserRoleOption) => {
       const routing = resolvePortalRouting({ authUser: user, portalAccess });
       const defaultRedirect = isAdmin ? '/admin' : '/profile';
-      if (redirectParam.startsWith('/agent')) {
-        navigate(routing.resolvePortal('agent').destination, { replace: true });
-      } else if (redirectParam.startsWith('/hospitality')) {
-        navigate(routing.resolvePortal('hospitality').destination, { replace: true });
-      } else if (redirectParam.startsWith('/driver')) {
-        navigate(routing.resolvePortal('driver').destination, { replace: true });
-      } else if (redirectParam.startsWith('/vendor')) {
-        navigate(routing.resolvePortal('vendor').destination, { replace: true });
-      } else if (redirectParam.startsWith('/admin')) {
-        navigate(routing.canSeeAdminLink ? '/admin' : '/profile', { replace: true });
-      } else if (redirectParam.startsWith('/sales')) {
-        navigate(routing.canSeeSalesLink ? '/sales/portal' : '/profile', { replace: true });
-      } else {
-        navigate(redirectParam || defaultRedirect, { replace: true });
+      if (mode === 'signup' && roleHint && !redirectParam) {
+        if (roleHint === 'agent') return '/agent/onboarding';
+        if (roleHint === 'hotel') return '/vendor?mode=apply&category=HOTEL';
+        if (roleHint === 'driver') return '/driver/landing';
       }
-    }
-  }, [isAuthenticated, isLoading, isAdmin, user, portalAccess, navigate, redirectParam]);
+      if (redirectParam.startsWith('/agent')) return routing.resolvePortal('agent').destination;
+      if (redirectParam.startsWith('/hospitality')) return routing.resolvePortal('hospitality').destination;
+      if (redirectParam.startsWith('/driver')) return routing.resolvePortal('driver').destination;
+      if (redirectParam.startsWith('/vendor')) return routing.resolvePortal('vendor').destination;
+      if (redirectParam.startsWith('/admin')) return routing.canSeeAdminLink ? '/admin' : '/profile';
+      if (redirectParam.startsWith('/sales')) return routing.canSeeSalesLink ? '/sales/portal' : '/profile';
+      return redirectParam || defaultRedirect;
+    };
+  }, [user, portalAccess, isAdmin, redirectParam, mode]);
 
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
+  // Redirect after fresh auth submission only; if already signed in and targeting a different partner portal, show account-switch notice
+  const justAuthenticatedRef = useRef(false);
+  const showAlreadySignedInNotice =
+    !isLoading &&
+    !justAuthenticatedRef.current &&
+    (isAuthenticated || isTeamAuthenticated) &&
+    Boolean(redirectParam && !redirectParam.startsWith('/profile'));
 
-    if (mode === 'signup' && !formData.name.trim()) {
-      newErrors.name = 'Full name is required';
+  useEffect(() => {
+    if (isAuthenticated && !isLoading && !showAlreadySignedInNotice) {
+      navigate(resolveDestination(selectedRole), { replace: true });
     }
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email address is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Enter a valid email address';
-    }
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
-    }
+  }, [isAuthenticated, isLoading, showAlreadySignedInNotice, navigate, resolveDestination, selectedRole]);
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const switchMode = (nextMode: 'login' | 'signup') => {
+    setMode(nextMode);
+    setErrors({});
+    setFormError(null);
+    setDuplicateEmailHint(false);
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextMode === 'signup') nextParams.set('mode', 'signup');
+    else nextParams.delete('mode');
+    setSearchParams(nextParams, { replace: true });
   };
 
-  const getPasswordStrength = () => {
-    const { password } = formData;
-    if (!password) return { score: 0, label: '', percent: 0 };
-    
+  const passwordStrength = useMemo(() => {
+    const pw = formData.password;
+    if (!pw) return { score: 0, label: '', percent: 0 };
     let score = 0;
-    if (password.length >= 6) score++;
-    if (password.length >= 8) score++;
-    if (/[A-Z]/.test(password)) score++;
-    if (/[0-9]/.test(password)) score++;
-    if (/[^A-Za-z0-9]/.test(password)) score++;
-
-    const labels = ['Weak', 'Fair', 'Good', 'Strong', 'Very Strong'];
-    return { 
-      score, 
+    if (pw.length >= 6) score++;
+    if (pw.length >= 8) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    const labels = ['Weak', 'Fair', 'Good', 'Strong', 'Very strong'];
+    return {
+      score,
       label: labels[Math.min(score - 1, 4)] || 'Weak',
-      percent: Math.min(score * 20, 100)
+      percent: Math.min(score * 20, 100),
     };
+  }, [formData.password]);
+
+  const validateForm = () => {
+    const nextErrors: Record<string, string> = {};
+    if (mode === 'signup' && !formData.name.trim()) {
+      nextErrors.name = 'Enter your full name.';
+    }
+    const cleanEmail = formData.email.trim();
+    if (!cleanEmail) {
+      nextErrors.email = 'Enter your email address.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      nextErrors.email = 'Enter a valid email address.';
+    }
+    if (!formData.password) {
+      nextErrors.password = 'Enter your password.';
+    } else if (formData.password.length < 6) {
+      nextErrors.password = 'Password must be at least 6 characters.';
+    } else if (formData.password.length > 128) {
+      nextErrors.password = 'Password must be 128 characters or fewer.';
+    }
+    if (mode === 'signup' && formData.confirmPassword !== formData.password) {
+      nextErrors.confirmPassword = 'Passwords do not match.';
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    setDuplicateEmailHint(false);
     if (!validateForm()) return;
 
     setIsProcessing(true);
+    try {
+      const cleanEmail = formData.email.trim().toLowerCase();
+      const result =
+        mode === 'login'
+          ? await login(cleanEmail, formData.password)
+          : await signup(formData.name.trim(), cleanEmail, formData.password);
 
-    let result;
-    if (mode === 'login') {
-      result = await login(formData.email, formData.password);
-    } else {
-      result = await signup(formData.name, formData.email, formData.password);
-      if (result.success && selectedRole !== 'traveler') {
-        // Store intended portal role preference in localStorage
-        localStorage.setItem('user_preferred_role', selectedRole);
+      if (result.success) {
+        justAuthenticatedRef.current = true;
+        toast.success(mode === 'login' ? 'Welcome back.' : 'Your account is ready.');
+      } else {
+        const msg = result.error || 'Could not complete sign in. Please verify your credentials.';
+        setFormError(msg);
+        if (mode === 'signup' && /already exists|already in use/i.test(msg)) {
+          setDuplicateEmailHint(true);
+        }
       }
+    } finally {
+      setIsProcessing(false);
     }
-
-    if (result.success) {
-      toast.success(mode === 'login' ? 'Welcome back to Kashmir Curators!' : 'Account registered successfully with Neon Auth!');
-    } else {
-      toast.error(result.error || 'Authentication failed. Please verify credentials.');
-    }
-    
-    setIsProcessing(false);
   };
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
+  const handleGoogleLogin = () => {
+    if (loading) return;
+    setFormError(null);
+    if (googleClient) {
+      googleClient.requestAccessToken();
+    } else {
+      setFormError('Google sign-in is unavailable or blocked right now. Please continue with email and password.');
+    }
+  };
+
+  const openRecovery = () => {
+    setRecoveryEmail(formData.email.trim());
+    setRecoveryCode('');
+    setRecoveryNewPassword('');
+    setRecoveryError(null);
+    setRecoveryNotice(null);
+    setRecoveryStep('request');
+    setRecoveryOpen(true);
+  };
+
+  const closeRecovery = () => {
+    if (recoveryBusy) return;
+    setRecoveryOpen(false);
+    forgotTriggerRef.current?.focus();
+  };
+
+  const handleRequestRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
-    const normalized = resetEmail.trim().toLowerCase();
+    setRecoveryError(null);
+    const normalized = recoveryEmail.trim().toLowerCase();
     if (!normalized || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
-      toast.error('Please enter a valid email address');
+      setRecoveryError('Enter a valid email address.');
       return;
     }
+    setRecoveryBusy(true);
     try {
       const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
         method: 'POST',
@@ -286,179 +412,340 @@ export default function Auth() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        toast.success(
-          data.message || 'Recovery instructions have been sent. Check your inbox or call +91 9103798448.'
-        );
-        setForgotPasswordOpen(false);
-        navigate('/vendor?view=recovery');
+        setRecoveryNotice(data.message || 'If an account exists for this email, a 6-digit code has been sent.');
+        setRecoveryStep('reset');
       } else {
-        toast.error(data.error || 'Unable to process recovery request.');
+        setRecoveryError(data.error || 'Unable to send a recovery code right now.');
       }
     } catch {
-      toast.error('Network error while requesting password recovery.');
+      setRecoveryError('Network error while requesting recovery. Please try again.');
+    } finally {
+      setRecoveryBusy(false);
     }
   };
 
-  const passwordStrength = getPasswordStrength();
+  const handleCompleteRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoveryError(null);
+    if (!/^\d{6}$/.test(recoveryCode.trim())) {
+      setRecoveryError('Enter the 6-digit code from your email.');
+      return;
+    }
+    if (recoveryNewPassword.length < 6 || recoveryNewPassword.length > 128) {
+      setRecoveryError('New password must be between 6 and 128 characters.');
+      return;
+    }
+    setRecoveryBusy(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: recoveryEmail.trim().toLowerCase(),
+          code: recoveryCode.trim(),
+          newPassword: recoveryNewPassword,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        toast.success('Password updated. Sign in with your new password.');
+        setFormData((prev) => ({ ...prev, email: recoveryEmail.trim().toLowerCase(), password: '' }));
+        setRecoveryOpen(false);
+        switchMode('login');
+        forgotTriggerRef.current?.focus();
+      } else {
+        setRecoveryError(data.error || 'Could not verify the recovery code.');
+      }
+    } catch {
+      setRecoveryError('Network error while resetting password.');
+    } finally {
+      setRecoveryBusy(false);
+    }
+  };
+
   const loading = isLoading || isProcessing;
   const ContextIcon = portalContext.icon;
+  const base = BRAND_CONFIG.domainUrl.replace(/\/$/, '');
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#090F0D] text-[#FAF9F6] flex flex-col justify-between selection:bg-[#C68B3C] selection:text-[#090F0D] dds-os-grid-bg">
-      {/* Top OS Command Bar */}
-      <header className="relative z-20 w-full px-4 sm:px-6 h-14 flex items-center border-b border-white/10 bg-[#090F0D]/90 backdrop-blur-xl">
-        <div className="max-w-[1440px] w-full mx-auto flex items-center justify-between gap-2">
-          <Link to="/" className="flex items-center shrink-0">
-            <Logo className="h-8 sm:h-9 w-auto" isDarkBg={true} />
-            <span className="sr-only">Kashmir Curators Home</span>
-          </Link>
+    <div className="ws-shell flex flex-col">
+      <SeoMeta
+        title={mode === 'login' ? 'Sign In — Kashmir Curators' : 'Create Account — Kashmir Curators'}
+        description="Sign in to manage Kashmir bookings, custom proposals, vouchers, and verified partner desks."
+        canonical={`${base}/auth`}
+      />
+      <a
+        href="#auth-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-full focus:bg-[var(--ws-pine)] focus:text-white"
+      >
+        Skip to sign-in form
+      </a>
 
+      {/* Editorial Top Bar */}
+      <header
+        className="sticky top-0 z-30 h-16 px-4 sm:px-8 border-b flex items-center"
+        style={{
+          backgroundColor: 'var(--ws-bg)',
+          borderColor: 'var(--ws-border)',
+        }}
+      >
+        <div className="max-w-[1320px] w-full mx-auto flex items-center justify-between gap-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-mono uppercase tracking-[0.1em] font-semibold text-white/85 hover:text-[#E4B169] transition-colors shrink-0"
+            className="inline-flex items-center gap-2 min-h-[44px] ws-display text-lg sm:text-xl font-semibold"
+            style={{ color: 'var(--ws-ink)' }}
           >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Back to</span>
-            <span>Marketplace</span>
+            <span>Kashmir Curators</span>
           </Link>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="inline-flex items-center justify-center w-11 h-11 rounded-full border transition-colors"
+              style={{
+                borderColor: 'var(--ws-border-strong)',
+                backgroundColor: 'var(--ws-surface)',
+                color: 'var(--ws-ink)',
+              }}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
+            </button>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full border text-sm font-medium transition-colors"
+              style={{
+                borderColor: 'var(--ws-border-strong)',
+                backgroundColor: 'var(--ws-surface)',
+                color: 'var(--ws-ink)',
+              }}
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Back to marketplace</span>
+              <span className="sm:hidden">Home</span>
+            </Link>
+          </div>
         </div>
       </header>
 
-      {/* Main Dual-Column OS Auth Terminal */}
-      <main className="relative z-10 flex-1 max-w-[1440px] w-full mx-auto px-4 py-6 sm:px-6 lg:px-8 flex items-center">
+      <main id="auth-main" className="flex-1 max-w-[1320px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-10 flex items-center">
         <div className="w-full grid lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">
-          {/* LEFT COLUMN: Authentication Node */}
-          <div className="lg:col-span-6 flex flex-col justify-center w-full max-w-full">
-            <div className="w-full max-w-xl mx-auto bg-[#101916] border border-white/15 p-5 sm:p-8 rounded-2xl relative overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-[#C68B3C]" aria-hidden="true" />
+          {/* Left Column: Sign-in / Sign-up Card */}
+          <section className="lg:col-span-6 flex flex-col justify-center">
+            <div className="ws-card w-full max-w-[540px] mx-auto p-6 sm:p-9">
+              {/* Context strip */}
+              <div
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-4"
+                style={{ backgroundColor: 'var(--ws-pine-soft)', color: 'var(--ws-accent-ink)' }}
+              >
+                <ContextIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{portalContext.eyebrow}</span>
+              </div>
 
-              {/* Dynamic Portal Context Strip */}
-              <div className={cn('rounded-xl p-3.5 mb-5 border flex items-center gap-3', portalContext.accentColor)}>
-                <div className="w-10 h-10 rounded-lg bg-[#090F0D]/60 border border-white/15 flex items-center justify-center shrink-0">
-                  <ContextIcon className="w-4 h-4 text-[#E4B169]" aria-hidden="true" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-[#E4B169]">
-                      {portalContext.badge}
-                    </span>
-                    <span className="text-[9px] font-mono uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 px-1.5 py-0.5 rounded">
-                      Better Auth
-                    </span>
-                  </div>
-                  <p className="text-xs text-white/75 leading-snug mt-0.5">
-                    {portalContext.description}
+              <h1 className="ws-display text-3xl sm:text-4xl font-semibold leading-tight" style={{ color: 'var(--ws-ink)' }}>
+                {mode === 'login' ? (
+                  <>
+                    {portalContext.heading}{' '}
+                    <em className="ws-serif" style={{ color: 'var(--ws-accent-ink)' }}>
+                      {portalContext.emphasis}
+                    </em>
+                  </>
+                ) : (
+                  <>
+                    Create your{' '}
+                    <em className="ws-serif" style={{ color: 'var(--ws-accent-ink)' }}>
+                      account.
+                    </em>
+                  </>
+                )}
+              </h1>
+              <p className="text-sm mt-2 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+                {mode === 'login'
+                  ? portalContext.description
+                  : 'Save itineraries, receive verified quotes, and manage every Kashmir trip in one workspace.'}
+              </p>
+
+              {/* Already signed-in account switch state */}
+              {showAlreadySignedInNotice && (
+                <div
+                  className="mt-5 p-4 rounded-2xl border space-y-3"
+                  style={{
+                    backgroundColor: 'var(--ws-surface-soft)',
+                    borderColor: 'var(--ws-border-strong)',
+                  }}
+                >
+                  <p className="text-sm font-medium" style={{ color: 'var(--ws-ink)' }}>
+                    You are currently signed in as{' '}
+                    <strong>{user?.name || teamUser?.name || user?.email}</strong>.
                   </p>
-                </div>
-              </div>
-
-              {/* Header */}
-              <div className="mb-5">
-                <h1 className="dds-os-display text-2xl sm:text-3xl text-[#FAF9F6] leading-tight">
-                  {mode === 'login' ? 'Sign in to Kashmir OS' : 'Create your account'}
-                </h1>
-                <p className="text-xs sm:text-sm text-white/60 mt-1">
-                  {mode === 'login'
-                    ? 'Enter your credentials or continue with Google OAuth.'
-                    : 'Register to save itineraries, request quotes, and manage trips.'}
-                </p>
-              </div>
-
-              {/* Mode Switcher */}
-              <div className="grid grid-cols-2 p-1 bg-[#090F0D] border border-white/15 rounded-xl mb-5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('login');
-                    setErrors({});
-                  }}
-                  className={cn(
-                    'h-10 text-xs font-mono uppercase tracking-[0.12em] font-bold rounded-lg transition-colors',
-                    mode === 'login'
-                      ? 'bg-[#C68B3C] text-[#090F0D]'
-                      : 'text-white/60 hover:text-white'
-                  )}
-                >
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('signup');
-                    setErrors({});
-                  }}
-                  className={cn(
-                    'h-10 text-xs font-mono uppercase tracking-[0.12em] font-bold rounded-lg transition-colors',
-                    mode === 'signup'
-                      ? 'bg-[#C68B3C] text-[#090F0D]'
-                      : 'text-white/60 hover:text-white'
-                  )}
-                >
-                  Create Account
-                </button>
-              </div>
-
-              {/* Role Selector (Sign Up) */}
-              {mode === 'signup' && (
-                <div className="mb-5">
-                  <label className="text-[10px] font-mono font-semibold text-white/60 uppercase tracking-[0.16em] block mb-2">
-                    Account Type
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {[
-                      { id: 'traveler', label: 'Traveler', icon: Compass, desc: 'Journeys' },
-                      { id: 'agent', label: 'Agent', icon: Briefcase, desc: 'B2B DMC' },
-                      { id: 'hotel', label: 'Hotelier', icon: Building2, desc: 'Stays' },
-                      { id: 'driver', label: 'Fleet', icon: Car, desc: '4x4 Cabs' },
-                    ].map((role) => {
-                      const Icon = role.icon;
-                      const isSelected = selectedRole === role.id;
-                      return (
-                        <button
-                          key={role.id}
-                          type="button"
-                          onClick={() => setSelectedRole(role.id as UserRoleOption)}
-                          className={cn(
-                            'flex flex-col items-center justify-center p-2.5 rounded-lg border text-center transition-colors',
-                            isSelected
-                              ? 'bg-[#163D32]/60 border-[#C68B3C] text-[#FAF9F6]'
-                              : 'bg-[#090F0D] border-white/10 text-white/60 hover:border-white/25 hover:text-white'
-                          )}
-                        >
-                          <Icon className={cn('w-4 h-4 mb-1 shrink-0', isSelected ? 'text-[#E4B169]' : 'text-white/50')} aria-hidden="true" />
-                          <span className="text-[11px] font-semibold leading-tight truncate w-full">{role.label}</span>
-                          <span className="text-[9px] font-mono text-white/50 truncate w-full">{role.desc}</span>
-                        </button>
-                      );
-                    })}
+                  <p className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                    Continue to your permitted workspace, or sign out to switch to a different account.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(resolveDestination(selectedRole), { replace: true })}
+                      className="ws-btn-primary text-sm"
+                    >
+                      <span>Continue</span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isAuthenticated) logout();
+                        if (isTeamAuthenticated) teamLogout();
+                        toast.success('Signed out. Enter your other account details.');
+                      }}
+                      className="ws-btn-secondary text-sm"
+                    >
+                      Switch account
+                    </button>
                   </div>
                 </div>
               )}
 
-              {/* Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Mode Tabs */}
+              <div
+                role="tablist"
+                aria-label="Account access mode"
+                className="grid grid-cols-2 p-1 rounded-full border mt-6 mb-5"
+                style={{
+                  backgroundColor: 'var(--ws-surface-soft)',
+                  borderColor: 'var(--ws-border)',
+                }}
+              >
+                <button
+                  role="tab"
+                  type="button"
+                  aria-selected={mode === 'login'}
+                  onClick={() => switchMode('login')}
+                  className={cn(
+                    'min-h-[40px] rounded-full text-sm font-semibold transition-colors',
+                    mode === 'login'
+                      ? 'bg-[var(--ws-pine)] text-[var(--ws-on-pine)]'
+                      : 'text-[var(--ws-ink-muted)] hover:text-[var(--ws-ink)]'
+                  )}
+                >
+                  Sign in
+                </button>
+                <button
+                  role="tab"
+                  type="button"
+                  aria-selected={mode === 'signup'}
+                  onClick={() => switchMode('signup')}
+                  className={cn(
+                    'min-h-[40px] rounded-full text-sm font-semibold transition-colors',
+                    mode === 'signup'
+                      ? 'bg-[var(--ws-pine)] text-[var(--ws-on-pine)]'
+                      : 'text-[var(--ws-ink-muted)] hover:text-[var(--ws-ink)]'
+                  )}
+                >
+                  Create account
+                </button>
+              </div>
+
+              {/* Persistent inline server error banner */}
+              {formError && (
+                <div
+                  role="alert"
+                  className="mb-4 p-3.5 rounded-xl border flex items-start gap-2.5 text-sm"
+                  style={{
+                    backgroundColor: 'var(--ws-err-bg)',
+                    borderColor: 'color-mix(in srgb, var(--ws-err-ink) 30%, transparent)',
+                    color: 'var(--ws-err-ink)',
+                  }}
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="space-y-1.5">
+                    <p>{formError}</p>
+                    {duplicateEmailHint && (
+                      <button
+                        type="button"
+                        onClick={() => switchMode('login')}
+                        className="font-semibold underline text-xs"
+                      >
+                        Sign in with this email instead
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Role selector on signup */}
+              {mode === 'signup' && (
+                <fieldset className="mb-5">
+                  <legend className="text-xs font-semibold mb-2" style={{ color: 'var(--ws-ink-soft)' }}>
+                    What brings you to Kashmir Curators?
+                  </legend>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {[
+                      { id: 'traveler', label: 'Traveler', icon: Compass },
+                      { id: 'agent', label: 'Agent', icon: Briefcase },
+                      { id: 'hotel', label: 'Hotelier', icon: Building2 },
+                      { id: 'driver', label: 'Chauffeur', icon: Car },
+                    ].map((opt) => {
+                      const Icon = opt.icon;
+                      const active = selectedRole === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setSelectedRole(opt.id as UserRoleOption)}
+                          className={cn(
+                            'flex flex-col items-center justify-center min-h-[60px] p-2 rounded-xl border text-center transition-colors',
+                            active
+                              ? 'border-[var(--ws-pine)] bg-[var(--ws-pine-soft)] text-[var(--ws-accent-ink)] font-semibold'
+                              : 'border-[var(--ws-border)] bg-[var(--ws-surface)] text-[var(--ws-ink-muted)] hover:border-[var(--ws-border-strong)]'
+                          )}
+                        >
+                          <Icon className="w-4 h-4 mb-1" aria-hidden="true" />
+                          <span className="text-xs">{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedRole !== 'traveler' && (
+                    <p className="text-xs mt-2" style={{ color: 'var(--ws-ink-muted)' }}>
+                      After signup we will guide you straight into the{' '}
+                      {selectedRole === 'agent'
+                        ? 'agency onboarding application.'
+                        : selectedRole === 'hotel'
+                          ? 'property partner application.'
+                          : 'chauffeur verification portal.'}
+                    </p>
+                  )}
+                </fieldset>
+              )}
+
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 {mode === 'signup' && (
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold text-white/75">
-                      Full Name or Agency Name
+                    <label htmlFor="auth-name" className="text-xs font-semibold block" style={{ color: 'var(--ws-ink-soft)' }}>
+                      Full name
                     </label>
                     <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" aria-hidden="true" />
-                      <Input
-                        placeholder="Zahid Riyaz / Chinar Travels"
+                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: 'var(--ws-ink-muted)' }} aria-hidden="true" />
+                      <input
+                        id="auth-name"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
+                        placeholder="Aarav Mehta"
                         value={formData.name}
+                        aria-invalid={Boolean(errors.name)}
+                        aria-describedby={errors.name ? 'auth-name-error' : undefined}
                         onChange={(e) => {
                           setFormData((prev) => ({ ...prev, name: e.target.value }));
                           setErrors((prev) => ({ ...prev, name: '' }));
                         }}
-                        className={cn(
-                          'pl-10 h-11 text-sm bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/35 rounded-lg focus:border-[#E4B169]',
-                          errors.name && 'border-rose-500'
-                        )}
+                        className={cn('ws-input pl-10 pr-3', errors.name && 'border-[var(--ws-err-ink)]')}
                       />
                     </div>
                     {errors.name && (
-                      <p className="text-rose-400 text-xs flex items-center gap-1 mt-1">
+                      <p id="auth-name-error" className="text-xs flex items-center gap-1" style={{ color: 'var(--ws-err-ink)' }}>
                         <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> {errors.name}
                       </p>
                     )}
@@ -466,133 +753,179 @@ export default function Auth() {
                 )}
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold text-white/75">
-                    Email Address
+                  <label htmlFor="auth-email" className="text-xs font-semibold block" style={{ color: 'var(--ws-ink-soft)' }}>
+                    Email address
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" aria-hidden="true" />
-                    <Input
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: 'var(--ws-ink-muted)' }} aria-hidden="true" />
+                    <input
+                      id="auth-email"
+                      name="email"
                       type="email"
-                      placeholder="partner@kashmircurators.com"
+                      autoComplete="email"
+                      placeholder={portalContext.emailPlaceholder}
                       value={formData.email}
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? 'auth-email-error' : undefined}
                       onChange={(e) => {
                         setFormData((prev) => ({ ...prev, email: e.target.value }));
                         setErrors((prev) => ({ ...prev, email: '' }));
+                        setFormError(null);
                       }}
-                      className={cn(
-                        'pl-10 h-11 text-sm bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/35 rounded-lg focus:border-[#E4B169]',
-                        errors.email && 'border-rose-500'
-                      )}
+                      className={cn('ws-input pl-10 pr-3', errors.email && 'border-[var(--ws-err-ink)]')}
                     />
                   </div>
                   {errors.email && (
-                    <p className="text-rose-400 text-xs flex items-center gap-1 mt-1">
+                    <p id="auth-email-error" className="text-xs flex items-center gap-1" style={{ color: 'var(--ws-err-ink)' }}>
                       <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> {errors.email}
                     </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold text-white/75">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="auth-password" className="text-xs font-semibold" style={{ color: 'var(--ws-ink-soft)' }}>
                       Password
                     </label>
                     {mode === 'login' && (
                       <button
+                        ref={forgotTriggerRef}
                         type="button"
-                        onClick={() => setForgotPasswordOpen(true)}
-                        className="text-xs font-medium text-[#E4B169] hover:underline"
+                        onClick={openRecovery}
+                        className="text-xs font-semibold hover:underline min-h-[28px]"
+                        style={{ color: 'var(--ws-accent-ink)' }}
                       >
                         Forgot password?
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" aria-hidden="true" />
-                    <Input
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: 'var(--ws-ink-muted)' }} aria-hidden="true" />
+                    <input
+                      id="auth-password"
+                      name="password"
                       type={showPassword ? 'text' : 'password'}
-                      placeholder="••••••••"
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      placeholder={mode === 'login' ? 'Enter your password' : 'At least 6 characters'}
                       value={formData.password}
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={errors.password ? 'auth-password-error' : mode === 'signup' ? 'auth-password-help' : undefined}
                       onChange={(e) => {
                         setFormData((prev) => ({ ...prev, password: e.target.value }));
                         setErrors((prev) => ({ ...prev, password: '' }));
                       }}
-                      className={cn(
-                        'pl-10 pr-10 h-11 text-sm bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/35 rounded-lg focus:border-[#E4B169]',
-                        errors.password && 'border-rose-500'
-                      )}
+                      className={cn('ws-input pl-10 pr-12', errors.password && 'border-[var(--ws-err-ink)]')}
                     />
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
+                      onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white p-1"
+                      className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-lg transition-colors"
+                      style={{ color: 'var(--ws-ink-muted)' }}
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                     </button>
                   </div>
                   {errors.password && (
-                    <p className="text-rose-400 text-xs flex items-center gap-1 mt-1">
+                    <p id="auth-password-error" className="text-xs flex items-center gap-1" style={{ color: 'var(--ws-err-ink)' }}>
                       <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> {errors.password}
                     </p>
                   )}
-
-                  {mode === 'signup' && formData.password && (
-                    <div className="mt-2 p-3 rounded-lg bg-[#090F0D] border border-white/10 space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] font-mono">
-                        <span className="text-white/55">STRENGTH</span>
-                        <span
-                          className={cn(
-                            'font-bold uppercase',
-                            passwordStrength.score <= 2 ? 'text-rose-400' : passwordStrength.score <= 3 ? 'text-[#E4B169]' : 'text-emerald-400'
-                          )}
-                        >
-                          {passwordStrength.label}
-                        </span>
+                  {mode === 'signup' && (
+                    <div id="auth-password-help" className="pt-1 space-y-1">
+                      <div className="flex items-center justify-between text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+                        <span>Use 8+ chars with a number & symbol for best security.</span>
+                        {passwordStrength.label && (
+                          <span className="font-semibold shrink-0 ml-2" style={{ color: 'var(--ws-ink)' }}>
+                            {passwordStrength.label}
+                          </span>
+                        )}
                       </div>
-                      <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
-                        <div
-                          className={cn(
-                            'h-full transition-all duration-300',
-                            passwordStrength.score <= 2 ? 'bg-rose-500' : passwordStrength.score <= 3 ? 'bg-[#C68B3C]' : 'bg-emerald-400'
-                          )}
-                          style={{ width: `${passwordStrength.percent}%` }}
-                        />
-                      </div>
+                      {formData.password && (
+                        <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--ws-surface-tint)' }}>
+                          <div
+                            className="h-full transition-all duration-200 rounded-full"
+                            style={{
+                              width: `${passwordStrength.percent}%`,
+                              backgroundColor:
+                                passwordStrength.score <= 2
+                                  ? 'var(--ws-err-ink)'
+                                  : passwordStrength.score <= 3
+                                    ? 'var(--ws-gold)'
+                                    : 'var(--ws-ok-ink)',
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
 
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full h-11 mt-2 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold rounded-lg text-xs uppercase tracking-[0.12em] flex items-center justify-center gap-2"
-                >
+                {mode === 'signup' && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="auth-confirm-password" className="text-xs font-semibold block" style={{ color: 'var(--ws-ink-soft)' }}>
+                      Confirm password
+                    </label>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: 'var(--ws-ink-muted)' }} aria-hidden="true" />
+                      <input
+                        id="auth-confirm-password"
+                        name="confirmPassword"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
+                        placeholder="Repeat your password"
+                        value={formData.confirmPassword}
+                        aria-invalid={Boolean(errors.confirmPassword)}
+                        aria-describedby={errors.confirmPassword ? 'auth-confirm-error' : undefined}
+                        onChange={(e) => {
+                          setFormData((prev) => ({ ...prev, confirmPassword: e.target.value }));
+                          setErrors((prev) => ({ ...prev, confirmPassword: '' }));
+                        }}
+                        className={cn('ws-input pl-10 pr-12', errors.confirmPassword && 'border-[var(--ws-err-ink)]')}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        aria-label={showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'}
+                        className="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-lg"
+                        style={{ color: 'var(--ws-ink-muted)' }}
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                      </button>
+                    </div>
+                    {errors.confirmPassword && (
+                      <p id="auth-confirm-error" className="text-xs flex items-center gap-1" style={{ color: 'var(--ws-err-ink)' }}>
+                        <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" /> {errors.confirmPassword}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <button type="submit" disabled={loading} className="ws-btn-primary w-full mt-2">
                   {loading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      <span>Securing Session...</span>
+                      <span>Please wait…</span>
                     </>
                   ) : mode === 'login' ? (
-                    <span>Sign In to {portalContext.badge.split(' ')[0]}</span>
+                    <span>{portalContext.signInCta}</span>
                   ) : (
-                    <span>Create Account</span>
+                    <span>Create account</span>
                   )}
-                </Button>
+                </button>
               </form>
 
-              <div className="relative flex py-5 items-center">
-                <div className="flex-grow border-t border-white/10" />
-                <span className="flex-shrink mx-3 text-[10px] font-mono uppercase tracking-[0.16em] text-white/45">
-                  Or Continue With
-                </span>
-                <div className="flex-grow border-t border-white/10" />
+              <div className="flex items-center gap-3 my-5">
+                <div className="h-px flex-1" style={{ backgroundColor: 'var(--ws-border)' }} />
+                <span className="text-xs" style={{ color: 'var(--ws-ink-muted)' }}>or</span>
+                <div className="h-px flex-1" style={{ backgroundColor: 'var(--ws-border)' }} />
               </div>
 
               <button
                 type="button"
+                disabled={loading}
                 onClick={handleGoogleLogin}
-                className="w-full h-11 rounded-lg border border-white/15 bg-[#090F0D] hover:bg-white/5 text-[#FAF9F6] font-semibold transition-colors flex items-center justify-center gap-2.5 text-xs sm:text-sm"
+                className="ws-btn-secondary w-full"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -603,124 +936,190 @@ export default function Auth() {
                 <span>Continue with Google</span>
               </button>
 
-              <div className="mt-6 pt-5 border-t border-white/10 flex flex-col items-center justify-center gap-1.5">
-                <div className="flex items-center gap-2 text-[10px] font-mono text-white/55">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
-                  <span>ENCRYPTED BY NEON BETTER AUTH · TLS 1.3</span>
-                </div>
-                <p className="text-[11px] text-white/45 text-center">
-                  By continuing, you agree to <Link to="/terms" className="underline hover:text-white">Terms</Link> and <Link to="/privacy" className="underline hover:text-white">Privacy Policy</Link>.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: Destination OS Architecture Panel */}
-          <div className="hidden lg:flex lg:col-span-6 flex-col justify-between rounded-2xl overflow-hidden border border-white/15 bg-[#101916] p-8 relative">
-            <div
-              className="absolute inset-0 bg-cover bg-center opacity-35"
-              style={{ backgroundImage: "url('/images/planner_hero.webp')" }}
-              aria-hidden="true"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#090F0D] via-[#090F0D]/80 to-[#090F0D]/55" aria-hidden="true" />
-
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 text-[#E4B169] font-mono text-[10px] uppercase tracking-[0.16em]">
-                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Kashmir Destination OS</span>
-              </span>
-              <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/60">
-                34.08°N · 74.79°E
-              </span>
-            </div>
-
-            <div className="relative z-10 space-y-6 my-auto py-8">
-              <h2 className="dds-os-display text-4xl xl:text-5xl text-[#FAF9F6] leading-[0.96] uppercase">
-                One Account.<br />
-                Every Valley<br />
-                Workspace<span className="text-[#E4B169]">.</span>
-              </h2>
-              <p className="text-sm text-white/75 max-w-md leading-relaxed">
-                Tenant-isolated access across traveler bookings, verified B2B operator exchanges, hospitality CRS desks, and mountain fleet dispatch.
+              <p className="text-xs text-center mt-6 leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
+                By continuing, you agree to our{' '}
+                <Link to="/terms" className="underline hover:opacity-80">Terms</Link> and{' '}
+                <Link to="/privacy" className="underline hover:opacity-80">Privacy Policy</Link>.
               </p>
-
-              <div className="grid grid-cols-1 gap-3 pt-2">
-                {[
-                  { icon: Briefcase, title: 'B2B Tariff & Quote Exchange', desc: 'Verified supplier contracts with itemized GST and net rates.' },
-                  { icon: Shield, title: 'Neon Better Auth & JWKS', desc: 'Role-checked sessions protecting customer and partner data.' },
-                  { icon: Zap, title: 'Corridor & Pass Telemetry', desc: 'Direct access to live NH44 status and seasonal guidance.' },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div key={item.title} className="flex items-start gap-3 p-3.5 rounded-xl bg-[#090F0D]/75 border border-white/15 backdrop-blur-md">
-                      <Icon className="w-4 h-4 text-[#E4B169] shrink-0 mt-0.5" aria-hidden="true" />
-                      <div>
-                        <p className="text-xs font-semibold text-[#FAF9F6]">{item.title}</p>
-                        <p className="text-[11px] text-white/60 mt-0.5">{item.desc}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
+          </section>
 
-            <div className="relative z-10 pt-5 border-t border-white/15 flex items-center justify-between text-[11px] font-mono text-white/60">
-              <span>J&amp;K Tourism Registered</span>
-              <Link to="/vendor" className="text-[#E4B169] hover:underline">
+          {/* Right Column: Authentic Kashmir Editorial Panel */}
+          <aside className="hidden lg:flex lg:col-span-6 relative rounded-[28px] overflow-hidden min-h-[600px] flex-col justify-between p-10" style={{ boxShadow: 'var(--ws-shadow-hero)' }}>
+            <img
+              src="/images/kashmir/dal-1280.webp"
+              alt="Dal Lake wooden shikaras in morning mist, Srinagar"
+              width={1280}
+              height={853}
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(16, 23, 20, 0.34) 0%, rgba(16, 23, 20, 0.68) 54%, rgba(16, 23, 20, 0.94) 100%)',
+              }}
+            />
+
+            <div className="relative z-10 flex items-center justify-between text-[#FAF9F6]">
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#101714]/65 border border-white/20">
+                Verified Kashmir travel network
+              </span>
+              <Link to="/vendor" className="text-xs font-semibold underline hover:text-[#EFD59F]">
                 Partner Hub →
               </Link>
             </div>
-          </div>
+
+            <div className="relative z-10 space-y-6 text-[#FAF9F6]">
+              <h2 className="ws-display text-4xl xl:text-5xl font-semibold leading-[1.06]">
+                One account for every{' '}
+                <em className="ws-serif text-[#EFD59F]">Kashmir journey.</em>
+              </h2>
+              <p className="text-sm text-white/85 max-w-md leading-relaxed">
+                From houseboat stays and Gulmarg ski transfers to agency proposals and property operations — synced directly with our Srinagar desk.
+              </p>
+
+              <ul className="space-y-3 pt-2">
+                {[
+                  { title: 'Trips, quotes & vouchers', desc: 'Keep bookings, invoices, and driver updates in one calm workspace.' },
+                  { title: 'Role-protected access', desc: 'Separate workspaces for travelers, travel agents, hotels, and chauffeurs.' },
+                  { title: 'Seasonal travel guidance', desc: 'Weather estimates and verified operator advisories alongside your itinerary.' },
+                ].map((item) => (
+                  <li key={item.title} className="flex items-start gap-3">
+                    <CheckCircle2 className="w-4 h-4 text-[#EFD59F] shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-semibold text-white">{item.title}</p>
+                      <p className="text-xs text-white/80">{item.desc}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </aside>
         </div>
       </main>
 
-      {/* Forgot Password Modal */}
-      {forgotPasswordOpen && (
+      {/* Inline 2-step Password Recovery Modal */}
+      {recoveryOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={closeRecovery} aria-hidden="true" />
           <div
-            className="absolute inset-0 bg-black/80 backdrop-blur-md"
-            onClick={() => setForgotPasswordOpen(false)}
-          />
-          <div className="relative z-10 w-full max-w-md bg-[#101916] border border-white/15 p-6 sm:p-8 rounded-2xl text-[#FAF9F6]">
-            <h3 className="dds-os-display text-xl">Reset Your Password</h3>
-            <p className="text-xs text-white/60 mt-1.5 mb-5">
-              Enter your account email or contact Concierge Support (+91 9103798448) for assisted recovery.
-            </p>
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="recovery-title"
+            className="relative z-10 w-full max-w-md ws-card p-6 sm:p-8"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="recovery-title" className="ws-display text-2xl font-semibold" style={{ color: 'var(--ws-ink)' }}>
+                  {recoveryStep === 'request' ? 'Reset your password' : 'Enter verification code'}
+                </h2>
+                <p className="text-xs mt-1" style={{ color: 'var(--ws-ink-muted)' }}>
+                  {recoveryStep === 'request'
+                    ? 'We will send a 6-digit recovery code to your registered email address.'
+                    : `Check ${recoveryEmail} for the 6-digit code and choose a new password.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeRecovery}
+                aria-label="Close password reset dialog"
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                style={{ color: 'var(--ws-ink-muted)', backgroundColor: 'var(--ws-surface-soft)' }}
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
 
-            <form onSubmit={handleForgotPassword} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold text-white/75">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" aria-hidden="true" />
-                  <Input
+            {recoveryError && (
+              <div
+                role="alert"
+                className="mt-4 p-3 rounded-xl text-xs border flex items-start gap-2"
+                style={{ backgroundColor: 'var(--ws-err-bg)', color: 'var(--ws-err-ink)', borderColor: 'transparent' }}
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{recoveryError}</span>
+              </div>
+            )}
+
+            {recoveryNotice && (
+              <div
+                className="mt-4 p-3 rounded-xl text-xs flex items-start gap-2"
+                style={{ backgroundColor: 'var(--ws-ok-bg)', color: 'var(--ws-ok-ink)' }}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{recoveryNotice}</span>
+              </div>
+            )}
+
+            {recoveryStep === 'request' ? (
+              <form onSubmit={handleRequestRecovery} noValidate className="mt-5 space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="recovery-email" className="text-xs font-semibold block" style={{ color: 'var(--ws-ink-soft)' }}>
+                    Email address
+                  </label>
+                  <input
+                    id="recovery-email"
                     type="email"
-                    placeholder="partner@kashmircurators.com"
-                    value={resetEmail}
-                    onChange={(e) => setResetEmail(e.target.value)}
-                    className="pl-10 h-11 text-sm bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/35 rounded-lg"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={recoveryEmail}
+                    onChange={(e) => setRecoveryEmail(e.target.value)}
+                    className="ws-input px-3.5"
                   />
                 </div>
-              </div>
-
-              <div className="flex gap-2.5 pt-1">
-                <Button
-                  type="button"
-                  onClick={() => setForgotPasswordOpen(false)}
-                  variant="outline"
-                  className="flex-1 border-white/15 text-white/80 hover:bg-white/5 rounded-lg text-xs h-11"
-                >
-                  Close
-                </Button>
-                <Button
-                  type="submit"
-                  className="flex-1 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold rounded-lg text-xs h-11"
-                >
-                  Send Recovery
-                </Button>
-              </div>
-            </form>
+                <div className="flex gap-2.5">
+                  <button type="button" onClick={closeRecovery} className="ws-btn-secondary flex-1">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={recoveryBusy} className="ws-btn-primary flex-1">
+                    {recoveryBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : 'Send code'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleCompleteRecovery} noValidate className="mt-5 space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="recovery-code" className="text-xs font-semibold block" style={{ color: 'var(--ws-ink-soft)' }}>
+                    6-digit code
+                  </label>
+                  <input
+                    id="recovery-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={recoveryCode}
+                    onChange={(e) => setRecoveryCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="ws-input px-3.5 tracking-[0.25em] ws-num"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="recovery-new-password" className="text-xs font-semibold block" style={{ color: 'var(--ws-ink-soft)' }}>
+                    New password
+                  </label>
+                  <input
+                    id="recovery-new-password"
+                    type="password"
+                    autoComplete="new-password"
+                    placeholder="At least 6 characters"
+                    value={recoveryNewPassword}
+                    onChange={(e) => setRecoveryNewPassword(e.target.value)}
+                    className="ws-input px-3.5"
+                  />
+                </div>
+                <div className="flex gap-2.5">
+                  <button type="button" onClick={() => setRecoveryStep('request')} className="ws-btn-secondary flex-1">
+                    Resend
+                  </button>
+                  <button type="submit" disabled={recoveryBusy} className="ws-btn-primary flex-1">
+                    {recoveryBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : 'Update password'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

@@ -663,7 +663,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                           </span>
                         )}
 
-                        <span className={`text-[10px] font-bold ${room.housekeeping === 'CLEAN' ? 'text-emerald-500' : 'text-rose-500'}`}>
+                        <span className={`text-[10px] font-bold ${room.housekeeping === 'CLEAN' || room.housekeeping === 'INSPECTED' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                           {room.housekeeping}
                         </span>
                       </div>

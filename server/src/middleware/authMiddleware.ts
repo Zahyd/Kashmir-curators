@@ -160,6 +160,49 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
     }
   }
 
+  // 1b. Hashed B2B Enterprise API Key check (kcb2b_live_*) — scoped to API feed read-only
+  const b2bKeyCandidate = candidates.find(c => c.startsWith('kcb2b_live_'));
+  if (b2bKeyCandidate && /^\/api\/agents\/api-feed(\?|$)/.test(req.originalUrl || '')) {
+    try {
+      const cryptoMod = await import('crypto');
+      const incomingHash = cryptoMod.createHash('sha256').update(b2bKeyCandidate).digest('hex');
+      const orgs = await p.organization.findMany({
+        where: { status: 'ACTIVE', tier: 'ENTERPRISE' },
+        select: { id: true, name: true, tier: true, settings: true },
+      });
+      const matchedOrg = orgs.find((org: any) => {
+        try {
+          const parsed = typeof org.settings === 'string' ? JSON.parse(org.settings || '{}') : (org.settings || {});
+          if (!parsed?.apiKeyHash) return false;
+          const a = Buffer.from(String(parsed.apiKeyHash), 'hex');
+          const b = Buffer.from(incomingHash, 'hex');
+          return a.length > 0 && a.length === b.length && cryptoMod.timingSafeEqual(a, b);
+        } catch {
+          return false;
+        }
+      });
+      if (matchedOrg) {
+        const owner = await p.agentProfile.findFirst({
+          where: { organizationId: matchedOrg.id, status: 'APPROVED' },
+          select: { userId: true },
+        });
+        req.user = {
+          id: owner?.userId || matchedOrg.id,
+          name: matchedOrg.name,
+          role: 'agent',
+          organizationId: matchedOrg.id,
+          isApiKeyAuth: true,
+        };
+        syncTenantContext(req);
+        return next();
+      }
+      return res.status(401).json({ error: 'Invalid or revoked B2B API key.' });
+    } catch (err) {
+      console.error('[AuthMiddleware] B2B API key check error:', err);
+      return res.status(500).json({ error: 'API key verification failed.' });
+    }
+  }
+
   // 2. Dev environment bypass tokens (strictly disabled in production)
   if (!isProduction) {
     const devToken = candidates.find(c => c === 'dev_admin_token' || c === 'dev_token' || c.startsWith('dev_'));

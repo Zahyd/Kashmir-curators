@@ -767,11 +767,17 @@ export const getSeasonalRates = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   const categoryId = normalizeHotelId(req.query.categoryId);
   try {
+    if (hotelId && !canAccessScopedHotel(req.user, hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key scope excludes this property' });
+    }
+    const { where: scopedHotelWhere, denied } = resolveScopedHotelWhere(
+      { hotel: withStrictTenantScope({}, req.tenantId) },
+      req.user,
+      hotelId && !categoryId ? hotelId : null
+    );
+    if (denied) return res.status(403).json({ error: 'Forbidden: Property outside scope' });
     const where: any = {
-      category: {
-        hotel: withStrictTenantScope({}, req.tenantId),
-        ...(hotelId && !categoryId ? { hotelId } : {}),
-      },
+      category: scopedHotelWhere,
     };
     if (categoryId) {
       where.categoryId = categoryId;
@@ -1458,7 +1464,13 @@ export const createVendorSettlement = async (req: any, res: Response) => {
 
     const numericAmount = Number(amount);
     const numericCommission = Number(commissionDues || 0);
-    const numericNetPaid = netPaid !== undefined ? Number(netPaid) : Math.max(0, numericAmount - numericCommission);
+    if (!Number.isFinite(numericAmount) || numericAmount < 0 || !Number.isFinite(numericCommission) || numericCommission < 0) {
+      return res.status(400).json({ error: 'Settlement amount and commission must be non-negative numbers.' });
+    }
+    if (numericCommission > numericAmount) {
+      return res.status(400).json({ error: 'Commission cannot exceed the gross settlement amount.' });
+    }
+    const numericNetPaid = Math.max(0, numericAmount - numericCommission);
 
     const settlement = await prisma.vendorSettlement.create({
       data: {
@@ -1526,9 +1538,19 @@ export const updateVendorSettlement = async (req: any, res: Response) => {
     }
 
     const updateData: any = {};
-    if (amount !== undefined) updateData.amount = Number(amount);
-    if (commissionDues !== undefined) updateData.commissionDues = Number(commissionDues);
-    if (netPaid !== undefined) updateData.netPaid = Number(netPaid);
+    const nextAmount = amount !== undefined ? Number(amount) : Number(existing.amount || 0);
+    const nextCommission = commissionDues !== undefined ? Number(commissionDues) : Number(existing.commissionDues || 0);
+    if (!Number.isFinite(nextAmount) || nextAmount < 0 || !Number.isFinite(nextCommission) || nextCommission < 0) {
+      return res.status(400).json({ error: 'Settlement amount and commission must be non-negative numbers.' });
+    }
+    if (nextCommission > nextAmount) {
+      return res.status(400).json({ error: 'Commission cannot exceed the gross settlement amount.' });
+    }
+    if (amount !== undefined) updateData.amount = nextAmount;
+    if (commissionDues !== undefined) updateData.commissionDues = nextCommission;
+    if (amount !== undefined || commissionDues !== undefined || netPaid !== undefined) {
+      updateData.netPaid = Math.max(0, nextAmount - nextCommission);
+    }
     if (status !== undefined) updateData.status = status;
     if (transactionRef !== undefined) updateData.transactionRef = transactionRef ? String(transactionRef).trim() : null;
     if (payoutDate !== undefined) updateData.payoutDate = new Date(payoutDate);
@@ -1607,11 +1629,17 @@ export const deleteVendorSettlement = async (req: any, res: Response) => {
 export const getHotelReviews = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    if (hotelId && !canAccessScopedHotel(req.user, hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key scope excludes this property' });
+    }
+    const { where, denied } = resolveScopedHotelWhere(
+      { hotel: withStrictTenantScope({}, req.tenantId) },
+      req.user,
+      hotelId
+    );
+    if (denied) return res.status(403).json({ error: 'Forbidden: Property outside scope' });
     const reviews = await prisma.hotelReview.findMany({
-      where: {
-        hotel: withStrictTenantScope({}, req.tenantId),
-        ...(hotelId ? { hotelId } : {}),
-      },
+      where,
       orderBy: { createdAt: 'desc' },
     });
     res.json(reviews);
@@ -1629,8 +1657,8 @@ export const createHotelReview = async (req: any, res: Response) => {
     }
     const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, hotel.organizationId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant review creation denied' });
+    if (!canAccessTenantRecord(req, hotel.organizationId) || !canAccessScopedHotel(req.user, cleanHotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant or out-of-scope review creation denied' });
     }
 
     const numericRating = Number(rating || 5);
@@ -1831,7 +1859,10 @@ export const deleteHousekeepingTask = async (req: any, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant housekeeping deletion denied' });
     }
 
-    await prisma.housekeepingTask.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      const deleted = await tx.housekeepingTask.delete({ where: { id } });
+      await syncHousekeeping(tx, { ...deleted, status: 'CLEAN' });
+    });
 
     const payload = {
       type: 'DELETE',
@@ -1860,11 +1891,17 @@ export const deleteHousekeepingTask = async (req: any, res: Response) => {
 export const getWinterOpsStatus = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    if (hotelId && !canAccessScopedHotel(req.user, hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key scope excludes this property' });
+    }
+    const { where, denied } = resolveScopedHotelWhere(
+      { hotel: withStrictTenantScope({}, req.tenantId) },
+      req.user,
+      hotelId
+    );
+    if (denied) return res.status(403).json({ error: 'Forbidden: Property outside scope' });
     const log = await prisma.winterOpsLog.findFirst({
-      where: {
-        hotel: withStrictTenantScope({}, req.tenantId),
-        ...(hotelId ? { hotelId } : {}),
-      },
+      where,
       orderBy: { createdAt: 'desc' },
     });
 
@@ -1880,11 +1917,17 @@ export const getWinterOpsStatus = async (req: any, res: Response) => {
 export const getWinterOpsLogs = async (req: any, res: Response) => {
   const hotelId = normalizeHotelId(req.query.hotelId);
   try {
+    if (hotelId && !canAccessScopedHotel(req.user, hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key scope excludes this property' });
+    }
+    const { where, denied } = resolveScopedHotelWhere(
+      { hotel: withStrictTenantScope({}, req.tenantId) },
+      req.user,
+      hotelId
+    );
+    if (denied) return res.status(403).json({ error: 'Forbidden: Property outside scope' });
     const logs = await prisma.winterOpsLog.findMany({
-      where: {
-        hotel: withStrictTenantScope({}, req.tenantId),
-        ...(hotelId ? { hotelId } : {}),
-      },
+      where,
       include: { hotel: { select: { id: true, name: true } } },
       orderBy: { createdAt: 'desc' },
       take: 25,
@@ -1917,8 +1960,8 @@ export const updateWinterOpsStatus = async (req: any, res: Response) => {
     }
     const hotel = await prisma.hotel.findUnique({ where: { id: cleanHotelId } });
     if (!hotel) return res.status(404).json({ error: 'Hotel not found' });
-    if (!canAccessTenantRecord(req, hotel.organizationId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant winter ops log denied' });
+    if (!canAccessTenantRecord(req, hotel.organizationId) || !canAccessScopedHotel(req.user, cleanHotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant or out-of-scope winter ops log denied' });
     }
 
     const log = await prisma.winterOpsLog.create({
@@ -1969,8 +2012,8 @@ export const patchWinterOpsLog = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Winter ops log not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant winter ops update denied' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant or out-of-scope winter ops update denied' });
     }
 
     const {
@@ -2034,8 +2077,8 @@ export const deleteWinterOpsLog = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!existing) return res.status(404).json({ error: 'Winter ops log not found' });
-    if (!canAccessTenantRecord(req, existing.hotel?.organizationId)) {
-      return res.status(403).json({ error: 'Forbidden: Cross-tenant winter ops deletion denied' });
+    if (!canAccessTenantRecord(req, existing.hotel?.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant or out-of-scope winter ops deletion denied' });
     }
 
     await prisma.winterOpsLog.delete({ where: { id } });
