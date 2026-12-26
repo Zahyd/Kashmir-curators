@@ -71,15 +71,15 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
 
   if (!metrics && isLoading) {
     return (
-      <div className="space-y-6 min-h-[420px]">
+      <div className="space-y-6 min-h-[620px]">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((idx) => (
-            <div key={idx} className="h-[132px] rounded-2xl border border-border/60 bg-card/60 animate-pulse p-6" />
+            <div key={idx} className="h-[136px] rounded-2xl border border-border/60 bg-card/60 animate-pulse p-6" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="h-[340px] rounded-2xl border border-border/60 bg-card/60 animate-pulse" />
-          <div className="h-[340px] rounded-2xl border border-border/60 bg-card/60 animate-pulse" />
+          <div className="h-[460px] rounded-2xl border border-border/60 bg-card/60 animate-pulse" />
+          <div className="h-[460px] rounded-2xl border border-border/60 bg-card/60 animate-pulse" />
         </div>
       </div>
     );
@@ -108,11 +108,11 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
   const stagesToRender = [...PRIMARY_FUNNEL_STAGES, ...visibleClosedStages];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-h-[620px]">
       {/* 4 Primary KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Pipeline Inquiries */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
+        <Card className="min-h-[136px] rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Total Inquiries
@@ -134,7 +134,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         </Card>
 
         {/* Active Pipeline Value */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
+        <Card className="min-h-[136px] rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Active Pipeline Value
@@ -154,7 +154,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         </Card>
 
         {/* Confirmed Revenue */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
+        <Card className="min-h-[136px] rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Confirmed Revenue
@@ -174,7 +174,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         </Card>
 
         {/* Conversion Rate */}
-        <Card className="rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
+        <Card className="min-h-[136px] rounded-2xl border-border/60 bg-card shadow-sm hover:border-[#C68B3C]/30 transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Conversion Rate
@@ -199,7 +199,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
       {/* Pipeline Stage Distribution & Destination Analytics */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Stage Progression Funnel */}
-        <Card className="rounded-2xl border-border/60 bg-card p-5 space-y-4">
+        <Card className="min-h-[460px] rounded-2xl border-border/60 bg-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
@@ -233,7 +233,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
         </Card>
 
         {/* Destination Analytics */}
-        <Card className="rounded-2xl border-border/60 bg-card p-5 space-y-4">
+        <Card className="min-h-[460px] rounded-2xl border-border/60 bg-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
               <Compass className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
