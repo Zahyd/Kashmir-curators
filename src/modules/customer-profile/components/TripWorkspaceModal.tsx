@@ -1,167 +1,190 @@
-import React, { useState } from 'react';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle 
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { 
-  Building, 
-  Car, 
-  Calendar, 
-  MapPin, 
-  Clock, 
-  CheckCircle2, 
-  ShieldCheck, 
-  FileText, 
-  Phone, 
-  Sparkles, 
-  Navigation, 
-  Ticket, 
-  ExternalLink,
-  ChevronRight,
-  Info,
-  Compass,
+import React, { useEffect, useState } from 'react';
+import {
+  Building,
+  Car,
+  Calendar,
+  MapPin,
+  ShieldCheck,
+  FileText,
+  Phone,
+  Navigation,
+  Users,
+  Loader2,
+  Plus,
+  Trash2,
   CreditCard,
-  X
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { CustomerBooking } from '../types';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { toast } from 'sonner';
+import {
+  extractBookingDestination,
+  formatInr,
+  formatIstTimestamp,
+  formatShortIstDate,
+} from '../journeyEngine';
+import { fetchTravelerTripDetails, saveTravelerCompanions } from '../services/travelerApi';
+import type { CustomerBooking, TravelerTripDetails, TripCompanion } from '../types';
 
 interface TripWorkspaceModalProps {
   booking: CustomerBooking | null;
+  token: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onShowSlip: (slip: { type: 'hotel' | 'flight' | 'cab'; booking: any }) => void;
-  onShowSafetyCard: (bookingId?: string) => void;
-  onOpenDriverTracking?: () => void;
-  onNavigateToConcierge?: (contextMsg?: string) => void;
+  onShowSlip: (slip: { type: 'hotel' | 'flight' | 'cab'; booking: CustomerBooking }) => void;
+  onShowSafetyCard: (bookingId: string) => void;
+  onOpenDriverTracking: (booking: CustomerBooking) => void;
 }
+
+type ModalSubTab = 'overview' | 'stays' | 'transport' | 'itinerary' | 'companions' | 'documents';
 
 export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
   booking,
+  token,
   open,
   onOpenChange,
   onShowSlip,
   onShowSafetyCard,
   onOpenDriverTracking,
-  onNavigateToConcierge
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'timeline' | 'stays' | 'chauffeur' | 'itinerary' | 'documents'>('timeline');
+  const [activeTab, setActiveTab] = useState<ModalSubTab>('overview');
+  const [details, setDetails] = useState<TravelerTripDetails | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [companions, setCompanions] = useState<TripCompanion[]>([]);
+  const [newName, setNewName] = useState('');
+  const [newRelation, setNewRelation] = useState('');
+  const [newAgeGroup, setNewAgeGroup] = useState<TripCompanion['ageGroup']>('ADULT');
+  const [savingCompanions, setSavingCompanions] = useState(false);
+
+  const bookingId = booking?.id;
+  const bookingType = booking?.type;
+  useEffect(() => {
+    if (!open || !bookingId || !token) return;
+    const ctrl = new AbortController();
+    setLoading(true);
+    setError(null);
+    setActiveTab(bookingType === 'cab' ? 'transport' : bookingType === 'hotel' ? 'stays' : 'overview');
+    fetchTravelerTripDetails(token, bookingId, ctrl.signal)
+      .then((res) => {
+        setDetails(res);
+        setCompanions(res.companions || []);
+      })
+      .catch((err) => {
+        if ((err as Error)?.name === 'AbortError') return;
+        setError(err instanceof Error ? err.message : 'Unable to load trip records.');
+      })
+      .finally(() => setLoading(false));
+    return () => ctrl.abort();
+  }, [open, bookingId, bookingType, token]);
 
   if (!booking) return null;
 
-  const isConfirmed = booking.status === 'confirmed';
-  const isCompleted = booking.status === 'completed';
-  const isPending = booking.status === 'pending';
-
-  // Extract or synthesize itinerary timeline
-  const itinerarySteps = [
-    {
-      day: 1,
-      title: 'Arrival in Srinagar & Dal Lake Houseboat Check-in',
-      desc: 'Private airport greeting by your dedicated chauffeur. Transfer to premium luxury houseboat with welcome kahwa and sunset shikara cruise.',
-      status: isCompleted ? 'completed' : 'current'
-    },
-    {
-      day: 2,
-      title: 'Mughal Heritage Gardens & Old City Artisan Walk',
-      desc: 'Exploration of Nishat Bagh, Shalimar Bagh, Pari Mahal, and historic Downtown Srinagar pashmina weaving ateliers.',
-      status: isCompleted ? 'completed' : 'upcoming'
-    },
-    {
-      day: 3,
-      title: 'Scenic Highlands of Gulmarg & Gondola Excursion',
-      desc: 'Drive through Tangmarg pine forests to Gulmarg. Phase 1 & Phase 2 Gondola ride up to Apharwat Peak at 14,000 ft.',
-      status: isCompleted ? 'completed' : 'upcoming'
-    },
-    {
-      day: 4,
-      title: 'Lidder Valley of Pahalgam & Betaab Meadows',
-      desc: 'En-route Saffron fields of Pampore and Awantipora ruins. Check-in to riverside mountain lodge in Pahalgam.',
-      status: isCompleted ? 'completed' : 'upcoming'
-    },
-    {
-      day: 5,
-      title: 'Aru Valley Exploration & Departure Escort',
-      desc: 'Morning pony trail to Baisaran mini-Switzerland followed by luxury chauffeur transfer to Srinagar International Airport.',
-      status: isCompleted ? 'completed' : 'upcoming'
-    }
+  const isStandaloneCab = booking.type === 'cab';
+  const isStandaloneHotel = booking.type === 'hotel';
+  const tabs: Array<{ id: ModalSubTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'overview', label: 'Summary', icon: FileText },
+    ...(!isStandaloneCab ? [{ id: 'stays' as const, label: 'Stays', icon: Building }] : []),
+    ...(!isStandaloneHotel ? [{ id: 'transport' as const, label: 'Transport', icon: Car }] : []),
+    ...(!isStandaloneCab && !isStandaloneHotel ? [{ id: 'itinerary' as const, label: 'Itinerary', icon: Calendar }] : []),
+    { id: 'companions', label: 'Companions', icon: Users },
+    { id: 'documents', label: 'Vouchers', icon: ShieldCheck },
   ];
+
+  const handleAddCompanion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || !token) return;
+    const updated = [...companions, { name: newName.trim(), relation: newRelation.trim() || undefined, ageGroup: newAgeGroup }];
+    setSavingCompanions(true);
+    try {
+      const saved = await saveTravelerCompanions(token, booking.id, updated);
+      setCompanions(saved.companions);
+      setNewName('');
+      setNewRelation('');
+      toast.success('Companion saved to this trip.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save companion.');
+    } finally {
+      setSavingCompanions(false);
+    }
+  };
+
+  const handleRemoveCompanion = async (idx: number) => {
+    if (!token) return;
+    const updated = companions.filter((_, i) => i !== idx);
+    setSavingCompanions(true);
+    try {
+      const saved = await saveTravelerCompanions(token, booking.id, updated);
+      setCompanions(saved.companions);
+      toast.success('Companion removed.');
+    } catch {
+      toast.error('Could not update companions.');
+    } finally {
+      setSavingCompanions(false);
+    }
+  };
+
+  const itineraryDays = details?.itineraryDays || [];
+  const hotelReservations = details?.hotelReservations || [];
+  const cabReservations = details?.cabReservations || [];
+  const payments = details?.payments || [];
+  const destination = extractBookingDestination(booking);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto bg-slate-950 text-white border border-white/10 rounded-3xl p-0 shadow-2xl scrollbar-thin scrollbar-thumb-white/10">
-        {/* Hero Header Banner */}
-        <div className="relative pt-8 pb-6 px-6 md:px-8 bg-gradient-to-br from-slate-900 via-slate-900/90 to-amber-950/20 border-b border-white/10 overflow-hidden">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-[var(--dds-accent-saffron-soft)] rounded-full blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Badge className={cn("text-[9px] font-bold uppercase px-2.5 py-0.5 tracking-wider",
-                  isConfirmed ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' :
-                  isCompleted ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' :
-                  isPending ? 'bg-[#C68B3C]/20 text-[#E4B169] border-[#C68B3C]/30' :
-                  'bg-red-500/20 text-red-400 border-red-500/30'
-                )}>
-                  {booking.status}
-                </Badge>
-                <span className="font-mono text-xs text-white/50">
-                  Ref: #{booking.id.slice(-6).toUpperCase()}
-                </span>
-                <span className="text-[10px] text-white/40">• Booked {new Date(booking.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-              </div>
-
-              <h2 className="text-xl md:text-2xl font-display font-bold text-white tracking-tight">
-                {booking.itemName}
-              </h2>
-
-              <p className="text-white/60 text-xs md:text-sm mt-1 flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#E4B169]" />
-                <span>Valley of Kashmir • Kashmir Curators Srinagar Operations Desk</span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                size="sm"
-                variant="gold"
-                onClick={() => onShowSafetyCard(booking.id)}
-                className="h-9 px-3.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 gap-1.5 shadow-md shadow-emerald-500/20"
+      <DialogContent className="tos-dialog max-w-4xl max-h-[90vh] overflow-y-auto p-0">
+        <div
+          className="p-6 sm:p-7 border-b space-y-4"
+          style={{ background: 'var(--tos-surface-soft)', borderColor: 'var(--tos-border)' }}
+        >
+          <DialogHeader className="text-left space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="tos-pill tos-pill-neutral font-mono">
+                #{booking.id.slice(0, 8).toUpperCase()}
+              </span>
+              <span
+                className={`tos-pill ${
+                  booking.paymentUnderReview
+                    ? 'tos-pill-warn'
+                    : booking.status === 'confirmed'
+                      ? 'tos-pill-ok'
+                      : ['cancelled', 'refunded'].includes(booking.status)
+                        ? 'tos-pill-err'
+                        : 'tos-pill-warn'
+                }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Offline Safety Pass</span>
-              </Button>
+                {booking.paymentUnderReview ? 'Payment under review' : booking.status.replace(/_/g, ' ')}
+              </span>
             </div>
-          </div>
+            <DialogTitle className="tos-display text-2xl font-semibold" style={{ color: 'var(--tos-ink)' }}>
+              {booking.itemName}
+            </DialogTitle>
+            <p className="text-xs sm:text-sm flex flex-wrap items-center gap-3" style={{ color: 'var(--tos-ink-muted)' }}>
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                {destination}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                {formatShortIstDate(booking.details?.checkIn || booking.bookingDate)}
+              </span>
+              <span className="tos-num font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                {formatInr(booking.totalAmount)}
+              </span>
+            </p>
+          </DialogHeader>
 
-          {/* Sub Navigation Bar inside Modal */}
-          <div className="flex items-center gap-2 mt-6 overflow-x-auto scrollbar-none border-t border-white/5 pt-4">
-            {[
-              { id: 'timeline', label: 'Journey Timeline', icon: Compass },
-              { id: 'stays', label: 'Resorts & Stays', icon: Building },
-              { id: 'chauffeur', label: 'Chauffeur & Fleet', icon: Car },
-              { id: 'itinerary', label: 'Day-by-Day Route', icon: Calendar },
-              { id: 'documents', label: 'Vouchers & Passes', icon: FileText }
-            ].map(tab => {
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {tabs.map((tab) => {
               const Icon = tab.icon;
-              const isActive = activeSubTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveSubTab(tab.id as any)}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0",
-                    isActive
-                      ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow-md "
-                      : "bg-slate-900/60 text-slate-300 hover:text-white hover:bg-white/5 border border-white/5"
-                  )}
+                  data-active={activeTab === tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className="tos-tab-chip"
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{tab.label}</span>
                 </button>
               );
@@ -169,332 +192,381 @@ export const TripWorkspaceModal: React.FC<TripWorkspaceModalProps> = ({
           </div>
         </div>
 
-        {/* Tab Content Body */}
-        <div className="p-6 md:p-8 space-y-6 text-left">
-          {/* 1. TIMELINE SUB-TAB */}
-          {activeSubTab === 'timeline' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-[#E4B169]" />
-                  <span>Chronological Journey Progression</span>
-                </h3>
-                <span className="text-xs text-white/40">5 Days • 4 Destinations</span>
-              </div>
-
-              <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-white/10">
-                {itinerarySteps.map((step) => {
-                  const isCurrent = step.status === 'current';
-                  const isDone = step.status === 'completed';
-
-                  return (
-                    <div key={step.day} className="relative group">
-                      <div className={cn(
-                        "absolute -left-6 top-1 w-5 h-5 rounded-full flex items-center justify-center border-2",
-                        isDone ? "bg-emerald-500 border-emerald-400 text-slate-950" :
-                        isCurrent ? "bg-amber-500 border-amber-400 text-slate-950 animate-pulse" :
-                        "bg-slate-900 border-white/20 text-white/40"
-                      )}>
-                        {isDone ? <CheckCircle2 className="w-3 h-3" /> : <span className="text-[9px] font-bold">{step.day}</span>}
-                      </div>
-
-                      <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-4 group-hover:border-[#C68B3C]/30 transition-all shadow-md">
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[10px] font-bold uppercase text-[#E4B169] tracking-wider">
-                            Day {step.day} Milestone
-                          </span>
-                          <Badge className={cn("text-[9px] font-bold uppercase px-2 py-0",
-                            isDone ? "bg-emerald-500/20 text-emerald-400" :
-                            isCurrent ? "bg-[#C68B3C]/20 text-[#E4B169]" : "bg-white/5 text-white/40"
-                          )}>
-                            {isDone ? 'Completed' : isCurrent ? 'Active Leg' : 'Upcoming'}
-                          </Badge>
-                        </div>
-                        <h4 className="text-sm font-bold text-white mb-1">{step.title}</h4>
-                        <p className="text-xs text-white/50 leading-relaxed">{step.desc}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+        <div className="p-6 sm:p-7 text-left space-y-5">
+          {loading ? (
+            <div className="py-12 flex flex-col items-center gap-2 text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
+              <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'var(--tos-accent-ink)' }} />
+              <span>Loading verified booking records…</span>
             </div>
-          )}
-
-          {/* 2. STAYS & ACCOMMODATIONS SUB-TAB */}
-          {activeSubTab === 'stays' && (() => {
-            const d = booking.details || {};
-            const stayName = d.hotelName || d.propertyName || (booking.type === 'hotel' ? booking.itemName : '');
-            const roomCat = d.roomType || d.roomCategory || 'Assigned by Hospitality Desk';
-            const mealPlan = d.mealPlan || 'Per Package Inclusions';
-            const location = d.location || d.destination || 'Kashmir Valley';
-            const crsCode = d.confirmationCode || d.crsCode || `#KC-${booking.id.slice(-6).toUpperCase()}`;
-            const nights = d.nights || d.duration || 'Scheduled Stay';
-
-            return (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                    <Building className="w-4 h-4 text-[#E4B169]" />
-                    <span>Reserved Accommodations & Stays</span>
-                  </h3>
-                  <span className={cn("text-xs font-bold", stayName ? "text-emerald-400" : "text-[#E4B169]")}>
-                    {stayName ? '✓ Linked to Booking Record' : 'Curator Assigning Property'}
-                  </span>
-                </div>
-
-                {stayName ? (
-                  <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-5 shadow-lg relative overflow-hidden group">
-                    <div className="flex items-center justify-between mb-3">
-                      <Badge className="bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border-[#C68B3C]/25 text-[9px] font-bold uppercase">
-                        Verified Reservation
-                      </Badge>
-                      <span className="text-xs font-mono text-white/40">{nights}</span>
-                    </div>
-
-                    <h4 className="font-extrabold text-base text-white group-hover:text-[#E4B169] transition-colors">
-                      {stayName}
-                    </h4>
-                    <p className="text-xs text-white/50 mt-1">{location}</p>
-
-                    <div className="mt-4 pt-4 border-t border-white/5 grid grid-cols-2 gap-3 text-xs">
-                      <div>
-                        <span className="text-[10px] text-white/40 block">Room Category</span>
-                        <span className="font-bold text-white">{roomCat}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-white/40 block">Meal Plan</span>
-                        <span className="font-bold text-[#E4B169]">{mealPlan}</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 flex items-center justify-between border-t border-white/5">
-                      <span className="text-[10px] text-white/40 font-mono">Ref: {crsCode}</span>
-                      <Button
-                        size="sm"
-                        onClick={() => onShowSlip({ type: 'hotel', booking })}
-                        className="h-8 px-3 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5"
-                      >
-                        <Ticket className="w-3.5 h-3.5" />
-                        <span>View Voucher</span>
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-slate-900/60 border border-dashed border-white/15 rounded-2xl p-6 text-center space-y-3">
-                    <Building className="w-8 h-8 text-[#E4B169]/60 mx-auto" />
-                    <div>
-                      <h4 className="text-sm font-bold text-white">Hotel Allocation In Progress</h4>
-                      <p className="text-xs text-white/50 max-w-md mx-auto mt-1">
-                        Your stay block for <span className="text-white font-semibold">{booking.itemName}</span> is being finalized by our Hospitality Operations Desk. Once confirmed, your CRS code and room details will sync here automatically.
+          ) : error ? (
+            <div role="alert" className="tos-card-soft p-4 text-sm" style={{ color: 'var(--tos-err-ink)' }}>
+              {error}
+            </div>
+          ) : (
+            <>
+              {activeTab === 'overview' && (
+                <div className="space-y-4">
+                  {details?.acceptedQuote && (
+                    <div className="tos-card-soft p-4 space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--tos-gold-ink)' }}>
+                        Accepted quotation
                       </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      onClick={() => onShowSlip({ type: 'hotel', booking })}
-                      className="h-8 px-4 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5"
-                    >
-                      <Ticket className="w-3.5 h-3.5" />
-                      <span>Open Booking Voucher</span>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* 3. CHAUFFEUR & FLEET SUB-TAB */}
-          {activeSubTab === 'chauffeur' && (() => {
-            const d = booking.details || {};
-            const driverName = d.driverName || d.chauffeurName || '';
-            const driverPhone = d.driverPhone || d.chauffeurPhone || '';
-            const vehicleModel = d.vehicleModel || d.cabType || (booking.type === 'cab' ? booking.itemName : '');
-            const vehicleNumber = d.vehicleNumber || d.registrationNo || 'Assigned 24h Prior';
-            const initials = driverName ? driverName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() : 'KC';
-
-            return (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                    <Car className="w-4 h-4 text-[#E4B169]" />
-                    <span>Dedicated Chauffeur & Vehicle Allocation</span>
-                  </h3>
-                  <span className={cn("text-xs font-bold", driverName ? "text-emerald-400" : "text-[#E4B169]")}>
-                    {driverName ? '✓ Driver Assigned' : 'Dispatch Scheduled'}
-                  </span>
-                </div>
-
-                {driverName || vehicleModel ? (
-                  <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/5 pb-5">
-                      <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg">
-                          {initials}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-base font-extrabold text-white">{driverName || 'Fleet Operations Assigning'}</h4>
-                            <Badge className="bg-emerald-500/20 text-emerald-400 border-emerald-500/30 text-[9px] uppercase font-bold">
-                              {driverName ? 'Verified Chauffeur' : 'Confirmed Vehicle'}
-                            </Badge>
-                          </div>
-                          <p className="text-xs text-white/50 mt-0.5">
-                            {driverPhone ? `Direct Contact: ${driverPhone}` : 'Chauffeur contact shared 24 hours prior to pickup'}
+                      <h3 className="text-base font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                        {details.acceptedQuote.title}
+                      </h3>
+                      {details.acceptedQuote.summary && (
+                        <p className="text-sm" style={{ color: 'var(--tos-ink-muted)' }}>
+                          {details.acceptedQuote.summary}
+                        </p>
+                      )}
+                      {details.acceptedQuote.organization && (
+                        <p className="text-xs" style={{ color: 'var(--tos-ink-soft)' }}>
+                          Operator: {details.acceptedQuote.organization.name}
+                          {details.acceptedQuote.organization.city ? ` · ${details.acceptedQuote.organization.city}` : ''}
+                        </p>
+                      )}
+                      {Array.isArray(details.acceptedQuote.inclusionsJson) &&
+                        details.acceptedQuote.inclusionsJson.length > 0 && (
+                          <p className="text-xs" style={{ color: 'var(--tos-ink-soft)' }}>
+                            Includes: {details.acceptedQuote.inclusionsJson.join(' · ')}
                           </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {driverPhone && (
-                          <a
-                            href={`tel:${driverPhone}`}
-                            className="inline-flex items-center justify-center h-10 px-4 rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] gap-1.5 shadow-md "
-                          >
-                            <Phone className="w-3.5 h-3.5" />
-                            <span>Call Driver</span>
-                          </a>
                         )}
-
-                        {onOpenDriverTracking && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={onOpenDriverTracking}
-                            className="h-10 px-4 rounded-xl text-xs font-bold border-white/10 hover:border-[#C68B3C]/60 text-white bg-slate-900/80 gap-1.5"
-                          >
-                            <Navigation className="w-3.5 h-3.5 text-[#E4B169]" />
-                            <span>Live GPS Tracking</span>
-                          </Button>
-                        )}
-                      </div>
+                      {details.acceptedQuote.cancellationPolicy && (
+                        <p className="text-xs pt-2 border-t" style={{ borderColor: 'var(--tos-border)', color: 'var(--tos-ink-muted)' }}>
+                          Cancellation policy: {details.acceptedQuote.cancellationPolicy}
+                        </p>
+                      )}
                     </div>
+                  )}
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-5 text-xs">
-                      <div>
-                        <span className="text-[10px] text-white/40 block">Allocated Fleet</span>
-                        <span className="font-bold text-white">{vehicleModel || 'Private Tour Vehicle'}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-white/40 block">Vehicle Reg. No.</span>
-                        <span className="font-mono font-bold text-[#E4B169]">{vehicleNumber}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-white/40 block">Pickup Location</span>
-                        <span className="font-bold text-white">{d.pickupLocation || 'Srinagar Airport / Stay'}</span>
-                      </div>
-                    </div>
+                  <div className="tos-card-soft p-4 space-y-2">
+                    <h3 className="text-sm font-semibold flex items-center gap-2" style={{ color: 'var(--tos-ink)' }}>
+                      <CreditCard className="w-4 h-4" aria-hidden="true" />
+                      <span>Payment records</span>
+                    </h3>
+                    {payments.length === 0 ? (
+                      <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
+                        No gateway ledger entries linked directly to this booking yet.
+                      </p>
+                    ) : (
+                      <ul className="divide-y" style={{ borderColor: 'var(--tos-border)' }}>
+                        {payments.map((tx) => (
+                          <li key={tx.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                            <div>
+                              <p className="font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                                {tx.description || tx.type}
+                              </p>
+                              <p className="font-mono" style={{ color: 'var(--tos-ink-muted)' }}>
+                                {tx.paymentId} · {formatIstTimestamp(tx.createdAt)}
+                              </p>
+                            </div>
+                            <span className="font-semibold tos-num" style={{ color: tx.type === 'CREDIT' ? 'var(--tos-ok-ink)' : 'var(--tos-err-ink)' }}>
+                              {tx.type === 'CREDIT' ? '+' : '-'}{formatInr(tx.amount)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                ) : (
-                  <div className="bg-slate-900/60 border border-dashed border-white/15 rounded-2xl p-6 text-center space-y-3">
-                    <Car className="w-8 h-8 text-[#E4B169]/60 mx-auto" />
-                    <div>
-                      <h4 className="text-sm font-bold text-white">Chauffeur Dispatch Pending</h4>
-                      <p className="text-xs text-white/50 max-w-md mx-auto mt-1">
-                        Your dedicated mountain-trained chauffeur and vehicle registration number are mapped automatically 24 hours before arrival and transmitted via WhatsApp.
+                </div>
+              )}
+
+              {activeTab === 'stays' && (
+                <div className="space-y-4">
+                  {hotelReservations.length === 0 ? (
+                    <div className="tos-card-soft p-6 text-center space-y-2">
+                      <Building className="w-8 h-8 mx-auto" style={{ color: 'var(--tos-ink-muted)' }} aria-hidden="true" />
+                      <p className="text-sm font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                        Hotel confirmation pending
+                      </p>
+                      <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--tos-ink-muted)' }}>
+                        Once the property reception desk confirms room inventory and tariff, your confirmation number and room details appear here automatically.
                       </p>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onShowSlip({ type: 'cab', booking })}
-                      className="h-8 px-4 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 text-white hover:bg-white/10 gap-1.5"
-                    >
-                      <Car className="w-3.5 h-3.5 text-[#E4B169]" />
-                      <span>View Dispatch Slip</span>
-                    </Button>
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {/* 4. DAY-BY-DAY ROUTE SUB-TAB */}
-          {activeSubTab === 'itinerary' && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#E4B169]" />
-                <span>Curated Day-by-Day Activity Schedule</span>
-              </h3>
-
-              <div className="space-y-3">
-                {itinerarySteps.map((step) => (
-                  <div key={step.day} className="bg-slate-900/60 border border-white/10 rounded-2xl p-4 hover:border-[#C68B3C]/30 transition-all">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="w-6 h-6 rounded-lg bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] border border-[#C68B3C]/25 flex items-center justify-center font-bold text-xs">
-                        D{step.day}
-                      </span>
-                      <h4 className="text-xs md:text-sm font-bold text-white">{step.title}</h4>
-                    </div>
-                    <p className="text-xs text-white/50 pl-8 leading-relaxed">{step.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* 5. VOUCHERS & DOCUMENTS SUB-TAB */}
-          {activeSubTab === 'documents' && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-extrabold uppercase text-white tracking-wider flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#E4B169]" />
-                <span>Authorized Travel Vouchers & Safety Passes</span>
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-[var(--dds-accent-saffron-soft)] text-[#E4B169] flex items-center justify-center mb-3">
-                      <Building className="w-5 h-5" />
-                    </div>
-                    <h5 className="font-bold text-xs text-white mb-1">Resort Stay Voucher</h5>
-                    <p className="text-[10px] text-white/40">Authoritative hotel check-in confirmation with guest credentials.</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="gold"
-                    onClick={() => onShowSlip({ type: 'hotel', booking })}
-                    className="mt-4 h-8 rounded-xl text-xs font-bold bg-[#C68B3C] text-[#090F0D]"
-                  >
-                    View Voucher
-                  </Button>
+                  ) : (
+                    hotelReservations.map((hr) => (
+                      <div key={hr.id} className="tos-card-soft p-5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                              {hr.hotelName || 'Partner property'}
+                            </h3>
+                            <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
+                              {[hr.location, hr.address].filter(Boolean).join(' · ') || 'Kashmir'}
+                            </p>
+                          </div>
+                          <span className={`tos-pill ${hr.status === 'Confirmed' ? 'tos-pill-ok' : 'tos-pill-warn'}`}>
+                            {hr.status}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-2 border-t" style={{ borderColor: 'var(--tos-border)' }}>
+                          <div>
+                            <span style={{ color: 'var(--tos-ink-muted)' }} className="block">Check-in</span>
+                            <span className="font-semibold" style={{ color: 'var(--tos-ink)' }}>{formatShortIstDate(hr.checkIn)}</span>
+                          </div>
+                          <div>
+                            <span style={{ color: 'var(--tos-ink-muted)' }} className="block">Check-out</span>
+                            <span className="font-semibold" style={{ color: 'var(--tos-ink)' }}>{formatShortIstDate(hr.checkOut)}</span>
+                          </div>
+                          <div>
+                            <span style={{ color: 'var(--tos-ink-muted)' }} className="block">Room</span>
+                            <span className="font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                              {hr.roomType} ({hr.roomsCount})
+                            </span>
+                          </div>
+                          <div>
+                            <span style={{ color: 'var(--tos-ink-muted)' }} className="block">Meal plan</span>
+                            <span className="font-semibold" style={{ color: 'var(--tos-ink)' }}>{hr.mealPlan}</span>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t" style={{ borderColor: 'var(--tos-border)' }}>
+                          <span className="font-mono" style={{ color: 'var(--tos-ink-muted)' }}>
+                            {hr.hotelConfirmationNumber
+                              ? `CRS #${hr.hotelConfirmationNumber}`
+                              : 'Awaiting property CRS code'}
+                            {hr.assignedRoomNumber ? ` · Room ${hr.assignedRoomNumber}` : ''}
+                          </span>
+                          {hr.receptionPhone && (
+                            <a href={`tel:${hr.receptionPhone}`} className="inline-flex items-center gap-1 font-semibold" style={{ color: 'var(--tos-accent-ink)' }}>
+                              <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Call reception</span>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
+              )}
 
-                <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
-                      <ShieldCheck className="w-5 h-5" />
+              {activeTab === 'transport' && (
+                <div className="space-y-4">
+                  {cabReservations.length === 0 ? (
+                    <div className="tos-card-soft p-6 text-center space-y-3">
+                      <Car className="w-8 h-8 mx-auto" style={{ color: 'var(--tos-ink-muted)' }} aria-hidden="true" />
+                      <p className="text-sm font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                        No cab dispatch record linked yet
+                      </p>
+                      <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--tos-ink-muted)' }}>
+                        Assigned chauffeur name, vehicle plate, and live location status appear here once dispatch assigns a driver.
+                      </p>
+                      <button type="button" onClick={() => onOpenDriverTracking(booking)} className="tos-btn-secondary text-xs">
+                        <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Check transfer status</span>
+                      </button>
                     </div>
-                    <h5 className="font-bold text-xs text-white mb-1">Offline Safety Pass</h5>
-                    <p className="text-[10px] text-white/40">Digital safety badge with QR code for low-network mountain travel.</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onShowSafetyCard(booking.id)}
-                    className="mt-4 h-8 rounded-xl text-xs font-bold bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300"
-                  >
-                    Launch Pass
-                  </Button>
+                  ) : (
+                    cabReservations.map((cab) => (
+                      <div key={cab.id} className="tos-card-soft p-5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-base font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                              {cab.driverName || 'Driver assignment pending'}
+                            </h3>
+                            <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
+                              {[cab.vehicleName, cab.vehicleRegNo].filter(Boolean).join(' · ') || 'Vehicle pending'}
+                            </p>
+                          </div>
+                          <span className="tos-pill tos-pill-neutral">{cab.status}</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-2 border-t" style={{ borderColor: 'var(--tos-border)' }}>
+                          <div>
+                            <span style={{ color: 'var(--tos-ink-muted)' }} className="block">Pickup</span>
+                            <span className="font-semibold" style={{ color: 'var(--tos-ink)' }}>{cab.pickupLocation}</span>
+                          </div>
+                          <div>
+                            <span style={{ color: 'var(--tos-ink-muted)' }} className="block">Drop-off</span>
+                            <span className="font-semibold" style={{ color: 'var(--tos-ink)' }}>{cab.dropLocation}</span>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 pt-2">
+                          {cab.driverPhone && (
+                            <a href={`tel:${cab.driverPhone}`} className="tos-btn-primary text-xs min-h-[38px] px-4">
+                              <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Call driver</span>
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onOpenDriverTracking(booking)}
+                            className="tos-btn-secondary text-xs min-h-[38px] px-4"
+                          >
+                            <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>View GPS status</span>
+                          </button>
+                          {cab.securityPin && (
+                            <span className="tos-pill tos-pill-gold font-mono ml-auto">
+                              PIN {cab.securityPin}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
+              )}
 
-                <div className="bg-slate-900/70 border border-white/10 rounded-2xl p-5 flex flex-col justify-between">
-                  <div>
-                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center mb-3">
-                      <Car className="w-5 h-5" />
+              {activeTab === 'itinerary' && (
+                <div className="space-y-3">
+                  {itineraryDays.length === 0 ? (
+                    <div className="tos-card-soft p-6 text-center space-y-2">
+                      <Calendar className="w-8 h-8 mx-auto" style={{ color: 'var(--tos-ink-muted)' }} aria-hidden="true" />
+                      <p className="text-sm font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                        No day-by-day itinerary attached yet
+                      </p>
+                      <p className="text-xs max-w-md mx-auto" style={{ color: 'var(--tos-ink-muted)' }}>
+                        This trip shows only schedule records supplied by your booking or accepted quotation — never a generic template.
+                      </p>
                     </div>
-                    <h5 className="font-bold text-xs text-white mb-1">Cab Dispatch Slip</h5>
-                    <p className="text-[10px] text-white/40">Official chauffeur duty pass with vehicle registration & contact.</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onShowSlip({ type: 'cab', booking })}
-                    className="mt-4 h-8 rounded-xl text-xs font-bold bg-slate-900/80 border-white/10 text-white hover:bg-white/10 hover:text-white"
-                  >
-                    View Dispatch
-                  </Button>
+                  ) : (
+                    itineraryDays.map((step) => (
+                      <div key={step.day} className="tos-card-soft p-4 space-y-1.5">
+                        <span className="tos-pill tos-pill-gold">Day {step.day}</span>
+                        <h3 className="text-sm font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                          {step.title}
+                        </h3>
+                        {(step.activities || step.description) && (
+                          <p className="text-xs leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--tos-ink-muted)' }}>
+                            {step.activities || step.description}
+                          </p>
+                        )}
+                        {(step.hotelName || step.transport) && (
+                          <p className="text-xs pt-1" style={{ color: 'var(--tos-ink-soft)' }}>
+                            {[step.hotelName, step.roomType, step.mealPlan, step.transport].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
-              </div>
-            </div>
+              )}
+
+              {activeTab === 'companions' && (
+                <div className="space-y-4">
+                  <form onSubmit={handleAddCompanion} className="tos-card-soft p-4 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="comp-name" className="text-xs font-medium block mb-1" style={{ color: 'var(--tos-ink-soft)' }}>
+                        Traveller name
+                      </label>
+                      <input
+                        id="comp-name"
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        placeholder="Full name"
+                        className="tos-input"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="comp-group" className="text-xs font-medium block mb-1" style={{ color: 'var(--tos-ink-soft)' }}>
+                        Age group
+                      </label>
+                      <select
+                        id="comp-group"
+                        value={newAgeGroup}
+                        onChange={(e) => setNewAgeGroup(e.target.value as TripCompanion['ageGroup'])}
+                        className="tos-input"
+                      >
+                        <option value="ADULT">Adult</option>
+                        <option value="CHILD">Child</option>
+                        <option value="INFANT">Infant</option>
+                        <option value="SENIOR">Senior</option>
+                      </select>
+                    </div>
+                    <button type="submit" disabled={savingCompanions || !newName.trim()} className="tos-btn-primary text-xs">
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Add</span>
+                    </button>
+                    <div className="sm:col-span-4">
+                      <label htmlFor="comp-rel" className="text-xs font-medium block mb-1" style={{ color: 'var(--tos-ink-soft)' }}>
+                        Relation (optional)
+                      </label>
+                      <input
+                        id="comp-rel"
+                        value={newRelation}
+                        onChange={(e) => setNewRelation(e.target.value)}
+                        placeholder="e.g. Spouse, Parent, Child"
+                        className="tos-input"
+                      />
+                    </div>
+                  </form>
+
+                  {companions.length === 0 ? (
+                    <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
+                      No companions added yet.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {companions.map((c, idx) => (
+                        <li key={c.id || idx} className="tos-card-soft p-3.5 flex items-center justify-between gap-2 text-xs">
+                          <div>
+                            <p className="font-semibold" style={{ color: 'var(--tos-ink)' }}>{c.name}</p>
+                            <p style={{ color: 'var(--tos-ink-muted)' }}>
+                              {[c.ageGroup, c.relation].filter(Boolean).join(' · ')}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${c.name}`}
+                            disabled={savingCompanions}
+                            onClick={() => void handleRemoveCompanion(idx)}
+                            className="p-2 rounded-lg hover:bg-[var(--tos-err-bg)]"
+                            style={{ color: 'var(--tos-err-ink)' }}
+                          >
+                            <Trash2 className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'documents' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {!isStandaloneCab && (
+                    <div className="tos-card-soft p-4 flex flex-col justify-between gap-3">
+                      <div>
+                        <Building className="w-5 h-5 mb-2" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />
+                        <h3 className="text-sm font-semibold" style={{ color: 'var(--tos-ink)' }}>Stay voucher</h3>
+                        <p className="text-xs mt-1" style={{ color: 'var(--tos-ink-muted)' }}>
+                          Reservation reference and check-in summary.
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => onShowSlip({ type: 'hotel', booking })} className="tos-btn-secondary text-xs min-h-[38px]">
+                        Open voucher
+                      </button>
+                    </div>
+                  )}
+                  {!isStandaloneHotel && (
+                    <div className="tos-card-soft p-4 flex flex-col justify-between gap-3">
+                      <div>
+                        <Car className="w-5 h-5 mb-2" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />
+                        <h3 className="text-sm font-semibold" style={{ color: 'var(--tos-ink)' }}>Chauffeur slip</h3>
+                        <p className="text-xs mt-1" style={{ color: 'var(--tos-ink-muted)' }}>
+                          Assigned vehicle and contact details once dispatched.
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => onShowSlip({ type: 'cab', booking })} className="tos-btn-secondary text-xs min-h-[38px]">
+                        Open slip
+                      </button>
+                    </div>
+                  )}
+                  <div className="tos-card-soft p-4 flex flex-col justify-between gap-3">
+                    <div>
+                      <ShieldCheck className="w-5 h-5 mb-2" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />
+                      <h3 className="text-sm font-semibold" style={{ color: 'var(--tos-ink)' }}>Safety card</h3>
+                      <p className="text-xs mt-1" style={{ color: 'var(--tos-ink-muted)' }}>
+                        Emergency contacts and J&K helplines.
+                      </p>
+                    </div>
+                    <button type="button" onClick={() => onShowSafetyCard(booking.id)} className="tos-btn-primary text-xs min-h-[38px]">
+                      Open safety card
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </DialogContent>

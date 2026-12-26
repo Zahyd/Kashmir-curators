@@ -564,7 +564,50 @@ export const updateProfile = async (req: any, res: Response) => {
     if (email) dataToUpdate.email = email.trim();
     if (phone !== undefined) dataToUpdate.phone = phone;
     if (image !== undefined) dataToUpdate.image = image;
-    if (uploadedDocuments !== undefined) dataToUpdate.uploadedDocuments = uploadedDocuments ? String(uploadedDocuments) : null;
+    if (uploadedDocuments !== undefined) {
+      let existingVault: Record<string, any> = {};
+      try {
+        const parsedExisting = currentUser.uploadedDocuments ? JSON.parse(currentUser.uploadedDocuments) : {};
+        existingVault = Array.isArray(parsedExisting) ? { docs: parsedExisting } : (parsedExisting && typeof parsedExisting === 'object' ? parsedExisting : {});
+      } catch {
+        existingVault = {};
+      }
+      if (!uploadedDocuments) {
+        dataToUpdate.uploadedDocuments = null;
+      } else {
+        try {
+          const incoming = JSON.parse(String(uploadedDocuments));
+          const safeIncoming = Array.isArray(incoming)
+            ? { docs: incoming }
+            : (incoming && typeof incoming === 'object' ? incoming : {});
+          const safeDocs = Array.isArray(safeIncoming.docs)
+            ? safeIncoming.docs.filter((doc: any) => {
+                const url = String(doc?.url || '').trim();
+                return !url || url.startsWith('/') || /^https?:\/\//i.test(url);
+              })
+            : (Array.isArray(existingVault.docs) ? existingVault.docs : []);
+          const mergedVault: Record<string, any> = {
+            ...existingVault,
+            docs: safeDocs,
+            preferences:
+              safeIncoming.preferences && typeof safeIncoming.preferences === 'object'
+                ? { ...(existingVault.preferences || {}), ...safeIncoming.preferences }
+                : existingVault.preferences,
+          };
+          // Preserve server-owned fields: never let the client forge vouchers, support threads, companions, or AI CRM memory.
+          for (const protectedKey of ['claimedVouchers', 'conciergePreferences', 'conciergeRequests', 'tripCompanions', 'supportMessages']) {
+            if (existingVault[protectedKey] !== undefined) {
+              mergedVault[protectedKey] = existingVault[protectedKey];
+            } else {
+              delete mergedVault[protectedKey];
+            }
+          }
+          dataToUpdate.uploadedDocuments = JSON.stringify(mergedVault);
+        } catch {
+          return res.status(400).json({ error: 'Invalid uploadedDocuments JSON payload' });
+        }
+      }
+    }
     if (req.body.isOnline !== undefined) {
       dataToUpdate.isOnline = req.body.isOnline;
       await prisma.driverProfile.updateMany({

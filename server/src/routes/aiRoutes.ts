@@ -245,6 +245,8 @@ router.post('/concierge-chat', authenticateToken, async (req: any, res: Response
         destination: w.destination,
         temperatureC: w.temperature,
         condition: w.condition,
+        source: w.dataSource,
+        isLiveTelemetry: w.isLiveTelemetry,
       })),
       availablePackages: packages,
       featuredStays: hotels,

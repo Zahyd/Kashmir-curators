@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Kashmir Curators — Traveler Destination Commerce OS (/profile)
+   Warm ivory #F8F7F3 · Alpine pine #103D32 · Obsidian #151917 · Gold #C6A354
+   Extends bundled Bricolage Grotesque, Instrument Serif, Geist Variable.
+   ========================================================================== */
+
+.tos-shell {
+  --tos-bg: #f8f7f3;
+  --tos-surface: #ffffff;
+  --tos-surface-soft: #f1efe8;
+  --tos-surface-tint: #ebe7dc;
+  --tos-border: rgba(21, 25, 23, 0.1);
+  --tos-border-strong: rgba(21, 25, 23, 0.18);
+  --tos-ink: #151917;
+  --tos-ink-soft: #36413b;
+  --tos-ink-muted: #505c55;
+  --tos-pine: #103d32;
+  --tos-pine-hover: #175243;
+  --tos-pine-soft: rgba(16, 61, 50, 0.08);
+  --tos-accent-ink: #103d32;
+  --tos-on-pine: #faf9f6;
+  --tos-gold: #c6a354;
+  --tos-gold-ink: #704c18;
+  --tos-gold-soft: rgba(198, 163, 84, 0.16);
+  --tos-ok-bg: #e5f3eb;
+  --tos-ok-ink: #134e2a;
+  --tos-warn-bg: #fbf1de;
+  --tos-warn-ink: #73440a;
+  --tos-err-bg: #fae8e8;
+  --tos-err-ink: #8a1c1c;
+  --tos-info-bg: #e8f0f6;
+  --tos-info-ink: #16405c;
+  --tos-shadow-card: 0 10px 30px -18px rgba(16, 61, 50, 0.16), 0 1px 2px rgba(21, 25, 23, 0.05);
+  --tos-shadow-hero: 0 24px 56px -26px rgba(16, 61, 50, 0.28), 0 1px 3px rgba(21, 25, 23, 0.08);
+  --tos-font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --tos-font-serif: 'Instrument Serif', Georgia, serif;
+  --tos-font-sans: 'Geist Variable', 'Geist', system-ui, -apple-system, sans-serif;
+  --tos-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  min-height: 100vh;
+  background-color: var(--tos-bg);
+  color: var(--tos-ink);
+  font-family: var(--tos-font-sans);
+  overflow-x: clip;
+}
+
+.dark .tos-shell {
+  --tos-bg: #0f1512;
+  --tos-surface: #151e1a;
+  --tos-surface-soft: #1b2621;
+  --tos-surface-tint: #223029;
+  --tos-border: rgba(250, 249, 246, 0.11);
+  --tos-border-strong: rgba(250, 249, 246, 0.22);
+  --tos-ink: #f8f7f3;
+  --tos-ink-soft: #d2dad6;
+  --tos-ink-muted: #a6b2ac;
+  --tos-pine: #2a6e59;
+  --tos-pine-hover: #35866d;
+  --tos-pine-soft: rgba(42, 110, 89, 0.22);
+  --tos-accent-ink: #7ee0b4;
+  --tos-on-pine: #ffffff;
+  --tos-gold: #dfc07a;
+  --tos-gold-ink: #efd59f;
+  --tos-gold-soft: rgba(223, 192, 122, 0.16);
+  --tos-ok-bg: rgba(22, 101, 52, 0.3);
+  --tos-ok-ink: #96f2b5;
+  --tos-warn-bg: rgba(146, 86, 14, 0.32);
+  --tos-warn-ink: #fdd982;
+  --tos-err-bg: rgba(153, 27, 27, 0.32);
+  --tos-err-ink: #fdb4b4;
+  --tos-info-bg: rgba(22, 78, 99, 0.34);
+  --tos-info-ink: #93d5f5;
+  --tos-shadow-card: 0 14px 36px -20px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(250, 249, 246, 0.06);
+  --tos-shadow-hero: 0 28px 64px -26px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(250, 249, 246, 0.08);
+}
+
+.tos-display {
+  font-family: var(--tos-font-display);
+  letter-spacing: -0.03em;
+}
+
+.tos-serif {
+  font-family: var(--tos-font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.tos-card {
+  background: var(--tos-surface);
+  border: 1px solid var(--tos-border);
+  border-radius: 20px;
+  box-shadow: var(--tos-shadow-card);
+}
+
+.tos-card-soft {
+  background: var(--tos-surface-soft);
+  border: 1px solid var(--tos-border);
+  border-radius: 16px;
+}
+
+.tos-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.15rem;
+  border-radius: 999px;
+  background: var(--tos-pine);
+  color: var(--tos-on-pine);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 180ms var(--tos-ease), transform 180ms var(--tos-ease);
+}
+
+.tos-btn-primary:hover:not(:disabled) {
+  background: var(--tos-pine-hover);
+}
+
+.tos-btn-primary:focus-visible {
+  outline: 2px solid var(--tos-gold);
+  outline-offset: 2px;
+}
+
+.tos-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tos-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.05rem;
+  border-radius: 999px;
+  background: var(--tos-surface);
+  color: var(--tos-ink);
+  border: 1px solid var(--tos-border-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 180ms var(--tos-ease), border-color 180ms var(--tos-ease);
+}
+
+.tos-btn-secondary:hover:not(:disabled) {
+  background: var(--tos-surface-soft);
+  border-color: var(--tos-pine);
+}
+
+.tos-btn-secondary:focus-visible {
+  outline: 2px solid var(--tos-gold);
+  outline-offset: 2px;
+}
+
+.tos-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.tos-pill-ok {
+  background: var(--tos-ok-bg);
+  color: var(--tos-ok-ink);
+}
+
+.tos-pill-warn {
+  background: var(--tos-warn-bg);
+  color: var(--tos-warn-ink);
+}
+
+.tos-pill-err {
+  background: var(--tos-err-bg);
+  color: var(--tos-err-ink);
+}
+
+.tos-pill-info {
+  background: var(--tos-info-bg);
+  color: var(--tos-info-ink);
+}
+
+.tos-pill-neutral {
+  background: var(--tos-surface-soft);
+  color: var(--tos-ink-soft);
+  border: 1px solid var(--tos-border);
+}
+
+.tos-pill-gold {
+  background: var(--tos-gold-soft);
+  color: var(--tos-gold-ink);
+}
+
+.tos-tab-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid var(--tos-border);
+  background: var(--tos-surface);
+  color: var(--tos-ink-soft);
+  transition: background-color 180ms var(--tos-ease), color 180ms var(--tos-ease), border-color 180ms var(--tos-ease);
+}
+
+.tos-tab-chip:hover {
+  background: var(--tos-surface-soft);
+  color: var(--tos-ink);
+}
+
+.tos-tab-chip[aria-pressed='true'],
+.tos-tab-chip[data-active='true'] {
+  background: var(--tos-pine);
+  border-color: var(--tos-pine);
+  color: var(--tos-on-pine);
+}
+
+.tos-input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--tos-border-strong);
+  background: var(--tos-surface);
+  color: var(--tos-ink);
+  padding: 0 0.9rem;
+  font-size: 0.875rem;
+  transition: border-color 180ms var(--tos-ease), box-shadow 180ms var(--tos-ease);
+}
+
+.tos-input::placeholder {
+  color: var(--tos-ink-muted);
+}
+
+.tos-input:focus-visible {
+  outline: none;
+  border-color: var(--tos-pine);
+  box-shadow: 0 0 0 3px var(--tos-pine-soft);
+}
+
+.tos-dialog {
+  background: var(--tos-surface) !important;
+  color: var(--tos-ink) !important;
+  border: 1px solid var(--tos-border-strong) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--tos-shadow-hero) !important;
+}
+
+.tos-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.tos-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--tos-surface);
+  border-top: 1px solid var(--tos-border);
+  padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 24px -16px rgba(16, 61, 50, 0.22);
+}
+
+.tos-bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 50px;
+  border-radius: 12px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--tos-ink-muted);
+  transition: color 180ms var(--tos-ease), background-color 180ms var(--tos-ease);
+}
+
+.tos-bottom-nav-item[aria-current='page'] {
+  color: var(--tos-pine);
+  background: var(--tos-pine-soft);
+}
+
+.dark .tos-bottom-nav-item[aria-current='page'] {
+  color: var(--tos-accent-ink);
+}
+
+.tos-skeleton {
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--tos-surface-soft) 25%, var(--tos-surface-tint) 50%, var(--tos-surface-soft) 75%);
+  background-size: 200% 100%;
+  animation: tos-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes tos-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tos-skeleton {
+    animation: none;
+  }
+  .tos-shell *,
+  .tos-shell *::before,
+  .tos-shell *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

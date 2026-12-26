@@ -1,232 +1,309 @@
 import React from 'react';
-import { 
-  LayoutDashboard, 
-  Package, 
-  Compass, 
-  Sparkles, 
-  CreditCard, 
-  FileText, 
-  Gift, 
-  CloudSun, 
-  Settings, 
+import {
+  Home,
+  Briefcase,
+  FileSpreadsheet,
+  Compass,
+  Heart,
+  CloudSun,
+  CreditCard,
+  FolderLock,
+  Gift,
+  LifeBuoy,
+  UserCircle2,
   LogOut,
-  Wallet,
-  ShieldCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
-  ChevronRight,
-  Bot
+  MoreHorizontal,
 } from 'lucide-react';
-import { ProfileTabId } from '../types';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import type { ProfileTabId } from '../types';
 
-interface NavItem {
+export interface NavEntry {
   id: ProfileTabId;
   label: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
+  group: 'plan' | 'manage' | 'account';
   badge?: number;
-  highlight?: boolean;
-  pill?: string;
 }
 
 interface ProfileSidebarProps {
   activeTab: ProfileTabId;
   onTabChange: (tab: ProfileTabId) => void;
-  bookingsCount: number;
-  proposalsCount: number;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
+  tripsCount: number;
+  quotesCount: number;
+  savedCount: number;
   documentsCount: number;
-  walletBalance?: number;
+  unreadNotifications: number;
   onLogout: () => void;
-  onOpenCommandPalette?: () => void;
+  onOpenCommandPalette: () => void;
+  moreSheetOpen: boolean;
+  onMoreSheetOpenChange: (open: boolean) => void;
 }
 
 export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
   activeTab,
   onTabChange,
-  bookingsCount,
-  proposalsCount,
+  collapsed,
+  onToggleCollapse,
+  tripsCount,
+  quotesCount,
+  savedCount,
   documentsCount,
-  walletBalance = 0,
   onLogout,
-  onOpenCommandPalette
+  onOpenCommandPalette,
+  moreSheetOpen,
+  onMoreSheetOpenChange,
 }) => {
-  const sections: Array<{ title: string; items: NavItem[] }> = [
-    {
-      title: 'EXPEDITIONS',
-      items: [
-        { id: 'overview' as ProfileTabId, label: 'Overview Cockpit', icon: LayoutDashboard },
-        { id: 'trips' as ProfileTabId, label: 'My Trips & Bookings', icon: Package, badge: bookingsCount },
-        { id: 'proposals' as ProfileTabId, label: 'Custom Proposals', icon: Compass, badge: proposalsCount }
-      ]
-    },
-    {
-      title: 'INTELLIGENCE & AI',
-      items: [
-        { id: 'ai-companion' as ProfileTabId, label: 'AI Travel Companion', icon: Sparkles, highlight: true },
-        { id: 'clearance' as ProfileTabId, label: 'Kashmir Clearance Hub', icon: CloudSun }
-      ]
-    },
-    {
-      title: 'FINANCIAL & VAULT',
-      items: [
-        { id: 'payments' as ProfileTabId, label: 'Payments & Invoices', icon: CreditCard },
-        { id: 'documents' as ProfileTabId, label: 'Document Vault', icon: FileText, badge: documentsCount },
-        { id: 'loyalty' as ProfileTabId, label: 'Loyalty & Wallet', icon: Gift, pill: walletBalance > 0 ? `₹${walletBalance.toLocaleString('en-IN')}` : undefined }
-      ]
-    },
-    {
-      title: 'ACCOUNT',
-      items: [
-        { id: 'settings' as ProfileTabId, label: 'Settings & Security', icon: Settings }
-      ]
-    }
+  const navEntries: NavEntry[] = [
+    { id: 'home', label: 'Home', icon: Home, group: 'plan' },
+    { id: 'trips', label: 'My Trips', icon: Briefcase, group: 'plan', badge: tripsCount },
+    { id: 'quotes', label: 'Quotes', icon: FileSpreadsheet, group: 'plan', badge: quotesCount },
+    { id: 'explore', label: 'Explore', icon: Compass, group: 'plan' },
+    { id: 'saved', label: 'Saved', icon: Heart, group: 'plan', badge: savedCount },
+    { id: 'updates', label: 'Travel Updates', icon: CloudSun, group: 'manage' },
+    { id: 'payments', label: 'Payments', icon: CreditCard, group: 'manage' },
+    { id: 'documents', label: 'Documents', icon: FolderLock, group: 'manage', badge: documentsCount },
+    { id: 'rewards', label: 'Rewards', icon: Gift, group: 'manage' },
+    { id: 'support', label: 'Support', icon: LifeBuoy, group: 'account' },
+    { id: 'account', label: 'Account', icon: UserCircle2, group: 'account' },
   ];
 
-  const allItems = sections.flatMap(s => s.items);
+  const mobilePrimary: Array<{ id: ProfileTabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'explore', label: 'Explore', icon: Compass },
+    { id: 'trips', label: 'Trips', icon: Briefcase },
+    { id: 'saved', label: 'Saved', icon: Heart },
+    { id: 'account', label: 'Account', icon: UserCircle2 },
+  ];
+
+  const secondaryItems = navEntries.filter(
+    (entry) => !mobilePrimary.some((item) => item.id === entry.id)
+  );
+
+  const groupLabels: Record<NavEntry['group'], string> = {
+    plan: 'Journey',
+    manage: 'Essentials',
+    account: 'Care',
+  };
 
   return (
     <>
-      {/* Mobile Sticky Horizontal Touch Swipe Bar */}
-      <div className="lg:hidden sticky top-16 z-30 -mx-4 px-4 py-2.5 bg-[#05080a]/95 backdrop-blur-xl border-b border-white/[0.08] overflow-x-auto flex items-center gap-1.5 scrollbar-none snap-x">
-        {onOpenCommandPalette && (
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        aria-label="Traveler workspace navigation"
+        className="hidden lg:flex flex-col shrink-0 sticky top-20 self-start transition-[width] duration-200 ease-out"
+        style={{ width: collapsed ? 76 : 252 }}
+      >
+        <div className="tos-card p-3 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2 px-1">
+            {!collapsed && (
+              <span
+                className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+                style={{ color: 'var(--tos-ink-muted)' }}
+              >
+                Workspace
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label={collapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
+              className="w-9 h-9 rounded-xl inline-flex items-center justify-center transition-colors hover:bg-[var(--tos-surface-soft)] ml-auto"
+              style={{ color: 'var(--tos-ink-soft)' }}
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-white/10 text-[#E4B169] shrink-0 hover:bg-slate-800"
+            className="w-full min-h-[40px] px-3 rounded-xl flex items-center justify-between gap-2 text-xs font-medium transition-colors"
+            style={{
+              background: 'var(--tos-surface-soft)',
+              color: 'var(--tos-ink-muted)',
+              border: '1px solid var(--tos-border)',
+            }}
+            aria-label="Quick search commands"
           >
-            <Search className="w-3.5 h-3.5" />
-            <span className="font-mono">⌘K</span>
+            <span className="flex items-center gap-2 min-w-0">
+              <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {!collapsed && <span className="truncate">Quick search</span>}
+            </span>
+            {!collapsed && (
+              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--tos-surface)] border border-[var(--tos-border)]">
+                ⌘K
+              </kbd>
+            )}
           </button>
-        )}
-        {allItems.map(item => {
+
+          <nav className="space-y-4">
+            {(['plan', 'manage', 'account'] as const).map((group) => (
+              <div key={group} className="space-y-1">
+                {!collapsed && (
+                  <p
+                    className="px-3 text-[11px] font-semibold uppercase tracking-[0.12em] mb-1"
+                    style={{ color: 'var(--tos-ink-muted)' }}
+                  >
+                    {groupLabels[group]}
+                  </p>
+                )}
+                {navEntries
+                  .filter((e) => e.group === group)
+                  .map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onTabChange(item.id)}
+                        aria-current={isActive ? 'page' : undefined}
+                        title={collapsed ? item.label : undefined}
+                        className="w-full min-h-[42px] px-3 rounded-xl flex items-center justify-between gap-2 text-sm font-medium transition-colors"
+                        style={
+                          isActive
+                            ? {
+                                background: 'var(--tos-pine)',
+                                color: 'var(--tos-on-pine)',
+                              }
+                            : {
+                                color: 'var(--tos-ink-soft)',
+                              }
+                        }
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                          {!collapsed && <span className="truncate">{item.label}</span>}
+                        </span>
+                        {!collapsed && item.badge !== undefined && item.badge > 0 && (
+                          <span
+                            className="tos-num text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                            style={
+                              isActive
+                                ? { background: 'rgba(255,255,255,0.2)', color: '#FFFFFF' }
+                                : { background: 'var(--tos-surface-soft)', color: 'var(--tos-ink)' }
+                            }
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+              </div>
+            ))}
+          </nav>
+
+          <div className="pt-2 border-t" style={{ borderColor: 'var(--tos-border)' }}>
+            <button
+              type="button"
+              onClick={onLogout}
+              title={collapsed ? 'Sign out' : undefined}
+              className="w-full min-h-[42px] px-3 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors hover:bg-[var(--tos-err-bg)]"
+              style={{ color: 'var(--tos-err-ink)' }}
+            >
+              <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {!collapsed && <span>Sign out</span>}
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* Mobile Secondary Features Sheet */}
+      <Sheet open={moreSheetOpen} onOpenChange={onMoreSheetOpenChange}>
+        <SheetContent side="bottom" className="tos-dialog rounded-t-3xl p-5 pb-8 max-h-[80vh] overflow-y-auto">
+          <SheetHeader className="text-left mb-4">
+            <SheetTitle className="tos-display text-lg font-semibold" style={{ color: 'var(--tos-ink)' }}>
+              More workspace tools
+            </SheetTitle>
+          </SheetHeader>
+          <div className="grid grid-cols-2 gap-2.5">
+            {secondaryItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onTabChange(item.id);
+                    onMoreSheetOpenChange(false);
+                  }}
+                  className="p-3.5 rounded-2xl text-left flex items-center gap-3 border transition-colors"
+                  style={
+                    isActive
+                      ? { background: 'var(--tos-pine)', color: 'var(--tos-on-pine)', borderColor: 'var(--tos-pine)' }
+                      : { background: 'var(--tos-surface-soft)', color: 'var(--tos-ink)', borderColor: 'var(--tos-border)' }
+                  }
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="text-xs font-semibold truncate">{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="ml-auto text-[10px] font-semibold tos-num opacity-80">{item.badge}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-4 pt-4 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--tos-border)' }}>
+            <button
+              type="button"
+              onClick={() => {
+                onMoreSheetOpenChange(false);
+                onOpenCommandPalette();
+              }}
+              className="tos-btn-secondary text-xs flex-1"
+            >
+              <Search className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Quick search</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onMoreSheetOpenChange(false);
+                onLogout();
+              }}
+              className="tos-btn-secondary text-xs px-4"
+              style={{ color: 'var(--tos-err-ink)', borderColor: 'var(--tos-err-bg)' }}
+            >
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Dedicated 5-Item Mobile Bottom Navigation (Zero Horizontal Overflow) */}
+      <nav aria-label="Mobile primary navigation" className="tos-bottom-nav lg:hidden">
+        {mobilePrimary.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onTabChange(item.id)}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 snap-start transition-all",
-                isActive
-                  ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow-md "
-                  : "bg-slate-900/80 text-slate-300 hover:text-white hover:bg-slate-800 border border-white/5"
-              )}
+              aria-current={isActive ? 'page' : undefined}
+              className="tos-bottom-nav-item"
             >
-              <Icon className={cn("w-3.5 h-3.5", isActive ? "text-slate-950" : item.highlight ? "text-[#E4B169]" : "text-slate-400")} />
+              <Icon className="w-5 h-5" aria-hidden="true" />
               <span>{item.label}</span>
-              {item.badge !== undefined && item.badge > 0 && (
-                <span className={cn(
-                  "px-1.5 py-0.2 rounded-full text-[9px] font-bold font-mono",
-                  isActive ? "bg-slate-950 text-[#E4B169]" : "bg-[#C68B3C]/20 text-amber-300"
-                )}>
-                  {item.badge}
-                </span>
-              )}
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      {/* Desktop Sticky Workspace Sidebar */}
-      <div className="hidden lg:block lg:w-72 shrink-0 text-left">
-        <div className="bg-slate-900/70 backdrop-blur-2xl rounded-3xl p-4 shadow-2xl border border-white/[0.08] sticky top-24 space-y-5">
-          
-          {/* Header Strip with Command Trigger */}
-          <div className="space-y-3">
-            <div className="px-2 pt-1 flex items-center justify-between">
-              <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">
-                Travel Operations Desk
-              </span>
-              <span className="text-[9px] font-extrabold text-[#E4B169] bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-2 py-0.5 rounded-full">
-                Enterprise v2.4
-              </span>
-            </div>
-
-            {onOpenCommandPalette && (
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-black/40 border border-white/5 hover:border-[#C68B3C]/30 text-white/40 hover:text-white transition-all text-xs group shadow-inner"
-              >
-                <div className="flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-[#E4B169] group-hover:scale-105 transition-transform" />
-                  <span>Search commands...</span>
-                </div>
-                <kbd className="font-mono text-[10px] bg-white/5 border border-white/10 px-1.5 py-0.5 rounded-lg text-white/40 group-hover:text-[#E4B169]">
-                  ⌘K
-                </kbd>
-              </button>
-            )}
-          </div>
-
-          {/* Grouped Navigation Sections */}
-          <div className="space-y-4">
-            {sections.map((section, sIdx) => (
-              <div key={sIdx} className="space-y-1">
-                <p className="px-3 text-[9px] font-bold text-white/30 uppercase tracking-widest mb-1.5">
-                  {section.title}
-                </p>
-
-                {section.items.map(item => {
-                  const Icon = item.icon;
-                  const isActive = activeTab === item.id;
-
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => onTabChange(item.id)}
-                      className={cn(
-                        "w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all text-left group",
-                        isActive
-                          ? "bg-[#C68B3C] text-[#090F0D] font-bold shadow-lg  translate-x-1"
-                          : "text-slate-300 hover:bg-white/5 hover:text-white"
-                      )}
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Icon className={cn(
-                          "w-4 h-4 shrink-0 transition-transform group-hover:scale-110",
-                          isActive ? "text-slate-950 stroke-[2.5]" : item.highlight ? "text-[#E4B169] animate-pulse" : "text-[var(--dds-accent-saffron-ink)]"
-                        )} />
-                        <span className="truncate">{item.label}</span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {item.badge !== undefined && item.badge > 0 && (
-                          <span className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-bold font-mono",
-                            isActive ? "bg-slate-950 text-[#E4B169]" : "bg-[#C68B3C]/20 text-amber-300"
-                          )}>
-                            {item.badge}
-                          </span>
-                        )}
-                        {item.pill && (
-                          <span className={cn(
-                            "px-2 py-0.5 rounded-full text-[10px] font-bold font-mono",
-                            isActive ? "bg-slate-950 text-[#E4B169]" : "bg-emerald-500/20 text-emerald-300"
-                          )}>
-                            {item.pill}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-
-          {/* Footer Sign-Out Button */}
-          <div className="pt-2 border-t border-white/5">
-            <button
-              onClick={onLogout}
-              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-rose-400/80 hover:text-rose-300 hover:bg-rose-500/10 transition-all text-left"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Sign Out of Session</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* Exported helper trigger for mobile header */}
+      <span className="sr-only" data-secondary-trigger={MoreHorizontal.displayName || 'More'} />
     </>
   );
 };

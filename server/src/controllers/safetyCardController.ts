@@ -78,37 +78,90 @@ export const createOrGetSafetyCard = async (req: any, res: Response) => {
     // Generate high-entropy share token
     const shareToken = crypto.randomBytes(12).toString('hex');
 
-    // Default driver / hotel info if available from booking
-    const defaultDriver = {
-      name: 'Bashir Ahmad (Kashmir Connect Chauffeur)',
-      phone: '+91 94190 88214',
-      vehicleNo: 'JK01-AZ-4921',
-      vehicleType: 'Toyota Innova Crysta 4x4'
-    };
+    // Derive real assigned driver / hotel info from the linked booking record — never fabricate mock identities.
+    let resolvedDriver: Record<string, any> | null = null;
+    let resolvedHotel: Record<string, any> | null = null;
+    let bookingRef: any = null;
 
-    const defaultHotel = {
-      hotelName: 'The Grand Heritage & Himalayan Pine Retreat',
-      location: 'Srinagar / Gulmarg',
-      managerPhone: '+91 94191 22334',
-      frontDeskPhone: '+91 194 2501234'
-    };
+    if (bookingId) {
+      bookingRef = await prisma.booking.findUnique({ where: { id: String(bookingId) } });
+      if (bookingRef) {
+        let parsedDetails: Record<string, any> = {};
+        try {
+          parsedDetails = bookingRef.details ? JSON.parse(bookingRef.details) : {};
+        } catch {
+          parsedDetails = {};
+        }
+        const alloc = parsedDetails.cabAllocation || {};
+        if (alloc.driverName || parsedDetails.driverName) {
+          resolvedDriver = {
+            name: alloc.driverName || parsedDetails.driverName,
+            phone: alloc.driverPhone || parsedDetails.driverPhone || null,
+            vehicleNo: alloc.registrationNo || parsedDetails.registrationNo || parsedDetails.vehicleRegNo || null,
+            vehicleType: alloc.cabName || parsedDetails.vehicleName || parsedDetails.vehicleType || null,
+          };
+        }
+        const hotelName = parsedDetails.hotelName || (bookingRef.type === 'hotel' ? bookingRef.itemName : null);
+        if (hotelName) {
+          resolvedHotel = {
+            hotelName,
+            location: parsedDetails.location || parsedDetails.destination || null,
+            managerPhone: parsedDetails.managerPhone || null,
+            frontDeskPhone: parsedDetails.receptionPhone || parsedDetails.frontDeskPhone || null,
+          };
+        }
+        const inquiryId = typeof parsedDetails.inquiryId === 'string' ? parsedDetails.inquiryId : null;
+        if (!resolvedDriver && inquiryId) {
+          const cabRes = await prisma.cabReservation
+            .findFirst({
+              where: { inquiryId, status: { in: ['ALLOCATED', 'DISPATCHED', 'AT_PICKUP', 'ON_TRIP', 'COMPLETED'] } },
+              include: { cab: true, driverProfile: { include: { user: { select: { name: true, phone: true } } } } },
+            })
+            .catch(() => null);
+          if (cabRes && (cabRes.driverName || cabRes.driverProfile?.user?.name)) {
+            resolvedDriver = {
+              name: cabRes.driverName || cabRes.driverProfile?.user?.name,
+              phone: cabRes.driverPhone || cabRes.driverProfile?.user?.phone || null,
+              vehicleNo: cabRes.vehicleRegNo || cabRes.driverProfile?.vehicleRegNo || cabRes.cab?.plateNumber || null,
+              vehicleType: cabRes.cab?.name || cabRes.requestedCabType || null,
+            };
+          }
+        }
+        if (!resolvedHotel && inquiryId) {
+          const hotelRes = await prisma.hotelReservation
+            .findFirst({
+              where: { inquiryId },
+              include: { hotel: { select: { name: true, location: true, receptionPhone: true } } },
+            })
+            .catch(() => null);
+          if (hotelRes?.hotel?.name) {
+            resolvedHotel = {
+              hotelName: hotelRes.hotel.name,
+              location: hotelRes.hotel.location || null,
+              managerPhone: null,
+              frontDeskPhone: hotelRes.receptionPhone || hotelRes.hotel.receptionPhone || null,
+            };
+          }
+        }
+      }
+    }
 
     const card = await prisma.tripSafetyCard.create({
       data: {
         bookingId: bookingId || null,
         shareToken,
-        passengerName: passengerName || req.user?.name || 'Valued Traveller',
-        passengerPhone: passengerPhone || req.user?.phone || '+91 99999 99999',
-        travelerCount: parseInt(travelerCount) || 2,
-        assignedDriver: JSON.stringify(defaultDriver),
-        assignedHotelSos: JSON.stringify(defaultHotel),
-        emergencyContacts: emergencyContacts ? (typeof emergencyContacts === 'string' ? emergencyContacts : JSON.stringify(emergencyContacts)) : JSON.stringify([
-          { name: 'Family Emergency Contact', relation: 'Next of Kin', phone: '+91 98765 43210' }
-        ]),
-        bloodGroup: bloodGroup || 'O+',
-        medicalNotes: medicalNotes || 'No known high-altitude contraindications',
-        safetyStatus: 'SAFE'
-      }
+        passengerName: passengerName || req.user?.name || 'Traveller',
+        passengerPhone: passengerPhone || req.user?.phone || '',
+        travelerCount: parseInt(travelerCount) || 1,
+        assignedDriver: resolvedDriver ? JSON.stringify(resolvedDriver) : null,
+        assignedHotelSos: resolvedHotel ? JSON.stringify(resolvedHotel) : null,
+        emergencyContacts: emergencyContacts
+          ? (typeof emergencyContacts === 'string' ? emergencyContacts : JSON.stringify(emergencyContacts))
+          : JSON.stringify([]),
+        bloodGroup: bloodGroup || null,
+        medicalNotes: medicalNotes || null,
+        safetyStatus: 'SAFE',
+      },
     });
 
     res.status(201).json(card);

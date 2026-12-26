@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { 
   ShieldCheck, Phone, AlertTriangle, Copy, Check, Car, Building, 
   Users, HeartPulse, Share2, Download, MapPin, X, Loader2, Radio
@@ -9,6 +9,18 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
 
+interface TripSafetyCardRecord {
+  shareToken: string;
+  passengerName?: string | null;
+  passengerPhone?: string | null;
+  travelerCount?: number | null;
+  bloodGroup?: string | null;
+  medicalNotes?: string | null;
+  safetyStatus?: string | null;
+  assignedDriver?: { name?: string; phone?: string | null; vehicleNo?: string | null; vehicleType?: string | null } | null;
+  assignedHotelSos?: { hotelName?: string; location?: string | null; frontDeskPhone?: string | null } | null;
+}
+
 interface TripSafetyCardModalProps {
   shareToken: string;
   isOpen: boolean;
@@ -16,64 +28,40 @@ interface TripSafetyCardModalProps {
 }
 
 export default function TripSafetyCardModal({ shareToken, isOpen, onClose }: TripSafetyCardModalProps) {
-  const [card, setCard] = useState<any>(null);
+  const [card, setCard] = useState<TripSafetyCardRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [sosSent, setSosSent] = useState(false);
   const [isSendingSos, setIsSendingSos] = useState(false);
 
-  useEffect(() => {
-    if (isOpen && shareToken) {
-      fetchSafetyCard();
-    }
-  }, [isOpen, shareToken]);
-
-  const fetchSafetyCard = async () => {
+  const fetchSafetyCard = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
+    setCard(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/safety-card/${shareToken}`);
+      const res = await fetch(`${API_BASE_URL}/safety-card/${encodeURIComponent(shareToken)}`);
       if (res.ok) {
-        const data = await res.json();
+        const data = (await res.json()) as TripSafetyCardRecord;
         setCard(data);
+      } else if (res.status === 404) {
+        setLoadError('No issued safety card was found for this reference yet. Contact operations or check official helplines below.');
       } else {
-        // Fallback demo data for immediate viewing
-        setCard({
-          shareToken,
-          passengerName: 'Kashmir Connect Traveler',
-          passengerPhone: '+91 98765 43210',
-          travelerCount: 2,
-          bloodGroup: 'O+',
-          medicalNotes: 'No medical contraindications noted',
-          safetyStatus: 'SAFE',
-          assignedDriver: {
-            name: 'Ghulam Mohammad (Certified Driver)',
-            phone: '+91 94190 77654',
-            vehicleNo: 'JK01-BD-8902',
-            vehicleType: 'Toyota Innova Crysta AWD'
-          },
-          assignedHotelSos: {
-            hotelName: 'The Grand Heritage Resort & Spa',
-            location: 'Pahalgam / Srinagar',
-            managerPhone: '+91 94191 11223',
-            frontDeskPhone: '+91 194 2504321'
-          },
-          emergencyContacts: [
-            { name: 'Priya Sharma (Spouse)', relation: 'Emergency Contact', phone: '+91 98111 22334' }
-          ],
-          helplineContacts: {
-            emergencyPolice: '112',
-            kashmirTouristPolice: '+91 194 2452224',
-            pcrSrinagar: '+91 194 2477001',
-            sdrfRescue: '+91 194 2455113'
-          }
-        });
+        setLoadError('Unable to load safety card details right now. Official emergency helplines remain available below.');
       }
     } catch (err) {
       console.error('fetchSafetyCard error:', err);
+      setLoadError('Connection issue while loading safety card. Official emergency helplines remain available below.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [shareToken]);
+
+  useEffect(() => {
+    if (isOpen && shareToken) {
+      void fetchSafetyCard();
+    }
+  }, [isOpen, shareToken, fetchSafetyCard]);
 
   const handleCopyShareLink = () => {
     const url = `${window.location.origin}/safety-card/${shareToken}`;
@@ -131,25 +119,51 @@ export default function TripSafetyCardModal({ shareToken, isOpen, onClose }: Tri
           <div className="p-12 flex items-center justify-center">
             <Loader2 className="w-8 h-8 text-kashmir-gold animate-spin" />
           </div>
+        ) : loadError ? (
+          <div className="p-6 space-y-5 text-xs">
+            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-400" />
+              <div className="space-y-1">
+                <p className="font-bold text-white">Safety Card Not Available Yet</p>
+                <p className="leading-relaxed">{loadError}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <a
+                href="tel:112"
+                className="flex items-center justify-between p-3 rounded-xl bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 transition"
+              >
+                <span className="font-bold text-red-300">Police & Ambulance Unified</span>
+                <span className="font-black text-red-400 text-sm">112</span>
+              </a>
+              <a
+                href="tel:+911942452224"
+                className="flex items-center justify-between p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+              >
+                <span className="font-bold text-emerald-300">J&K Tourist Police Desk</span>
+                <span className="font-black text-emerald-400 text-xs">+91 194 2452224</span>
+              </a>
+            </div>
+          </div>
         ) : (
           <div className="p-6 space-y-6 max-h-[75vh] overflow-y-auto text-xs">
             {/* Primary Traveller Snapshot */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white/[0.02] p-4 rounded-2xl border border-white/5">
               <div>
                 <span className="text-[10px] font-black uppercase text-white/40 block">Primary Traveller</span>
-                <span className="font-bold text-white text-sm mt-0.5 block">{card?.passengerName}</span>
+                <span className="font-bold text-white text-sm mt-0.5 block">{card?.passengerName || 'Not provided'}</span>
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase text-white/40 block">Phone</span>
-                <span className="font-bold text-white text-sm mt-0.5 block">{card?.passengerPhone}</span>
+                <span className="font-bold text-white text-sm mt-0.5 block">{card?.passengerPhone || 'Not provided'}</span>
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase text-white/40 block">Party Size</span>
-                <span className="font-bold text-white text-sm mt-0.5 block">{card?.travelerCount} Pax</span>
+                <span className="font-bold text-white text-sm mt-0.5 block">{card?.travelerCount ?? '—'}</span>
               </div>
               <div>
                 <span className="text-[10px] font-black uppercase text-white/40 block">Blood Group</span>
-                <span className="font-bold text-red-400 text-sm mt-0.5 block">{card?.bloodGroup || 'O+'}</span>
+                <span className="font-bold text-red-400 text-sm mt-0.5 block">{card?.bloodGroup || 'Not recorded'}</span>
               </div>
             </div>
 

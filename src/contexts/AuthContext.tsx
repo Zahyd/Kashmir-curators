@@ -439,9 +439,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateInquiry = async (inquiryId: string, inquiryData: { feedback?: string }) => {
     if (!token) return { success: false, error: 'No token' };
     try {
-      const response = await fetch(`${API_URL}/inquiries/${inquiryId}`, {
-        method: 'PUT',
-        headers: { 
+      const response = await fetch(`${API_URL}/traveler/inquiries/${encodeURIComponent(inquiryId)}/feedback`, {
+        method: 'POST',
+        headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },

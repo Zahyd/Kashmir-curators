@@ -163,6 +163,9 @@ const inquiryRoutes = require('../../src/routes/inquiryRoutes').default;
 const crmRoutes = require('../../src/routes/crmRoutes').default;
 const organizationRoutes = require('../../src/routes/organizationRoutes').default;
 const portalAccessRoutes = require('../../src/routes/portalAccessRoutes').default;
+const travelerRoutes = require('../../src/routes/travelerRoutes').default;
+const weatherRoutes = require('../../src/routes/weatherRoutes').default;
+const safetyCardRoutes = require('../../src/routes/safetyCardRoutes').default;
 const { tenantMiddleware } = require('../../src/middleware/tenantMiddleware');
 const { requestCorrelationMiddleware } = require('../../src/middleware/requestCorrelation');
 const { centralizedErrorHandler } = require('../../src/middleware/errorHandler');
@@ -192,6 +195,9 @@ export function createTestApp() {
   app.use('/api/crm', crmRoutes);
   app.use('/api/organizations', organizationRoutes);
   app.use('/api/portal-keys', portalAccessRoutes);
+  app.use('/api/traveler', travelerRoutes);
+  app.use('/api/weather', weatherRoutes);
+  app.use('/api/safety-card', safetyCardRoutes);
 
   app.get('/health-check', (_req, res) => {
     res.json({ status: 'ok' });

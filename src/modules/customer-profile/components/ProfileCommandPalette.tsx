@@ -1,27 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Dialog, 
-  DialogContent 
-} from '@/components/ui/dialog';
-import { 
-  Search, 
-  LayoutDashboard, 
-  Package, 
-  Compass, 
-  Sparkles, 
-  CreditCard, 
-  FileText, 
-  Gift, 
-  CloudSun, 
-  Settings, 
-  ShieldCheck, 
-  Car, 
-  Phone, 
-  MessageSquare,
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import {
+  Search,
+  Home,
+  Briefcase,
+  FileSpreadsheet,
+  Compass,
+  Heart,
+  CloudSun,
+  CreditCard,
+  FolderLock,
+  Gift,
+  LifeBuoy,
+  UserCircle2,
+  ShieldCheck,
+  Car,
+  Phone,
   ArrowRight,
-  Command
 } from 'lucide-react';
-import { ProfileTabId } from '../types';
+import { BRAND_CONFIG } from '@/config/brand';
+import type { ProfileTabId } from '../types';
 
 interface ProfileCommandPaletteProps {
   open: boolean;
@@ -29,8 +27,7 @@ interface ProfileCommandPaletteProps {
   onSelectTab: (tab: ProfileTabId) => void;
   onOpenSafetyCard: () => void;
   onOpenDriverTracking: () => void;
-  onCallCurator: () => void;
-  onOpenWhatsApp: () => void;
+  onOpenAi: () => void;
 }
 
 export const ProfileCommandPalette: React.FC<ProfileCommandPaletteProps> = ({
@@ -39,12 +36,10 @@ export const ProfileCommandPalette: React.FC<ProfileCommandPaletteProps> = ({
   onSelectTab,
   onOpenSafetyCard,
   onOpenDriverTracking,
-  onCallCurator,
-  onOpenWhatsApp
+  onOpenAi,
 }) => {
   const [query, setQuery] = useState('');
 
-  // Hotkey listener for Ctrl+K / Cmd+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -57,93 +52,79 @@ export const ProfileCommandPalette: React.FC<ProfileCommandPaletteProps> = ({
   }, [open, onOpenChange]);
 
   const actions = [
-    { id: 'overview', title: 'Dashboard Overview Cockpit', category: 'Navigation', icon: LayoutDashboard, action: () => onSelectTab('overview') },
-    { id: 'trips', title: 'My Trips & Bookings Workspace', category: 'Navigation', icon: Package, action: () => onSelectTab('trips') },
-    { id: 'proposals', title: 'Custom Proposals & Itineraries', category: 'Navigation', icon: Compass, action: () => onSelectTab('proposals') },
-    { id: 'ai-companion', title: 'AI Travel Companion & Concierge', category: 'Navigation', icon: Sparkles, action: () => onSelectTab('ai-companion') },
-    { id: 'payments', title: 'Payments & Tax Invoices', category: 'Navigation', icon: CreditCard, action: () => onSelectTab('payments') },
-    { id: 'documents', title: 'Encrypted Document Vault', category: 'Navigation', icon: FileText, action: () => onSelectTab('documents') },
-    { id: 'loyalty', title: 'Loyalty Privileges & Travel Wallet', category: 'Navigation', icon: Gift, action: () => onSelectTab('loyalty') },
-    { id: 'clearance', title: 'Kashmir Clearance Hub & Advisories', category: 'Navigation', icon: CloudSun, action: () => onSelectTab('clearance') },
-    { id: 'settings', title: 'Account Settings & Preferences', category: 'Navigation', icon: Settings, action: () => onSelectTab('settings') },
-    // Quick Actions
-    { id: 'safety', title: 'Open Digital Offline Safety Pass', category: 'Quick Action', icon: ShieldCheck, action: onOpenSafetyCard },
-    { id: 'driver', title: 'Live Track Dedicated Chauffeur', category: 'Quick Action', icon: Car, action: onOpenDriverTracking },
-    { id: 'call', title: 'Call Direct Curator Hotline (+91 99999 00000)', category: 'Quick Action', icon: Phone, action: onCallCurator },
-    { id: 'whatsapp', title: 'Chat with WhatsApp Ground Desk', category: 'Quick Action', icon: MessageSquare, action: onOpenWhatsApp }
+    { id: 'home', title: 'Home overview', category: 'Navigate', icon: Home, run: () => onSelectTab('home') },
+    { id: 'trips', title: 'My Trips & bookings', category: 'Navigate', icon: Briefcase, run: () => onSelectTab('trips') },
+    { id: 'quotes', title: 'Quotes & proposals', category: 'Navigate', icon: FileSpreadsheet, run: () => onSelectTab('quotes') },
+    { id: 'explore', title: 'Explore Kashmir', category: 'Navigate', icon: Compass, run: () => onSelectTab('explore') },
+    { id: 'saved', title: 'Saved wishlist', category: 'Navigate', icon: Heart, run: () => onSelectTab('saved') },
+    { id: 'updates', title: 'Travel updates & advisories', category: 'Navigate', icon: CloudSun, run: () => onSelectTab('updates') },
+    { id: 'payments', title: 'Payments & ledger', category: 'Navigate', icon: CreditCard, run: () => onSelectTab('payments') },
+    { id: 'documents', title: 'Document vault', category: 'Navigate', icon: FolderLock, run: () => onSelectTab('documents') },
+    { id: 'rewards', title: 'Rewards & travel wallet', category: 'Navigate', icon: Gift, run: () => onSelectTab('rewards') },
+    { id: 'support', title: 'Support inbox', category: 'Navigate', icon: LifeBuoy, run: () => onSelectTab('support') },
+    { id: 'account', title: 'Account & security', category: 'Navigate', icon: UserCircle2, run: () => onSelectTab('account') },
+    { id: 'ai', title: 'Ask concierge assistant', category: 'Action', icon: Compass, run: onOpenAi },
+    { id: 'safety', title: 'Open trip safety card', category: 'Action', icon: ShieldCheck, run: onOpenSafetyCard },
+    { id: 'driver', title: 'Check chauffeur status', category: 'Action', icon: Car, run: onOpenDriverTracking },
+    {
+      id: 'call',
+      title: `Call support (${BRAND_CONFIG.supportPhoneDisplay})`,
+      category: 'Action',
+      icon: Phone,
+      run: () => window.open(`tel:${BRAND_CONFIG.supportPhoneE164}`),
+    },
   ];
 
-  const filteredActions = actions.filter(act => {
+  const filtered = actions.filter((item) => {
     if (!query.trim()) return true;
     const q = query.toLowerCase();
-    return act.title.toLowerCase().includes(q) || act.category.toLowerCase().includes(q);
+    return item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
   });
-
-  const handleExecute = (actionFn: () => void) => {
-    actionFn();
-    onOpenChange(false);
-    setQuery('');
-  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl bg-slate-950 text-white border border-white/10 rounded-3xl p-0 overflow-hidden shadow-2xl">
-        {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10 bg-slate-900/90">
-          <Search className="w-5 h-5 text-[#E4B169] shrink-0" />
+      <DialogContent className="tos-dialog max-w-xl p-0 overflow-hidden">
+        <div className="flex items-center gap-3 px-5 py-4 border-b" style={{ borderColor: 'var(--tos-border)' }}>
+          <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command, trip destination, voucher, or action..."
-            className="w-full bg-transparent border-0 outline-none text-sm text-white placeholder:text-white/35 focus:ring-0"
+            placeholder="Search sections or actions…"
+            aria-label="Search sections or actions"
+            className="w-full bg-transparent outline-none text-sm"
+            style={{ color: 'var(--tos-ink)' }}
             autoFocus
           />
-          <kbd className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono font-bold bg-white/5 border border-white/10 px-2 py-0.5 rounded-lg text-white/40">
-            ESC
-          </kbd>
         </div>
-
-        {/* Results List */}
-        <div className="max-h-[380px] overflow-y-auto p-3 space-y-1 scrollbar-thin scrollbar-thumb-white/10 text-left">
-          {filteredActions.length === 0 ? (
-            <div className="p-8 text-center text-xs text-white/40">
-              No matching actions or navigation tabs found.
-            </div>
+        <div className="max-h-[360px] overflow-y-auto p-2.5 space-y-1 text-left">
+          {filtered.length === 0 ? (
+            <p className="p-6 text-center text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
+              No matching commands.
+            </p>
           ) : (
-            filteredActions.map((item) => {
+            filtered.map((item) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
-                  onClick={() => handleExecute(item.action)}
-                  className="w-full flex items-center justify-between p-3 rounded-2xl hover:bg-white/5 transition-all group text-left"
+                  type="button"
+                  onClick={() => {
+                    item.run();
+                    onOpenChange(false);
+                    setQuery('');
+                  }}
+                  className="w-full p-3 rounded-xl flex items-center justify-between gap-3 hover:bg-[var(--tos-surface-soft)] transition-colors"
                 >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#E4B169] group-hover:scale-105 transition-transform shrink-0">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-xs font-bold text-white group-hover:text-[#E4B169] transition-colors truncate block">
-                        {item.title}
-                      </span>
-                      <span className="text-[10px] text-white/40 uppercase font-mono">
-                        {item.category}
-                      </span>
-                    </div>
-                  </div>
-
-                  <ArrowRight className="w-4 h-4 text-white/20 group-hover:text-[#E4B169] group-hover:translate-x-0.5 transition-all shrink-0 ml-2" />
+                  <span className="flex items-center gap-3 min-w-0">
+                    <Icon className="w-4 h-4 shrink-0" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />
+                    <span className="text-sm font-medium truncate" style={{ color: 'var(--tos-ink)' }}>{item.title}</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--tos-ink-muted)' }} aria-hidden="true" />
                 </button>
               );
             })
           )}
-        </div>
-
-        {/* Footer info */}
-        <div className="px-5 py-2.5 bg-black/40 border-t border-white/5 flex items-center justify-between text-[10px] text-white/40">
-          <span>Tip: Press <kbd className="font-mono text-white/60">Ctrl+K</kbd> anywhere on your profile</span>
-          <span>Kashmir Curators Enterprise SaaS</span>
         </div>
       </DialogContent>
     </Dialog>

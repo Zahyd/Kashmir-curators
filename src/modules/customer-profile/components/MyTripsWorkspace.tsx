@@ -1,354 +1,411 @@
 import React, { useState } from 'react';
-import { 
-  Package, 
-  Building, 
-  Car, 
-  Calendar, 
-  Ticket, 
-  Sparkles, 
-  ShieldCheck, 
-  AlertCircle, 
-  Loader2, 
+import {
+  Package,
+  Building,
+  Car,
+  Calendar,
+  Ticket,
+  ShieldCheck,
+  AlertCircle,
+  Loader2,
   MapPin,
-  Search
+  Search,
+  ArrowRight,
+  Compass,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Link } from 'react-router-dom';
-import { CustomerBooking } from '../types';
-import { TripWorkspaceModal } from './TripWorkspaceModal';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { extractBookingDestination, formatInr, formatShortIstDate } from '../journeyEngine';
+import type { CustomerBooking } from '../types';
+import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
 
 interface MyTripsWorkspaceProps {
   bookings: CustomerBooking[];
+  isLoading: boolean;
+  error: string | null;
+  isOffline: boolean;
+  isUnauthorized: boolean;
+  onRetry: () => void;
   onCancelBooking: (id: string) => Promise<void>;
   cancellingId: string | null;
-  onShowSlip: (slip: { type: 'hotel' | 'flight' | 'cab'; booking: any }) => void;
+  onShowSlip: (slip: { type: 'hotel' | 'flight' | 'cab'; booking: CustomerBooking }) => void;
   onShowSafetyCard: (bookingId?: string) => void;
-  onOpenDriverTracking?: () => void;
+  onOpenTripDetails: (booking: CustomerBooking) => void;
+  onOpenDriverTracking: (booking: CustomerBooking) => void;
 }
 
 export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
   bookings,
+  isLoading,
+  error,
+  isOffline,
+  isUnauthorized,
+  onRetry,
   onCancelBooking,
   cancellingId,
   onShowSlip,
   onShowSafetyCard,
-  onOpenDriverTracking
+  onOpenTripDetails,
+  onOpenDriverTracking,
 }) => {
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [cancelModalBooking, setCancelModalBooking] = useState<CustomerBooking | null>(null);
-  const [selectedTripModal, setSelectedTripModal] = useState<CustomerBooking | null>(null);
 
-  const filteredBookings = bookings.filter(b => {
-    // Status filter
-    if (filterStatus === 'ACTIVE' && b.status !== 'confirmed' && b.status !== 'pending') return false;
+  const filteredBookings = bookings.filter((b) => {
+    if (filterStatus === 'ACTIVE' && !['confirmed', 'pending', 'pending_payment'].includes(b.status)) return false;
     if (filterStatus === 'COMPLETED' && b.status !== 'completed') return false;
     if (filterStatus === 'CANCELLED' && !['cancelled', 'refunded'].includes(b.status)) return false;
-    
-    // Search query
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const matchName = b.itemName.toLowerCase().includes(q);
-      const matchId = b.id.toLowerCase().includes(q);
-      return matchName || matchId;
+      return b.itemName.toLowerCase().includes(q) || b.id.toLowerCase().includes(q);
     }
     return true;
   });
 
-  const getStatusBadge = (status: string) => {
+  const getStatusClass = (status: string, paymentUnderReview?: boolean) => {
+    if (paymentUnderReview) return 'tos-pill-warn';
     switch (status) {
       case 'confirmed':
-        return <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[10px] font-bold uppercase">Confirmed</Badge>;
+        return 'tos-pill-ok';
       case 'pending':
-        return <Badge className="bg-[#C68B3C]/20 text-amber-300 border-[#C68B3C]/30 text-[10px] font-bold uppercase animate-pulse">Pending</Badge>;
-      case 'completed':
-        return <Badge className="bg-slate-500/20 text-slate-300 border-slate-500/30 text-[10px] font-bold uppercase">Completed</Badge>;
+      case 'pending_payment':
+        return 'tos-pill-warn';
       case 'cancelled':
-        return <Badge className="bg-rose-500/20 text-rose-300 border-rose-500/30 text-[10px] font-bold uppercase">Cancelled</Badge>;
+      case 'refunded':
+        return 'tos-pill-err';
       default:
-        return <Badge className="bg-slate-500/20 text-slate-300 border-slate-500/30 text-[10px] font-bold">{status}</Badge>;
+        return 'tos-pill-neutral';
     }
   };
 
   const getTypeIcon = (type: string) => {
-    switch (type) {
-      case 'hotel':
-        return <Building className="w-6 h-6 text-[#E4B169]" />;
-      case 'cab':
-        return <Car className="w-6 h-6 text-[#E4B169]" />;
-      default:
-        return <Package className="w-6 h-6 text-[#E4B169]" />;
-    }
+    if (type === 'hotel') return <Building className="w-5 h-5" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />;
+    if (type === 'cab') return <Car className="w-5 h-5" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />;
+    return <Package className="w-5 h-5" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />;
   };
 
   return (
-    <div className="space-y-6 text-left animate-fade-in">
-      
-      {/* Header & Filter Controls */}
-      <div className="bg-slate-900/80 border border-white/10 rounded-3xl p-5 sm:p-6 space-y-4">
+    <div className="space-y-5 text-left">
+      <section className="tos-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl font-bold text-white">My Trips & Bookings</h2>
-            <p className="text-sm text-white/75">Review your reservations and check supplier responses.</p>
+            <h2 className="tos-display text-2xl font-semibold" style={{ color: 'var(--tos-ink)' }}>
+              My Trips & Bookings
+            </h2>
+            <p className="text-sm mt-0.5" style={{ color: 'var(--tos-ink-muted)' }}>
+              Review confirmed stays, transfers, packages, and supplier responses.
+            </p>
           </div>
-
-          {/* Search bar */}
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
-            <Input 
+            <Search
+              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--tos-ink-muted)' }}
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              aria-label="Search bookings"
               placeholder="Search reference or stay..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-10 rounded-2xl bg-black/40 border-white/10 text-xs text-white placeholder:text-white/30"
+              className="tos-input pl-10"
             />
           </div>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none border-t border-white/10 pt-3">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 border-t pt-3" style={{ borderColor: 'var(--tos-border)' }}>
           {[
-            { id: 'ALL', label: `All Trips (${bookings.length})` },
-            { id: 'ACTIVE', label: `Active & Upcoming (${bookings.filter(b => b.status === 'confirmed' || b.status === 'pending').length})` },
-            { id: 'COMPLETED', label: `Past Stays (${bookings.filter(b => b.status === 'completed').length})` },
-            { id: 'CANCELLED', label: `Cancelled (${bookings.filter(b => ['cancelled', 'refunded'].includes(b.status)).length})` },
-          ].map(tab => (
+            { id: 'ALL', label: `All (${bookings.length})` },
+            {
+              id: 'ACTIVE',
+              label: `Active (${bookings.filter((b) => ['confirmed', 'pending', 'pending_payment'].includes(b.status)).length})`,
+            },
+            { id: 'COMPLETED', label: `Completed (${bookings.filter((b) => b.status === 'completed').length})` },
+            { id: 'CANCELLED', label: `Cancelled (${bookings.filter((b) => ['cancelled', 'refunded'].includes(b.status)).length})` },
+          ].map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setFilterStatus(tab.id as any)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
-                filterStatus === tab.id
-                  ? 'bg-[#C68B3C] text-[#090F0D] font-bold shadow-sm'
-                  : 'bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700 border border-white/5'
-              }`}
+              type="button"
+              aria-pressed={filterStatus === tab.id}
+              onClick={() => setFilterStatus(tab.id as typeof filterStatus)}
+              className="tos-tab-chip tos-num"
             >
               {tab.label}
             </button>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* Bookings List */}
-      {filteredBookings.length === 0 ? (
-        <div className="bg-slate-900/60 border border-dashed border-white/15 p-12 rounded-3xl text-center space-y-3">
-          <Ticket className="w-12 h-12 text-white/20 mx-auto" />
-          <h3 className="text-lg font-bold text-white">No Bookings Found</h3>
-          <p className="text-xs text-white/50 max-w-sm mx-auto">
-            {searchQuery 
-              ? `No bookings match "${searchQuery}". Try clearing search.`
-              : 'You have no reservations matching this filter. Explore curated Kashmir packages or use the AI planner.'}
+      {isLoading ? (
+        <DashboardSkeletonCards count={3} />
+      ) : error ? (
+        <QueryErrorState
+          title="Could not load your bookings"
+          message={error}
+          isOffline={isOffline}
+          isUnauthorized={isUnauthorized}
+          onRetry={onRetry}
+        />
+      ) : filteredBookings.length === 0 ? (
+        <div className="tos-card p-10 sm:p-12 text-center space-y-3">
+          <Ticket className="w-10 h-10 mx-auto" style={{ color: 'var(--tos-ink-muted)' }} aria-hidden="true" />
+          <h3 className="tos-display text-lg font-semibold" style={{ color: 'var(--tos-ink)' }}>
+            {bookings.length === 0 ? 'No Bookings Yet' : 'No Matching Bookings'}
+          </h3>
+          <p className="text-sm max-w-sm mx-auto" style={{ color: 'var(--tos-ink-muted)' }}>
+            {searchQuery.trim()
+              ? `No bookings match "${searchQuery}". Try clearing your search.`
+              : bookings.length === 0
+                ? 'When you reserve a stay, chauffeur transfer, or custom package, it appears here.'
+                : 'No reservations match this status filter.'}
           </p>
-          <Button 
-            onClick={() => window.location.href = '/packages'}
-            className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] mt-2"
-          >
-            Explore Packages
-          </Button>
+          <Link to="/explore" className="tos-btn-primary text-xs inline-flex mt-1">
+            <Compass className="w-4 h-4" aria-hidden="true" />
+            <span>Explore Kashmir</span>
+          </Link>
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredBookings.map(booking => {
+          {filteredBookings.map((booking) => {
             const isConfirmed = booking.status === 'confirmed' && !booking.paymentUnderReview;
-            const isPending = booking.status === 'pending';
+            const isPending = booking.status === 'pending' || booking.status === 'pending_payment';
             const details = booking.details || {};
             const marketplace = Boolean(details.inquiryId && details.quoteId);
+            const destination = extractBookingDestination(booking);
+            const statusText = booking.paymentUnderReview ? 'Payment under review' : booking.status;
 
             return (
-              <div 
+              <article
                 key={booking.id}
-                className="bg-slate-900/80 border border-white/10 hover:border-[#C68B3C]/60 rounded-3xl overflow-hidden transition-all shadow-md group flex flex-col md:flex-row"
+                className="tos-card overflow-hidden flex flex-col md:flex-row transition-colors hover:border-[var(--tos-border-strong)]"
               >
-                {/* Left Side: Type Icon + Status */}
-                <div className="bg-black/30 md:w-44 p-6 flex flex-col items-center justify-center border-b md:border-b-0 md:border-r border-dashed border-white/10 shrink-0">
-                  <div className="w-14 h-14 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center mb-3">
+                <div
+                  className="md:w-44 p-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 border-b md:border-b-0 md:border-r shrink-0"
+                  style={{ background: 'var(--tos-surface-soft)', borderColor: 'var(--tos-border)' }}
+                >
+                  <div
+                    className="w-12 h-12 rounded-2xl flex items-center justify-center border shrink-0"
+                    style={{ background: 'var(--tos-surface)', borderColor: 'var(--tos-border)' }}
+                  >
                     {getTypeIcon(booking.type)}
                   </div>
-                  {getStatusBadge(booking.paymentUnderReview ? 'Payment under review' : booking.status)}
+                  <span className={`tos-pill ${getStatusClass(booking.status, booking.paymentUnderReview)}`}>
+                    {statusText}
+                  </span>
                 </div>
 
-                {/* Center: Details & Milestones */}
                 <div className="flex-1 p-5 sm:p-6 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-[#E4B169] uppercase font-bold bg-[var(--dds-accent-saffron-soft)] px-2 py-0.5 rounded">
-                          REF: #{booking.id.toUpperCase().slice(0, 8)}
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 pb-3 border-b" style={{ borderColor: 'var(--tos-border)' }}>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-mono font-semibold" style={{ color: 'var(--tos-gold-ink)' }}>
+                          #{booking.id.toUpperCase().slice(0, 8)}
                         </span>
-                        <span className="text-xs text-white/40">
-                          {{package:'Trip',hotel:'Stay',cab:'Transport',listing:'Partner booking'}[booking.type]}
+                        <span style={{ color: 'var(--tos-ink-muted)' }}>
+                          {{ package: 'Trip', hotel: 'Stay', cab: 'Transport', listing: 'Partner booking' }[booking.type] || 'Booking'}
                         </span>
                       </div>
-                      <h3 className="font-display text-xl font-bold text-white mt-1.5">{booking.itemName}</h3>
+                      <h3 className="tos-display text-xl font-semibold mt-1" style={{ color: 'var(--tos-ink)' }}>
+                        {booking.itemName}
+                      </h3>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-xs text-white/70 block">Booking total</span>
-                      <span className="font-mono text-base font-bold text-emerald-400">
-                        ₹{booking.totalAmount.toLocaleString('en-IN')}
+                    <div className="sm:text-right shrink-0">
+                      <span className="text-xs block" style={{ color: 'var(--tos-ink-muted)' }}>
+                        Booking total
+                      </span>
+                      <span className="tos-display tos-num text-lg font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                        {formatInr(booking.totalAmount)}
                       </span>
                     </div>
                   </div>
 
-                  {/* Summary Chips */}
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-white/70">
-                    <span className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
-                      <Calendar className="w-3.5 h-3.5 text-[#E4B169]" />
-                      <span>{marketplace && !details.checkIn ? 'Travel dates pending' : new Date(details.checkIn || booking.bookingDate).toLocaleDateString('en-IN', { timeZone:'Asia/Kolkata',month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                    <span className="tos-pill tos-pill-neutral">
+                      <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>
+                        {marketplace && !details.checkIn
+                          ? 'Travel dates pending'
+                          : formatShortIstDate(details.checkIn || booking.bookingDate)}
+                      </span>
                     </span>
-
-                    <span className="flex items-center gap-1.5 bg-black/40 px-3 py-1.5 rounded-xl border border-white/5">
-                      <MapPin className="w-3.5 h-3.5 text-[#E4B169]" />
-                      <span>Kashmir Valley</span>
+                    <span className="tos-pill tos-pill-neutral">
+                      <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{destination}</span>
                     </span>
                   </div>
 
                   {marketplace && (
-                    <div className="text-sm text-white/85 space-y-2">
+                    <div className="tos-card-soft p-3.5 text-xs sm:text-sm space-y-1.5" style={{ color: 'var(--tos-ink-soft)' }}>
                       {details.operatorName && <p>Operator: {details.operatorName}</p>}
-                      {details.amountReceived > 0 && <p>Payment received: ₹{Number(details.amountReceived).toLocaleString('en-IN')}</p>}
-                      {details.amountRefunded > 0 && <p>Refunded: ₹{Number(details.amountRefunded).toLocaleString('en-IN')}</p>}
-                      {booking.paymentUnderReview
-                        ? <p>Contact your operator before making another payment.</p>
-                        : isPending && <p>{details.needsReview ? 'Your operator is reviewing availability.' : 'Awaiting supplier confirmation.'}</p>}
-                      <Link reloadDocument className="inline-flex items-center min-h-11 underline" to={`/itinerary/${encodeURIComponent(details.inquiryId)}`}>View quote and booking status</Link>
+                      {Number(details.amountReceived) > 0 && (
+                        <p className="tos-num">Payment received: {formatInr(Number(details.amountReceived))}</p>
+                      )}
+                      {Number(details.amountRefunded) > 0 && (
+                        <p className="tos-num font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                          Refunded: {formatInr(Number(details.amountRefunded))}
+                        </p>
+                      )}
+                      {booking.paymentUnderReview ? (
+                        <p>Contact your operator before making another payment.</p>
+                      ) : isPending ? (
+                        <p>
+                          {details.needsReview
+                            ? 'Your operator is reviewing availability.'
+                            : 'Awaiting supplier confirmation.'}
+                        </p>
+                      ) : null}
+                      <Link
+                        reloadDocument
+                        className="inline-flex items-center gap-1 min-h-[40px] font-semibold underline underline-offset-4"
+                        style={{ color: 'var(--tos-accent-ink)' }}
+                        to={`/itinerary/${encodeURIComponent(details.inquiryId)}`}
+                      >
+                        <span>View quote and booking status</span>
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </Link>
                     </div>
                   )}
 
-                  {/* Action Buttons Row */}
-                  <div className="flex flex-wrap items-center gap-2 pt-2">
-                    {isConfirmed && !marketplace && <Button
-                      size="sm"
-                      onClick={() => setSelectedTripModal(booking)}
-                      className="h-8 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 gap-1.5 shadow-md "
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => onOpenTripDetails(booking)}
+                      className="tos-btn-primary text-xs min-h-[38px] px-4"
                     >
-                      <Sparkles className="w-3 h-3 text-slate-950 animate-pulse" />
-                      <span>Trip Companion</span>
-                    </Button>}
+                      <span>Trip details</span>
+                    </button>
 
-                    {isConfirmed && (booking.type === 'hotel' || details.hotelName) && <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onShowSlip({ type: 'hotel', booking })}
-                      className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
-                    >
-                      <Building className="w-3 h-3 text-[#E4B169]" />
-                      <span>Stay details</span>
-                    </Button>}
+                    {isConfirmed && (booking.type === 'hotel' || details.hotelName) && (
+                      <button
+                        type="button"
+                        onClick={() => onShowSlip({ type: 'hotel', booking })}
+                        className="tos-btn-secondary text-xs min-h-[38px] px-3.5"
+                      >
+                        <Building className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Stay details</span>
+                      </button>
+                    )}
 
-                    {isConfirmed && details.flightNo && <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onShowSlip({ type: 'flight', booking })}
-                      className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
-                    >
-                      <Ticket className="w-3 h-3 text-[#E4B169]" />
-                      <span>Flight details</span>
-                    </Button>}
+                    {isConfirmed && details.flightNo && (
+                      <button
+                        type="button"
+                        onClick={() => onShowSlip({ type: 'flight', booking })}
+                        className="tos-btn-secondary text-xs min-h-[38px] px-3.5"
+                      >
+                        <Ticket className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Flight details</span>
+                      </button>
+                    )}
 
-                    {isConfirmed && (details.driverName || details.cabAllocation?.driverName) && <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onShowSlip({ type: 'cab', booking })}
-                      className="h-8 px-3 rounded-xl text-xs font-bold bg-slate-900/80 border-white/15 hover:bg-white/10 text-white hover:text-white gap-1.5"
-                    >
-                      <Car className="w-3 h-3 text-[#E4B169]" />
-                      <span>Chauffeur Details</span>
-                    </Button>}
+                    {isConfirmed && (booking.type === 'cab' || details.driverName || details.cabAllocation?.driverName) && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenDriverTracking(booking)}
+                        className="tos-btn-secondary text-xs min-h-[38px] px-3.5"
+                      >
+                        <Car className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Chauffeur status</span>
+                      </button>
+                    )}
 
-                    {isConfirmed && <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onShowSafetyCard(booking.id)}
-                      className="h-8 px-3 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20 gap-1.5"
-                    >
-                      <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                      <span>Safety Pass</span>
-                    </Button>}
+                    {isConfirmed && (
+                      <button
+                        type="button"
+                        onClick={() => onShowSafetyCard(booking.id)}
+                        className="tos-btn-secondary text-xs min-h-[38px] px-3.5"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Safety pass</span>
+                      </button>
+                    )}
 
                     {(booking.status === 'confirmed' || isPending) && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                      <button
+                        type="button"
                         onClick={() => setCancelModalBooking(booking)}
-                        className="h-8 px-2.5 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl ml-auto"
+                        className="min-h-[38px] px-3 rounded-full text-xs font-semibold ml-auto transition-colors hover:bg-[var(--tos-err-bg)]"
+                        style={{ color: 'var(--tos-err-ink)' }}
                       >
                         Cancel Booking
-                      </Button>
+                      </button>
                     )}
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* Comprehensive 360 Trip Companion Workspace Modal */}
-      <TripWorkspaceModal
-        booking={selectedTripModal}
-        open={!!selectedTripModal}
-        onOpenChange={(open) => !open && setSelectedTripModal(null)}
-        onShowSlip={onShowSlip}
-        onShowSafetyCard={onShowSafetyCard}
-        onOpenDriverTracking={onOpenDriverTracking}
-      />
-
-      {/* Cancel Booking Dialog Guard */}
+      {/* Cancel Booking Dialog */}
       <Dialog open={!!cancelModalBooking} onOpenChange={(open) => !open && setCancelModalBooking(null)}>
         {cancelModalBooking && (
-          <DialogContent className="rounded-3xl bg-slate-950 text-white border-white/10 shadow-2xl p-6 max-w-md">
+          <DialogContent className="tos-dialog p-6 max-w-md">
             <DialogHeader className="text-left">
-              <DialogTitle className="font-display text-xl text-rose-400 flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 text-rose-400" />
+              <DialogTitle
+                className="tos-display text-xl font-semibold flex items-center gap-2"
+                style={{ color: 'var(--tos-err-ink)' }}
+              >
+                <AlertCircle className="w-5 h-5" aria-hidden="true" />
                 <span>Cancel Reservation</span>
               </DialogTitle>
             </DialogHeader>
 
-            <div className="py-4 space-y-4 text-left text-xs">
-              <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-300 leading-relaxed">
+            <div className="py-3 space-y-4 text-left text-sm">
+              <p
+                className="p-4 rounded-2xl leading-relaxed"
+                style={{ background: 'var(--tos-err-bg)', color: 'var(--tos-err-ink)' }}
+              >
                 Cancel this booking? Your operator’s cancellation terms apply. Contact the operator about any refund.
-              </div>
+              </p>
 
-              <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl space-y-1">
-                <p className="font-bold text-white text-sm">{cancelModalBooking.itemName}</p>
-                <p className="text-white/50">Ref: #{cancelModalBooking.id.toUpperCase().slice(0, 10)}</p>
-                <p className="text-emerald-400 font-mono font-bold">Total: ₹{cancelModalBooking.totalAmount.toLocaleString('en-IN')}</p>
+              <div className="tos-card-soft p-4 space-y-1">
+                <p className="font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                  {cancelModalBooking.itemName}
+                </p>
+                <p className="text-xs font-mono" style={{ color: 'var(--tos-ink-muted)' }}>
+                  Ref: #{cancelModalBooking.id.toUpperCase().slice(0, 10)}
+                </p>
+                <p className="text-sm font-semibold tos-num" style={{ color: 'var(--tos-ink)' }}>
+                  Total: {formatInr(cancelModalBooking.totalAmount)}
+                </p>
               </div>
             </div>
 
             <DialogFooter className="gap-2">
-              <Button 
-                variant="outline" 
+              <button
+                type="button"
                 onClick={() => setCancelModalBooking(null)}
-                className="rounded-xl bg-slate-900/80 border-white/15 text-white hover:bg-white/10 hover:text-white"
+                className="tos-btn-secondary text-xs"
               >
                 Keep Booking
-              </Button>
-              <Button
-                variant="destructive"
+              </button>
+              <button
+                type="button"
                 disabled={cancellingId === cancelModalBooking.id}
                 onClick={async () => {
                   await onCancelBooking(cancelModalBooking.id);
                   setCancelModalBooking(null);
                 }}
-                className="rounded-xl font-bold"
+                className="min-h-[44px] px-5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                style={{ background: '#b91c1c', color: '#FFFFFF' }}
               >
                 {cancellingId === cancelModalBooking.id ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
-                    Cancelling...
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    <span>Cancelling...</span>
                   </>
                 ) : (
                   'Confirm Cancellation'
                 )}
-              </Button>
+              </button>
             </DialogFooter>
           </DialogContent>
         )}
       </Dialog>
-
     </div>
   );
 };

@@ -60,6 +60,8 @@ const faqRoutes = require('../../src/routes/faqRoutes').default;
 const flightRoutes = require('../../src/routes/flightRoutes').default;
 const walletRoutes = require('../../src/routes/walletRoutes').default;
 const marketplaceRoutes = require('../../src/routes/marketplaceRoutes').default;
+const travelerRoutes = require('../../src/routes/travelerRoutes').default;
+const safetyCardRoutes = require('../../src/routes/safetyCardRoutes').default;
 const blogRoutes = require('../../src/routes/blogRoutes').default;
 const curatorRoutes = require('../../src/routes/curatorRoutes').default;
 const { notificationService } = require('../../src/services/notificationService');
@@ -1357,6 +1359,8 @@ async function start() {
   app.use('/api/wallets', walletRoutes);
   app.use('/api/wallet', walletRoutes);
   app.use('/api/marketplace', marketplaceRoutes);
+  app.use('/api/traveler', travelerRoutes);
+  app.use('/api/safety-card', safetyCardRoutes);
   app.use('/api/content', blogRoutes);
   app.use('/api/curators', curatorRoutes);
 

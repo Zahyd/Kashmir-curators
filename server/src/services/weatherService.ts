@@ -9,51 +9,56 @@ export interface WeatherAlert {
   condition: string;
   isSnowing: boolean;
   marketingHook: string;
+  dataSource: 'SEASONAL_ESTIMATE';
+  isLiveTelemetry: false;
 }
 
 export class WeatherService {
   
   /**
-   * Evaluates Kashmir local weather and generates conversion-oriented marketing hooks
+   * Returns seasonal climate estimates by calendar month.
+   * Explicitly tagged as SEASONAL_ESTIMATE (isLiveTelemetry: false) so clients
+   * never misrepresent baseline expectations as live weather sensor telemetry.
    */
   public static getPromoAlerts(): WeatherAlert[] {
     const currentMonth = new Date().getMonth(); // 0 = Jan, 11 = Dec
     
-    // Kashmir seasons: 
-    // Winter (Dec - Feb): Prime snowfall season
-    // Spring (March - May): Tulip/Bloom season
-    // Summer (June - August): Meadow exploration
-    // Autumn (Sept - Nov): Golden Chinar season
-    const isWinterMonth = currentMonth === 11 || currentMonth === 0 || currentMonth === 1; // Dec, Jan, Feb
-    const isSpringMonth = currentMonth >= 2 && currentMonth <= 4; // Mar, Apr, May
+    const isWinterMonth = currentMonth === 11 || currentMonth === 0 || currentMonth === 1;
+    const isSpringMonth = currentMonth >= 2 && currentMonth <= 4;
 
     return [
       {
         destination: "Gulmarg",
         temperature: isWinterMonth ? -4 : 12,
-        condition: isWinterMonth ? "Snowing" : "Clear Sunny",
+        condition: isWinterMonth ? "Typical winter snowfall" : "Typical clear alpine season",
         isSnowing: isWinterMonth,
         marketingHook: isWinterMonth
-          ? "❄️ Fresh snowfall of 15cm is falling in Gulmarg! The legendary Phase-2 Gondola is open. Secure your winter ski chalet packages today!"
-          : "🌸 Spring is in the air! Alpine wildflowers are blooming across Gulmarg's meadows. Plan your bespoke holiday today."
+          ? "Seasonal winter estimate for Gulmarg. Confirm Phase 2 Gondola status with GDA before travel."
+          : "Typical alpine meadow season in Gulmarg. Verify current day conditions before Gondola departures.",
+        dataSource: "SEASONAL_ESTIMATE",
+        isLiveTelemetry: false,
       },
       {
         destination: "Srinagar",
         temperature: isWinterMonth ? 3 : 22,
-        condition: isWinterMonth ? "Cold Mist" : "Warm Breeze",
+        condition: isWinterMonth ? "Typical cold morning mist" : "Typical mild valley season",
         isSnowing: false,
         marketingHook: isSpringMonth
-          ? "🌷 Asia's largest Indira Gandhi Tulip Garden is blooming in Srinagar! Experience the magical carpet of colors this month."
-          : "🛶 Enjoy a luxury heritage houseboat stay with a serene sunset Shikara ride across Dal Lake's misty waters."
+          ? "Typical tulip bloom season in Srinagar. Check garden schedules before visiting."
+          : "Seasonal climate baseline for Dal and Nigeen Lake excursions.",
+        dataSource: "SEASONAL_ESTIMATE",
+        isLiveTelemetry: false,
       },
       {
         destination: "Pahalgam",
         temperature: isWinterMonth ? -1 : 18,
-        condition: isWinterMonth ? "Light Snow" : "Partly Cloudy",
+        condition: isWinterMonth ? "Typical light snow" : "Typical partly cloudy valley",
         isSnowing: isWinterMonth,
         marketingHook: isWinterMonth
-          ? "🌨️ Light snow has turned Pahalgam into a fairy-tale wonderland! Ride ponies through the snow-capped pine valleys of Baisaran."
-          : "🌊 The Lidder River is in full flow! Savor pristine mountain walks, white-water rafting, and riverside luxury camping in Pahalgam."
+          ? "Seasonal winter estimate for Pahalgam. Check local road accessibility before mountain drives."
+          : "Seasonal baseline for Lidder Valley walks and rafting permits.",
+        dataSource: "SEASONAL_ESTIMATE",
+        isLiveTelemetry: false,
       }
     ];
   }
