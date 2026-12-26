@@ -49,11 +49,11 @@ import { cacheResponse, invalidateRouteCache } from '../lib/cache';
 const router = Router();
 
 // Role segments per Hospitality RBAC policy
-const hospReadRoles = authorizeRoles('admin', 'operations', 'hospitality', 'finance', 'sales', 'supplier');
-const hospMutateRoles = authorizeRoles('admin', 'operations', 'hospitality', 'supplier');
-const financeAdminRoles = authorizeRoles('admin', 'finance');
-const tariffReadRoles = authorizeRoles('admin', 'operations', 'hospitality', 'finance', 'sales');
-const adminOpsRoles = authorizeRoles('admin', 'operations');
+const hospReadRoles = authorizeRoles('admin', 'director', 'operations', 'hospitality', 'finance', 'sales', 'supplier');
+const hospMutateRoles = authorizeRoles('admin', 'director', 'operations', 'hospitality', 'supplier');
+const financeAdminRoles = authorizeRoles('admin', 'director', 'finance');
+const tariffReadRoles = authorizeRoles('admin', 'director', 'operations', 'hospitality', 'finance', 'sales');
+const adminOpsRoles = authorizeRoles('admin', 'director', 'operations');
 
 // Zod Schemas
 const createHotelSchema = z

@@ -5,7 +5,7 @@ import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
 
-router.get('/transactions', authenticateToken, authorizeRoles('admin', 'finance'), getFinanceTransactions);
-router.get('/overview', authenticateToken, authorizeRoles('admin', 'finance'), getFinanceOverview);
+router.get('/transactions', authenticateToken, authorizeRoles('admin', 'director', 'finance'), getFinanceTransactions);
+router.get('/overview', authenticateToken, authorizeRoles('admin', 'director', 'finance'), getFinanceOverview);
 
 export default router;

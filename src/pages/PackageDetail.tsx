@@ -23,7 +23,7 @@ export default function PackageDetail() {
   const navigate = useNavigate();
   const params = new URLSearchParams(window.location.search);
   const [draft,setDraft] = useState<TripDraft | null>(null);
-  const { data: pkg, isLoading } = usePackage(id || '');
+  const { data: pkg, isLoading, isError: pkgError, refetch: refetchPkg } = usePackage(id || '');
   const { data: allPackages = [] } = usePackages();
   
   const [activeImage, setActiveImage] = useState(0);
@@ -106,6 +106,22 @@ export default function PackageDetail() {
       navigate('/packages');
     }
   };
+
+  if (pkgError) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center px-4 py-32">
+          <div className="text-center space-y-4">
+            <h1 className="text-3xl font-bold">Unable to Load Package</h1>
+            <p className="text-muted-foreground">Please check your connection and try again.</p>
+            <Button type="button" onClick={() => refetchPkg()}>Retry</Button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (!pkg) {
     return (

@@ -7,6 +7,38 @@ const CMS_REVISIONS_KEY = '__cms_revisions';
 const inMemoryContentStoreByTenant: Record<string, Record<string, any>> = {};
 const inMemoryRevisionsByTenant: Record<string, any[]> = {};
 
+const PRIVILEGED_SECTION_KEYS = new Set([
+  'paymentSettings',
+  'systemSettings',
+  'seo',
+  'coupons',
+  'pageSectionsOrder',
+  '__cms_revisions',
+]);
+
+function isPrivilegedCmsEditor(user: any): boolean {
+  const role = String(user?.role || '').trim().toLowerCase();
+  return role === 'admin' || role === 'director';
+}
+
+function canEditContentSection(req: any, sectionKey: string, tenantId: string): { ok: boolean; error?: string } {
+  const key = String(sectionKey || '');
+  if (key.startsWith('__')) {
+    return { ok: false, error: 'Reserved internal content key cannot be modified.' };
+  }
+  const role = String(req.user?.role || '').trim().toLowerCase();
+  if (PRIVILEGED_SECTION_KEYS.has(key) && !isPrivilegedCmsEditor(req.user)) {
+    return { ok: false, error: `Forbidden. Only administrators can modify '${key}'.` };
+  }
+  if (role === 'agent') {
+    const userOrgId = req.user?.organizationId ? String(req.user.organizationId) : '';
+    if (!userOrgId || tenantId === DEFAULT_TENANT_ID || userOrgId !== tenantId) {
+      return { ok: false, error: 'Agents can only edit non-privileged content for their own tenant storefront.' };
+    }
+  }
+  return { ok: true };
+}
+
 function resolveContentTenantId(req: any): string {
   return String(
     req?.storefrontTenantId ||
@@ -551,6 +583,10 @@ export const saveSiteContentSection = async (req: any, res: Response) => {
   const { sectionKey } = req.params;
   const { title, subtitle, content, image_url } = req.body;
   const tenantId = resolveContentTenantId(req);
+  const perm = canEditContentSection(req, sectionKey, tenantId);
+  if (!perm.ok) {
+    return res.status(403).json({ error: perm.error });
+  }
 
   // Track revision of existing state before save
   let existingDbRow: any = null;
@@ -644,6 +680,13 @@ export const saveBatchSiteContent = async (req: any, res: Response) => {
   const updatedKeys = Object.keys(sections);
 
   for (const key of updatedKeys) {
+    const perm = canEditContentSection(req, key, tenantId);
+    if (!perm.ok) {
+      return res.status(403).json({ error: perm.error });
+    }
+  }
+
+  for (const key of updatedKeys) {
     const sec = sections[key];
     if (currentFallback[key]) {
       await recordRevision(key, currentFallback[key], tenantId);
@@ -724,6 +767,10 @@ export const revertRevision = async (req: any, res: Response) => {
     const target = revisions.find((r: any) => r.id === revisionId);
     if (target) {
       const { sectionKey, data } = target;
+      const perm = canEditContentSection(req, sectionKey, tenantId);
+      if (!perm.ok) {
+        return res.status(403).json({ error: perm.error });
+      }
       const currentFallback = readFallback(tenantId);
       currentFallback[sectionKey] = data;
       writeFallback(currentFallback, tenantId);
@@ -769,8 +816,12 @@ export const revertRevision = async (req: any, res: Response) => {
 
 export const resetToDefaults = async (req: any, res: Response) => {
   const { sectionKey } = req.params;
-  const targetDefault = defaultContent[sectionKey];
   const tenantId = resolveContentTenantId(req);
+  const perm = canEditContentSection(req, sectionKey, tenantId);
+  if (!perm.ok) {
+    return res.status(403).json({ error: perm.error });
+  }
+  const targetDefault = defaultContent[sectionKey];
 
   if (!targetDefault) {
     return res.status(404).json({ error: `No default template found for section '${sectionKey}'` });

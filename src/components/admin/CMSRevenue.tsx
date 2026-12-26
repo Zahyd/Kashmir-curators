@@ -1,168 +1,256 @@
-import { useState, useEffect } from 'react';
-import { 
-  DollarSign, 
-  TrendingUp, 
-  TrendingDown, 
-  Calendar, 
-  ArrowUpRight, 
-  ArrowDownRight,
-  PieChart,
-  Activity,
+import { useState, useEffect, useCallback } from 'react';
+import {
+  DollarSign,
+  TrendingUp,
   Download,
-  IndianRupee,
-  Briefcase,
+  RefreshCw,
+  AlertTriangle,
+  Loader2,
   Building,
-  Car
+  ReceiptIndianRupee,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { API_BASE_URL } from '@/lib/api';
+import { getAdminAuthHeaders } from '@/lib/adminAuth';
+import { downloadCsvFile } from '@/lib/csvUtils';
+import { toast } from 'sonner';
+
+interface RevenuePoint {
+  label: string;
+  value: number;
+  isCurrent?: boolean;
+}
+
+interface FinanceOverview {
+  totalRevenue: number;
+  advancePaid: number;
+  balanceDues: number;
+  hotelCost: number;
+  netProfit: number;
+}
+
+interface AdminDashboardStats {
+  totalBookings?: number;
+  totalRevenue?: number;
+  hotelDues?: number;
+  profitMargins?: number;
+  grossMarginPercent?: string;
+  revenueGrowthPct?: string;
+  revenueSeries?: {
+    Daily?: RevenuePoint[];
+    Weekly?: RevenuePoint[];
+    Monthly?: RevenuePoint[];
+  };
+}
 
 export default function CMSRevenue() {
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<AdminDashboardStats | null>(null);
+  const [finance, setFinance] = useState<FinanceOverview | null>(null);
+  const [period, setPeriod] = useState<'Daily' | 'Weekly' | 'Monthly'>('Monthly');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchFinancials();
-  }, []);
-
-  const fetchFinancials = async () => {
+  const fetchFinancials = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const token = localStorage.getItem('teamToken');
-      const response = await fetch(`${API_BASE_URL}/dashboard/admin`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      const data = await response.json();
-      setStats(data);
-    } catch (error) {
-      console.error('Failed to fetch financials:', error);
+      const headers = getAdminAuthHeaders();
+      const [statsRes, finRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/dashboard/admin`, { headers }),
+        fetch(`${API_BASE_URL}/finance/overview`, { headers }),
+      ]);
+      if (!statsRes.ok) {
+        const body = await statsRes.json().catch(() => ({}));
+        throw new Error(body?.error || `Dashboard API HTTP ${statsRes.status}`);
+      }
+      const statsData = (await statsRes.json()) as AdminDashboardStats;
+      setStats(statsData);
+
+      if (finRes.ok) {
+        setFinance((await finRes.json()) as FinanceOverview);
+      } else {
+        setFinance(null);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load financial analytics.');
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchFinancials();
+  }, [fetchFinancials]);
+
+  const series: RevenuePoint[] = stats?.revenueSeries?.[period] || [];
+  const maxPoint = Math.max(1, ...series.map((pt) => Number(pt.value || 0)));
+  const totalRevenue = Number(finance?.totalRevenue ?? stats?.totalRevenue ?? 0);
+  const netProfit = Number(finance?.netProfit ?? stats?.profitMargins ?? 0);
+  const hotelCost = Number(finance?.hotelCost ?? stats?.hotelDues ?? 0);
+  const advancePaid = Number(finance?.advancePaid ?? 0);
+  const balanceDues = Number(finance?.balanceDues ?? 0);
+  const totalBookings = Number(stats?.totalBookings ?? 0);
+  const avgOrder = totalBookings > 0 ? Math.round(totalRevenue / totalBookings) : 0;
+
+  const handleExport = () => {
+    const rows: (string | number)[][] = [
+      ['Metric', 'Value (INR)'],
+      ['Total Confirmed Revenue', totalRevenue],
+      ['Advance Collected (Ledger)', advancePaid],
+      ['Outstanding Customer Balance', balanceDues],
+      ['Hotel Payables / Dues', hotelCost],
+      ['Recorded Net Profit', netProfit],
+      ['Total Bookings', totalBookings],
+      ['Average Order Value', avgOrder],
+      [],
+      [`${period} Revenue Series`, 'Amount (INR)'],
+      ...series.map((pt) => [pt.label, pt.value]),
+    ];
+    downloadCsvFile(`kashmir_revenue_${period.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`, null, rows);
+    toast.success('Revenue CSV exported from live data.');
   };
 
-  const categories = [
-    { name: 'Luxury Packages', amount: stats?.packageRevenue || 0, color: 'bg-kashmir-gold', icon: Briefcase },
-    { name: 'Hospitality (Hotels)', amount: stats?.hotelRevenue || 0, color: 'bg-blue-400', icon: Building },
-    { name: 'Transport (Cabs)', amount: stats?.cabRevenue || 0, color: 'bg-emerald-400', icon: Car },
-  ];
-
-  const total = categories.reduce((acc, cat) => acc + cat.amount, 0);
-
   return (
-    <div className="space-y-10 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    <div className="space-y-8 animate-in fade-in duration-300">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <div className="flex items-center gap-2 text-kashmir-gold text-[10px] font-bold uppercase tracking-[0.3em] mb-2">
+          <div className="flex items-center gap-2 text-[#E4B169] text-xs font-semibold uppercase tracking-[0.2em] mb-1.5">
             <DollarSign className="w-4 h-4" />
             <span>Financial Intelligence</span>
           </div>
-          <h1 className="text-4xl font-display font-bold text-white tracking-tight">Revenue Analytics</h1>
+          <h1 className="text-3xl font-display font-bold text-white tracking-tight">Revenue Analytics</h1>
+          <p className="text-xs text-white/60 mt-1">
+            Verified Neon PostgreSQL booking totals, ledger receipts, and hotel supplier payables.
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" className="rounded-xl bg-white/5 border-white/5 text-[10px] font-bold uppercase tracking-widest px-6 h-12">
-            <Download className="w-4 h-4 mr-2" /> Financial Report
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex rounded-xl border border-white/10 bg-white/5 p-1">
+            {(['Daily', 'Weekly', 'Monthly'] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriod(p)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                  period === p ? 'bg-[#C68B3C] text-[#090F0D]' : 'text-white/70 hover:text-white'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={fetchFinancials} disabled={loading}>
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleExport} disabled={loading || !stats}>
+            <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <Card className="lg:col-span-2 bg-[#0a0f14]/90 border border-white/10 p-10 rounded-3xl backdrop-blur-2xl shadow-2xl">
-          <div className="flex justify-between items-center mb-10">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-white/20 mb-1">Gross Revenue</p>
-              <h2 className="text-5xl font-display font-bold text-white">₹{((stats?.totalRevenue || 0) / 100000).toFixed(2)}L</h2>
-            </div>
-            <div className="text-right">
-              <Badge className="bg-emerald-500/10 text-emerald-400 border-none font-bold text-[10px] px-3 py-1 mb-2">
-                <TrendingUp className="w-3 h-3 mr-1" /> +18.4%
-              </Badge>
-              <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest">vs Previous Quarter</p>
-            </div>
-          </div>
+      {error && (
+        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 flex items-center justify-between gap-3 text-sm text-rose-200">
+          <span className="flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" /> {error}</span>
+          <Button type="button" size="sm" variant="outline" onClick={fetchFinancials}>Retry</Button>
+        </div>
+      )}
 
-          <div className="h-64 flex items-end gap-2 mb-10">
-            {(() => {
-              const totalRev = Number(stats?.totalRevenue) || 0;
-              // 24 fortnights (12 months x 2)
-              const seasonalCurve = [
-                0.03, 0.04, 0.04, 0.05, 0.05, 0.06, 0.07, 0.08, // Q1 Winter-Spring
-                0.08, 0.09, 0.07, 0.06, 0.05, 0.04, 0.03, 0.03, // Q2-Q3 Peak Summer-Autumn
-                0.02, 0.02, 0.03, 0.03, 0.04, 0.04, 0.05, 0.05  // Q4 Snow Early Winter
-              ];
-              const maxCurve = Math.max(...seasonalCurve);
-
-              return Array.from({ length: 24 }).map((_, i) => {
-                const fraction = seasonalCurve[i] || 0.04;
-                const barAmount = totalRev > 0 ? Math.round(totalRev * fraction) : 0;
-                const heightPct = totalRev > 0 
-                  ? Math.max(14, Math.min(100, Math.round((fraction / maxCurve) * 90)))
-                  : 8;
-
-                return (
-                  <div key={i} className="flex-1 group relative h-full flex items-end">
-                    <div 
-                      className="w-full bg-gradient-to-t from-kashmir-gold/15 to-kashmir-gold/45 rounded-t-lg transition-all duration-500 group-hover:to-kashmir-gold"
-                      style={{ height: `${heightPct}%` }}
-                    />
-                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all bg-white text-black text-[8px] font-bold px-2 py-1 rounded shadow-xl whitespace-nowrap z-20">
-                      {totalRev > 0 ? `₹${(barAmount / 1000).toFixed(1)}k` : '₹0'}
-                    </div>
-                  </div>
-                );
-              });
-            })()}
-          </div>
-
-          <div className="grid grid-cols-3 gap-6 pt-10 border-t border-white/5">
-            <div>
-              <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest mb-1">Net Profit</p>
-              <p className="text-xl font-bold text-white">₹{(stats?.totalRevenue * 0.22 / 100000).toFixed(1)}L</p>
-            </div>
-            <div>
-              <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest mb-1">Average Order</p>
-              <p className="text-xl font-bold text-white">₹{((stats?.totalRevenue || 0) / (stats?.totalBookings || 1)).toLocaleString()}</p>
-            </div>
-            <div>
-              <p className="text-[9px] font-bold text-white/20 uppercase tracking-widest mb-1">Tax Liability</p>
-              <p className="text-xl font-bold text-red-400">₹{(stats?.totalRevenue * 0.05 / 100000).toFixed(1)}L</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="bg-[#0a0f14]/90 border border-white/10 p-10 rounded-3xl backdrop-blur-2xl shadow-2xl flex flex-col">
-          <h3 className="text-xl font-display font-bold text-white mb-8">Revenue Mix</h3>
-          
-          <div className="flex-1 space-y-8">
-            {categories.map((cat) => (
-              <div key={cat.name} className="space-y-3">
-                <div className="flex justify-between items-center text-xs font-bold uppercase tracking-widest">
-                  <span className="flex items-center gap-2 text-white/60">
-                    <cat.icon className="w-3.5 h-3.5" /> {cat.name}
-                  </span>
-                  <span className="text-white">{((cat.amount / (total || 1)) * 100).toFixed(0)}%</span>
-                </div>
-                <div className="h-2 bg-white/5 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full ${cat.color} shadow-[0_0_10px_rgba(212,175,55,0.2)]`} 
-                    style={{ width: `${(cat.amount / (total || 1)) * 100}%` }} 
-                  />
-                </div>
-                <p className="text-[10px] font-bold text-white/20">₹{(cat.amount / 1000).toFixed(1)}k Transacted</p>
+      {loading && !stats ? (
+        <div className="flex items-center gap-2 text-sm text-white/60 py-12">
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading live revenue intelligence...
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="lg:col-span-2 bg-[#0f1714] border border-white/10 p-6 sm:p-8 rounded-3xl">
+            <div className="flex flex-wrap justify-between items-start gap-4 mb-8">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-white/55 mb-1">Confirmed Gross Revenue</p>
+                <h2 className="text-4xl font-display font-bold text-white ws-num">
+                  ₹{totalRevenue.toLocaleString('en-IN')}
+                </h2>
               </div>
-            ))}
-          </div>
-
-          <div className="mt-10 p-6 rounded-xl bg-kashmir-gold/10 border border-kashmir-gold/10 text-center">
-            <p className="text-[10px] font-bold text-kashmir-gold uppercase tracking-[0.2em] mb-2">Growth Target</p>
-            <p className="text-sm font-bold text-white">₹25L Milestone</p>
-            <div className="mt-3 h-1 bg-white/10 rounded-full">
-              <div className="h-full bg-kashmir-gold w-[62%]" />
+              <div className="text-right">
+                <Badge className="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold text-xs px-3 py-1">
+                  <TrendingUp className="w-3.5 h-3.5 mr-1" /> {stats?.revenueGrowthPct || '0%'} (30d)
+                </Badge>
+                <p className="text-[11px] text-white/55 mt-1">Compared vs prior 30-day window</p>
+              </div>
             </div>
-          </div>
-        </Card>
-      </div>
+
+            {series.length === 0 ? (
+              <div className="h-56 flex items-center justify-center text-xs text-white/50 border border-dashed border-white/10 rounded-2xl">
+                No confirmed booking series data available for this window.
+              </div>
+            ) : (
+              <div className="h-56 flex items-end gap-2 mb-6" aria-label={`${period} confirmed revenue chart`}>
+                {series.map((pt) => {
+                  const pct = pt.value > 0 ? Math.max(8, Math.round((pt.value / maxPoint) * 100)) : 3;
+                  return (
+                    <div key={pt.label} className="flex-1 h-full flex flex-col justify-end items-center gap-1.5 group relative">
+                      <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-7 bg-white text-[#0f1714] text-[10px] font-semibold px-2 py-0.5 rounded whitespace-nowrap pointer-events-none z-10">
+                        {pt.label}: ₹{Number(pt.value || 0).toLocaleString('en-IN')}
+                      </div>
+                      <div
+                        className={`w-full rounded-t-md transition-all ${pt.isCurrent ? 'bg-[#C68B3C]' : 'bg-[#C68B3C]/50 group-hover:bg-[#C68B3C]/85'}`}
+                        style={{ height: `${pct}%` }}
+                      />
+                      <span className="text-[10px] text-white/55 truncate max-w-full">{pt.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-6 border-t border-white/10">
+              <div>
+                <p className="text-xs text-white/55 mb-1">Recorded Margin</p>
+                <p className="text-xl font-bold text-white ws-num">₹{netProfit.toLocaleString('en-IN')}</p>
+                <p className="text-[11px] text-white/45">{stats?.grossMarginPercent || '0%'} margin</p>
+              </div>
+              <div>
+                <p className="text-xs text-white/55 mb-1">Average Order Value</p>
+                <p className="text-xl font-bold text-white ws-num">₹{avgOrder.toLocaleString('en-IN')}</p>
+                <p className="text-[11px] text-white/45">{totalBookings} total bookings</p>
+              </div>
+              <div>
+                <p className="text-xs text-white/55 mb-1">Hotel Dues Payable</p>
+                <p className="text-xl font-bold text-amber-300 ws-num">₹{hotelCost.toLocaleString('en-IN')}</p>
+                <p className="text-[11px] text-white/45">Active reservations</p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="bg-[#0f1714] border border-white/10 p-6 sm:p-8 rounded-3xl flex flex-col justify-between gap-6">
+            <div className="space-y-5">
+              <h3 className="text-lg font-display font-bold text-white flex items-center gap-2">
+                <ReceiptIndianRupee className="w-5 h-5 text-[#E4B169]" />
+                Ledger Position
+              </h3>
+              <div className="space-y-3 text-sm">
+                <div className="p-4 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                  <span className="text-white/65">Verified Receipts</span>
+                  <span className="font-bold text-emerald-300 ws-num">₹{advancePaid.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="p-4 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                  <span className="text-white/65">Customer Balance Due</span>
+                  <span className="font-bold text-amber-300 ws-num">₹{balanceDues.toLocaleString('en-IN')}</span>
+                </div>
+                <div className="p-4 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                  <span className="text-white/65 flex items-center gap-1.5"><Building className="w-4 h-4" /> Hotel Payables</span>
+                  <span className="font-bold text-white ws-num">₹{hotelCost.toLocaleString('en-IN')}</span>
+                </div>
+              </div>
+            </div>
+
+            {!finance && (
+              <p className="text-xs text-white/50 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                Finance ledger summary requires Admin, Director, or Finance role permissions.
+              </p>
+            )}
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

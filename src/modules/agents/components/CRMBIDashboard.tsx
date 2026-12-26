@@ -124,7 +124,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
           <CardContent>
             <div className="text-2xl font-bold text-foreground">{metrics.totalInquiries || 0}</div>
             <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
-              <span className={`font-semibold flex items-center gap-1 ${liveConnected ? 'text-emerald-500' : 'text-[var(--dds-accent-saffron-ink)]'}`}>
+              <span className={`font-semibold flex items-center gap-1 ${liveConnected ? 'text-emerald-700 dark:text-emerald-400' : 'text-[var(--dds-accent-saffron-ink)]'}`}>
                 <Radio className={`w-3 h-3 ${liveConnected ? 'animate-pulse' : ''}`} />
                 {liveConnected ? 'Live' : 'Synced'}
               </span>
@@ -159,7 +159,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Confirmed Revenue
             </h2>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-700 dark:text-emerald-400">
               <DollarSign className="w-4 h-4" />
             </div>
           </CardHeader>
@@ -240,7 +240,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
               <span>Top Kashmir Destinations Requested</span>
             </h3>
             <span className="text-[10px] text-muted-foreground font-semibold flex items-center gap-1">
-              <ArrowUpRight className="w-3 h-3 text-emerald-500" />
+              <ArrowUpRight className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
               Live DB Demand
             </span>
           </div>
@@ -302,7 +302,7 @@ export const CRMBIDashboard: React.FC<CRMBIDashboardProps> = ({
                   <tr key={a.agent} className="hover:bg-muted/20 transition-colors">
                     <td className="p-2.5 font-semibold text-foreground">{a.agent}</td>
                     <td className="p-2.5 font-mono">{a.total}</td>
-                    <td className="p-2.5 font-mono text-emerald-500 font-bold">{a.confirmed}</td>
+                    <td className="p-2.5 font-mono text-emerald-700 dark:text-emerald-400 font-bold">{a.confirmed}</td>
                     <td className="p-2.5 font-mono">{a.conversionRate}%</td>
                     <td className="p-2.5 font-mono font-bold text-right text-foreground">
                       ₹{(a.revenue || 0).toLocaleString('en-IN')}

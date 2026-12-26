@@ -245,27 +245,27 @@ export const DriverMapCockpit: React.FC<DriverMapCockpitProps> = ({
             <circle cx="680" cy="580" r="85" fill="url(#surgeAirport)" className="animate-pulse" />
             <circle cx="680" cy="580" r="45" fill="none" stroke="#F59E0B" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
             <g transform="translate(640, 520)">
-              <rect width="80" height="20" rx="10" fill="#0F141C" stroke="#F59E0B" strokeWidth="1" />
-              <text x="40" y="14" fill="#F59E0B" fontSize="9" fontWeight="900" textAnchor="middle">
-                1.8x SURGE
+              <rect width="84" height="20" rx="10" fill="#0F141C" stroke="#F59E0B" strokeWidth="1" />
+              <text x="42" y="14" fill="#F59E0B" fontSize="9" fontWeight="900" textAnchor="middle">
+                HIGH DEMAND
               </text>
             </g>
 
-            {/* Nowgam Railway Station Surge Zone */}
+            {/* Nowgam Railway Station Demand Zone */}
             <circle cx="740" cy="640" r="75" fill="url(#surgeTrain)" className="animate-pulse" />
             <g transform="translate(705, 590)">
               <rect width="76" height="18" rx="9" fill="#0F141C" stroke="#10B981" strokeWidth="1" />
               <text x="38" y="13" fill="#10B981" fontSize="9" fontWeight="900" textAnchor="middle">
-                1.5x SURGE
+                RAIL HUB
               </text>
             </g>
 
-            {/* Dal Lake Ghats Surge */}
+            {/* Dal Lake Ghats Demand Zone */}
             <circle cx="760" cy="420" r="60" fill="url(#surgeDalLake)" />
             <g transform="translate(730, 365)">
               <rect width="70" height="18" rx="9" fill="#0F141C" stroke="#38BDF8" strokeWidth="1" />
               <text x="35" y="13" fill="#38BDF8" fontSize="9" fontWeight="900" textAnchor="middle">
-                1.4x SURGE
+                LAKE ZONE
               </text>
             </g>
           </g>

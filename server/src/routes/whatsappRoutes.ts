@@ -11,7 +11,7 @@ import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
-const whatsappTeamRoles = authorizeRoles('admin', 'operations', 'sales', 'marketing', 'agent');
+const whatsappTeamRoles = authorizeRoles('admin', 'director', 'operations', 'sales', 'marketing', 'agent');
 
 // Meta Webhook Endpoints
 router.get('/', verifyWebhook);

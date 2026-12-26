@@ -128,7 +128,7 @@ export const LicenseVerificationCard: React.FC<LicenseVerificationCardProps> = (
               <CardHeader className="bg-emerald-500/5 border-b border-emerald-500/10 p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-emerald-500" />
+                    <ShieldCheck className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
                     <CardTitle className="text-lg">Accreditation Certificate</CardTitle>
                   </div>
                   <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-none font-bold">
@@ -310,19 +310,19 @@ export const LicenseVerificationCard: React.FC<LicenseVerificationCardProps> = (
             </h4>
             <div className="space-y-3">
               <div className="flex items-start gap-2.5 text-xs">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span className="text-muted-foreground">
                   Valid registration with J&K Directorate of Tourism (TRC Srinagar / Jammu).
                 </span>
               </div>
               <div className="flex items-start gap-2.5 text-xs">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span className="text-muted-foreground">
                   Police clearance & zero complaints on the tourist grievance cell.
                 </span>
               </div>
               <div className="flex items-start gap-2.5 text-xs">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span className="text-muted-foreground">
                   Physical office presence in Jammu & Kashmir or registered tourism GSTIN.
                 </span>

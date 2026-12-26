@@ -38,7 +38,7 @@ const generateKeyCode = (portalType: string): string => {
     OPERATIONS: 'KC-OPS'
   };
   const prefix = prefixMap[portalType.toUpperCase()] || 'KC-PORTAL';
-  const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase(); // 6 chars hex
+  const randomSuffix = crypto.randomBytes(6).toString('hex').toUpperCase(); // 12 chars hex (48-bit entropy)
   return `${prefix}-${randomSuffix}`;
 };
 
@@ -202,10 +202,13 @@ export const listPortalKeys = async (req: AuthRequest, res: Response) => {
       orderBy: { createdAt: 'desc' }
     });
 
-    const sanitizedKeys = keys.map((k: any) => ({
-      ...k,
-      accessKeyMasked: maskPortalAccessKey(k.accessKey),
-    }));
+    const sanitizedKeys = keys.map((k: any) => {
+      const { accessKey, accessKeyHash, ...safe } = k;
+      return {
+        ...safe,
+        accessKeyMasked: maskPortalAccessKey(accessKey),
+      };
+    });
 
     res.json(sanitizedKeys);
   } catch (error: any) {
@@ -278,6 +281,19 @@ export const generatePortalKey = async (req: AuthRequest, res: Response) => {
       createdKeys.push(keyRecord);
     }
 
+    await prisma.auditLog.create({
+      data: {
+        userId: String(req.user?.id || 'ADMIN'),
+        action: 'PORTAL_KEYS_GENERATED',
+        details: JSON.stringify({
+          portalType: portalType.toUpperCase(),
+          count: createdKeys.length,
+          organizationId: targetOrgId,
+          propertyScope: propertyScope || 'ALL',
+        })
+      }
+    }).catch(() => null);
+
     res.status(201).json({
       success: true,
       message: `Successfully generated ${createdKeys.length} access key(s) for ${portalType} portal.`,
@@ -300,6 +316,9 @@ export const toggleKeyStatus = async (req: AuthRequest, res: Response) => {
     if (!canAccessTenantRecord(req as any, existing.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant portal key management denied' });
     }
+    if (existing.status === 'EXPIRED' || (existing.expiresAt && new Date() > new Date(existing.expiresAt))) {
+      return res.status(400).json({ error: 'Expired portal access keys cannot be reactivated. Issue a new key instead.' });
+    }
 
     const newStatus = existing.status === 'ACTIVE' ? 'REVOKED' : 'ACTIVE';
 
@@ -314,7 +333,7 @@ export const toggleKeyStatus = async (req: AuthRequest, res: Response) => {
         action: 'PORTAL_KEY_STATUS_TOGGLED',
         details: JSON.stringify({
           portalKeyId: updated.id,
-          accessKey: updated.accessKey,
+          accessKeyMasked: maskPortalAccessKey(updated.accessKey),
           portalType: updated.portalType,
           previousStatus: existing.status,
           newStatus,
@@ -371,6 +390,19 @@ export const deletePortalKey = async (req: AuthRequest, res: Response) => {
     }
 
     await p.portalAccessKey.delete({ where: { id } });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: String(req.user?.id || 'ADMIN'),
+        action: 'PORTAL_KEY_DELETED',
+        details: JSON.stringify({
+          portalKeyId: existing.id,
+          accessKeyMasked: maskPortalAccessKey(existing.accessKey),
+          portalType: existing.portalType,
+          assignedName: existing.assignedName,
+        })
+      }
+    }).catch(() => null);
 
     res.json({ success: true, message: 'Portal access key deleted permanently' });
   } catch (error: any) {

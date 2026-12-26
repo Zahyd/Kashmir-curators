@@ -134,7 +134,7 @@ export default function CMSSiteContent() {
     const sectionData = content[sectionKey];
 
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const response = await fetch(`${API_BASE_URL}/site-content/${sectionKey}`, {
         method: 'POST',
         headers: {

@@ -41,7 +41,7 @@ export default function CMSSeo() {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const payload = {
         title: 'Global SEO Suite',
         subtitle: 'Search Engine Optimization and Social Sharing Tags',

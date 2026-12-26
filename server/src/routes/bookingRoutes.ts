@@ -46,7 +46,7 @@ router.post('/', authenticateToken, createBooking);
  *       200:
  *         description: List of all bookings
  */
-router.get('/', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'finance'), getAllBookings);
+router.get('/', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), getAllBookings);
 
 /**
  * @swagger

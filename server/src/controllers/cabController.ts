@@ -3,7 +3,8 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import prisma from '../lib/prisma';
 import { whatsappService } from '../services/whatsappService';
-import { withTenantScope, withStrictTenantScope, resolveWriteTenantId } from '../lib/tenant';
+import { withTenantScope, withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord, isPlatformPrivilegedUser } from '../lib/tenant';
+import { hashPortalAccessKey } from '../lib/portalKeyUtils';
 import { parseCabFeaturesArray } from '../lib/cabBackfill';
 import { broadcastDriverEvent } from '../lib/driverRealtime';
 import { isStaffRole, resolvePreservedPartnerRole } from '../lib/roleUtils';
@@ -169,6 +170,13 @@ export const createCab = async (req: any, res: Response) => {
 export const updateCab = async (req: any, res: Response) => {
   try {
     const { id } = req.params;
+    const existingCab = await p.cab.findUnique({ where: { id } });
+    if (!existingCab) {
+      return res.status(404).json({ error: 'Cab not found' });
+    }
+    if (!canAccessTenantRecord(req, existingCab.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant cab update denied' });
+    }
     const updateData: any = {};
 
     if (req.body.name !== undefined) updateData.name = String(req.body.name);
@@ -247,6 +255,13 @@ export const updateCab = async (req: any, res: Response) => {
 export const deleteCab = async (req: any, res: Response) => {
   try {
     const id = String(req.params.id);
+    const existingCab = await prisma.cab.findUnique({ where: { id } });
+    if (!existingCab) {
+      return res.status(404).json({ error: 'Cab not found' });
+    }
+    if (!canAccessTenantRecord(req, existingCab.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant cab deletion denied' });
+    }
     await prisma.cab.delete({
       where: { id }
     });
@@ -348,65 +363,33 @@ export const getOperationsData = async (req: any, res: Response) => {
       };
     });
 
-    let drivers = await prisma.user.findMany({
-      where: {
-        role: { in: ['driver', 'DRIVER'] }
+    const tenantUserScope = withStrictTenantScope(
+      { role: { in: ['driver', 'DRIVER'] } },
+      req.tenantId
+    );
+    const tenantRecordScope = withStrictTenantScope({}, req.tenantId);
+
+    // SECURITY: Never auto-seed fake driver accounts into the database on GET.
+    const drivers = await prisma.user.findMany({
+      where: tenantUserScope,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        employeeCode: true,
+        isOnline: true,
+        organizationId: true,
+        createdAt: true,
+        driverProfile: true,
       },
-      include: {
-        driverProfile: true
-      }
     });
-
-    if (drivers.length === 0) {
-      const defaultDriversData = [
-        { name: 'Shabir Ahmad', email: 'shabir@kashmircurators.com', phone: '+919876543210', licenseNumber: 'JK01-2015000329', vehicleRegNo: 'JK-01-A-5678', status: 'Online', attendance: 'Present', earnings: 18450, tripsCompleted: 28, rating: 4.9 },
-        { name: 'Fayaz Rather', email: 'fayaz@kashmircurators.com', phone: '+919876543212', licenseNumber: 'JK01-2017002492', vehicleRegNo: 'JK-03-B-4321', status: 'On Trip', attendance: 'Present', earnings: 24600, tripsCompleted: 34, rating: 4.8 },
-        { name: 'Tariq Mir', email: 'tariq@kashmircurators.com', phone: '+919876543215', licenseNumber: 'JK03-2019001221', vehicleRegNo: 'JK-01-D-3344', status: 'Offline', attendance: 'Absent', earnings: 12100, tripsCompleted: 15, rating: 4.7 },
-        { name: 'Hilal Dar', email: 'hilal@kashmircurators.com', phone: '+919876543218', licenseNumber: 'JK05-2014003284', vehicleRegNo: 'JK-01-E-7777', status: 'Online', attendance: 'Present', earnings: 21900, tripsCompleted: 31, rating: 4.9 }
-      ];
-
-      for (const d of defaultDriversData) {
-        await prisma.user.create({
-          data: {
-            name: d.name,
-            email: d.email,
-            phone: d.phone,
-            role: 'driver',
-            employeeCode: `DRV-${Math.floor(1000 + Math.random() * 9000)}`,
-            driverProfile: {
-              create: {
-                licenseNumber: d.licenseNumber,
-                vehicleRegNo: d.vehicleRegNo,
-                status: d.status.toLowerCase() === 'online' ? 'AVAILABLE' : d.status.toLowerCase().includes('trip') ? 'ON_TRIP' : 'OFFLINE',
-                rating: d.rating,
-                tripsCompleted: d.tripsCompleted,
-                earnings: d.earnings,
-                attendance: d.attendance,
-                licenseExpiry: '2027-12-31',
-                policeVerification: 'Verified',
-                aadhaar: '5400-3200-9800',
-                experience: 5,
-                languages: 'English, Kashmiri, Urdu',
-                emergencyContact: '+919876543219'
-              }
-            }
-          }
-        });
-      }
-
-      drivers = await prisma.user.findMany({
-        where: {
-          role: { in: ['driver', 'DRIVER'] }
-        },
-        include: {
-          driverProfile: true
-        }
-      });
-    }
 
     const [reservations, sosAlerts, payouts] = await Promise.all([
       p.cabReservation
         .findMany({
+          where: tenantRecordScope,
           orderBy: { createdAt: 'desc' },
           take: 50,
           include: {
@@ -418,6 +401,9 @@ export const getOperationsData = async (req: any, res: Response) => {
         .catch(() => []),
       p.driverSosAlert
         .findMany({
+          where: isPlatformPrivilegedUser(req.user)
+            ? undefined
+            : { driverProfile: { user: { organizationId: req.tenantId } } },
           orderBy: { createdAt: 'desc' },
           take: 50,
         })
@@ -737,6 +723,7 @@ export const createDriver = async (req: any, res: Response) => {
       10
     );
 
+    const orgId = resolveWriteTenantId(req);
     const driver = await p.user.create({
       data: {
         name: String(name).trim(),
@@ -744,7 +731,8 @@ export const createDriver = async (req: any, res: Response) => {
         phone: phone || null,
         password: passwordHash,
         role: 'driver',
-        employeeCode: `DRV-${Math.floor(1000 + Math.random() * 9000)}`,
+        organizationId: orgId,
+        employeeCode: `DRV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
         driverProfile: {
           create: {
             licenseNumber,
@@ -771,18 +759,27 @@ export const createDriver = async (req: any, res: Response) => {
           },
         },
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        employeeCode: true,
+        organizationId: true,
         driverProfile: true,
       },
     });
 
     let portalKey: string | null = null;
     if (issuePortalKey) {
-      const code = `KC-DRV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      const code = `KC-DRV-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
       const keyRec = await p.portalAccessKey.create({
         data: {
           portalType: 'DRIVER',
           accessKey: code,
+          accessKeyHash: hashPortalAccessKey(code),
+          organizationId: orgId,
           assignedName: driver.name,
           assignedContact: driver.phone || driver.email,
           designation: 'Verified Fleet Chauffeur',
@@ -846,6 +843,9 @@ export const updateDriver = async (req: any, res: Response) => {
 
     if (!user) {
       return res.status(404).json({ error: 'Driver not found' });
+    }
+    if (!canAccessTenantRecord(req, user.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant driver update denied' });
     }
 
     const updateUserData: any = {};
@@ -942,6 +942,9 @@ export const reviewDriverApplication = async (req: any, res: Response) => {
     if (!profile) {
       return res.status(404).json({ error: 'Driver KYC profile not found' });
     }
+    if (!canAccessTenantRecord(req, profile.user?.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant driver KYC review denied' });
+    }
 
     const nextApprovalStatus =
       normalizedAction === 'APPROVE'
@@ -976,7 +979,10 @@ export const reviewDriverApplication = async (req: any, res: Response) => {
             data: { role: resolvePreservedPartnerRole(profile.user?.role, 'driver') },
           });
         } else {
-          const nextUserData: Record<string, any> = { isOnline: false };
+          const nextUserData: Record<string, any> = {
+            isOnline: false,
+            sessionVersion: { increment: 1 },
+          };
           if (!isStaffRole(profile.user?.role)) {
             nextUserData.role = 'user';
           }
@@ -1011,11 +1017,13 @@ export const reviewDriverApplication = async (req: any, res: Response) => {
         if (existingKey) {
           issuedKey = existingKey.accessKey;
         } else {
-          const code = `KC-DRV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+          const code = `KC-DRV-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
           await tx.portalAccessKey.create({
             data: {
               portalType: 'DRIVER',
               accessKey: code,
+              accessKeyHash: hashPortalAccessKey(code),
+              organizationId: profile.user?.organizationId || resolveWriteTenantId(req),
               assignedName: profile.user?.name || 'Verified Chauffeur',
               assignedContact: profile.user?.phone || profile.user?.email || null,
               designation: 'Approved Partner Chauffeur',
@@ -1132,6 +1140,20 @@ export const deleteDriver = async (req: any, res: Response) => {
   const { id } = req.params;
 
   try {
+    const existing = await prisma.user.findUnique({
+      where: { id },
+      select: { id: true, role: true, organizationId: true, name: true },
+    });
+    if (!existing) {
+      return res.status(404).json({ error: 'Driver not found' });
+    }
+    if (String(existing.role || '').toLowerCase() !== 'driver') {
+      return res.status(400).json({ error: 'Refused: Target user is not a driver account.' });
+    }
+    if (!canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant driver deletion denied' });
+    }
+
     await prisma.user.delete({
       where: { id }
     });
@@ -1992,6 +2014,12 @@ export const confirmRideOffer = async (req: any, res: Response) => {
           booking: result.booking,
           offer: sanitizeOfferForTourist(result.confirmedOffer, 'DISPATCHED'),
         });
+        req.io.to(`user-${reservation.userId}`).emit('booking-updated', {
+          bookingId: result.booking.id,
+          reservationId: result.updatedReservation.id,
+          status: result.booking.status,
+          type: 'cab',
+        });
       }
       req.io.to('admin-room').emit('new-system-event', {
         type: 'UPDATE',
@@ -2067,7 +2095,15 @@ export const cancelRideRequest = async (req: any, res: Response) => {
 
     if (req.io) {
       req.io.to('driver-room').emit('cab-reservation-cancelled', { reservationId: id });
-      req.io.to(`user-${req.user.id}`).emit('cab-reservation-updated', { reservation: updated });
+      if (reservation.userId) {
+        req.io.to(`user-${reservation.userId}`).emit('cab-reservation-updated', { reservation: updated });
+        req.io.to(`user-${reservation.userId}`).emit('booking-updated', {
+          bookingId: reservation.bookingId || undefined,
+          reservationId: id,
+          status: 'cancelled',
+          type: 'cab',
+        });
+      }
       req.io.to('cabs-public').emit('live-drivers-updated', { type: 'RIDE_CANCELLED' });
     }
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   Search,
   LayoutDashboard,
@@ -92,6 +92,8 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
     { id: 'cabs', title: 'Fleet & Cabs CMS', category: 'Atelier CMS', icon: Car, run: () => onSelectSection('cabs') },
     { id: 'activities', title: 'Experiences CMS', category: 'Atelier CMS', icon: Compass, run: () => onSelectSection('activities') },
     // Governance
+    { id: 'vendor_moderation', title: 'Supplier & Listing Moderation Queue', category: 'Governance', icon: UserCheck, run: () => onSelectSection('vendor_moderation') },
+    { id: 'organizations', title: 'Organizations & Multi-Tenant Directory', category: 'Governance', icon: Building2, run: () => onSelectSection('organizations') },
     { id: 'seo', title: 'SEO & Search Engine', category: 'Governance', icon: Globe, run: () => onSelectSection('seo') },
     { id: 'portal_keys', title: 'Portal Access Keys (RBAC)', category: 'Governance', icon: KeyRound, run: () => onSelectSection('portal_keys') },
     { id: 'audit_logs', title: 'Security & Audit Logs', category: 'Governance', icon: History, run: () => onSelectSection('audit_logs') },
@@ -113,6 +115,7 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl bg-[#070b0f] text-white border border-white/10 rounded-3xl p-0 overflow-hidden shadow-2xl">
+        <DialogTitle className="sr-only">Admin Command Palette</DialogTitle>
         <div className="flex items-center gap-3 px-5 py-4 border-b border-white/10 bg-slate-900/90">
           <Search className="w-5 h-5 text-[#E4B169] shrink-0" />
           <input

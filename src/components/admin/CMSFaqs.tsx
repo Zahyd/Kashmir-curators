@@ -112,7 +112,7 @@ export default function CMSFaqs() {
     }
 
     setSaving(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     const method = editingItem ? 'PATCH' : 'POST';
     const url = editingItem 
       ? `${API_BASE_URL}/faqs/${editingItem.id}` 
@@ -150,7 +150,7 @@ export default function CMSFaqs() {
   };
 
   const handleDelete = async (id: string) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     console.log(`[CMSFaqs] Attempting to erase node: ${id}`);
     
     try {
@@ -178,7 +178,7 @@ export default function CMSFaqs() {
   };
 
   const toggleActive = async (item: FAQ) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     console.log(`[CMSFaqs] Toggling active status for node: ${item.id}, current: ${item.isActive}`);
     try {
       const response = await fetch(`${API_BASE_URL}/faqs/${item.id}`, {

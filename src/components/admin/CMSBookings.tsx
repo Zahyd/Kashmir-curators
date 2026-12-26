@@ -108,7 +108,7 @@ export default function CMSBookings() {
 
   const handleDeleteBooking = async (id: string) => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/bookings/${id}`, {
         method: 'DELETE',
         headers: { 
@@ -131,7 +131,7 @@ export default function CMSBookings() {
   const handleCreateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       
       let details: any = {};
       if (createForm.type === 'cab') {
@@ -214,7 +214,7 @@ export default function CMSBookings() {
 
   const fetchBookings = async () => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/bookings`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -230,7 +230,7 @@ export default function CMSBookings() {
 
   const updateStatus = async (id: string, status: string, amount?: number) => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const body: any = { status };
       if (amount !== undefined) body.totalAmount = amount;
 

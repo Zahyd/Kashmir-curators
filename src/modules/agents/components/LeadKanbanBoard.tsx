@@ -86,17 +86,17 @@ interface LeadKanbanBoardProps {
 }
 
 export const CRM_STAGES = [
-  { id: 'NEW_LEAD', label: 'Fresh Inquiries', color: 'border-l-blue-500 bg-blue-500/5', badge: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
-  { id: 'CLAIMED', label: 'Claimed', color: 'border-l-sky-500 bg-sky-500/5', badge: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
-  { id: 'FOLLOW_UP', label: 'Follow Up', color: 'border-l-indigo-500 bg-indigo-500/5', badge: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-  { id: 'QUOTE_SENT', label: 'Quote Dispatched', color: 'border-l-purple-500 bg-purple-500/5', badge: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' },
-  { id: 'NEGOTIATION', label: 'Negotiation', color: 'border-l-pink-500 bg-pink-500/5', badge: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20' },
+  { id: 'NEW_LEAD', label: 'Fresh Inquiries', color: 'border-l-blue-500 bg-blue-500/5', badge: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20' },
+  { id: 'CLAIMED', label: 'Claimed', color: 'border-l-sky-500 bg-sky-500/5', badge: 'bg-sky-500/10 text-sky-800 dark:text-sky-300 border-sky-500/20' },
+  { id: 'FOLLOW_UP', label: 'Follow Up', color: 'border-l-indigo-500 bg-indigo-500/5', badge: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20' },
+  { id: 'QUOTE_SENT', label: 'Quote Dispatched', color: 'border-l-purple-500 bg-purple-500/5', badge: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20' },
+  { id: 'NEGOTIATION', label: 'Negotiation', color: 'border-l-pink-500 bg-pink-500/5', badge: 'bg-pink-500/10 text-pink-700 dark:text-pink-300 border-pink-500/20' },
   { id: 'PAYMENT_PENDING', label: 'Payment Pending', color: 'border-l-amber-500 bg-amber-500/5', badge: 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/25' },
-  { id: 'PAYMENT_RECEIVED', label: 'Payment Received', color: 'border-l-lime-600 bg-lime-500/5', badge: 'bg-lime-500/10 text-lime-700 dark:text-lime-400 border-lime-500/20' },
-  { id: 'CONFIRMED', label: 'Booked & Confirmed', color: 'border-l-emerald-500 bg-emerald-500/5', badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-  { id: 'COMPLETED', label: 'Trip Executed', color: 'border-l-teal-500 bg-teal-500/5', badge: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20' },
-  { id: 'LOST', label: 'Lost', color: 'border-l-rose-500 bg-rose-500/5', badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
-  { id: 'CANCELLED', label: 'Cancelled', color: 'border-l-red-500 bg-red-500/5', badge: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20' }
+  { id: 'PAYMENT_RECEIVED', label: 'Payment Received', color: 'border-l-lime-600 bg-lime-500/5', badge: 'bg-lime-500/10 text-lime-800 dark:text-lime-300 border-lime-500/20' },
+  { id: 'CONFIRMED', label: 'Booked & Confirmed', color: 'border-l-emerald-500 bg-emerald-500/5', badge: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20' },
+  { id: 'COMPLETED', label: 'Trip Executed', color: 'border-l-teal-500 bg-teal-500/5', badge: 'bg-teal-500/10 text-teal-800 dark:text-teal-300 border-teal-500/20' },
+  { id: 'LOST', label: 'Lost', color: 'border-l-rose-500 bg-rose-500/5', badge: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20' },
+  { id: 'CANCELLED', label: 'Cancelled', color: 'border-l-red-500 bg-red-500/5', badge: 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20' }
 ];
 
 // Helper to resolve lead stage with fallback
@@ -207,9 +207,9 @@ function DraggableLeadCard({
               </span>
               {lead.priority && (
                 <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
-                  lead.priority === 'High' ? 'bg-red-500/10 text-red-500' :
+                  lead.priority === 'High' ? 'bg-red-500/10 text-red-700 dark:text-red-300' :
                   lead.priority === 'Medium' ? 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)]' :
-                  'bg-slate-500/10 text-slate-400'
+                  'bg-slate-500/10 text-slate-700 dark:text-slate-300'
                 }`}>
                   {lead.priority}
                 </span>
@@ -232,7 +232,7 @@ function DraggableLeadCard({
               ) : null}
               {lead._count?.whatsappMessages ? (
                 <span className="flex items-center gap-0.5" title="WhatsApp Messages">
-                  <MessageSquare className="w-2.5 h-2.5 text-emerald-500" /> {lead._count.whatsappMessages}
+                  <MessageSquare className="w-2.5 h-2.5 text-emerald-700 dark:text-emerald-400" /> {lead._count.whatsappMessages}
                 </span>
               ) : null}
             </div>

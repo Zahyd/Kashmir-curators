@@ -64,11 +64,27 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
         token
       );
       setActiveHolds(res.activeHolds || []);
+      const expiryLabel = res.hold.expiresAt
+        ? `until ${new Date(res.hold.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
+        : 'for 30 minutes';
       toast.success(`B2B Contract Rate Locked (${res.hold.id})`, {
-        description: `${item.title} held at ₹${item.netRate.toLocaleString('en-IN')} for 48 hours.`
+        description: `${item.title} held at ₹${item.netRate.toLocaleString('en-IN')} ${expiryLabel}.`
       });
     } catch (err: unknown) {
       toast.error(getErrMsg(err, 'Failed to hold B2B rate'));
+    } finally {
+      setHoldingId(null);
+    }
+  };
+
+  const handleReleaseHold = async (hold: AgentSupplyHold) => {
+    try {
+      setHoldingId(hold.itemId);
+      const res = await agentApi.releaseSupplyHold(hold.id, token);
+      setActiveHolds(res.activeHolds ?? ((prev) => prev.filter((h) => h.id !== hold.id))(activeHolds));
+      toast.success(`Rate hold ${hold.id} released.`);
+    } catch (err: unknown) {
+      toast.error(getErrMsg(err, 'Failed to release rate hold'));
     } finally {
       setHoldingId(null);
     }
@@ -180,32 +196,48 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
                     <ul className="space-y-1 text-muted-foreground text-[11px]">
                       {item.features.map((f, idx) => (
                         <li key={idx} className="flex items-center gap-1.5">
-                          <Check className="w-3 h-3 text-emerald-500 shrink-0" />
+                          <Check className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" />
                           <span>{f}</span>
                         </li>
                       ))}
                     </ul>
                   )}
 
-                  <Button
-                    onClick={() => handleLockRate(item)}
-                    disabled={holdingId === item.id}
-                    variant={held ? 'secondary' : 'default'}
-                    className={`w-full rounded-xl text-xs font-bold gap-2 transition-all ${
-                      held
-                        ? 'bg-emerald-500/15 text-[var(--dds-status-success)]'
-                        : 'bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground'
-                    }`}
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>
-                      {holdingId === item.id
-                        ? 'Locking Rate...'
-                        : held
-                          ? `Held (${held.id})`
-                          : 'Lock B2B Rate for 48h'}
-                    </span>
-                  </Button>
+                  {held ? (
+                    <div className="space-y-1.5">
+                      <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                        <span className="truncate flex items-center gap-1">
+                          <Lock className="w-3 h-3 shrink-0" /> Held ({held.id.slice(0, 10)})
+                        </span>
+                        {held.expiresAt && (
+                          <span className="shrink-0 font-mono text-[10px]">
+                            till {new Date(held.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        )}
+                      </div>
+                      <Button
+                        type="button"
+                        onClick={() => handleReleaseHold(held)}
+                        disabled={holdingId === item.id}
+                        variant="outline"
+                        className="w-full rounded-xl text-xs font-semibold"
+                      >
+                        {holdingId === item.id ? 'Releasing...' : 'Release Hold'}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      onClick={() => handleLockRate(item)}
+                      disabled={holdingId === item.id}
+                      className="w-full rounded-xl text-xs font-bold gap-2 transition-all bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                    >
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>
+                        {holdingId === item.id ? 'Locking Rate...' : 'Lock B2B Rate'}
+                      </span>
+                    </Button>
+                  )}
                 </CardContent>
               </Card>
             );

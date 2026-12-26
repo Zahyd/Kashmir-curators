@@ -620,6 +620,10 @@ export const HospitalityDashboard: React.FC = () => {
               onSelectHotel={setSelectedHotelId}
               activeRole={activeRole}
               refreshSignal={refreshTick}
+              onSendBooking={(hotelId) => {
+                setSelectedHotelId(hotelId);
+                setActiveTab('dispatch');
+              }}
             />
           )}
 

@@ -10,7 +10,7 @@ import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
-const adminOps = authorizeRoles('admin', 'operations');
+const adminOps = authorizeRoles('admin', 'director', 'operations');
 
 router.get('/status', getDisruptionStatus);
 router.get('/policies', getKashmirFlexPolicies);

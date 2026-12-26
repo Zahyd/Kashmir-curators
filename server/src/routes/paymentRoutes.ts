@@ -18,10 +18,10 @@ import { authorizeRoles } from '../middleware/roleMiddleware';
 const router = Router();
 
 router.post('/webhook', handleRazorpayWebhook);
-router.get('/ledger', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'finance'), getPaymentLedger);
-router.post('/send-whatsapp-scanner', authenticateToken, authorizeRoles('admin', 'operations', 'sales'), sendWhatsAppPaymentRequest);
-router.get('/inquiry/:inquiryId', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'finance'), getInquiryPayments);
-router.post('/inquiry/:inquiryId/verify-manual', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'finance'), verifyManualPayment);
+router.get('/ledger', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), getPaymentLedger);
+router.post('/send-whatsapp-scanner', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales'), sendWhatsAppPaymentRequest);
+router.get('/inquiry/:inquiryId', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), getInquiryPayments);
+router.post('/inquiry/:inquiryId/verify-manual', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), verifyManualPayment);
 router.get('/request/:paymentId', getPaymentRequestDetails);
 router.post('/request/:paymentId/verify', verifyPaymentRequestCheckout);
 router.post('/stripe/create-checkout-session', authenticateToken, createStripeCheckoutSession);

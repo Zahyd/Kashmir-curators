@@ -237,9 +237,16 @@ export const bookingAutomationService = {
             null;
           const resolvedRegNo = selectedCab.plateNumber || null;
 
-          await p.cabReservation.create({
+          const linkedBookingRec = await p.booking
+            .findFirst({ where: { details: { contains: inquiry.id } }, orderBy: { createdAt: 'desc' }, select: { id: true, userId: true } })
+            .catch(() => null);
+          const createdCabRes = await p.cabReservation.create({
             data: {
               inquiryId: inquiry.id,
+              bookingId: linkedBookingRec?.id || null,
+              userId: linkedBookingRec?.userId || inquiry.userId || null,
+              passengerName: inquiry.customerName || null,
+              passengerPhone: inquiry.phone || null,
               organizationId: inquiry.organizationId || selectedCab.organizationId || null,
               cabId: selectedCab.id,
               driverProfileId: selectedCab.driverProfileId || null,
@@ -256,6 +263,26 @@ export const bookingAutomationService = {
               voucherReference: voucherRef
             }
           });
+          if (io) {
+            io.to('admin-room').emit('new-system-event', {
+              type: 'CREATE',
+              message: `Cab ${selectedCab.name} matched for ${inquiry.customerName || inquiry.id}`,
+            });
+            const targetUserId = linkedBookingRec?.userId || inquiry.userId;
+            if (targetUserId) {
+              io.to(`user-${targetUserId}`).emit('booking-updated', {
+                bookingId: linkedBookingRec?.id || undefined,
+                reservationId: createdCabRes.id,
+                type: 'cab',
+                status: createdCabRes.status,
+              });
+            }
+            if (selectedCab.driverProfile?.userId) {
+              io.to(`driver-${selectedCab.driverProfile.userId}`).emit('trip-allocated', {
+                reservation: createdCabRes,
+              });
+            }
+          }
 
           await p.leadActivity.create({
             data: {

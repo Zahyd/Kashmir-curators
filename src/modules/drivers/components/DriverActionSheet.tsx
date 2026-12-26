@@ -507,7 +507,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                 </a>
                 <a
                   href={`https://wa.me/${activeTrip.passengerPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                    `Hello ${activeTrip.passengerName}, this is your Kashmir Curators chauffeur Zahid. I am staged with your vehicle.`
+                    `Hello ${activeTrip.passengerName}, this is your Kashmir Curators chauffeur. I am staged with your vehicle.`
                   )}`}
                   target="_blank"
                   rel="noreferrer"

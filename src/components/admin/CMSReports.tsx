@@ -8,12 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
+import { getAdminAuthHeaders } from '@/lib/adminAuth';
 import { downloadCsvFile } from '@/lib/csvUtils';
 
 export default function CMSReports() {
   const [reportPeriod, setReportPeriod] = useState<'month' | 'quarter' | 'year' | 'all'>('month');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchReportData();
@@ -21,43 +23,40 @@ export default function CMSReports() {
 
   const fetchReportData = async () => {
     setLoading(true);
+    setError(null);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
       const res = await fetch(`${API_BASE_URL}/dashboard/admin`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
+        headers: getAdminAuthHeaders(),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setStats(data);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error || `HTTP ${res.status}`);
       }
-    } catch (err) {
-      console.error('Failed to load report analytics:', err);
+      const data = await res.json();
+      setStats(data);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load report analytics.');
     } finally {
       setLoading(false);
     }
   };
 
   const exportCSV = () => {
-    const rows = [
+    const rows: (string | number)[][] = [
       ['Kashmir Curators Financial & Operations Report'],
       ['Generated On', new Date().toLocaleString()],
       ['Report Period', reportPeriod.toUpperCase()],
       [],
       ['Metric', 'Value'],
-      ['Total Revenue', `INR ${stats?.totalRevenue || 0}`],
-      ['Total Confirmed Bookings', stats?.totalBookings || 0],
-      ['Active Lead Pipeline', stats?.activeInquiries || 0],
-      ['Hotel Reservations', stats?.pendingReservations || 0],
-      ['Hotel Dues Outstanding', `INR ${stats?.hotelDues || 0}`],
-      ['Net Profit Margin', `INR ${stats?.profitMargins || 0}`],
-      [],
-      ['Package Title', 'Destination', 'Price (INR)', 'Rating'],
-      ['Winter Wonderland Gulmarg & Srinagar', 'Gulmarg', '24500', '4.9'],
-      ['Royal Kashmir Honeymoon Sanctuary', 'Pahalgam', '48000', '5.0'],
-      ['Offbeat Gurez & Bangus High-Pass Expedition', 'Gurez', '34000', '4.8'],
-      ['Bespoke Family Houseboat & Alpine Ski', 'Srinagar', '38500', '4.9']
+      ['Total Confirmed Revenue (INR)', Number(stats?.totalRevenue || 0)],
+      ['Total Bookings', Number(stats?.totalBookings || 0)],
+      ['Active Lead Pipeline', Number(stats?.activeInquiries || 0)],
+      ['Pending Hotel Reservations', Number(stats?.pendingReservations || 0)],
+      ['Confirmed Hotel Reservations', Number(stats?.confirmedReservations || 0)],
+      ['Hotel Dues Outstanding (INR)', Number(stats?.hotelDues || 0)],
+      ['Recorded Margin (INR)', Number(stats?.profitMargins || 0)],
+      ['Gross Margin %', stats?.grossMarginPercent || '0%'],
+      ['Revenue Growth (30d)', stats?.revenueGrowthPct || '0%'],
     ];
 
     downloadCsvFile(
@@ -70,9 +69,11 @@ export default function CMSReports() {
   };
 
   const totalRev = Number(stats?.totalRevenue) || 0;
-  const netProfit = Number(stats?.profitMargins) || Math.round(totalRev * 0.22);
-  const totalBookings = stats?.totalBookings || 0;
+  const netProfit = Number(stats?.profitMargins) || 0;
+  const totalBookings = Number(stats?.totalBookings) || 0;
   const avgBookingValue = totalBookings > 0 ? Math.round(totalRev / totalBookings) : 0;
+  const totalInquiries = Number(stats?.activeInquiries) || 0;
+  const conversionPct = totalInquiries > 0 ? `${Math.round((totalBookings / (totalBookings + totalInquiries)) * 1000) / 10}%` : '0%';
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
@@ -113,6 +114,13 @@ export default function CMSReports() {
         </div>
       </div>
 
+      {error && (
+        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 flex items-center justify-between gap-3 text-sm text-rose-200">
+          <span>{error}</span>
+          <Button type="button" size="sm" variant="outline" onClick={fetchReportData}>Retry</Button>
+        </div>
+      )}
+
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
@@ -126,27 +134,27 @@ export default function CMSReports() {
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Net Operating Margin</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/55 block mb-1">Recorded Margin</span>
           <div className="text-3xl font-display font-bold text-emerald-400">
-            ₹{netProfit.toLocaleString()}
+            ₹{netProfit.toLocaleString('en-IN')}
           </div>
-          <span className="text-[10px] text-white/40 block mt-2">Estimated ~22% Gross Profit</span>
+          <span className="text-[10px] text-white/55 block mt-2">{stats?.grossMarginPercent || '0%'} of confirmed revenue</span>
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Avg Booking Size</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/55 block mb-1">Avg Booking Size</span>
           <div className="text-3xl font-display font-bold text-amber-300">
-            ₹{avgBookingValue.toLocaleString()}
+            ₹{avgBookingValue.toLocaleString('en-IN')}
           </div>
-          <span className="text-[10px] text-white/40 block mt-2">Across Packages & Stays</span>
+          <span className="text-[10px] text-white/55 block mt-2">Across Packages &amp; Stays</span>
         </Card>
 
         <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 block mb-1">Lead Conversion Rate</span>
+          <span className="text-[10px] font-bold uppercase tracking-wider text-white/55 block mb-1">Pipeline Conversion</span>
           <div className="text-3xl font-display font-bold text-cyan-400">
-            {stats?.conversionRate || '24.8%'}
+            {conversionPct}
           </div>
-          <span className="text-[10px] text-cyan-400 font-bold mt-2 block">Direct & B2B Proposals</span>
+          <span className="text-[10px] text-cyan-400 font-bold mt-2 block">{error ? 'Failed to sync' : 'Derived from live bookings & leads'}</span>
         </Card>
       </div>
 

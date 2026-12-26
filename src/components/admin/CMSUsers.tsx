@@ -333,7 +333,7 @@ export default function CMSUsers() {
 
   const fetchUsers = async () => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/users`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -349,7 +349,7 @@ export default function CMSUsers() {
 
   const fetchAgents = async () => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/agents`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -364,7 +364,7 @@ export default function CMSUsers() {
 
   const fetchBookings = async () => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/bookings`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
@@ -379,7 +379,7 @@ export default function CMSUsers() {
 
   const handleVerifyAgent = async (agentId: string, status: 'APPROVED' | 'REJECTED', commissionPct: number) => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/agents/${agentId}/verify`, {
         method: 'PATCH',
         headers: {
@@ -411,7 +411,7 @@ export default function CMSUsers() {
 
     setSubmittingTeam(true);
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/users/team`, {
         method: 'POST',
         headers: {
@@ -453,7 +453,7 @@ export default function CMSUsers() {
     setIsUpdatingUser(true);
 
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/users/${userToEdit.id}`, {
         method: 'PATCH',
         headers: {
@@ -496,7 +496,7 @@ export default function CMSUsers() {
     setIsDeleting(true);
 
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/users/${userToDelete.id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }

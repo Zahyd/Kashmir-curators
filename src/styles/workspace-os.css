@@ -51,6 +51,10 @@
   --dds-text-muted: var(--ws-ink-muted);
   --dds-accent-saffron-ink: var(--ws-gold-ink);
   --dds-accent-saffron-soft: var(--ws-gold-soft);
+  --dds-status-success: var(--ws-ok-ink);
+  --dds-status-warning: var(--ws-warn-ink);
+  --dds-status-danger: var(--ws-err-ink);
+  --dds-status-info: var(--ws-info-ink);
 
   min-height: 100dvh;
   background-color: var(--ws-bg);
@@ -101,6 +105,10 @@
   --dds-text-muted: var(--ws-ink-muted);
   --dds-accent-saffron-ink: var(--ws-gold-ink);
   --dds-accent-saffron-soft: var(--ws-gold-soft);
+  --dds-status-success: var(--ws-ok-ink);
+  --dds-status-warning: var(--ws-warn-ink);
+  --dds-status-danger: var(--ws-err-ink);
+  --dds-status-info: var(--ws-info-ink);
 }
 
 .ws-display {
