@@ -53,6 +53,7 @@ test.describe('Hospitality CRS Landing (/hospitality/landing)', () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await stubExternalAssets(ctx);
     const page = await ctx.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
@@ -105,6 +106,9 @@ test.describe('Hospitality CRS Landing (/hospitality/landing)', () => {
     await page.getByTestId('navbar-profile-trigger').click();
     await page.getByRole('menuitem', { name: /Use dark theme/i }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.locator('[data-aria-hidden="true"]')).toHaveCount(0);
+    await page.waitForTimeout(200);
     const axeDark = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();

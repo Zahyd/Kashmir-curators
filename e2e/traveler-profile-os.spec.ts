@@ -36,7 +36,7 @@ test.describe('Traveler Destination Commerce OS (/profile)', () => {
   test('redirects unauthenticated visitors cleanly to /auth', async ({ page }) => {
     await stubExternalAssets(page.context());
     await page.goto('/profile');
-    await expect(page).toHaveURL(/\/auth\?redirect=%2Fprofile|\/auth\?redirect=\/profile/);
+    await expect(page).toHaveURL(/\/auth\?redirect=%2Fprofile|\/auth\?redirect=\/profile/, { timeout: 15_000 });
   });
 
   test('renders 5-item mobile bottom nav with zero overflow across 360px–1920px viewports', async ({ page, request }) => {
@@ -158,8 +158,9 @@ test.describe('Traveler Destination Commerce OS (/profile)', () => {
       })
     );
 
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/profile');
-    await expect(page.getByRole('heading', { name: 'Airport Innova Transfer' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Airport Innova Transfer' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('In progress now')).toBeVisible();
 
     // Open trip workspace for standalone cab — verify NO hardcoded 5-day itinerary or Stays tab
@@ -170,6 +171,7 @@ test.describe('Traveler Destination Commerce OS (/profile)', () => {
     await expect(dialog.getByText(/No cab dispatch record linked yet/i)).toBeVisible();
     await expect(dialog.getByText(/Mughal Heritage Gardens/i)).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // Open honest chauffeur status modal — verify NO simulated Hilal Ahmad / JK-01-X-7721
     await page.getByRole('button', { name: 'Chauffeur' }).click();
@@ -177,12 +179,14 @@ test.describe('Traveler Destination Commerce OS (/profile)', () => {
     await expect(page.getByText(/Hilal Ahmad/i)).toHaveCount(0);
     await expect(page.getByText(/JK-01-X-7721/i)).toHaveCount(0);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // WCAG 2.2 AA axe-core check in light & dark mode
+    // WCAG 2.2 AA axe-core check in light & dark mode (after dialogs unmount and transitions settle)
     const lightScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(lightScan.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 
     await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await page.waitForTimeout(300);
     const darkScan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(darkScan.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
   });

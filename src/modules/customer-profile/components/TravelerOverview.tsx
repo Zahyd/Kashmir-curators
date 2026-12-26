@@ -30,7 +30,7 @@ import type {
   TravelerNotification,
   TravelerRecommendation,
 } from '../types';
-import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
+import { QueryErrorState } from './QueryStateBanner';
 
 interface TravelerOverviewProps {
   userName?: string | null;
@@ -126,7 +126,11 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
 
       {/* Primary Journey Card (Always visible in first mobile viewport) */}
       {bookingsLoading ? (
-        <DashboardSkeletonCards count={1} />
+        <div
+          aria-busy="true"
+          aria-label="Loading primary journey"
+          className="tos-skeleton min-h-[290px] sm:min-h-[320px] w-full rounded-[24px]"
+        />
       ) : bookingsError ? (
         <QueryErrorState
           message={bookingsError}
@@ -158,7 +162,7 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
 
           <div className="relative z-10 p-5 sm:p-8 text-[#FAF9F6] space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-sm border border-white/20 text-[#FAF9F6]">
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#101714]/75 border border-white/25 text-[#FAF9F6]">
                 {primaryBooking.paymentUnderReview
                   ? 'Payment under review'
                   : primaryBooking.status.replace(/_/g, ' ')}
@@ -168,7 +172,7 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
                   {countdown.label}
                 </span>
               )}
-              <span className="px-3 py-1 rounded-full text-xs font-mono bg-black/35 text-white/90">
+              <span className="px-3 py-1 rounded-full text-xs font-mono bg-[#101714]/75 text-white">
                 #{primaryBooking.id.slice(0, 8).toUpperCase()}
               </span>
             </div>
@@ -210,7 +214,7 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenTracking(primaryBooking)}
-                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-white/15 border border-white/25 text-white font-semibold text-sm hover:bg-white/25 transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-[#101714]/70 border border-white/30 text-white font-semibold text-sm hover:bg-[#101714]/90 transition-colors"
                     >
                       <Car className="w-4 h-4" aria-hidden="true" />
                       <span>Chauffeur</span>
@@ -218,7 +222,7 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenSafetyCard(primaryBooking.id)}
-                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-white/15 border border-white/25 text-white font-semibold text-sm hover:bg-white/25 transition-colors"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-full bg-[#101714]/70 border border-white/30 text-white font-semibold text-sm hover:bg-[#101714]/90 transition-colors"
                     >
                       <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                       <span>Safety pass</span>
@@ -362,7 +366,7 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
 
       {/* Two-Column Editorial Split: Travel Updates + Recent Notifications */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-        <section className="tos-card p-5 sm:p-6 space-y-4">
+        <section className="tos-card p-5 sm:p-6 space-y-4 min-h-[176px]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="tos-display text-lg font-semibold flex items-center gap-2" style={{ color: 'var(--tos-ink)' }}>
               <CloudSun className="w-5 h-5" style={{ color: 'var(--tos-gold-ink)' }} aria-hidden="true" />
@@ -412,7 +416,7 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
           )}
         </section>
 
-        <section className="tos-card p-5 sm:p-6 space-y-4">
+        <section className="tos-card p-5 sm:p-6 space-y-4 min-h-[176px]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="tos-display text-lg font-semibold" style={{ color: 'var(--tos-ink)' }}>
               Recent activity

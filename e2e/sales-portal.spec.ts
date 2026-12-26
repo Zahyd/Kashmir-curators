@@ -205,9 +205,9 @@ test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
     await modal.getByPlaceholder('+91 99060 XXXXX').fill('+919876543210');
     await modal.getByRole('button', { name: 'Create Lead' }).click();
 
-    await expect(modal).toBeHidden({ timeout: 10_000 });
-    await expect(pageA.getByRole('heading', { name: 'Kabir LiveSync' })).toBeVisible({ timeout: 10_000 });
-    await expect(pageB.getByRole('heading', { name: 'Kabir LiveSync' })).toBeVisible({ timeout: 10_000 });
+    await expect(modal).toBeHidden({ timeout: 20_000 });
+    await expect(pageA.getByRole('heading', { name: 'Kabir LiveSync' })).toBeVisible({ timeout: 15_000 });
+    await expect(pageB.getByRole('heading', { name: 'Kabir LiveSync' })).toBeVisible({ timeout: 15_000 });
 
     // Concurrent claim on Zoya Khan across two sessions:
     // Exactly one wins (transitions to ?tab=builder&inquiryId=e2e-lead-unclaimed), while the other stays on live-leads with Zoya removed

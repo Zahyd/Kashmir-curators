@@ -214,7 +214,19 @@ export default function Profile() {
     setAiPopupOpen(true);
   }, []);
 
-  if (isLoading || !isAuthenticated) {
+  if (isLoading) {
+    return (
+      <div className="tos-shell flex flex-col">
+        <Navbar />
+        <main className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-6 pt-5 pb-24 lg:pb-14">
+          <div className="tos-skeleton min-h-[290px] sm:min-h-[320px] w-full rounded-[24px]" aria-busy="true" aria-label="Loading workspace" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
     return null;
   }
 

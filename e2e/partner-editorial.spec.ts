@@ -62,6 +62,7 @@ test.describe('Editorial Partner Pages (/agent/landing, /driver/landing, /vendor
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await stubExternalAssets(ctx);
     const page = await ctx.newPage();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
@@ -92,6 +93,8 @@ test.describe('Editorial Partner Pages (/agent/landing, /driver/landing, /vendor
     await page.getByRole('menuitem', { name: /Dark theme/i }).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.locator('[data-aria-hidden="true"]')).toHaveCount(0);
+    await page.waitForTimeout(200);
     const agentAxeDark = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
@@ -109,6 +112,7 @@ test.describe('Editorial Partner Pages (/agent/landing, /driver/landing, /vendor
     await page.getByRole('button', { name: /Preview accept/i }).click();
     await expect(page.getByText(/PIN 4829 ready/i)).toBeVisible();
     await page.getByRole('button', { name: /Pahalgam Betaab\/Aru Valley/i }).click();
+    await page.waitForTimeout(200);
     const driverAxeDark = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
@@ -122,6 +126,8 @@ test.describe('Editorial Partner Pages (/agent/landing, /driver/landing, /vendor
     await page.getByRole('menuitem', { name: /Light theme/i }).click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
     await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.locator('[data-aria-hidden="true"]')).toHaveCount(0);
+    await page.waitForTimeout(200);
     const driverAxeLight = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
