@@ -292,12 +292,22 @@ export const agentApi = {
   },
 
   holdSupplyRate: (
-    payload: { itemId: string; category: string; title: string; netRate: number; inquiryId?: string },
+    payload: { itemId: string; category: string; title: string; netRate: number; inquiryId?: string; ttlMinutes?: number },
     token?: string | null
   ) =>
     agentRequest<{ success: boolean; hold: AgentSupplyHold; activeHolds: AgentSupplyHold[] }>(
       '/agents/supply/hold',
       { method: 'POST', body: JSON.stringify(payload) },
+      token
+    ),
+
+  getSupplyHolds: (token?: string | null) =>
+    agentRequest<{ activeHolds: AgentSupplyHold[] }>('/agents/supply/holds', {}, token),
+
+  releaseSupplyHold: (holdId: string, token?: string | null) =>
+    agentRequest<{ success: boolean; activeHolds?: AgentSupplyHold[] }>(
+      `/agents/supply/holds/${encodeURIComponent(holdId)}`,
+      { method: 'DELETE' },
       token
     ),
 

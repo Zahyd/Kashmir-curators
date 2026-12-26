@@ -91,8 +91,8 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
                 <CreditCard className="w-5 h-5" />
               </div>
               <h2 className="text-xl font-bold text-foreground">Net 15-Day Supplier Credit & Escrow</h2>
-              <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-xs font-bold flex items-center gap-1">
-                <FileCheck2 className="w-3.5 h-3.5 text-emerald-500" />
+              <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-xs font-bold flex items-center gap-1">
+                <FileCheck2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                 Live Ledger
               </Badge>
             </div>
@@ -208,7 +208,7 @@ export const SupplierCreditCard: React.FC<SupplierCreditCardProps> = ({
                           Credit Exposure
                         </Badge>
                       ) : (
-                        <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-[10px] font-bold">
+                        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-[10px] font-bold">
                           Settled
                         </Badge>
                       )}

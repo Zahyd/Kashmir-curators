@@ -205,7 +205,7 @@ export default function CMSPackages() {
 
   const handleSaveHero = async () => {
     setSavingHero(true);
-    const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
     try {
       const response = await fetch(`${API_BASE_URL}/site-content/packagesHero`, {
         method: 'POST',
@@ -278,7 +278,7 @@ export default function CMSPackages() {
     }
 
     setSaving(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     const method = editingPackage ? 'PATCH' : 'POST';
     const url = editingPackage 
       ? `${API_BASE_URL}/packages/${editingPackage.id}` 
@@ -318,7 +318,7 @@ export default function CMSPackages() {
   };
 
   const handleDelete = async (id: string) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/packages/${id}`, {
         method: 'DELETE',
@@ -343,7 +343,7 @@ export default function CMSPackages() {
   };
 
   const toggleActive = async (pkg: Package) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/packages/${pkg.id}`, {
         method: 'PATCH',
@@ -366,7 +366,7 @@ export default function CMSPackages() {
   };
 
   const toggleFeatured = async (pkg: Package) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/packages/${pkg.id}`, {
         method: 'PATCH',

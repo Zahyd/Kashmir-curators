@@ -6,10 +6,19 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useTeamAuth, ROLE_LABELS } from '@/contexts/TeamAuthContext';
+import { useAuth } from '@/contexts/AuthContext';
 import MediaPicker from './MediaPicker';
 
 export default function CMSProfile() {
   const { teamUser, updateTeamProfile } = useTeamAuth();
+  const { user: authUser } = useAuth();
+  const activeProfile = teamUser || (authUser ? {
+    name: authUser.name || '',
+    email: authUser.email || '',
+    phone: authUser.phone || '',
+    image: '',
+    code: authUser.employeeCode || 'ADMIN',
+  } : null);
   
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -24,13 +33,13 @@ export default function CMSProfile() {
   const [savingPassword, setSavingPassword] = useState(false);
 
   useEffect(() => {
-    if (teamUser) {
-      setName(teamUser.name || 'Zahid Riyaz');
-      setEmail(teamUser.email || (teamUser.code === 'ADMIN001' ? 'Zahidreyaz44123@gmail.com' : ''));
-      setPhone(teamUser.phone || '+91 91037 98448');
-      setImage(teamUser.image || '');
+    if (activeProfile) {
+      setName(activeProfile.name || '');
+      setEmail(activeProfile.email || '');
+      setPhone(activeProfile.phone || '');
+      setImage(activeProfile.image || '');
     }
-  }, [teamUser]);
+  }, [activeProfile?.name, activeProfile?.email, activeProfile?.phone, activeProfile?.image]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();

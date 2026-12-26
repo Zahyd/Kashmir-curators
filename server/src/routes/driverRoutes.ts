@@ -22,8 +22,8 @@ import {
 const router = Router();
 const p = prisma as any;
 
-const driverOrOps = authorizeRoles('admin', 'operations', 'driver');
-const adminOrOps = authorizeRoles('admin', 'operations');
+const driverOrOps = authorizeRoles('admin', 'director', 'operations', 'driver');
+const adminOrOps = authorizeRoles('admin', 'director', 'operations');
 
 const DEFAULT_RATE_CARD = {
   airportTransfer: 1200,
@@ -70,12 +70,15 @@ function emitSocketAndSse(
   const tenantId = options?.tenantId ?? payload?.tenantId ?? null;
 
   if (activeIo) {
-    if (!tenantId || tenantId === DEFAULT_TENANT_ID) {
-      activeIo.to('driver-room').emit(eventType, payload);
-      activeIo.to(`driver-tenant-${DEFAULT_TENANT_ID}`).emit(eventType, payload);
-    } else {
-      activeIo.to(`driver-tenant-${tenantId}`).emit(eventType, payload);
-      activeIo.to(`tenant-${tenantId}`).emit(eventType, payload);
+    const isTargeted = Boolean(options?.driverUserId || options?.driverProfileId || payload?.driverId);
+    if (!isTargeted) {
+      if (!tenantId || tenantId === DEFAULT_TENANT_ID) {
+        activeIo.to('driver-room').emit(eventType, payload);
+        activeIo.to(`driver-tenant-${DEFAULT_TENANT_ID}`).emit(eventType, payload);
+      } else {
+        activeIo.to(`driver-tenant-${tenantId}`).emit(eventType, payload);
+        activeIo.to(`tenant-${tenantId}`).emit(eventType, payload);
+      }
     }
     if (payload?.driverId) {
       activeIo.to(`driver-${payload.driverId}`).emit(eventType, payload);
@@ -209,7 +212,8 @@ function buildActiveTripPayload(resRecord: any) {
     fareAmount: Number(resRecord.agreedFare || resRecord.contractRate || resRecord.totalCost || resRecord.offeredFare || 0),
     counterOfferAmount: resRecord.counterOfferFare || undefined,
     counterOfferReason: resRecord.counterOfferReason || undefined,
-    securityPin: resRecord.securityPin || (resRecord.voucherReference ? String(resRecord.voucherReference).slice(-4) : ''),
+    // SECURITY: Boarding PIN is tourist-only; never expose raw securityPin in driver payloads.
+    requiresPin: Boolean(resRecord.securityPin),
     arrivalTelemetry,
     status: resRecord.status,
     stage: stageMap[String(resRecord.status).toUpperCase()] || 'ACCEPTED',
@@ -744,8 +748,10 @@ router.post('/duty', authenticateToken, driverOrOps, async (req: any, res: Respo
     }
 
     const dp = identity.driverProfile;
+    const isOpsStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     const requestedStatus = String(req.body?.status || '').trim().toUpperCase();
-    if (!['AVAILABLE', 'OFFLINE', 'ON_TRIP', 'BUSY'].includes(requestedStatus)) {
+    const allowedDriverStatuses = isOpsStaff ? ['AVAILABLE', 'OFFLINE', 'ON_TRIP', 'BUSY'] : ['AVAILABLE', 'OFFLINE'];
+    if (!allowedDriverStatuses.includes(requestedStatus)) {
       return res.status(400).json({ error: 'Invalid status. Use AVAILABLE or OFFLINE' });
     }
 
@@ -778,7 +784,14 @@ router.post('/duty', authenticateToken, driverOrOps, async (req: any, res: Respo
     if (req.body.lat !== undefined) updateData.currentLat = Number(req.body.lat);
     if (req.body.lng !== undefined) updateData.currentLng = Number(req.body.lng);
     if (req.body.sector !== undefined) updateData.currentSector = String(req.body.sector);
-    if (req.body.activeVehicleId !== undefined) updateData.activeVehicleId = String(req.body.activeVehicleId);
+    if (req.body.activeVehicleId !== undefined) {
+      const requestedCabId = String(req.body.activeVehicleId);
+      const ownedCab = await p.cab.findUnique({ where: { id: requestedCabId }, select: { id: true, driverProfileId: true } });
+      if (!ownedCab || (!isOpsStaff && ownedCab.driverProfileId !== dp.id)) {
+        return res.status(403).json({ error: 'Forbidden: Vehicle does not belong to this driver.' });
+      }
+      updateData.activeVehicleId = requestedCabId;
+    }
 
     if (requestedStatus === 'AVAILABLE' && dp.status !== 'AVAILABLE') {
       updateData.dutyStartedAt = new Date();
@@ -935,8 +948,14 @@ router.get('/offers', authenticateToken, driverOrOps, async (req: any, res: Resp
 
 router.get('/trips', authenticateToken, driverOrOps, async (req: any, res: Response) => {
   try {
+    const isStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     const identity = await getDriverIdentityForUser(req.user);
-    const where = identity?.driverProfile ? { driverProfileId: identity.driverProfile.id } : {};
+    if (!isStaff && !identity?.driverProfile) {
+      return res.json({ trips: [] });
+    }
+    const where = isStaff
+      ? withStrictTenantScope({}, req.tenantId)
+      : { driverProfileId: identity!.driverProfile!.id };
     const trips = await p.cabReservation.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -1013,15 +1032,30 @@ router.patch('/profile', authenticateToken, driverOrOps, async (req: any, res: R
     if (unionName !== undefined) profileUpdate.unionName = unionName;
     if (unionBadgeNumber !== undefined) profileUpdate.unionBadgeNumber = unionBadgeNumber;
     if (psvBadgeNumber !== undefined) profileUpdate.psvBadgeNumber = psvBadgeNumber;
-    if (activeVehicleId !== undefined) profileUpdate.activeVehicleId = activeVehicleId;
+    const isOpsStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    if (activeVehicleId !== undefined) {
+      const targetCab = activeVehicleId
+        ? await p.cab.findUnique({ where: { id: String(activeVehicleId) }, select: { id: true, driverProfileId: true } })
+        : null;
+      if (activeVehicleId && (!targetCab || (!isOpsStaff && targetCab.driverProfileId !== identity.driverProfile.id))) {
+        return res.status(403).json({ error: 'Forbidden: Selected vehicle does not belong to this driver.' });
+      }
+      profileUpdate.activeVehicleId = activeVehicleId || null;
+    }
+    const kycChanged =
+      (licenseNumber !== undefined && String(licenseNumber).trim().toUpperCase() !== identity.driverProfile.licenseNumber) ||
+      kycDocuments !== undefined;
     if (kycDocuments !== undefined) {
       profileUpdate.kycDocuments =
         typeof kycDocuments === 'string' ? kycDocuments : JSON.stringify(kycDocuments);
     }
 
-    if (resubmit && identity.driverProfile.approvalStatus === 'REJECTED') {
+    if ((resubmit && identity.driverProfile.approvalStatus === 'REJECTED') || (!isOpsStaff && kycChanged && identity.driverProfile.approvalStatus === 'APPROVED')) {
       profileUpdate.approvalStatus = 'PENDING_APPROVAL';
       profileUpdate.rejectionReason = null;
+      if (!isOpsStaff) {
+        profileUpdate.status = 'OFFLINE';
+      }
     }
 
     const updatedProfile = await p.driverProfile.update({
@@ -1080,10 +1114,10 @@ router.get('/active-trip', authenticateToken, driverOrOps, async (req: any, res:
       }
     }
 
-    // Legacy fallback when synthetic unit-test driver JWT has no DriverProfile row yet
-    if (!activeRes && !dp) {
+    // SECURITY: Never return another driver's active trip to an unassigned driver account.
+    if (!activeRes && !dp && ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase())) {
       activeRes = await p.cabReservation.findFirst({
-        where: { status: { in: ['ALLOCATED', 'DISPATCHED', 'AT_PICKUP', 'ON_TRIP'] } },
+        where: withStrictTenantScope({ status: { in: ['ALLOCATED', 'DISPATCHED', 'AT_PICKUP', 'ON_TRIP'] } }, req.tenantId),
         include: { cab: true, inquiry: true, user: { select: { name: true, phone: true } } },
         orderBy: { createdAt: 'desc' },
       });
@@ -1108,8 +1142,12 @@ router.get('/rate-card', authenticateToken, driverOrOps, async (req: any, res: R
     const identity = await getDriverIdentityForUser(req.user);
     const vehicleId = typeof req.query.vehicleId === 'string' ? req.query.vehicleId : undefined;
     let cab: any = null;
+    const isStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     if (vehicleId) {
       cab = await p.cab.findUnique({ where: { id: vehicleId } });
+      if (cab && !isStaff && (!identity?.driverProfile || cab.driverProfileId !== identity.driverProfile.id)) {
+        return res.status(403).json({ error: 'Forbidden: you do not own this vehicle' });
+      }
     } else if (identity?.driverProfile) {
       cab = await p.cab.findFirst({ where: { driverProfileId: identity.driverProfile.id } });
     }
@@ -1134,13 +1172,18 @@ const handleSaveRateCard = async (req: any, res: Response) => {
     let targetCab: any = null;
     if (vehicleId) {
       targetCab = await p.cab.findUnique({ where: { id: String(vehicleId) } });
-      if (targetCab && !isStaff && identity?.driverProfile && targetCab.driverProfileId !== identity.driverProfile.id) {
+      if (!targetCab) {
+        return res.status(404).json({ error: 'Vehicle not found' });
+      }
+      if (!isStaff && (!identity?.driverProfile || targetCab.driverProfileId !== identity.driverProfile.id)) {
         return res.status(403).json({ error: 'Forbidden: you do not own this vehicle' });
       }
     } else if (identity?.driverProfile) {
       targetCab = await p.cab.findFirst({ where: { driverProfileId: identity.driverProfile.id } });
+    } else if (isStaff) {
+      targetCab = await p.cab.findFirst({ where: withStrictTenantScope({}, req.tenantId) });
     } else {
-      targetCab = await p.cab.findFirst();
+      return res.status(403).json({ error: 'Driver profile with linked vehicle required.' });
     }
 
     const mergedRateCard = { ...DEFAULT_RATE_CARD, ...rateCard };
@@ -1548,16 +1591,14 @@ router.post('/bookings/:id/counter-offer', authenticateToken, driverOrOps, async
     if (existingOffer?.expiresAt && new Date(existingOffer.expiresAt) <= new Date()) {
       return res.status(409).json({error:'This offer has expired.'});
     }
-    const updatedReservation = await p.cabReservation.update({
-      where: { id },
-      data: {
-        contractRate: fare,
-        totalCost: fare,
-        counterOfferFare: fare,
-        counterOfferReason: reason || null,
-        status: reservation.status === 'SEARCHING' ? 'OFFERED' : reservation.status,
-      },
-    });
+    // Keep per-driver bids isolated inside CabDispatchOffer so concurrent drivers do not clobber each other.
+    const updatedReservation =
+      reservation.status === 'SEARCHING'
+        ? await p.cabReservation.update({
+            where: { id },
+            data: { status: 'OFFERED' },
+          })
+        : reservation;
 
     let updatedOffer: any = null;
     if (dp) {
@@ -1745,7 +1786,16 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
       });
     }
 
-    // Admin/Ops ALLOCATED direct dispatch -> atomic DISPATCHED
+    // Admin/Ops ALLOCATED direct dispatch -> atomic DISPATCHED (prevent hijacking another driver's trip)
+    const isOpsStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    if (!isOpsStaff) {
+      if (!dp) {
+        return res.status(403).json({ error: 'Verified driver profile required.' });
+      }
+      if (resStatus !== 'ALLOCATED' || (reservation.driverProfileId && reservation.driverProfileId !== dp.id)) {
+        return res.status(403).json({ error: 'Forbidden: This trip is not assigned to you.' });
+      }
+    }
     const updatePayload: Record<string, any> = {
       driverName,
       driverPhone,
@@ -1776,6 +1826,14 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
       { tripId: id, assignment: updated },
       { driverUserId: identity?.user?.id, driverProfileId: dp?.id, touristUserId: reservation.userId }
     );
+    if (reservation.userId) {
+      getActiveIo(req)?.to(`user-${reservation.userId}`).emit('booking-updated', {
+        bookingId: reservation.bookingId || undefined,
+        reservationId: id,
+        status: 'dispatched',
+        type: 'cab',
+      });
+    }
 
     res.json({
       success: true,
@@ -1815,39 +1873,73 @@ router.post('/bookings/:id/decline', authenticateToken, driverOrOps, async (req:
   }
 });
 
+const pinVerifyAttempts = new Map<string, { count: number; lockedUntil: number }>();
+const verifiedPinTrips = new Set<string>();
+
 router.post('/bookings/:id/verify-pin', authenticateToken, driverOrOps, async (req: any, res: Response) => {
   try {
     const id = String(req.params.id);
-    const { pin, expectedPin } = req.body || {};
+    const { pin } = req.body || {};
 
     if (!pin || String(pin).trim().length !== 4) {
-      return res.status(400).json({ verified: false, error: 'Valid 4-character Security PIN required' });
+      return res.status(400).json({ verified: false, error: 'Valid 4-digit Boarding Security PIN required' });
     }
 
     const reservation = await p.cabReservation.findUnique({ where: { id } }).catch(() => null);
     if (!reservation) {
       return res.status(404).json({ verified: false, error: 'Trip reservation not found' });
     }
+    if (!canAccessTenantRecord(req, reservation.organizationId)) {
+      return res.status(403).json({ verified: false, error: 'Forbidden: Cross-tenant PIN check denied' });
+    }
 
-    const realPin =
-      reservation.securityPin ||
-      (reservation.voucherReference ? String(reservation.voucherReference).slice(-4) : expectedPin || '4821');
+    const isOpsStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    const identity = await getDriverIdentityForUser(req.user);
+    if (!isOpsStaff && (!identity?.driverProfile || reservation.driverProfileId !== identity.driverProfile.id)) {
+      return res.status(403).json({ verified: false, error: 'Forbidden: Only the assigned chauffeur can verify this PIN.' });
+    }
+
+    const attempt = pinVerifyAttempts.get(id);
+    if (attempt && attempt.lockedUntil > Date.now()) {
+      return res.status(429).json({ verified: false, error: 'Too many invalid PIN attempts. Wait 5 minutes and try again.' });
+    }
+
+    const realPin = reservation.securityPin;
+    if (!realPin) {
+      return res.status(409).json({ verified: false, error: 'No boarding PIN has been issued for this trip yet.' });
+    }
 
     if (String(pin).trim().toUpperCase() !== String(realPin).trim().toUpperCase()) {
+      const nextCount = (attempt?.count || 0) + 1;
+      pinVerifyAttempts.set(id, {
+        count: nextCount,
+        lockedUntil: nextCount >= 5 ? Date.now() + 5 * 60 * 1000 : 0,
+      });
       return res.status(400).json({ verified: false, error: 'Invalid Boarding Security PIN. Ask guest for 4-digit PIN.' });
     }
+
+    pinVerifyAttempts.delete(id);
+    verifiedPinTrips.add(id);
 
     emitSocketAndSse(
       req,
       'pin-verified',
       { tripId: id, verified: true },
-      { touristUserId: reservation.userId }
+      { driverUserId: identity?.user?.id, driverProfileId: identity?.driverProfile?.id, touristUserId: reservation.userId }
     );
     res.json({ verified: true, message: 'Customer Security PIN validated' });
   } catch (err: any) {
     res.status(500).json({ verified: false, error: 'PIN verification failed' });
   }
 });
+
+const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+  ALLOCATED: ['AT_PICKUP'],
+  DISPATCHED: ['AT_PICKUP'],
+  AT_PICKUP: ['ON_TRIP'],
+  ON_TRIP: ['COMPLETED'],
+  IN_PROGRESS: ['COMPLETED'],
+};
 
 router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (req: any, res: Response) => {
   try {
@@ -1874,8 +1966,26 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
       return res.status(403).json({ error: 'Forbidden: Cross-tenant trip transition denied' });
     }
 
+    const isOpsStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     const identity = await getDriverIdentityForUser(req.user);
-    const driverProfileId = reservation.driverProfileId || identity?.driverProfile?.id || null;
+    if (!isOpsStaff) {
+      if (!identity?.driverProfile || reservation.driverProfileId !== identity.driverProfile.id) {
+        return res.status(403).json({ error: 'Forbidden: Only the assigned chauffeur can transition this trip.' });
+      }
+    }
+
+    const currentStatus = String(reservation.status || '').toUpperCase();
+    const allowedNext = ALLOWED_TRANSITIONS[currentStatus] || [];
+    if (currentStatus !== nextStatus && !allowedNext.includes(nextStatus)) {
+      return res.status(409).json({
+        error: `Cannot transition trip from ${currentStatus} to ${nextStatus}.`,
+      });
+    }
+    if (nextStatus === 'ON_TRIP' && reservation.securityPin && !isOpsStaff && !verifiedPinTrips.has(id)) {
+      return res.status(403).json({ error: 'Verify the guest boarding PIN before starting the trip.' });
+    }
+
+    const driverProfileId = reservation.driverProfileId || null;
 
     let updated: any;
     if (nextStatus === 'COMPLETED') {
@@ -1933,6 +2043,15 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
         reservation: updated,
         status: nextStatus,
       });
+      activeIo?.to(`user-${reservation.userId}`).emit('booking-updated', {
+        bookingId: reservation.bookingId || undefined,
+        reservationId: id,
+        status: nextStatus.toLowerCase(),
+        type: 'cab',
+      });
+    }
+    if (nextStatus === 'COMPLETED') {
+      verifiedPinTrips.delete(id);
     }
 
     res.json({
@@ -1972,7 +2091,7 @@ router.post('/payout', authenticateToken, driverOrOps, async (req: any, res: Res
       });
     }
 
-    const payoutRef = `PAYOUT-UPI-${Math.floor(100000 + Math.random() * 900000)}`;
+    const payoutRef = `PAYOUT-UPI-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
     const { payout, updatedProfile } = await p.$transaction(async (tx: any) => {
       const debited = await tx.driverProfile.updateMany({
         where: { id: dp.id, availableBalance: { gte: amount } },

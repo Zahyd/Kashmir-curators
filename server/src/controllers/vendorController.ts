@@ -619,7 +619,7 @@ async function validateListingSupplyReferences(
   if (refs.hotelId) {
     const hotel = await prisma.hotel.findUnique({ where: { id: refs.hotelId } });
     if (!hotel) return { status: 404, error: 'Referenced hotel not found' };
-    if (!isPrivileged && hotel.organizationId && callerOrgId && hotel.organizationId !== callerOrgId) {
+    if (!isPrivileged && (!callerOrgId || !hotel.organizationId || hotel.organizationId !== callerOrgId)) {
       return { status: 403, error: 'Forbidden: Cross-tenant hotel reference denied' };
     }
   }
@@ -630,14 +630,14 @@ async function validateListingSupplyReferences(
     });
     if (!cab) return { status: 404, error: 'Referenced cab not found' };
     const ownsDriverCab = cab.driverProfile?.userId && cab.driverProfile.userId === userId;
-    if (!isPrivileged && !ownsDriverCab && cab.organizationId && callerOrgId && cab.organizationId !== callerOrgId) {
+    if (!isPrivileged && !ownsDriverCab && (!callerOrgId || !cab.organizationId || cab.organizationId !== callerOrgId)) {
       return { status: 403, error: 'Forbidden: Cross-tenant cab reference denied' };
     }
   }
   if (refs.packageId) {
     const pkg = await prisma.package.findUnique({ where: { id: refs.packageId } });
     if (!pkg) return { status: 404, error: 'Referenced package not found' };
-    if (!isPrivileged && pkg.organizationId && callerOrgId && pkg.organizationId !== callerOrgId) {
+    if (!isPrivileged && (!callerOrgId || !pkg.organizationId || pkg.organizationId !== callerOrgId)) {
       return { status: 403, error: 'Forbidden: Cross-tenant package reference denied' };
     }
   }
@@ -751,9 +751,12 @@ export const updateListing = async (req: any, res: Response) => {
     const existing = await prisma.vendorListing.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Listing not found' });
 
-    const isStaff = ['admin', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    const isStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     if (existing.vendorId !== req.user?.id && !isStaff) {
       return res.status(403).json({ error: 'Forbidden: You do not own this listing' });
+    }
+    if (isStaff && !canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant listing deletion denied' });
     }
     if (!canAccessTenantRecord(req, existing.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant listing update denied' });
@@ -934,9 +937,12 @@ export const deleteListing = async (req: any, res: Response) => {
     const existing = await prisma.vendorListing.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Listing not found' });
 
-    const isStaff = ['admin', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    const isStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
     if (existing.vendorId !== req.user?.id && !isStaff) {
       return res.status(403).json({ error: 'Forbidden: You do not own this listing' });
+    }
+    if (isStaff && !canAccessTenantRecord(req, existing.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant listing deletion denied' });
     }
 
     await prisma.vendorListing.delete({
@@ -1103,7 +1109,7 @@ export const requestVendorPayout = async (req: any, res: Response) => {
       });
 
       const grossEarned = earnedReservations.reduce(
-        (sum: number, r: any) => sum + Number(r.hotelDues || r.totalAmount || r.contractRate || 0),
+        (sum: number, r: any) => sum + Number(r.hotelDues ?? r.contractRate ?? 0),
         0
       );
       const alreadyRequested = existingSettlements.reduce(
@@ -1120,14 +1126,31 @@ export const requestVendorPayout = async (req: any, res: Response) => {
         throw err;
       }
 
+      const hotelRec = await tx.hotel.findUnique({
+        where: { id: targetHotelId },
+        select: { id: true, organizationId: true },
+      });
+      const orgPolicy = hotelRec?.organizationId
+        ? await tx.organization.findUnique({
+            where: { id: hotelRec.organizationId },
+            select: { defaultMarkupPct: true },
+          }).catch(() => null)
+        : null;
+      const commissionRate = Math.min(
+        Math.max(Number(orgPolicy?.defaultMarkupPct ?? process.env.DEFAULT_PLATFORM_COMMISSION_PCT ?? 15) / 100, 0),
+        0.5
+      );
+      const commissionDues = Math.round(parsedAmount * commissionRate * 100) / 100;
+      const netPaid = Math.round((parsedAmount - commissionDues) * 100) / 100;
+
       return tx.vendorSettlement.create({
         data: {
           hotelId: targetHotelId,
           amount: parsedAmount,
-          commissionDues: parsedAmount * 0.10,
-          netPaid: parsedAmount * 0.90,
+          commissionDues,
+          netPaid,
           status: 'PENDING',
-          notes: `Requested by ${req.user?.email || 'vendor'} to ${upiOrBankNotes || 'UPI'}`,
+          notes: `Requested by ${req.user?.email || 'vendor'} to ${upiOrBankNotes || 'Bank/UPI'} (${Math.round(commissionRate * 100)}% commission basis)`,
         },
       });
     });
@@ -1157,7 +1180,10 @@ export const reportGroundDisruption = async (req: any, res: Response) => {
       return res.status(400).json({ error: 'Location and message are required' });
     }
 
-    // Create a ground advisory report
+    const isPrivilegedDisruptionReporter = ['admin', 'director', 'operations'].includes(
+      String(req.user?.role || '').toLowerCase()
+    );
+    // Non-staff partner reports enter an unverified queue pending operations moderation.
     const advisory = await prisma.travelAdvisory.create({
       data: {
         location,
@@ -1165,18 +1191,27 @@ export const reportGroundDisruption = async (req: any, res: Response) => {
         severity: condition === 'Closed' ? 'SEVERE' : 'WARNING',
         category: category || 'ROAD_HIGHWAY',
         corridors: JSON.stringify([location]),
-        source: `Verified Ground Vendor (${req.user?.name || 'Local Partner'})`,
+        source: `Ground Partner Report (${req.user?.name || 'Partner'})`,
         message,
-        recommendedAction: 'Caution advised. Alternative transit routes standing by.',
-        isVerified: true,
+        recommendedAction: 'Pending operations desk verification.',
+        isVerified: isPrivilegedDisruptionReporter,
         emergencyModeActive: false,
         lastUpdated: new Date()
       }
     });
 
     if (req.io) {
-      req.io.emit('advisory-created', advisory);
-      req.io.emit('ground-disruption-reported', { location, message, vendor: req.user?.name });
+      if (isPrivilegedDisruptionReporter) {
+        req.io.emit('advisory-created', advisory);
+      } else {
+        req.io.to('admin-room').emit('advisory-pending-review', advisory);
+      }
+      req.io.to('admin-room').emit('ground-disruption-reported', {
+        location,
+        message,
+        vendor: req.user?.name,
+        verified: isPrivilegedDisruptionReporter,
+      });
     }
 
     res.status(201).json({
@@ -1263,6 +1298,11 @@ export const verifyVendor = async (req: any, res: Response) => {
         supplier = await tx.supplier.findFirst({ where: { userId: id } }).catch(() => null);
       }
       if (!supplier) return null;
+      if (!canAccessTenantRecord(req, supplier.organizationId)) {
+        const err: any = new Error('Forbidden: Cross-tenant vendor verification denied');
+        err.statusCode = 403;
+        throw err;
+      }
 
       supplier = await tx.supplier.update({
         where: { id: supplier.id },
@@ -1344,6 +1384,9 @@ export const verifyVendor = async (req: any, res: Response) => {
       status: mappedListingStatus
     });
   } catch (error: any) {
+    if (error?.statusCode === 403) {
+      return res.status(403).json({ error: error.message });
+    }
     console.error('verifyVendor error:', error.message);
     return res.status(500).json({ error: 'Failed to update vendor verification status' });
   }

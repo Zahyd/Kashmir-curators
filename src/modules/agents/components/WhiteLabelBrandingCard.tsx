@@ -126,7 +126,7 @@ export const WhiteLabelBrandingCard: React.FC<WhiteLabelBrandingCardProps> = ({
       ) : (
         <div className="bg-emerald-500/10 p-4 rounded-2xl border border-emerald-500/20 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             <span>White-Label Active • Persisted in Agency Organization Profile</span>
           </div>
           <Badge className="bg-emerald-500 text-white font-bold text-[10px]">Pro Active</Badge>

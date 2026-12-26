@@ -9,7 +9,7 @@ import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
-const cmsEditorRoles = authorizeRoles('admin', 'operations', 'marketing');
+const cmsEditorRoles = authorizeRoles('admin', 'director', 'operations', 'marketing');
 
 router.get('/', getFAQs);
 router.post('/', authenticateToken, cmsEditorRoles, createFAQ);

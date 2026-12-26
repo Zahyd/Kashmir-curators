@@ -147,7 +147,7 @@ export default function CMSItineraryBuilder() {
   const handleSaveToBackend = async (updatedDays: ItineraryDay[]) => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const payload = {
         title: 'THE SIGNATURE ITINERARY',
         subtitle: 'Day-by-day blueprint of our flagship 6-day Kashmir expedition.',

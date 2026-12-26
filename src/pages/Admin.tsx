@@ -68,6 +68,8 @@ const CMSAuditLogs = lazy(() => import('@/components/admin/CMSAuditLogs'));
 const CMSSettings = lazy(() => import('@/components/admin/CMSSettings'));
 const CMSPortalKeys = lazy(() => import('@/components/admin/CMSPortalKeys'));
 const CMSAttendance = lazy(() => import('@/components/admin/CMSAttendance'));
+const CMSSupplierModeration = lazy(() => import('@/components/admin/CMSSupplierModeration'));
+const CMSOrganizations = lazy(() => import('@/components/admin/CMSOrganizations'));
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -228,6 +230,8 @@ export default function Admin() {
       case 'seo': return <div className="animate-in fade-in duration-300"><CMSSeo /></div>;
       case 'reports': return <div className="animate-in fade-in duration-300"><CMSReports /></div>;
       case 'portal_keys': return <div className="animate-in fade-in duration-300"><CMSPortalKeys /></div>;
+      case 'vendor_moderation': return <div className="animate-in fade-in duration-300"><CMSSupplierModeration /></div>;
+      case 'organizations': return <div className="animate-in fade-in duration-300"><CMSOrganizations /></div>;
       case 'audit_logs': return <div className="animate-in fade-in duration-300"><CMSAuditLogs /></div>;
       case 'settings': return <div className="animate-in fade-in duration-300"><CMSSettings /></div>;
       default: return null;

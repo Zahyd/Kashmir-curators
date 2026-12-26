@@ -11,11 +11,14 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
 
+import { getAdminAuthHeaders } from '@/lib/adminAuth';
+import { BRAND_CONFIG } from '@/config/brand';
+
 export default function CMSSettings() {
   const [emergencyMode, setEmergencyMode] = useState(false);
   const [emergencyMessage, setEmergencyMessage] = useState('All Kashmir mountain corridors operating normally under certified weather safety clearance.');
-  const [supportPhone, setSupportPhone] = useState('+91 91037 98448');
-  const [supportEmail, setSupportEmail] = useState('Zahidreyaz44123@gmail.com');
+  const [supportPhone, setSupportPhone] = useState(BRAND_CONFIG.supportPhoneDisplay || '+91 91037 98448');
+  const [supportEmail, setSupportEmail] = useState(BRAND_CONFIG.supportEmail || 'concierge@kashmircurators.com');
   const [currencySymbol, setCurrencySymbol] = useState('INR (₹)');
   const [gstPercentage, setGstPercentage] = useState('5');
   const [autoAssignLeads, setAutoAssignLeads] = useState(true);
@@ -26,7 +29,7 @@ export default function CMSSettings() {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+        const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
         
         // 1. Fetch site-content systemSettings
         const contentRes = await fetch(`${API_BASE_URL}/site-content`);
@@ -64,16 +67,13 @@ export default function CMSSettings() {
 
   const handleSave = async () => {
     setIsSaving(true);
-    const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
-    
+    const headers = getAdminAuthHeaders({ 'Content-Type': 'application/json' });
+
     try {
       // 1. Save systemSettings to site-content
       const contentRes = await fetch(`${API_BASE_URL}/site-content/systemSettings`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers,
         body: JSON.stringify({
           title: 'System Operational Protocols',
           content: {
@@ -88,13 +88,15 @@ export default function CMSSettings() {
         })
       });
 
+      if (!contentRes.ok) {
+        const body = await contentRes.json().catch(() => ({}));
+        throw new Error(body?.error || `Failed to save settings (HTTP ${contentRes.status})`);
+      }
+
       // 2. Sync Emergency Crisis Mode to travel advisories
       const advRes = await fetch(`${API_BASE_URL}/advisories/emergency-mode`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers,
         body: JSON.stringify({
           active: emergencyMode,
           alertMessage: emergencyMessage,
@@ -102,13 +104,15 @@ export default function CMSSettings() {
         })
       });
 
+      if (!advRes.ok) {
+        const body = await advRes.json().catch(() => ({}));
+        throw new Error(body?.error || `Settings saved, but advisory sync failed (HTTP ${advRes.status})`);
+      }
+
       // 3. Log audit event
       await fetch(`${API_BASE_URL}/audit-logs`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers,
         body: JSON.stringify({
           action: 'UPDATE_SYSTEM_SETTINGS',
           module: 'HQ Operations Control',
@@ -121,14 +125,10 @@ export default function CMSSettings() {
         })
       }).catch(() => {});
 
-      if (contentRes.ok && advRes.ok) {
-        toast.success('Platform operational settings saved & broadcast live to database!');
-      } else {
-        toast.success('Configuration saved with operational sync notices.');
-      }
-    } catch (err) {
+      toast.success('Platform operational settings saved & broadcast live to database!');
+    } catch (err: unknown) {
       console.error('[CMSSettings] Save error:', err);
-      toast.error('Network error saving platform settings');
+      toast.error(err instanceof Error ? err.message : 'Network error saving platform settings');
     } finally {
       setIsSaving(false);
     }

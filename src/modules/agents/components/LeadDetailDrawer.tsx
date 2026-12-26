@@ -50,10 +50,10 @@ interface LeadDetailDrawerProps {
 }
 
 export const STAGE_CONFIG: Record<string, { label: string; color: string }> = {
-  NEW_LEAD: { label: 'Fresh Inquiry', color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' },
-  CLAIMED: { label: 'Claimed', color: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
+  NEW_LEAD: { label: 'Fresh Inquiry', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20' },
+  CLAIMED: { label: 'Claimed', color: 'bg-sky-500/10 text-sky-800 dark:text-sky-300 border-sky-500/20' },
   FOLLOW_UP: { label: 'Follow Up', color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-  QUOTE_SENT: { label: 'Quote Dispatched', color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20' },
+  QUOTE_SENT: { label: 'Quote Dispatched', color: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20' },
   NEGOTIATION: { label: 'Negotiation', color: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20' },
   PAYMENT_PENDING: { label: 'Payment Pending', color: 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/25' },
   PAYMENT_RECEIVED: { label: 'Payment Received', color: 'bg-lime-500/10 text-lime-700 dark:text-lime-400 border-lime-500/20' },
@@ -449,7 +449,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   lead.priority === 'High' ? 'bg-red-500/10 text-red-500 border border-red-500/20' :
                   lead.priority === 'Medium' ? 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/25' :
-                  'bg-slate-500/10 text-slate-400'
+                  'bg-slate-500/10 text-slate-700 dark:text-slate-300'
                 }`}>
                   {lead.priority} Priority
                 </span>
@@ -523,7 +523,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               <span>AI Copilot</span>
             </TabsTrigger>
             <TabsTrigger value="whatsapp" className="text-xs font-semibold py-1.5 px-3 shrink-0 rounded-lg flex items-center gap-1">
-              <MessageCircle className="w-3 h-3 text-emerald-500" />
+              <MessageCircle className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
               <span>WhatsApp</span>
             </TabsTrigger>
             <TabsTrigger value="timeline" className="text-xs font-semibold py-1.5 px-3 shrink-0 rounded-lg">Timeline</TabsTrigger>
@@ -563,7 +563,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
                 </p>
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-2xl font-bold text-foreground">{leadScore}/100</span>
-                  <span className="text-xs font-bold text-emerald-500">
+                  <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     {leadScore >= 75 ? '🔥 High Urgency (Hot)' : leadScore >= 50 ? '⚡ Good Fit (Warm)' : '🌱 Early Research (Cold)'}
                   </span>
                 </div>
@@ -604,7 +604,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
               <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
-                  <DollarSign className="w-3 h-3 text-emerald-500" /> Budget Tier
+                  <DollarSign className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> Budget Tier
                 </span>
                 <p className="text-xs font-bold text-foreground mt-1 truncate">{lead.budget || 'Premium'}</p>
               </div>
@@ -725,7 +725,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               <div className="p-4 rounded-2xl bg-muted/30 border border-border/60 space-y-3 animate-fade-in">
                 <div className="flex items-center justify-between border-b border-border/40 pb-2">
                   <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                    <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                     <span>Traveler Intent & Conversion Insights</span>
                   </h4>
                   <Badge variant="outline" className="text-[10px] font-mono">
@@ -766,7 +766,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               <div className="p-4 rounded-2xl bg-card border border-[#C68B3C]/30 space-y-3 animate-fade-in">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 text-xs font-bold">
+                    <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20 text-xs font-bold">
                       WhatsApp Draft
                     </Badge>
                     <span className="text-[10px] text-muted-foreground font-semibold">Human Approval Required</span>
@@ -847,7 +847,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
               <span className="text-[11px] font-bold text-muted-foreground shrink-0">1-Click Templates:</span>
               <button
                 onClick={() => handleDispatchTemplate('PROPOSAL_DISPATCH')}
-                className="px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 text-xs font-semibold hover:bg-purple-500/20 transition-colors shrink-0"
+                className="px-2.5 py-1 rounded-lg bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 text-xs font-semibold hover:bg-purple-500/20 transition-colors shrink-0"
               >
                 Send Proposal Link
               </button>

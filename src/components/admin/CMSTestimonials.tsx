@@ -118,7 +118,7 @@ export default function CMSTestimonials() {
     }
 
     setSaving(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     const method = editingItem ? 'PATCH' : 'POST';
     const url = editingItem 
       ? `${API_BASE_URL}/testimonials/${editingItem.id}` 
@@ -156,7 +156,7 @@ export default function CMSTestimonials() {
   };
 
   const handleDelete = async (id: string) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     console.log(`[CMSTestimonials] Attempting to discard voice node: ${id}`);
     
     try {
@@ -184,7 +184,7 @@ export default function CMSTestimonials() {
   };
 
   const toggleActive = async (item: Testimonial) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     console.log(`[CMSTestimonials] Toggling visibility for node: ${item.id}, current: ${item.isActive}`);
     try {
       const response = await fetch(`${API_BASE_URL}/testimonials/${item.id}`, {

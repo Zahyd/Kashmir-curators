@@ -39,7 +39,7 @@ export default function CMSJourney() {
 
   const handleSave = async () => {
     setSaving(true);
-    const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
     try {
       const response = await fetch(`${API_BASE_URL}/site-content/journeyHero`, {
         method: 'POST',

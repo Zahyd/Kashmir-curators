@@ -83,7 +83,7 @@ export default function CMSActivities() {
   const handleSaveToBackend = async (updatedItems: ActivityItem[]) => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const payload = {
         title: 'Curated Experiences & Activities',
         subtitle: 'Manage authentic valley adventures and cultural immersions',

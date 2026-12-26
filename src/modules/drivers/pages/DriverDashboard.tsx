@@ -600,8 +600,8 @@ export default function DriverDashboard() {
         toast.error(data.error || 'Payout failed');
         return;
       }
-      toast.success('Instant UPI Payout Settled!', {
-        description: `₹${Number(data.amount).toLocaleString('en-IN')} sent to ${data.upiId} (${data.payoutRef})`,
+      toast.success('Payout Request Submitted', {
+        description: `₹${Number(data.amount).toLocaleString('en-IN')} queued for settlement to ${data.upiId} (${data.payoutRef}). Status: Pending settlement.`,
       });
       void loadCockpitData();
     } finally {

@@ -30,7 +30,7 @@ export default function CMSAuditLogs() {
   const fetchLogs = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const params = new URLSearchParams();
       if (filterAction !== 'ALL') params.append('action', filterAction);
       if (searchQuery.trim()) params.append('search', searchQuery.trim());

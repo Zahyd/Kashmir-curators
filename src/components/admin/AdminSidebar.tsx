@@ -97,6 +97,8 @@ const allMenuItems: MenuItem[] = [
   { id: 'content', label: 'Site Content Engine', icon: Sliders, category: 'ATELIER INVENTORY' },
 
   // System & Governance
+  { id: 'vendor_moderation', label: 'Supplier Moderation', icon: UserCheck, badge: 'Queue', category: 'SYSTEM & SETTINGS' },
+  { id: 'organizations', label: 'Organizations & Tenants', icon: Building, category: 'SYSTEM & SETTINGS' },
   { id: 'seo', label: 'SEO & Search Engine', icon: Globe, category: 'SYSTEM & SETTINGS' },
   { id: 'portal_keys', label: 'Portal Access Keys', icon: KeyRound, badge: 'Security', category: 'SYSTEM & SETTINGS' },
   { id: 'audit_logs', label: 'Security & Audit Logs', icon: History, category: 'SYSTEM & SETTINGS' },
@@ -232,7 +234,7 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
           </div>
 
           {/* Fast Action Dropdown */}
-          {role === 'admin' && (
+          {(role === 'admin' || role === 'director') && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button 

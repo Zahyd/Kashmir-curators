@@ -175,12 +175,17 @@ export const AgentDashboard: React.FC = () => {
 
       setLastSyncedAt(new Date().toISOString());
       setRealtimeVersion((v) => v + 1);
+      const anyFailed = [leadsRes, statsRes, creditRes].filter((r) => r.status === 'rejected').length;
+      if (anyFailed > 0 && !rejectedWithAuthError) {
+        toast.error(`${anyFailed} workspace section${anyFailed > 1 ? 's' : ''} failed to sync. Retry via Sync.`);
+      }
     } catch (err) {
       console.error('Failed to load live agent workspace:', err);
+      toast.error('Failed to sync agent workspace.');
     } finally {
       setIsLoading(false);
     }
-  }, [token]);
+  }, [token, agentPermission.allowed, refreshUserProfile]);
 
   const scheduleRealtimeSync = useCallback(() => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);

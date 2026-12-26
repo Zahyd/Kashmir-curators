@@ -459,6 +459,7 @@ export const getTravelerTripDetails = async (req: any, res: Response) => {
         : null,
       hotelReservations: ownHotelReservations.map((r: any) => ({
         id: r.id,
+        bookingReference: r.bookingReference || null,
         hotelName: r.hotel?.name || null,
         location: r.hotel?.location || r.destination || null,
         address: r.hotel?.address || null,
@@ -545,7 +546,7 @@ export const getTravelerTripTracking = async (req: any, res: Response) => {
     if (booking.userId !== userId) return res.status(403).json({ error: 'Forbidden' });
 
     const details = safeParseJson<Record<string, any>>(booking.details, {});
-    const inquiryId = typeof details.inquiryId === 'string' ? details.inquiryId : null;
+    const inquiryId = marketplaceReference(details)?.inquiryId || (typeof details.inquiryId === 'string' ? details.inquiryId : null);
 
     const cabReservation = await prisma.cabReservation
       .findFirst({

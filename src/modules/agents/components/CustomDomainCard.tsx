@@ -150,7 +150,7 @@ export const CustomDomainCard: React.FC<CustomDomainCardProps> = ({
               <Badge
                 className={
                   currentStatus === 'VERIFIED'
-                    ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-xs font-bold flex items-center gap-1'
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-xs font-bold flex items-center gap-1'
                     : 'bg-[#C68B3C]/15 text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/30 text-xs font-bold flex items-center gap-1'
                 }
               >
@@ -221,7 +221,7 @@ export const CustomDomainCard: React.FC<CustomDomainCardProps> = ({
                 onClick={handleCopyTarget}
                 className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground transition shrink-0"
               >
-                {copiedTarget ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedTarget ? <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
           </div>

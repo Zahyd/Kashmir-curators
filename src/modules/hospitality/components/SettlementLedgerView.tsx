@@ -309,7 +309,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
             <Button
               size="sm"
               onClick={openCreateSettlement}
-              className="rounded-xl gap-1.5 text-xs h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+              className="rounded-xl gap-1.5 text-xs h-9 bg-emerald-700 hover:bg-emerald-800 text-white font-bold"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Record Payout</span>
@@ -363,14 +363,14 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
         </Card>
 
         <Card className="rounded-3xl border border-[#C68B3C]/40 bg-[var(--dds-accent-saffron-soft)] p-5 space-y-1 shadow-sm">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 flex items-center justify-between">
             <span>Outstanding Hotel Dues</span>
             <Clock className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
           </span>
-          <p className="text-2xl font-bold text-amber-700 dark:text-amber-200">
+          <p className="text-2xl font-bold text-amber-800 dark:text-amber-200">
             ₹{(data?.summary?.outstandingDues || 0).toLocaleString('en-IN')}
           </p>
-          <p className="text-[11px] text-amber-700/80 dark:text-amber-300/80 font-medium">
+          <p className="text-[11px] text-amber-800 dark:text-amber-300 font-medium">
             Next cycle:{' '}
             {(() => {
               const raw = data?.summary?.nextSettlementDate;
@@ -475,7 +475,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
                     <td className="p-3.5">
                       <Badge
                         className={`text-[10px] font-bold ${
-                          s.status === 'COMPLETED' ? 'bg-emerald-600 text-white' : 'bg-[#C68B3C] text-[#090F0D]'
+                          s.status === 'COMPLETED' ? 'bg-emerald-700 text-white' : 'bg-[#C68B3C] text-[#090F0D]'
                         }`}
                       >
                         {s.status}
@@ -583,7 +583,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
                     <td className="p-3.5">
                       <Badge
                         className={`text-[10px] font-bold ${
-                          r.paymentStatus === 'Paid' ? 'bg-emerald-600 text-white' : 'bg-[#C68B3C] text-[#090F0D]'
+                          r.paymentStatus === 'Paid' ? 'bg-emerald-700 text-white' : 'bg-[#C68B3C] text-[#090F0D]'
                         }`}
                       >
                         {r.paymentStatus}
@@ -733,7 +733,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
                 <Button type="button" variant="outline" onClick={() => setSettlementModalOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={submitting} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                <Button type="submit" disabled={submitting} className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold">
                   {editingSettlement ? 'Save Changes' : 'Create Settlement'}
                 </Button>
               </DialogFooter>

@@ -207,6 +207,7 @@ describe('Cab Registry, Union Verification & Chauffeur Dispatch Lifecycle', () =
         contractRate: 2800,
         totalCost: 3200,
         voucherReference: 'VCH-4921',
+        securityPin: '4921',
       },
     });
 
@@ -230,11 +231,12 @@ describe('Cab Registry, Union Verification & Chauffeur Dispatch Lifecycle', () =
     assert.ok(ioEvents.some((e) => e.room === 'driver-drv-001' && e.event === 'driver-trip-dispatched'));
     assert.ok(ioEvents.some((e) => e.room === 'tenant-fleet-org-1' && e.event === 'driver-trip-dispatched'));
 
-    // 2. Active trip reflects real DB reservation with securityPin from voucherReference
+    // 2. Active trip reflects real DB reservation without exposing raw guest securityPin to driver
     const activeRes = await srv.request('GET', '/api/driver/active-trip', { token: driverToken });
     assert.equal(activeRes.status, 200);
     assert.equal(activeRes.body.activeTrip.id, reservation.id);
-    assert.equal(activeRes.body.activeTrip.securityPin, '4921');
+    assert.equal(activeRes.body.activeTrip.securityPin, undefined);
+    assert.equal(activeRes.body.activeTrip.requiresPin, true);
     assert.equal(activeRes.body.activeTrip.arrivalTelemetry.type, 'FLIGHT');
 
     // 3. Dispatch locks the allocated fare. Only open requests can be negotiated.
@@ -254,8 +256,8 @@ describe('Cab Registry, Union Verification & Chauffeur Dispatch Lifecycle', () =
     });
     assert.equal(bid.status, 200);
     assert.equal(bid.body.offer.driverProfileId, driver.id);
-    assert.equal(bid.body.reservation.contractRate, 3000);
-    assert.equal(bid.body.reservation.totalCost, 3000);
+    assert.equal(bid.body.offer.driverFare, 3000);
+    assert.equal(bid.body.reservation.status, 'OFFERED');
 
     // 4. Atomic ride acceptance locks driver & transitions to DISPATCHED
     const acceptRes = await srv.request('POST', `/api/driver/bookings/${reservation.id}/accept`, {

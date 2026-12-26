@@ -4,7 +4,7 @@ import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
-const mediaLibraryRoles = authorizeRoles('admin', 'operations', 'marketing', 'sales');
+const mediaLibraryRoles = authorizeRoles('admin', 'director', 'operations', 'marketing', 'sales');
 
 // Apply auth middleware to all media routes
 router.use(authenticateToken);

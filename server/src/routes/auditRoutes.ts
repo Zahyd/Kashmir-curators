@@ -6,7 +6,7 @@ import { authorizeRoles } from '../middleware/roleMiddleware';
 const router = Router();
 
 // GET /api/audit-logs - Fetch paginated audit trail
-router.get('/', authenticateToken, authorizeRoles('admin', 'operations', 'finance'), async (req: AuthRequest, res: Response) => {
+router.get('/', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'finance'), async (req: AuthRequest, res: Response) => {
   try {
     const p = prisma as any;
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 50));
@@ -28,61 +28,14 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'operations', 'financ
     }
 
     const [total, logs] = await Promise.all([
-      p.auditLog.count({ where: whereClause }).catch(() => 0),
+      p.auditLog.count({ where: whereClause }),
       p.auditLog.findMany({
         where: whereClause,
         orderBy: { createdAt: 'desc' },
         take: limit,
         skip: offset
-      }).catch(() => [])
+      })
     ]);
-
-    // If database audit log is empty, auto-seed certified baseline audit records
-    if (total === 0 && !actionFilter && !search) {
-      const initialLogs = [
-        {
-          userId: 'DIRECTOR (SuperAdmin)',
-          action: 'SECURITY_HARDENING',
-          details: JSON.stringify({
-            module: 'Platform Security & RBAC',
-            event: 'Activated Production Cryptographic JWT Secret Enforcement & Endpoints Lockdown',
-            status: 'SUCCESS'
-          })
-        },
-        {
-          userId: 'SYSTEM_RADAR',
-          action: 'WEATHER_SYNC',
-          details: JSON.stringify({
-            module: 'Disruptions & Safety',
-            event: 'Verified NH-44 Highway corridor clearance and live road condition telemetry',
-            status: 'SUCCESS'
-          })
-        },
-        {
-          userId: 'RESERVATION_DESK',
-          action: 'INVENTORY_AUDIT',
-          details: JSON.stringify({
-            module: 'Reservations Hub',
-            event: 'Audited 5-star mountain boutique and luxury houseboat availability buffers',
-            status: 'SUCCESS'
-          })
-        }
-      ];
-
-      for (const log of initialLogs) {
-        await p.auditLog.create({ data: log }).catch(() => {});
-      }
-
-      const seeded = await p.auditLog.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: limit
-      }).catch(() => []);
-
-      return res.json({
-        total: seeded.length,
-        logs: seeded
-      });
-    }
 
     res.json({
       total,
@@ -94,8 +47,8 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'operations', 'financ
   }
 });
 
-// POST /api/audit-logs - Record an administrative audit event
-router.post('/', authenticateToken, authorizeRoles('admin', 'operations', 'finance', 'sales', 'marketing'), async (req: AuthRequest, res: Response) => {
+// POST /api/audit-logs - Record an administrative audit event (privileged staff only)
+router.post('/', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'finance'), async (req: AuthRequest, res: Response) => {
   try {
     const p = prisma as any;
     const { action, details, module, status = 'SUCCESS' } = req.body;
@@ -104,8 +57,9 @@ router.post('/', authenticateToken, authorizeRoles('admin', 'operations', 'finan
       return res.status(400).json({ error: 'Action is required' });
     }
 
-    const userLabel = req.user?.code 
-      ? `${req.user.code} (${req.user.role || 'Admin'})`
+    const empCode = (req.user as any)?.employeeCode || (req.user as any)?.code;
+    const userLabel = empCode
+      ? `${empCode} (${req.user?.role || 'Admin'})`
       : req.user?.name || req.user?.email || 'ADMIN';
 
     const logDetails = typeof details === 'object' 

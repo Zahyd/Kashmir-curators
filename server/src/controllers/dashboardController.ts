@@ -55,8 +55,14 @@ export const getAdminStats = async (req: Request, res: Response) => {
       p.hotelReservation.count({ where: { status: 'Confirmed' } }).catch(() => 0),
       p.hotelReservation.count({ where: { checkIn: { gte: todayStart, lte: todayEnd } } }).catch(() => 0),
       p.hotelReservation.count({ where: { checkOut: { gte: todayStart, lte: todayEnd } } }).catch(() => 0),
-      p.hotelReservation.aggregate({ _sum: { hotelDues: true } }).catch(() => ({ _sum: { hotelDues: 0 } })),
-      p.hotelReservation.aggregate({ _sum: { profitMargin: true } }).catch(() => ({ _sum: { profitMargin: 0 } })),
+      p.hotelReservation.aggregate({
+        where: { status: { notIn: ['Cancelled', 'Rejected'] } },
+        _sum: { hotelDues: true },
+      }).catch(() => ({ _sum: { hotelDues: 0 } })),
+      p.hotelReservation.aggregate({
+        where: { status: { notIn: ['Cancelled', 'Rejected'] } },
+        _sum: { profitMargin: true },
+      }).catch(() => ({ _sum: { profitMargin: 0 } })),
       p.cab.count().catch(() => 0),
       p.cab.count({ where: { isActive: true } }).catch(() => 0),
       p.agentProfile.count({ where: { status: { in: ['PENDING', 'UNDER_REVIEW'] } } }).catch(() => 0),
@@ -67,7 +73,7 @@ export const getAdminStats = async (req: Request, res: Response) => {
         select: { id: true, location: true, status: true, severity: true, emergencyModeActive: true, message: true, lastUpdated: true }
       }).catch(() => []),
       p.booking.findMany({
-        where: { status: { not: 'cancelled' } },
+        where: { status: { in: ['confirmed', 'completed'] } },
         select: { totalAmount: true, createdAt: true }
       }).catch(() => []),
       p.inquiry.findMany({

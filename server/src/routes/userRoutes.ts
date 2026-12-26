@@ -17,7 +17,7 @@ const router = Router();
  *       200:
  *         description: List of all users
  */
-router.get('/', authenticateToken, authorizeRoles('admin', 'operations'), getAllUsers);
+router.get('/', authenticateToken, authorizeRoles('admin', 'director', 'operations'), getAllUsers);
 
 /**
  * @swagger
@@ -31,7 +31,7 @@ router.get('/', authenticateToken, authorizeRoles('admin', 'operations'), getAll
  *       200:
  *         description: User statistics
  */
-router.get('/stats', authenticateToken, authorizeRoles('admin', 'operations', 'finance'), getUserStats);
+router.get('/stats', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'finance'), getUserStats);
 
 /**
  * @swagger
@@ -42,7 +42,7 @@ router.get('/stats', authenticateToken, authorizeRoles('admin', 'operations', 'f
  *     security:
  *       - bearerAuth: []
  */
-router.post('/team', authenticateToken, authorizeRoles('admin'), createTeamMember);
+router.post('/team', authenticateToken, authorizeRoles('admin', 'director'), createTeamMember);
 
 /**
  * @swagger
@@ -53,7 +53,7 @@ router.post('/team', authenticateToken, authorizeRoles('admin'), createTeamMembe
  *     security:
  *       - bearerAuth: []
  */
-router.patch('/:id', authenticateToken, authorizeRoles('admin'), updateUser);
+router.patch('/:id', authenticateToken, authorizeRoles('admin', 'director'), updateUser);
 
 /**
  * @swagger
@@ -64,6 +64,6 @@ router.patch('/:id', authenticateToken, authorizeRoles('admin'), updateUser);
  *     security:
  *       - bearerAuth: []
  */
-router.delete('/:id', authenticateToken, authorizeRoles('admin'), deleteUser);
+router.delete('/:id', authenticateToken, authorizeRoles('admin', 'director'), deleteUser);
 
 export default router;

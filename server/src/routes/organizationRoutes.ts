@@ -26,7 +26,7 @@ router.get('/:id', getOrganizationById);
 router.get('/:id/stats', authenticateToken, getOrganizationStats);
 
 // Protected mutation routes
-router.post('/', authenticateToken, authorizeRoles('admin', 'operations', 'agent', 'hospitality', 'supplier'), createOrganization);
-router.patch('/:id', authenticateToken, authorizeRoles('admin', 'operations', 'agent', 'hospitality', 'supplier'), updateOrganization);
+router.post('/', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'agent', 'hospitality', 'supplier'), createOrganization);
+router.patch('/:id', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'agent', 'hospitality', 'supplier'), updateOrganization);
 
 export default router;

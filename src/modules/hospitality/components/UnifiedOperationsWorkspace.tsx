@@ -420,7 +420,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
     if (s === 'confirmed' || s === 'checked-in') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
     if (s === 'checked-out') return 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30';
     if (s === 'cancelled' || s === 'rejected') return 'bg-destructive/15 text-destructive border-destructive/30';
-    return 'bg-[#C68B3C]/15 text-amber-700 dark:text-amber-300 border-[#C68B3C]/30';
+    return 'bg-[#C68B3C]/15 text-amber-800 dark:text-amber-300 border-[#C68B3C]/30';
   };
 
   const targetHotelRooms = (stay: ReservationRecord, checkIn = false) => {
@@ -456,7 +456,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       )}
 
       {/* Top Action Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 min-h-[48px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 min-h-[56px]">
         <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight">Operations Dashboard &amp; Live Reservations</h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
@@ -470,7 +470,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
             </Button>
           )}
           {canMutateOps && (
-            <Button size="sm" onClick={openCreateModal} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button size="sm" onClick={openCreateModal} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white">
               <Plus className="h-4 w-4" /> New Reservation
             </Button>
           )}
@@ -620,7 +620,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       </div>
 
       {/* Reservations List */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden min-h-[460px]">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden min-h-[540px]">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left lg:table-fixed">
             <thead className="bg-muted/60 text-xs uppercase text-muted-foreground border-b border-border">
@@ -646,7 +646,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 ))
               ) : reservations.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-muted-foreground">
+                  <td colSpan={6} className="py-24 text-center text-muted-foreground">
                     No reservations match the current filter.
                   </td>
                 </tr>
@@ -667,6 +667,11 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                       </p>
                       {res.guestPhone && (
                         <p className="text-xs text-muted-foreground">{res.guestPhone}</p>
+                      )}
+                      {(res.agentName || res.travelAgent || (res as { inquiry?: { agent?: { name?: string } } }).inquiry?.agent?.name) && (
+                        <Badge variant="outline" className="mt-1 text-[10px] font-medium">
+                          Agent: {res.travelAgent || res.agentName || (res as { inquiry?: { agent?: { name?: string } } }).inquiry?.agent?.name}
+                        </Badge>
                       )}
                     </td>
 
