@@ -415,7 +415,7 @@ export const HospitalityDashboard: React.FC = () => {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Real-Time Command Header */}
-        <header className="sticky top-0 z-30 border-b border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] px-4 sm:px-6 py-3 min-h-[76px]">
+        <header className="sticky top-0 z-30 border-b border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] px-4 sm:px-6 py-3 min-h-[82px]">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-nowrap overflow-hidden">
@@ -426,10 +426,10 @@ export const HospitalityDashboard: React.FC = () => {
                   variant="outline"
                   className={
                     connectionStatus === 'connected'
-                      ? 'bg-[var(--ws-ok-bg)] text-[var(--ws-ok-ink)] border-transparent text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full ws-num min-w-[92px] justify-center'
+                      ? 'bg-[var(--ws-ok-bg)] text-[var(--ws-ok-ink)] border-transparent text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full ws-num min-w-[116px] justify-center'
                       : connectionStatus === 'reconnecting'
-                        ? 'bg-[var(--ws-warn-bg)] text-[var(--ws-warn-ink)] border-transparent text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full'
-                        : 'bg-[var(--ws-surface-soft)] text-[var(--ws-ink-muted)] border-[var(--ws-border)] text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full'
+                        ? 'bg-[var(--ws-warn-bg)] text-[var(--ws-warn-ink)] border-transparent text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full min-w-[116px] justify-center'
+                        : 'bg-[var(--ws-surface-soft)] text-[var(--ws-ink-muted)] border-[var(--ws-border)] text-[11px] gap-1.5 shrink-0 whitespace-nowrap rounded-full min-w-[116px] justify-center'
                   }
                   title={latencyMs ? `Connection latency: ${latencyMs}ms` : undefined}
                 >
