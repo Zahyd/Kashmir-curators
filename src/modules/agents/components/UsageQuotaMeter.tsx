@@ -29,39 +29,41 @@ export const UsageQuotaMeter: React.FC<UsageQuotaMeterProps> = ({
   const pct = isPro ? 100 : Math.min(100, Math.round((leadsUsed / leadsLimit) * 100));
 
   return (
-    <div className="bg-card border border-border/70 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 min-h-[116px] sm:min-h-[84px]">
+    <div className="bg-card border border-border/70 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 min-h-[156px] sm:min-h-[96px]">
       {/* Left: Plan badge & Quota status */}
-      <div className="space-y-1.5 flex-1">
-        <div className="flex items-center gap-2">
+      <div className="space-y-1.5 flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-nowrap overflow-hidden min-h-[24px]">
           {isPro ? (
-            <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs gap-1 shadow-sm">
+            <Badge className="bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs gap-1 shadow-sm shrink-0 whitespace-nowrap">
               <Crown className="w-3.5 h-3.5" />
               {plan === 'ENTERPRISE' ? 'Enterprise Fleet Partner' : 'Pro DMC Active'}
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-xs font-semibold">
+            <Badge variant="outline" className="text-xs font-semibold shrink-0 whitespace-nowrap">
               Starter Free Plan
             </Badge>
           )}
 
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground truncate ws-num">
             {isPro ? 'Unlimited Monthly Inquiries' : `${leadsUsed} of ${leadsLimit} Leads Used`}
           </span>
         </div>
 
         {/* Meter bar */}
         {!isPro ? (
-          <div className="space-y-1">
+          <div className="space-y-1 min-h-[28px]">
             <Progress value={pct} className="h-2 rounded-full" />
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground truncate">
               {leadsLimit - leadsUsed} leads remaining in your monthly free quota.
             </p>
           </div>
         ) : (
-          <p className="text-xs text-[var(--dds-status-success)] font-medium flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            White-Label & Unlimited Quotations Unlocked
-          </p>
+          <div className="min-h-[28px] flex items-center">
+            <p className="text-xs text-[var(--dds-status-success)] font-medium flex items-center gap-1 truncate">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">White-Label &amp; Unlimited Quotations Unlocked</span>
+            </p>
+          </div>
         )}
       </div>
 

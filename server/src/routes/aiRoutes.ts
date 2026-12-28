@@ -123,7 +123,7 @@ async function ensureCopilotInquiryAccess(req: any, res: Response, next: any) {
 }
 
 // AI Copilot: Comprehensive Lead Analysis & Explainable Scoring
-router.post('/copilot/analyze-lead', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
+router.post('/copilot/analyze-lead', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 
@@ -137,7 +137,7 @@ router.post('/copilot/analyze-lead', authenticateToken, authorizeRoles('admin', 
 });
 
 // AI Copilot: Contextual Sales Reply Generator (Human-in-the-Loop)
-router.post('/copilot/suggest-reply', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
+router.post('/copilot/suggest-reply', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId, channel = 'WHATSAPP', goal = 'GREETING_INQUIRY', customNotes } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 
@@ -151,7 +151,7 @@ router.post('/copilot/suggest-reply', authenticateToken, authorizeRoles('admin',
 });
 
 // AI Copilot: Inventory Suggestions from authorized Hotels & Cabs
-router.post('/copilot/recommend-inventory', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
+router.post('/copilot/recommend-inventory', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 
@@ -165,7 +165,7 @@ router.post('/copilot/recommend-inventory', authenticateToken, authorizeRoles('a
 });
 
 // AI Copilot: Lead Conversation & Notes Summary
-router.post('/copilot/summarize-lead', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
+router.post('/copilot/summarize-lead', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'agent'), ensureCopilotInquiryAccess, async (req: Request, res: Response) => {
   const { inquiryId } = req.body;
   if (!inquiryId) return res.status(400).json({ error: 'inquiryId is required' });
 

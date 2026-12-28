@@ -15,9 +15,9 @@ const router = Router();
 router.post('/verify', verifyPortalAccess);
 
 // Superadmin-only key management endpoints
-router.get('/', authenticateToken, authorizeRoles('admin'), listPortalKeys);
-router.post('/', authenticateToken, authorizeRoles('admin'), generatePortalKey);
-router.patch('/:id/toggle', authenticateToken, authorizeRoles('admin'), toggleKeyStatus);
-router.delete('/:id', authenticateToken, authorizeRoles('admin'), deletePortalKey);
+router.get('/', authenticateToken, authorizeRoles('admin', 'director'), listPortalKeys);
+router.post('/', authenticateToken, authorizeRoles('admin', 'director'), generatePortalKey);
+router.patch('/:id/toggle', authenticateToken, authorizeRoles('admin', 'director'), toggleKeyStatus);
+router.delete('/:id', authenticateToken, authorizeRoles('admin', 'director'), deletePortalKey);
 
 export default router;

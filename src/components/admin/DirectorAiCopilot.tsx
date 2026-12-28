@@ -76,7 +76,7 @@ export const DirectorAiCopilot: React.FC<DirectorAiCopilotProps> = ({
     setIsSending(true);
 
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = localStorage.getItem('teamToken') || localStorage.getItem('auth_token');
       const res = await fetch(`${API_BASE_URL}/ai/director-copilot`, {
         method: 'POST',
         headers: {
@@ -101,21 +101,23 @@ export const DirectorAiCopilot: React.FC<DirectorAiCopilotProps> = ({
           provider: label
         }]);
       } else {
+        setActiveProvider('Local Snapshot');
         setMessages(prev => [...prev, {
           id: `a-${Date.now()}`,
           sender: 'assistant',
           text: buildLocalLiveFallback(textToSend),
           time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-          provider: 'Live Sync'
+          provider: 'Local Snapshot'
         }]);
       }
     } catch {
+      setActiveProvider('Offline Snapshot');
       setMessages(prev => [...prev, {
         id: `a-${Date.now()}`,
         sender: 'assistant',
         text: buildLocalLiveFallback(textToSend),
         time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-        provider: 'Live Sync'
+        provider: 'Offline Snapshot'
       }]);
     } finally {
       setIsSending(false);

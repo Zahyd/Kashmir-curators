@@ -71,7 +71,7 @@ export default function CMSCoupons() {
   const handleSaveToBackend = async (updatedItems: CouponItem[]) => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const payload = {
         title: 'Promotions & Vouchers',
         subtitle: 'Discount coupons and seasonal promotional offers',

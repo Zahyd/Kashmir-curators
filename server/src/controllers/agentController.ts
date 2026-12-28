@@ -944,7 +944,7 @@ export const getAgentStats = async (req: AuthRequest, res: Response) => {
     const confirmedInquiries = inquiries.filter((i) => i.leadStage === 'CONFIRMED' || i.leadStage === 'COMPLETED');
     const inquiryRevenue = confirmedInquiries.reduce((sum, i) => sum + getInquiryValueINR(i), 0);
     const bookingRevenue = bookings
-      .filter((b) => String(b.status).toLowerCase() !== 'cancelled')
+      .filter((b) => ['confirmed', 'completed'].includes(String(b.status).toLowerCase()))
       .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
 
     const totalRevenue = bookingRevenue + inquiryRevenue;
@@ -1530,14 +1530,31 @@ export const releaseAgentSupplyHold = async (req: AuthRequest, res: Response) =>
     const holdId = String(req.params.holdId || '');
     const workspace = await resolveAgentWorkspace(userId, false);
     const callerOrgId = workspace?.org?.id || req.tenantId || null;
-    const isPrivileged = ['admin', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    const isPrivileged = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
 
     const released = await releaseRateHold(holdId, callerOrgId, isPrivileged);
     if (!released) {
       return res.status(404).json({ error: 'Rate hold not found' });
     }
 
-    return res.json({ success: true, hold: released });
+    const activeHolds = await prisma.rateHold.findMany({
+      where: {
+        ...(isPrivileged ? {} : { buyerOrgId: callerOrgId || DEFAULT_TENANT_ID }),
+        status: 'ACTIVE',
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    }).catch(() => []);
+    publishWorkspaceUpdate(req, userId, callerOrgId, 'supply-holds', {
+      releasedHoldId: holdId,
+      activeCount: activeHolds.length,
+    });
+
+    return res.json({
+      success: true,
+      hold: released,
+      activeHolds: activeHolds.map((h: any) => serializeRateHold(h)).filter(Boolean),
+    });
   } catch (error: any) {
     if (error instanceof InventoryForbiddenError || error?.code === 'INVENTORY_FORBIDDEN') {
       return res.status(403).json({ error: error.message });
@@ -1871,7 +1888,9 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
     const commissionPct = Number(profile?.commissionPct || 10.0);
     const confirmedInquiries = inquiries.filter((i) => i.leadStage === 'CONFIRMED' || i.leadStage === 'COMPLETED');
     const confirmedRevenue =
-      bookings.filter((b) => String(b.status).toLowerCase() !== 'cancelled').reduce((s, b) => s + Number(b.totalAmount || 0), 0) +
+      bookings
+        .filter((b) => ['confirmed', 'completed'].includes(String(b.status).toLowerCase()))
+        .reduce((s, b) => s + Number(b.totalAmount || 0), 0) +
       confirmedInquiries.reduce((s, i) => s + getInquiryValueINR(i), 0);
 
     const inquiryById = new Map(inquiries.map((i) => [i.id, i]));

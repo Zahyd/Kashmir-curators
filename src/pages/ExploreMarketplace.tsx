@@ -227,7 +227,7 @@ export default function ExploreMarketplace() {
               </div>
             </div>
 
-            <SearchDock key={searchParams.toString()} onSearchSubmit={qs => {setSearchInput(new URLSearchParams(qs).get('search') || '');setSearchParams(qs);}} />
+            <SearchDock onSearchSubmit={qs => {setSearchInput(new URLSearchParams(qs).get('search') || '');setSearchParams(qs);}} />
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <button className="kc-link" onClick={() => {setSearchInput(''); setSearchParams({});}}>All listings</button>
               {(tab === 'transport' || tab === 'dining') && <p className="text-sm">The partner will confirm your {tab === 'transport' ? 'route and pickup time' : 'table and time'}.</p>}

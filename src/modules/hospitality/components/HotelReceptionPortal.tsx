@@ -616,7 +616,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                     </div>
                   )}
 
-                  <Button type="submit" disabled={submitting} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+                  <Button type="submit" disabled={submitting} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white">
                     {publicAction === 'reject' ? <XCircle className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
                     Submit Reception Update
                   </Button>
@@ -782,7 +782,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
               {/* Alternative Offer Banner */}
               {active.confirmationStage === 'ALTERNATIVE_OFFERED' && (
                 <div className="rounded-xl border border-[#C68B3C]/30 bg-[var(--dds-accent-saffron-soft)] p-4 space-y-2">
-                  <p className="text-xs font-bold uppercase text-amber-700 dark:text-amber-300">
+                  <p className="text-xs font-bold uppercase text-amber-800 dark:text-amber-300">
                     Hotel Proposed Alternative
                   </p>
                   <p className="text-sm">
@@ -959,7 +959,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
               <Button type="button" variant="outline" onClick={() => setConfirmModalOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+              <Button type="submit" disabled={submitting} className="bg-emerald-700 hover:bg-emerald-800 text-white">
                 Confirm Reservation
               </Button>
             </DialogFooter>

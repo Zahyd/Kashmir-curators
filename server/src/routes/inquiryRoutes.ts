@@ -19,8 +19,8 @@ import { authorizeRoles } from '../middleware/roleMiddleware';
 import prisma from '../lib/prisma';
 
 const router = Router();
-const crmRoles = authorizeRoles('admin', 'operations', 'sales', 'marketing');
-const crmOrAgentRoles = authorizeRoles('admin', 'operations', 'sales', 'marketing', 'agent');
+const crmRoles = authorizeRoles('admin', 'director', 'operations', 'sales', 'marketing');
+const crmOrAgentRoles = authorizeRoles('admin', 'director', 'operations', 'sales', 'marketing', 'agent');
 
 async function ensureAgentOwnsInquiry(req: any, res: any, next: any) {
   const role = String(req.user?.role || '').toLowerCase();
@@ -57,7 +57,7 @@ router.post('/search-intents/:id/nudge-now', authenticateToken, crmRoles, trigge
 router.get('/public/:id', getPublicInquiryItinerary);
 router.get('/', authenticateToken, crmRoles, getInquiries);
 router.patch('/:id', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, updateInquiry);
-router.delete('/:id', authenticateToken, authorizeRoles('admin', 'operations'), deleteInquiry);
+router.delete('/:id', authenticateToken, authorizeRoles('admin', 'director', 'operations'), deleteInquiry);
 router.post('/:id/send-proposal', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, sendProposal);
 router.post('/quote', getDynamicQuote);
 

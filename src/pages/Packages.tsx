@@ -25,7 +25,7 @@ export default function Packages() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { openLeadModal, openCallbackModal, openWhatsAppLead } = useLeadCapture();
-  const { data: packages = [], isLoading } = usePackages();
+  const { data: packages = [], isLoading, isError: packagesError, refetch: refetchPackages } = usePackages();
   const { data: destinations = [] } = useDestinations();
   
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -446,11 +446,20 @@ export default function Packages() {
               </div>
             )}
 
+            {packagesError && (
+              <div role="alert" className="mb-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
+                <span>Unable to load live tour packages right now.</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => refetchPackages()}>
+                  Retry
+                </Button>
+              </div>
+            )}
+
             {/* Packages Grid */}
             {!isLoading && filteredPackages.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 {filteredPackages.map((pkg, index) => {
-                  const displayPrice = pkg.price ? Number(pkg.price) : 24500;
+                  const displayPrice = pkg.price ? Number(pkg.price) : 0;
                   return (
                     <div 
                       key={pkg.id} 
@@ -550,9 +559,9 @@ export default function Packages() {
                             </span>
                             <div className="flex items-baseline gap-1">
                               <span className="font-mono text-2xl font-bold text-[var(--dds-ink-primary)] tabular-nums">
-                                ₹{displayPrice.toLocaleString()}
+                                {displayPrice > 0 ? `₹${displayPrice.toLocaleString('en-IN')}` : 'On Request'}
                               </span>
-                              <span className="text-[11px] text-[var(--dds-ink-muted)]">/ couple</span>
+                              {displayPrice > 0 && <span className="text-[11px] text-[var(--dds-ink-muted)]">/ couple</span>}
                             </div>
                             <span className="text-[11px] text-[var(--dds-status-success)] font-medium block">
                               Breakfast & Dinner (MAP)
@@ -654,44 +663,22 @@ export default function Packages() {
                     </span>
                     <div className="flex items-baseline gap-2 mt-1">
                       <span className="text-3xl font-bold text-[var(--dds-ink-primary)] font-mono">
-                        ₹{(quickPeekPackage.price || 24500).toLocaleString()}
+                        {quickPeekPackage.price ? `₹${Number(quickPeekPackage.price).toLocaleString('en-IN')}` : 'On Request'}
                       </span>
-                      <span className="text-xs text-[var(--dds-ink-muted)]">/ couple</span>
+                      {quickPeekPackage.price ? <span className="text-xs text-[var(--dds-ink-muted)]">/ couple</span> : null}
                     </div>
                     <span className="text-xs text-[var(--dds-status-success)] font-bold block mt-1">
-                      ✓ Includes Heated Stay, Shikara & 4x4 Chauffeur
+                      Final price confirmed on quotation
                     </span>
                   </div>
                   <Badge className="bg-emerald-500/20 text-[var(--dds-status-success)] border-emerald-500/30 text-xs py-1 px-3 font-bold">
-                    Instant Lock
+                    Quote Request
                   </Badge>
                 </div>
 
-                {/* Seasonal Rates Guide */}
-                <div>
-                  <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 dark:text-white/50 mb-3">
-                    Seasonal Rate Estimate
-                  </h4>
-                  <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-                    <div className="p-3 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)]">
-                      <span className="text-[10px] text-[var(--dds-ink-muted)] block">❄️ Winter Snow</span>
-                      <span className="font-bold text-[var(--dds-ink-primary)] font-mono mt-1 block">
-                        ₹{(quickPeekPackage.price || 24500).toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)]">
-                      <span className="text-[10px] text-[var(--dds-ink-muted)] block">🌷 Tulip Spring</span>
-                      <span className="font-bold text-[var(--dds-accent-saffron-ink)] font-mono mt-1 block">
-                        ₹{Math.round((quickPeekPackage.price || 24500) * 1.15).toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)]">
-                      <span className="text-[10px] text-[var(--dds-ink-muted)] block">☀️ Summer Valley</span>
-                      <span className="font-bold text-[var(--dds-status-success)] font-mono mt-1 block">
-                        ₹{Math.round((quickPeekPackage.price || 24500) * 0.95).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
+                {/* Seasonal Rates Note */}
+                <div className="p-3.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] text-xs text-[var(--dds-ink-secondary)]">
+                  Tariffs vary by travel dates, hotel category, and snow-season availability. Submit your dates to receive a verified itemized quotation from our Kashmir desk.
                 </div>
 
                 {/* Key Curated Inclusions */}

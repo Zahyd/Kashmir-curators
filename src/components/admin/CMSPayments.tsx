@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
+import { getAdminAuthHeaders } from '@/lib/adminAuth';
 
 interface PaymentMethod {
   id: string;
@@ -61,17 +62,11 @@ export default function CMSPayments() {
         if (!res.ok) throw new Error("Failed to fetch settings");
         const data = await res.json();
         
-        if (data.paymentSettings && data.paymentSettings.content && data.paymentSettings.content.methods) {
+        if (data.paymentSettings && data.paymentSettings.content && Array.isArray(data.paymentSettings.content.methods)) {
           setMethods(data.paymentSettings.content.methods);
         } else {
-          // Initialize defaults in memory
-          const defaultMethods: PaymentMethod[] = [
-            { id: '1', type: 'upi', name: 'Primary UPI', provider: 'Google Pay', identifier: 'thekashmircurators@okaxis', isActive: true, isPrimary: true },
-            { id: '2', type: 'bank', name: 'Business Account', provider: 'HDFC Bank', identifier: 'XXXX-XXXX-8921', isActive: true, isPrimary: false },
-          ];
-          setMethods(defaultMethods);
-          // Save default settings quietly to the DB
-          await saveMethods(defaultMethods, false);
+          // Do not mutate database on GET; display empty state until admin explicitly saves payment settings.
+          setMethods([]);
         }
       } catch (err) {
         console.error("Failed to load payment settings:", err);
@@ -86,13 +81,9 @@ export default function CMSPayments() {
   // Save to DB
   const saveMethods = async (updatedMethods: PaymentMethod[], showNotification = true) => {
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
       const res = await fetch(`${API_BASE_URL}/site-content/paymentSettings`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           title: "Payment Settings",
           subtitle: "Configure UPI gateways and account details",
@@ -293,29 +284,29 @@ export default function CMSPayments() {
                 All payment methods are encrypted and synchronized across the Sales and Checkout portals. Changes here affect live payment link generation.
               </p>
               <div className="space-y-3">
-                <div className="flex items-center gap-3 text-[10px] font-bold text-white/60">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-kashmir-gold" /> SSL v3.0 Enforced
+                <div className="flex items-center gap-3 text-[10px] font-bold text-white/75">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-kashmir-gold" /> TLS 1.3 / HTTPS Transport
                 </div>
-                <div className="flex items-center gap-3 text-[10px] font-bold text-white/60">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-kashmir-gold" /> PCI-DSS Compliant
+                <div className="flex items-center gap-3 text-[10px] font-bold text-white/75">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-kashmir-gold" /> Server-Verified Webhook Capture
                 </div>
               </div>
             </Card>
 
             <Card className="bg-white/5 border-white/5 p-8 rounded-2xl backdrop-blur-xl">
-              <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/20 mb-6">Volume Matrix</h4>
+              <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/55 mb-6">Gateway Status</h4>
               <div className="space-y-4">
                 <div className="flex justify-between items-center text-sm">
-                  <span className="text-white/40">Success Rate</span>
-                  <span className="font-bold text-emerald-400">99.8%</span>
+                  <span className="text-white/65">Configured Methods</span>
+                  <span className="font-bold text-white">{methods.length}</span>
                 </div>
-                <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 w-[99.8%]" />
+                <div className="flex justify-between items-center text-sm">
+                  <span className="text-white/65">Active Methods</span>
+                  <span className="font-bold text-emerald-400">{methods.filter((m) => m.isActive).length}</span>
                 </div>
-                <div className="flex justify-between items-center text-sm mt-6">
-                  <span className="text-white/40">Average Settlement</span>
-                  <span className="font-bold text-white">4.2h</span>
-                </div>
+                <p className="text-[11px] text-white/50 pt-2 border-t border-white/10">
+                  Live capture telemetry is tracked inside the Revenue &amp; Reconciliation ledger.
+                </p>
               </div>
             </Card>
           </div>

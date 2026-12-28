@@ -62,7 +62,7 @@ export default function Hotels() {
   const { user } = useAuth();
   const [draft,setDraft] = useState<TripDraft | null>(null);
   const { openLeadModal, openCallbackModal, openWhatsAppLead } = useLeadCapture();
-  const { data: hotels = [], isLoading } = useHotels();
+  const { data: hotels = [], isLoading, isError: hotelsError, refetch: refetchHotels } = useHotels();
   const { data: locations = [] } = useLocations();
 
   const [whatsappNudgePhone, setWhatsappNudgePhone] = useState('');
@@ -91,7 +91,7 @@ export default function Hotels() {
         })
       });
       if (res.ok) {
-        toast.success('AI Concierge Active! Exclusive rates & room hold alerts will be sent to your WhatsApp.');
+        toast.success('Request received. Our reservations desk will follow up with availability and rates on WhatsApp.');
         setWhatsappNudgePhone('');
       } else {
         toast.error('Could not activate concierge alerts.');
@@ -603,7 +603,7 @@ export default function Hotels() {
                     <span>AI Concierge Room Hold</span>
                   </div>
                   <p className="text-[11px] text-[var(--dds-ink-secondary)] leading-relaxed font-medium">
-                    Get instant WhatsApp availability alerts & secret winter wholesale rates for your selected dates.
+                    Get availability updates and seasonal quotation details for your selected dates.
                   </p>
                   <div className="space-y-1.5">
                     <Input
@@ -691,7 +691,16 @@ export default function Hotels() {
             )}
 
             {/* Empty State */}
-            {!isLoading && filteredHotels.length === 0 && (
+            {hotelsError && (
+              <div role="alert" className="mb-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive">
+                <span>Unable to load live stays right now.</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => refetchHotels()}>
+                  Retry
+                </Button>
+              </div>
+            )}
+
+            {!isLoading && !hotelsError && filteredHotels.length === 0 && (
               <div className="text-center py-24 px-6 rounded-2xl bg-[var(--dds-bg-surface)] border border-[var(--dds-border-subtle)] space-y-5">
                 <div className="w-16 h-16 rounded-3xl bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] mx-auto flex items-center justify-center">
                   <Compass className="w-8 h-8" />

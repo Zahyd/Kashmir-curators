@@ -412,10 +412,10 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
     commercialRcNumber: '',
     psvBadgeNo: '',
     fitnessExpiry: '31-10-2026',
-    rcDocName: 'RC_Commercial_JK_Front.pdf',
-    unionCardName: 'Tourist_Union_Badge_Card.jpg',
-    permitDocName: 'All_Valley_Tourist_Permit_2026.pdf',
-    declarationAccepted: true
+    rcDocName: '',
+    unionCardName: '',
+    permitDocName: '',
+    declarationAccepted: false
   });
 
   // Modern Luxury Dropdown States
@@ -1352,7 +1352,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
 
           <div className="flex items-center justify-between text-[10px] text-white/40 px-1 pt-1">
             <span>Kashmir Curators Chauffeur OS</span>
-            <span className="font-mono text-emerald-400/80">Neon DB Live</span>
+            <span className="font-mono text-white/60">PostgreSQL Backed</span>
           </div>
         </div>
       </div>

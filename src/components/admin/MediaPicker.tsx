@@ -65,7 +65,7 @@ export default function MediaPicker({
   const fetchMedia = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/media`, {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -88,7 +88,7 @@ export default function MediaPicker({
 
     setUploading(true);
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       let fileToUpload = file;
 
       // Automatically inspect if image has dark/black background
@@ -143,7 +143,7 @@ export default function MediaPicker({
     setConverting(true);
     toast.loading('Analyzing & converting to transparent PNG...', { id: 'trans-convert' });
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
 
       // If it's a Cloudinary URL, we can directly apply transparent PNG transformation
       if (value.includes('cloudinary.com') && value.includes('/upload/')) {

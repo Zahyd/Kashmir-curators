@@ -61,9 +61,14 @@ const checkDuplicateConflict = async (hotelId: string, guestName: string, checkI
 // Read-only views must also exclude contacts and tokens inside nested
 // inquiries, messages and audit entries. Select only what these views display.
 function staffReservationFields(req: AuthRequest, list = false) {
-  if (['admin', 'operations', 'hospitality'].includes(String(req.user?.role).toLowerCase())) {
+  if (['admin', 'director', 'operations', 'hospitality'].includes(String(req.user?.role).toLowerCase())) {
     return { include: {
-      hotel: reservationHotel, inquiry: true,
+      hotel: reservationHotel,
+      inquiry: {
+        include: {
+          agent: { select: { id: true, name: true, email: true, employeeCode: true, phone: true } },
+        },
+      },
       ...(list ? { emailDispatches: { orderBy: { createdAt: 'desc' }, take: 5 } } : {}),
     } };
   }
@@ -72,6 +77,7 @@ function staffReservationFields(req: AuthRequest, list = false) {
     guestVoucherDispatched: true, assignedRoomNumber: true, confirmationDeadline: true,
     confirmedRoomsCount: true, confirmedRoomType: true, confirmedMealPlan: true,
     contractRate: true, commissionRate: true, profitMargin: true, outstandingAmount: true,
+    agentName: true, travelAgent: true, bookingSource: true,
   } };
 }
 
@@ -133,7 +139,9 @@ export const getReservations = async (req: AuthRequest, res: Response) => {
           { bookingReference: { contains: searchStr, mode: 'insensitive' } },
           { hotelConfirmationNumber: { contains: searchStr, mode: 'insensitive' } },
           { roomType: { contains: searchStr, mode: 'insensitive' } },
-          { destination: { contains: searchStr, mode: 'insensitive' } }
+          { destination: { contains: searchStr, mode: 'insensitive' } },
+          { agentName: { contains: searchStr, mode: 'insensitive' } },
+          { travelAgent: { contains: searchStr, mode: 'insensitive' } }
         ]
       });
     }
@@ -398,6 +406,17 @@ const emitReservationRealtime = (
   }
   const targetHotelId = hotelId || eventPayload.booking?.hotelId || null;
   const targetTenantId = organizationId ?? eventPayload.booking?.organizationId ?? null;
+  const targetUserIds = Array.from(
+    new Set(
+      [
+        eventPayload.booking?.inquiry?.agentId,
+        eventPayload.booking?.inquiry?.userId,
+        eventPayload.booking?.userId,
+      ]
+        .filter(Boolean)
+        .map((val) => String(val))
+    )
+  );
   // Dashboards refresh through property-scoped endpoints. Keep bearer links,
   // private notes, ID documents and nested inquiry data off shared channels.
   if (eventPayload.booking?.entityType === 'reservation') {
@@ -408,27 +427,17 @@ const emitReservationRealtime = (
       booking: { id, status, confirmationStage, entityType, hotelId: targetHotelId, organizationId: targetTenantId },
     };
   }
-  publishHospitalityEvent('reservation-updated', eventPayload, {
+  const publishOpts = {
     io: req.io,
     tenantId: targetTenantId,
     hotelId: targetHotelId,
-  });
-  publishHospitalityEvent('new-system-event', eventPayload, {
-    io: req.io,
-    tenantId: targetTenantId,
-    hotelId: targetHotelId,
-  });
-  if (targetHotelId) {
-    publishHospitalityEvent('hotel-crs-inquiry', eventPayload, {
-      io: req.io,
-      tenantId: targetTenantId,
-      hotelId: targetHotelId,
-    });
-    publishHospitalityEvent('booking-updated', eventPayload, {
-      io: req.io,
-      tenantId: targetTenantId,
-      hotelId: targetHotelId,
-    });
+    userIds: targetUserIds.length > 0 ? targetUserIds : undefined,
+  };
+  publishHospitalityEvent('reservation-updated', eventPayload, publishOpts);
+  publishHospitalityEvent('new-system-event', eventPayload, publishOpts);
+  if (targetHotelId || targetUserIds.length > 0) {
+    publishHospitalityEvent('hotel-crs-inquiry', eventPayload, publishOpts);
+    publishHospitalityEvent('booking-updated', eventPayload, publishOpts);
   }
 };
 
@@ -528,11 +537,13 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
     if (!canAccessTenantRecord(req, hotelRecord.organizationId) || !canAccessScopedHotel(req.user, hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel booking denied' });
     }
+    let linkedInquiryOrgId: string | null = null;
     if (inquiryId) {
       const inquiry = await prisma.inquiry.findUnique({ where: { id: inquiryId }, select: { organizationId: true } });
       if (!inquiry || !canAccessTenantRecord(req, inquiry.organizationId)) {
         return res.status(403).json({ error: 'Choose an inquiry in this workspace.' });
       }
+      linkedInquiryOrgId = inquiry.organizationId || null;
     }
     const receptionEmail = req.body.receptionEmail || hotelRecord?.receptionEmail || hotelRecord?.contactEmail || null;
     const receptionPhone = req.body.receptionPhone || hotelRecord?.whatsappNumber || hotelRecord?.contactPhone || null;
@@ -648,7 +659,7 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           receptionEmail,
           receptionPhone,
           auditLogs: JSON.stringify(creationHistory),
-          organizationId: resolveWriteTenantId(req)
+          organizationId: linkedInquiryOrgId || resolveWriteTenantId(req)
         },
         include: {
           hotel: reservationHotel,

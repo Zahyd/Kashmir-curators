@@ -39,7 +39,7 @@ export default function CMSDestinations() {
   const handleSaveToBackend = async (updatedItems: DestinationItem[], updatedTitle?: string, updatedSubtitle?: string, updatedBadge?: string) => {
     setIsSaving(true);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const payload = {
         title: updatedTitle ?? sectionTitle,
         subtitle: updatedSubtitle ?? sectionSubtitle,

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useLocale } from '@/lib/storefront';
 
 export const MarketplaceMobileBottomBar: React.FC = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { wishlist } = useMarketplace();
   const { t } = useLocale();
 
@@ -27,7 +27,7 @@ export const MarketplaceMobileBottomBar: React.FC = () => {
         {items.map((item) => {
           const Icon = item.icon;
           const active = pathname === '/explore'
-            ? item.to === (new URLSearchParams(window.location.search).get('tab') === 'packages' ? '/explore?tab=packages' : '/explore')
+            ? item.to === (new URLSearchParams(search).get('tab') === 'packages' ? '/explore?tab=packages' : '/explore')
             : pathname === item.to.split('?')[0];
           return (
             <Link

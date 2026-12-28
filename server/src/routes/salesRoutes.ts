@@ -945,7 +945,7 @@ router.get('/team', authenticateToken, authorizeRoles(...SALES_PORTAL_ROLES), as
 // ---------------------------------------------------------------------------
 // 7. Manual Sales Lead Creation (POST /api/sales/leads)
 // ---------------------------------------------------------------------------
-router.post('/leads', authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'marketing'), async (req: AuthRequest, res: Response) => {
+router.post('/leads', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'marketing'), async (req: AuthRequest, res: Response) => {
   try {
     const parsed = createLeadSchema.safeParse(req.body);
     if (!parsed.success) {

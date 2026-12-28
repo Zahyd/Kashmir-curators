@@ -73,7 +73,7 @@ router.post(
 );
 
 // Persisted B2B Agent Leads & Workspace Operations
-router.post('/leads', authenticateToken, authorizeRoles('agent', 'admin', 'operations', 'sales', 'marketing'), requireApprovedAgentIfApplicable, createCRMLead);
+router.post('/leads', authenticateToken, authorizeRoles('agent', 'admin', 'director', 'operations', 'sales', 'marketing'), requireApprovedAgentIfApplicable, createCRMLead);
 
 router.get('/branding', authenticateToken, ...agentWorkspaceGuard, getAgentBranding);
 router.put('/branding', authenticateToken, ...agentWorkspaceGuard, updateAgentBranding);
@@ -98,9 +98,9 @@ router.get('/credit', authenticateToken, ...agentWorkspaceGuard, getAgentCreditL
 router.post('/plan/downgrade', authenticateToken, ...agentWorkspaceGuard, downgradeAgentPlan);
 
 // Admin Review & Oversight
-router.get('/applications', authenticateToken, authorizeRoles('admin', 'operations'), getApplications);
-router.patch('/applications/:id/review', authenticateToken, authorizeRoles('admin'), reviewApplication);
-router.get('/', authenticateToken, authorizeRoles('admin'), getAgents);
-router.patch('/:id/verify', authenticateToken, authorizeRoles('admin'), verifyAgent);
+router.get('/applications', authenticateToken, authorizeRoles('admin', 'director', 'operations'), getApplications);
+router.patch('/applications/:id/review', authenticateToken, authorizeRoles('admin', 'director'), reviewApplication);
+router.get('/', authenticateToken, authorizeRoles('admin', 'director'), getAgents);
+router.patch('/:id/verify', authenticateToken, authorizeRoles('admin', 'director'), verifyAgent);
 
 export default router;

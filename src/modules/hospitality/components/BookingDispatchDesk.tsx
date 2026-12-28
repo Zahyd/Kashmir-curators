@@ -489,7 +489,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
               placeholder="Special requests, airport pickup notes, meal preferences..."
               className="flex-1 min-w-[220px]"
             />
-            <Button type="submit" disabled={submitting} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button type="submit" disabled={submitting} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white">
               <Send className="h-4 w-4" /> Confirm Dispatch &amp; Email
             </Button>
           </div>

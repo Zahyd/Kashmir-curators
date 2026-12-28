@@ -87,7 +87,7 @@ export default function CMSPageBuilder() {
   const handlePublishLive = async () => {
     setIsPublishing(true);
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       
       // 1. Save pageSectionsOrder
       await fetch(`${API_BASE_URL}/site-content/pageSectionsOrder`, {
@@ -127,7 +127,7 @@ export default function CMSPageBuilder() {
 
   const handleResetSection = async (sectionKey: string) => {
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const res = await fetch(`${API_BASE_URL}/site-content/reset/${sectionKey}`, {
         method: 'POST',
         headers: {
@@ -146,7 +146,7 @@ export default function CMSPageBuilder() {
 
   const fetchRevisions = async () => {
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const res = await fetch(`${API_BASE_URL}/site-content/revisions`, {
         headers: {
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -164,7 +164,7 @@ export default function CMSPageBuilder() {
 
   const handleRollback = async (revisionId: string) => {
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const res = await fetch(`${API_BASE_URL}/site-content/revert`, {
         method: 'POST',
         headers: {

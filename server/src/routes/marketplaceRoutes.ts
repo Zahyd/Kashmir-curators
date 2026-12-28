@@ -26,8 +26,8 @@ import { tenantMiddleware } from '../middleware/tenantMiddleware';
 import { cacheResponse } from '../lib/cache';
 
 const router = Router();
-const adminRoles = authorizeRoles('admin', 'operations', 'marketing');
-const quoteOperatorRoles = authorizeRoles('agent', 'supplier', 'sales', 'operations', 'admin');
+const adminRoles = authorizeRoles('admin', 'director', 'operations', 'marketing');
+const quoteOperatorRoles = authorizeRoles('agent', 'supplier', 'sales', 'operations', 'admin', 'director');
 
 // Public marketplace home, autocomplete & paginated search (CDN/in-memory cacheable by storefront host; NO partner PII)
 router.get('/home', optionalAuthenticate, tenantMiddleware, cacheResponse(120), getMarketplaceHome);

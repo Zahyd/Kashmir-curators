@@ -46,9 +46,9 @@ router.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'private, no-store');
   next();
 });
-const hospRead = authorizeRoles('admin', 'operations', 'hospitality', 'finance', 'sales');
-const hospMutate = authorizeRoles('admin', 'operations', 'hospitality');
-const hospAdminOps = authorizeRoles('admin', 'operations');
+const hospRead = authorizeRoles('admin', 'director', 'operations', 'hospitality', 'finance', 'sales');
+const hospMutate = authorizeRoles('admin', 'director', 'operations', 'hospitality');
+const hospAdminOps = authorizeRoles('admin', 'director', 'operations');
 
 const optionalPhoneSchema = z
   .string()

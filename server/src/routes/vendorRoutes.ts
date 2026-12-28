@@ -35,8 +35,8 @@ router.put('/my-application', authenticateToken, updateMyVendorApplication);
 
 // Verified vendor & operations console routes (enforces live Supplier status & role in DB)
 router.get('/my-listings', authenticateToken, requireVerifiedVendorOrStaff, getMyListings);
-router.get('/listings/moderation-queue', authenticateToken, authorizeRoles('admin', 'operations'), getModerationListings);
-router.patch('/listings/:id/moderate', authenticateToken, authorizeRoles('admin', 'operations'), moderateListing);
+router.get('/listings/moderation-queue', authenticateToken, authorizeRoles('admin', 'director', 'operations'), getModerationListings);
+router.patch('/listings/:id/moderate', authenticateToken, authorizeRoles('admin', 'director', 'operations'), moderateListing);
 router.post('/listings', authenticateToken, requireVerifiedVendorOrStaff, createListing);
 router.patch('/listings/:id', authenticateToken, requireVerifiedVendorOrStaff, updateListing);
 router.delete('/listings/:id', authenticateToken, requireVerifiedVendorOrStaff, deleteListing);
@@ -46,6 +46,6 @@ router.post('/report-disruption', authenticateToken, requireVerifiedVendorOrStaf
 router.get('/stats', authenticateToken, requireVerifiedVendorOrStaff, getVendorDashboardStats);
 router.get('/allotments', authenticateToken, requireVerifiedVendorOrStaff, getSupplyAllotments);
 router.post('/allotments', authenticateToken, requireVerifiedVendorOrStaff, saveSupplyAllotments);
-router.patch('/:id/verify', authenticateToken, authorizeRoles('admin', 'operations'), verifyVendor);
+router.patch('/:id/verify', authenticateToken, authorizeRoles('admin', 'director', 'operations'), verifyVendor);
 
 export default router;

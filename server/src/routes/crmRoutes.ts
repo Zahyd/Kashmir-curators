@@ -22,7 +22,7 @@ import { authorizeRoles } from '../middleware/roleMiddleware';
 const router = Router();
 
 // Restrict CRM operations strictly to authenticated staff/agent roles
-router.use(authenticateToken, authorizeRoles('admin', 'operations', 'sales', 'marketing', 'finance', 'agent'));
+router.use(authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'marketing', 'finance', 'agent'));
 
 // Lead pipeline & details
 router.get('/leads', getCRMLeads);

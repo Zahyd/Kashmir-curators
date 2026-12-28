@@ -14,7 +14,7 @@ import { tenantMiddleware } from '../middleware/tenantMiddleware';
 import { cacheResponse, invalidateRouteCache } from '../lib/cache';
 
 const router = Router();
-const pkgAdminRoles = authorizeRoles('admin', 'operations', 'marketing');
+const pkgAdminRoles = authorizeRoles('admin', 'director', 'operations', 'marketing');
 
 router.get('/', optionalAuthenticate, tenantMiddleware, cacheResponse(300), getPackages);
 router.get('/:id', optionalAuthenticate, tenantMiddleware, cacheResponse(300), getPackageById);

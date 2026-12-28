@@ -253,7 +253,7 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           {canEditDirectory && (
-            <Button size="sm" onClick={openCreateModal} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button size="sm" onClick={openCreateModal} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white">
               <Plus className="h-4 w-4" /> Add Hotel / New Property
             </Button>
           )}

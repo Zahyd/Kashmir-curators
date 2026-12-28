@@ -288,7 +288,7 @@ export default function CMSHotels() {
   };
 
   const fetchDashboardKpi = async () => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/dashboard`, {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -304,7 +304,7 @@ export default function CMSHotels() {
 
   const fetchOperationalData = async (hotelId: string) => {
     if (!hotelId) return;
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const [rcRes, prRes, mlRes, sRes] = await Promise.all([
         fetch(`${API_BASE_URL}/hotels/operations/categories?hotelId=${hotelId}`, {
@@ -332,7 +332,7 @@ export default function CMSHotels() {
 
   const fetchHotels = async () => {
     try {
-      const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
       const response = await fetch(`${API_BASE_URL}/hotels?all=true`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
@@ -374,7 +374,7 @@ export default function CMSHotels() {
 
   const handleSaveHero = async () => {
     setSavingHero(true);
-    const token = localStorage.getItem('teamToken') || localStorage.getItem('token');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
     try {
       const response = await fetch(`${API_BASE_URL}/site-content/hotelsHero`, {
         method: 'POST',
@@ -448,7 +448,7 @@ export default function CMSHotels() {
     }
 
     setSaving(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     const method = editingHotel ? 'PATCH' : 'POST';
     const url = editingHotel 
       ? `${API_BASE_URL}/hotels/${editingHotel.id}` 
@@ -507,7 +507,7 @@ export default function CMSHotels() {
   };
 
   const handleDelete = async (id: string) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/${id}`, {
         method: 'DELETE',
@@ -529,7 +529,7 @@ export default function CMSHotels() {
   };
 
   const toggleActive = async (hotel: Hotel) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/${hotel.id}`, {
         method: 'PATCH',
@@ -552,7 +552,7 @@ export default function CMSHotels() {
   };
 
   const handleUpdateRoomHousekeeping = async (roomId: string, housekeeping: string) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/rooms/${roomId}`, {
         method: 'PATCH',
@@ -573,7 +573,7 @@ export default function CMSHotels() {
   };
 
   const handleUpdateRoomStatus = async (roomId: string, status: string) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/rooms/${roomId}`, {
         method: 'PATCH',
@@ -595,7 +595,7 @@ export default function CMSHotels() {
 
   const handleDeleteRoom = async (roomId: string) => {
     if (!confirm('Are you sure you want to remove this room?')) return;
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       await fetch(`${API_BASE_URL}/hotels/operations/rooms/${roomId}`, {
         method: 'DELETE',
@@ -614,7 +614,7 @@ export default function CMSHotels() {
       return;
     }
     setSavingCategory(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/categories`, {
         method: 'POST',
@@ -643,7 +643,7 @@ export default function CMSHotels() {
 
   const handleDeleteCategory = async (catId: string) => {
     if (!confirm('Are you sure you want to remove this category? All nested rooms will be deleted.')) return;
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/categories/${catId}`, {
         method: 'DELETE',
@@ -664,7 +664,7 @@ export default function CMSHotels() {
       return;
     }
     setSavingRoom(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/rooms`, {
         method: 'POST',
@@ -697,7 +697,7 @@ export default function CMSHotels() {
       return;
     }
     setSavingMaintenance(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/maintenance`, {
         method: 'POST',
@@ -724,7 +724,7 @@ export default function CMSHotels() {
   };
 
   const handleResolveMaintenance = async (id: string) => {
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/maintenance/${id}`, {
         method: 'PATCH',
@@ -746,7 +746,7 @@ export default function CMSHotels() {
 
   const handleSaveSettlement = async () => {
     setSavingSettlement(true);
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
     try {
       const response = await fetch(`${API_BASE_URL}/hotels/operations/settlements`, {
         method: 'POST',

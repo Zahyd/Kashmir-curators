@@ -175,12 +175,17 @@ export const AgentDashboard: React.FC = () => {
 
       setLastSyncedAt(new Date().toISOString());
       setRealtimeVersion((v) => v + 1);
+      const anyFailed = [leadsRes, statsRes, creditRes].filter((r) => r.status === 'rejected').length;
+      if (anyFailed > 0 && !rejectedWithAuthError) {
+        toast.error(`${anyFailed} workspace section${anyFailed > 1 ? 's' : ''} failed to sync. Retry via Sync.`);
+      }
     } catch (err) {
       console.error('Failed to load live agent workspace:', err);
+      toast.error('Failed to sync agent workspace.');
     } finally {
       setIsLoading(false);
     }
-  }, [token]);
+  }, [token, agentPermission.allowed, refreshUserProfile]);
 
   const scheduleRealtimeSync = useCallback(() => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
@@ -591,9 +596,9 @@ export const AgentDashboard: React.FC = () => {
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full space-y-6">
           <ErrorBoundary variant="panel">
             {/* Top Command Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5 min-h-[96px]" style={{ borderColor: 'var(--ws-border)' }}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-5 min-h-[124px] sm:min-h-[96px]" style={{ borderColor: 'var(--ws-border)' }}>
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap min-h-[26px]">
+                <div className="flex items-center gap-2 flex-nowrap overflow-hidden min-h-[26px]">
                   <span
                     className="w-2 h-2 rounded-full shrink-0"
                     style={{
@@ -613,7 +618,7 @@ export const AgentDashboard: React.FC = () => {
                   </span>
                   <Badge
                     variant="outline"
-                    className="text-[11px] gap-1 whitespace-nowrap shrink-0 rounded-full ws-num"
+                    className="text-[11px] gap-1 whitespace-nowrap shrink-0 rounded-full ws-num min-w-[118px] justify-center"
                     style={{
                       backgroundColor:
                         realtimeStatus === 'connected'

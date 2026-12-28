@@ -136,7 +136,7 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
       } : undefined
     };
 
-    await prisma.booking.create({
+    const createdCabBooking = await prisma.booking.create({
       data: {
         userId: packageBooking.userId,
         organizationId: packageBooking.organizationId || null,
@@ -148,6 +148,29 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
         status: 'confirmed'
       }
     });
+
+    if (defaultCab) {
+      await (prisma as any).cabReservation.create({
+        data: {
+          bookingId: createdCabBooking.id,
+          userId: packageBooking.userId,
+          organizationId: packageBooking.organizationId || defaultCab.organizationId || null,
+          cabId: defaultCab.id,
+          driverProfileId: defaultCab.driverProfileId || null,
+          driverName: defaultCab.driverProfile?.user?.name || defaultCab.driverName || 'Pending Chauffeur Assignment',
+          driverPhone: defaultCab.driverProfile?.user?.phone || defaultCab.driverPhone || null,
+          vehicleRegNo: defaultCab.plateNumber || null,
+          pickupLocation: 'Srinagar Airport (SXR)',
+          dropLocation: 'Srinagar Hotel / Resort',
+          startDate: new Date(bookingDateStr),
+          endDate: new Date(bookingDateStr),
+          status: defaultCab.driverProfileId ? 'ALLOCATED' : 'PENDING_DISPATCH',
+          contractRate: defaultCab.basePrice || 0,
+          totalCost: defaultCab.basePrice || 0,
+          voucherReference: `KC-PKGCAB-${createdCabBooking.id.slice(-6).toUpperCase()}`,
+        }
+      }).catch((e: any) => console.warn('[Package-to-Cab] CabReservation skipped:', e?.message));
+    }
 
     console.log(`[Package-to-Cab Automation] Generated cab transfer for package booking ${packageBooking.id}`);
   } catch (error: any) {

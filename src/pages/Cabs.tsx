@@ -1891,8 +1891,8 @@ export default function Cabs() {
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-white/30 flex items-center gap-2">
                   <Map className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" /> Dispatch Route
                 </span>
-                <Badge className="bg-emerald-500/15 text-[var(--dds-status-success)] border-none px-3 py-1 font-bold text-[9px] uppercase tracking-wider">
-                  GPS Active
+                <Badge className="bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-secondary)] border border-[var(--dds-border-subtle)] px-3 py-1 font-bold text-[9px] uppercase tracking-wider">
+                  {allocatedDriver ? 'Route Preview' : 'Awaiting GPS Ping'}
                 </Badge>
               </div>
 
@@ -2044,10 +2044,10 @@ export default function Cabs() {
                   
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 flex items-center justify-center text-[var(--dds-accent-saffron-ink)] shrink-0 font-bold text-lg">
-                      {(allocatedDriver?.driverName || 'Shabir Ahmad').split(' ').map((n: string) => n[0]).join('')}
+                      {(allocatedDriver?.driverName || 'Assigned Driver').split(' ').map((n: string) => n[0]).join('').slice(0, 2)}
                     </div>
                     <div>
-                      <h4 className="font-bold text-[var(--dds-ink-primary)] text-base">{allocatedDriver?.driverName || 'Shabir Ahmad'}</h4>
+                      <h4 className="font-bold text-[var(--dds-ink-primary)] text-base">{allocatedDriver?.driverName || 'Assigning Chauffeur…'}</h4>
                       <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] flex items-center gap-1.5 mt-1">
                         <Star className="h-3 w-3 text-[var(--dds-accent-saffron-ink)] fill-amber-500" />
                         <span>{allocatedDriver?.driverRating ? `${allocatedDriver.driverRating} rating` : 'No ratings yet'}</span>

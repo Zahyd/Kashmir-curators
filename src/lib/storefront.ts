@@ -70,7 +70,7 @@ export function withTrip(href: string, params: URLSearchParams) {
   const [path, query] = href.split('?');
   const next = new URLSearchParams(query);
   if (path === '/planner' && params.get('destination')) next.set('destination',params.get('destination')!);
-  for (const param of ['checkIn','checkOut','adults','children','rooms','pickup','drop','scheduleTime','diningTime','utm_source','utm_medium','utm_campaign']) {
+  for (const param of ['checkIn','checkOut','adults','children','rooms','pickup','drop','scheduleTime','diningTime','operatorSlug','utm_source','utm_medium','utm_campaign']) {
     const value = params.get(param);
     if (value) next.set(param, value);
   }

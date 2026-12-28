@@ -40,7 +40,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
   onRequestPayout,
   isPayoutProcessing = false,
   onTriggerSos,
-  isRealtimeConnected = true,
+  isRealtimeConnected = false,
 }) => {
   const [showEarningsModal, setShowEarningsModal] = useState(false);
   const [showSosModal, setShowSosModal] = useState(false);

@@ -5,8 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
-import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
-import { io } from 'socket.io-client';
+import { API_BASE_URL } from '@/lib/api';
 import { useNavigate } from 'react-router-dom';
 
 interface DBNotification {
@@ -21,7 +20,7 @@ interface DBNotification {
 }
 
 export default function NotificationBell() {
-  const { teamUser } = useTeamAuth();
+  const { teamUser, subscribeSalesEvent } = useTeamAuth();
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<DBNotification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -84,47 +83,34 @@ export default function NotificationBell() {
     fetchNotifications();
   }, [fetchNotifications]);
 
-  // Subscribe to real-time WebSockets for push alerts with authenticated credentials
+  // Reuse shared TeamAuthContext WebSocket transport to avoid duplicate connections
   useEffect(() => {
-    const socket = io(SOCKET_URL, DEFAULT_SOCKET_OPTIONS);
-    const joinRooms = () => {
-      socket.emit('join-admin');
-      socket.emit('join-sales');
-    };
-    socket.on('connect', joinRooms);
-    if (socket.connected) joinRooms();
-
-    socket.on('new-system-event', (data: { notification?: DBNotification }) => {
-      if (data?.notification) {
-        const notif = data.notification;
+    const unsubscribe = subscribeSalesEvent((eventName, data) => {
+      if (eventName === 'new-system-event' && data?.notification) {
+        const notif = data.notification as DBNotification;
         setNotifications(prev => [notif, ...prev.filter(n => n.id !== notif.id)]);
-        
-        // Play soft chime sound if enabled
         if (soundEnabled && audioRef.current) {
-          audioRef.current.play().catch(err => console.log('Audio play blocked:', err));
+          audioRef.current.play().catch(() => {});
         }
       }
+      if (eventName === 'employee-attendance-updated' && data) {
+        const liveAlert: DBNotification = {
+          id: `att-${Date.now()}`,
+          title: data.status === 'ONLINE' ? 'Employee Clock-In' : data.status === 'ON_BREAK' ? 'Employee on Break' : 'Employee Shift Ended',
+          message: `${data.employeeName || data.employeeCode || 'Staff'} status updated to ${data.status || 'UPDATED'}`,
+          type: 'attendance',
+          read: false,
+          priority: 'medium',
+          link: '/admin?section=attendance',
+          createdAt: String(data.timestamp || new Date().toISOString()),
+        };
+        setNotifications(prev => [liveAlert, ...prev]);
+      }
     });
-
-    socket.on('employee-attendance-updated', (data: { status?: string; employeeName?: string; employeeCode?: string; timestamp?: string }) => {
-      // Create instant live in-memory notification if socket emits attendance
-      const liveAlert: DBNotification = {
-        id: `att-${Date.now()}`,
-        title: data.status === 'ONLINE' ? 'Employee Clock-In' : data.status === 'ON_BREAK' ? 'Employee on Break' : 'Employee Shift Ended',
-        message: `${data.employeeName || data.employeeCode} status updated to ${data.status}`,
-        type: 'attendance',
-        read: false,
-        priority: 'medium',
-        link: '/admin?section=attendance',
-        createdAt: data.timestamp || new Date().toISOString()
-      };
-      setNotifications(prev => [liveAlert, ...prev]);
-    });
-
     return () => {
-      socket.disconnect();
+      unsubscribe();
     };
-  }, [soundEnabled]);
+  }, [subscribeSalesEvent, soundEnabled]);
 
   // Click outside listener to auto-close dropdown
   useEffect(() => {

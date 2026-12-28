@@ -127,7 +127,7 @@ export const EnterpriseApiGateway: React.FC<EnterpriseApiGatewayProps> = ({
                 <Code2 className="w-5 h-5" />
               </div>
               <h2 className="text-xl font-bold text-foreground">Direct B2B XML/REST Inventory Feed</h2>
-              <Badge className="bg-emerald-500/15 text-emerald-500 border-emerald-500/30 text-xs font-bold">
+              <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-xs font-bold">
                 Live Inventory Feed ({agencyCode})
               </Badge>
             </div>
@@ -163,7 +163,7 @@ export const EnterpriseApiGateway: React.FC<EnterpriseApiGatewayProps> = ({
             disabled={!apiKey}
             className="rounded-xl text-xs font-semibold gap-1.5 h-11 px-4 shrink-0"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+            {copied ? <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? 'Copied' : 'Copy Key'}</span>
           </Button>
 

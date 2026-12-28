@@ -31,7 +31,7 @@ export default function MediaLibrary() {
 
   const fetchMedia = async () => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/media`, {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -57,7 +57,7 @@ export default function MediaLibrary() {
 
     setUploading(true);
     let uploadedCount = 0;
-    const token = localStorage.getItem('teamToken');
+    const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
 
     for (const file of Array.from(files)) {
       try {
@@ -99,7 +99,7 @@ export default function MediaLibrary() {
     if (!confirm('Are you sure you want to delete this file?')) return;
 
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/media/${item.id}`, {
         method: 'DELETE',
         headers: {

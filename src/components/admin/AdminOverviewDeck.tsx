@@ -361,7 +361,7 @@ export default function AdminOverviewDeck({
       </div>
 
       {/* OPERATIONS DISPATCH & LEAD QUEUE */}
-      {(teamRole === 'operations' || teamRole === 'admin') && (
+      {(teamRole === 'operations' || teamRole === 'admin' || teamRole === 'director') && (
         <Card className="bg-[#16201C] border-white/10 p-6 rounded-2xl shadow-sm">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
             <div>
@@ -545,15 +545,15 @@ export default function AdminOverviewDeck({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-[#FAF9F6] font-medium truncate">{event.message}</p>
-                    <p className="text-[9px] text-white/45 font-mono mt-0.5">
+                    <p className="text-[11px] text-white/70 font-mono mt-0.5">
                       {new Date(event.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
                 </div>
               ))
             ) : (
-              <div className="flex flex-col items-center justify-center py-12 text-center text-white/45 space-y-2">
-                <Sparkles className="w-6 h-6 text-[#E4B169]/50" />
+              <div className="flex flex-col items-center justify-center py-12 text-center text-white/70 space-y-2">
+                <Sparkles className="w-6 h-6 text-[#E4B169]/80" />
                 <p className="text-xs font-mono">Listening for live dispatch events...</p>
               </div>
             )}

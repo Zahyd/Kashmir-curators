@@ -77,7 +77,7 @@ export default function CMSInquiries() {
     setIsCreatingManual(true);
 
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       
       const response = await fetch(`${API_BASE_URL}/inquiries`, {
         method: 'POST',
@@ -162,7 +162,7 @@ export default function CMSInquiries() {
 
   const fetchInquiries = async () => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/inquiries`, {
 
         headers: {
@@ -233,7 +233,7 @@ export default function CMSInquiries() {
 
   const handleStatusChange = async (id: string, newStatus: string) => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/inquiries/${id}`, {
         method: 'PATCH',
         headers: {
@@ -254,7 +254,7 @@ export default function CMSInquiries() {
 
   const handleAssign = async (inquiryId: string, agentCode: string) => {
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       const response = await fetch(`${API_BASE_URL}/inquiries/${inquiryId}`, {
         method: 'PATCH',
         headers: {
@@ -286,7 +286,7 @@ export default function CMSInquiries() {
     setIsUploading(true);
     
     try {
-      const token = localStorage.getItem('teamToken');
+      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
       
       // 1. Upload file to Media API
       const formData = new FormData();
@@ -855,7 +855,7 @@ export default function CMSInquiries() {
                         onChange={async (e) => {
                           const newStage = e.target.value;
                           try {
-                            const token = localStorage.getItem('teamToken');
+                            const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token'));
                             const response = await fetch(`${API_BASE_URL}/inquiries/${selectedInquiry.id}`, {
                               method: 'PATCH',
                               headers: {

@@ -145,7 +145,7 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
-          'hidden lg:flex flex-col shrink-0 border-r border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-[var(--dds-text-primary)] transition-[width] duration-200 h-screen sticky top-0',
+          'hidden lg:flex flex-col shrink-0 border-r border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] text-[var(--dds-text-primary)] transition-[width] duration-200 h-[100dvh] sticky top-0',
           isCollapsed ? 'w-20' : 'w-[272px]'
         )}
       >
@@ -219,9 +219,9 @@ export const HospitalitySidebar: React.FC<HospitalitySidebarProps> = ({
           })}
         </nav>
 
-        <div className="p-3 border-t border-border space-y-2">
+        <div className="p-3 border-t border-border space-y-2 shrink-0 min-h-[112px]">
           {!isCollapsed && (
-            <div className="rounded-xl p-3 text-xs space-y-0.5" style={{ backgroundColor: 'var(--ws-surface-soft)' }}>
+            <div className="rounded-xl p-3 text-xs space-y-0.5 min-h-[56px]" style={{ backgroundColor: 'var(--ws-surface-soft)' }}>
               <p className="font-semibold truncate" style={{ color: 'var(--ws-ink)' }}>
                 {session?.assignedName || 'Operations Officer'}
               </p>

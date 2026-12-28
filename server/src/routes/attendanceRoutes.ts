@@ -12,7 +12,7 @@ import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
-const staffRoles = authorizeRoles('admin', 'operations', 'sales', 'marketing', 'finance', 'hospitality');
+const staffRoles = authorizeRoles('admin', 'director', 'operations', 'sales', 'marketing', 'finance', 'hospitality');
 
 router.post('/clock-in', authenticateToken, staffRoles, clockIn);
 router.post('/pulse', authenticateToken, staffRoles, recordPulse);

@@ -224,7 +224,7 @@ export const EmployeeAttendanceDesk: React.FC<EmployeeAttendanceDeskProps> = ({
 
         <div className="flex flex-wrap gap-2">
           {!isClockedIn ? (
-            <Button onClick={handleClockIn} disabled={submitting} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button onClick={handleClockIn} disabled={submitting} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white">
               <LogIn className="h-4 w-4" /> Clock In Shift
             </Button>
           ) : (

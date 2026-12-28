@@ -14,7 +14,8 @@ import { tenantMiddleware } from '../middleware/tenantMiddleware';
 import { cacheResponse } from '../lib/cache';
 
 const router = Router();
-const cmsEditorRoles = authorizeRoles('admin', 'operations', 'marketing', 'agent');
+// Agents are restricted inside siteContentController to non-privileged sections on their OWN non-default tenant storefront.
+const cmsEditorRoles = authorizeRoles('admin', 'director', 'operations', 'marketing', 'agent');
 router.use(optionalAuthenticate, tenantMiddleware);
 
 /**

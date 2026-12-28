@@ -224,7 +224,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = (props) => {
     <>
       {/* Mobile Top Workspace Header */}
       <div
-        className="lg:hidden flex items-center justify-between px-4 py-3 border-b sticky top-0 z-30"
+        className="lg:hidden flex items-center justify-between px-4 border-b sticky top-0 z-30 h-[68px]"
         style={{ backgroundColor: 'var(--ws-surface)', borderColor: 'var(--ws-border)' }}
       >
         <div className="min-w-0 pr-2">

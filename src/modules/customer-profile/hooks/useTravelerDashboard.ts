@@ -203,6 +203,11 @@ export function useTravelerRealtime(userId?: string | null, token?: string | nul
     };
 
     socket.on('booking-updated', invalidateTripData);
+    socket.on('cab-reservation-updated', invalidateTripData);
+    socket.on('trip-transitioned', invalidateTripData);
+    socket.on('driver-offer-accepted', invalidateTripData);
+    socket.on('trip-accepted', invalidateTripData);
+    socket.on('reservation-updated', invalidateTripData);
     socket.on('new-system-event', (payload: { booking?: { entityType?: string }; type?: string }) => {
       if (payload?.booking?.entityType === 'inquiry' || payload?.type === 'REVISION_REQUESTED') {
         invalidateQuotes();

@@ -6,6 +6,7 @@ import { bookingAutomationService } from '../services/bookingAutomationService';
 import { notificationService } from '../services/notificationService';
 import { canAccessTenantRecord, withStrictTenantScope, buildTenantNotificationUserId } from '../lib/tenant';
 import { realtimeBus } from '../lib/realtimeBus';
+import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
 import { timingSafeStringEqual } from '../lib/webhookSecurity';
@@ -148,7 +149,7 @@ async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquir
       data: { type: 'PAYMENT_RECONCILED', title: 'Payment matched to the accepted quote',
         description: `${gateway} payment ${paymentId} applied to booking ${booking.id}.` },
     });
-    return {booking,ledger};
+    return {booking,ledger,reservationId};
   });
   if (!result) {
     const processed = await prisma.transactionLedger.findUnique({where:{paymentId}});
@@ -158,6 +159,16 @@ async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquir
   await bookingAutomationService.handleStageTransition(inquiryId,'PAYMENT_RECEIVED',io,{alreadyClaimedFrom:'PAYMENT_PENDING'})
     .catch(error=>console.error('[PaymentWebhook] Supplier dispatch failed',error.message));
   io?.to(`user-${ownerId}`).emit('booking-updated',{type:'UPDATE',booking:result.booking});
+  publishHospitalityEvent('reservation-updated', {
+    type: 'PAYMENT_CONFIRMED',
+    message: `Payment captured for booking ${result.booking.id}`,
+    booking: {
+      id: result.reservationId || result.booking.id,
+      status: result.booking.status,
+      organizationId: result.booking.organizationId,
+      entityType: 'reservation',
+    },
+  }, { io, tenantId: result.booking.organizationId });
   realtimeBus.publish('PAYMENT_CONFIRMED',{
     bookingId: result.booking.id, inquiryId, status: result.booking.status, organizationId: result.booking.organizationId,
   },{io,tenantId:result.booking.organizationId});

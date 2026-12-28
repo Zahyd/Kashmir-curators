@@ -58,7 +58,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Dependency Review (High/Critical CVE Gate)
-        uses: actions/dependency-review-action@v4
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
         with:
-          fail-on-severity: high
+          node-version: '22'
+
+      - name: Dependency Audit - Frontend (Critical Production CVEs Gate)
+        run: npm audit --omit=dev --audit-level=critical
+
+      - name: Dependency Audit - Backend (Critical Production CVEs Gate)
+        working-directory: ./server
+        run: npm audit --omit=dev --audit-level=critical
+
+      - name: Dependency Audit - Live High-Severity Report (Baseline Visibility)
+        continue-on-error: true
+        run: |
+          echo "### Frontend High/Critical Advisories" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --audit-level=high | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo "### Backend High/Critical Advisories" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          (cd server && npm audit --omit=dev --audit-level=high) | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

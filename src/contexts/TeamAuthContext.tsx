@@ -15,7 +15,7 @@ import { canAccessAdminDashboard, canAccessSalesPortal, canAccessHospitalityPort
 import { SalesInquiry, SalesNotificationItem } from '@/lib/salesApi';
 import { setSentryUserContext } from '@/lib/sentry';
 
-export type TeamRole = 'admin' | 'operations' | 'hospitality' | 'sales' | 'marketing' | 'finance';
+export type TeamRole = 'admin' | 'director' | 'operations' | 'hospitality' | 'sales' | 'marketing' | 'finance';
 
 export interface TeamUser {
   id?: string;
@@ -110,15 +110,22 @@ const REALTIME_EVENTS = [
 // Permission map: what each role can access
 const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
   admin: [
-    'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder', 
-    'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries', 
-    'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'coupons', 
+    'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
+    'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
+    'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
-    'assign_leads', 'view_financials', 'sales_portal'
+    'vendor_moderation', 'organizations', 'assign_leads', 'view_financials', 'sales_portal'
+  ],
+  director: [
+    'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
+    'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
+    'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
+    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
+    'vendor_moderation', 'organizations', 'assign_leads', 'view_financials', 'sales_portal'
   ],
   operations: [
-    'dashboard', 'attendance', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 
-    'assign_leads', 'portal_keys', 'audit_logs'
+    'dashboard', 'attendance', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs',
+    'vendor_moderation', 'organizations', 'assign_leads', 'portal_keys', 'audit_logs'
   ],
   hospitality: [
     'hospitality', 'reservations', 'reception', 'attendance', 'hotels', 'accommodations'
@@ -138,12 +145,20 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
 // Which sidebar items each role can see in the admin portal
 export const ADMIN_SIDEBAR_ITEMS: Record<TeamRole, string[]> = {
   admin: [
-    'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder', 
-    'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries', 
-    'bookings', 'reservations', 'disruptions', 'payments', 'coupons', 
-    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner'
+    'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
+    'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
+    'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
+    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
+    'vendor_moderation', 'organizations'
   ],
-  operations: ['dashboard', 'attendance', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'portal_keys', 'audit_logs'],
+  director: [
+    'dashboard', 'attendance', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
+    'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
+    'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
+    'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
+    'vendor_moderation', 'organizations'
+  ],
+  operations: ['dashboard', 'attendance', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'vendor_moderation', 'organizations', 'portal_keys', 'audit_logs'],
   hospitality: [],
   sales: [],
   marketing: ['dashboard', 'page_builder', 'marketplace_collections', 'destinations', 'packages', 'itinerary_builder', 'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons'],
@@ -160,6 +175,7 @@ export const SALES_AGENTS = [
 // Role display names
 export const ROLE_LABELS: Record<TeamRole, string> = {
   admin: 'Director',
+  director: 'Director',
   operations: 'Ops Manager',
   hospitality: 'Hospitality Desk',
   sales: 'Sales Executive',
@@ -170,6 +186,7 @@ export const ROLE_LABELS: Record<TeamRole, string> = {
 // Role colors for badges
 export const ROLE_COLORS: Record<TeamRole, string> = {
   admin: 'bg-kashmir-gold text-black',
+  director: 'bg-kashmir-gold text-black',
   operations: 'bg-blue-500/20 text-blue-400',
   hospitality: 'bg-amber-500/20 text-amber-400',
   sales: 'bg-emerald-500/20 text-emerald-400',

@@ -213,7 +213,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
                   <ul className="space-y-2 pt-3 border-t border-border/50 text-xs">
                     {plan.features.map((feat, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                        <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                         <span className="text-muted-foreground leading-tight text-[11px]">{feat}</span>
                       </li>
                     ))}
@@ -244,7 +244,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
 
         <DialogFooter className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-border/50">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="w-4 h-4 text-emerald-500" />
+            <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             <span>Cancel or change plans anytime. Instant activation.</span>
           </div>
 

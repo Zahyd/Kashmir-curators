@@ -107,6 +107,20 @@ export const getUserStats = async (req: Request, res: Response) => {
   }
 };
 
+const TEAM_MEMBER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  phone: true,
+  role: true,
+  employeeCode: true,
+  isOnline: true,
+  leadCapacity: true,
+  emailVerified: true,
+  organizationId: true,
+  createdAt: true,
+};
+
 export const createTeamMember = async (req: Request, res: Response) => {
   const adminUser = (req as any).user;
   if (!isPrivilegedTeamManager(adminUser)) {
@@ -141,7 +155,8 @@ export const createTeamMember = async (req: Request, res: Response) => {
         leadCapacity: leadCapacity ? parseInt(leadCapacity) : 5,
         emailVerified: true,
         organizationId
-      }
+      },
+      select: TEAM_MEMBER_SELECT
     });
 
     if (organizationId) {
@@ -174,6 +189,14 @@ export const deleteUser = async (req: Request, res: Response) => {
     }
     if (!canAccessTenantRecord(req as any, (existing as any).organizationId)) {
       return res.status(403).json({ error: 'Cross-tenant access denied' });
+    }
+    if (isPrivilegedTeamManager(existing)) {
+      const adminCount = await prisma.user.count({
+        where: { role: { in: ['admin', 'director'] } }
+      });
+      if (adminCount <= 1) {
+        return res.status(400).json({ error: 'Cannot delete the last remaining administrator account.' });
+      }
     }
 
     await prisma.user.delete({
@@ -212,17 +235,35 @@ export const updateUser = async (req: Request, res: Response) => {
       return res.status(403).json({ error: 'Cross-tenant access denied' });
     }
 
+    const nextRoleNormalized = role ? String(role).trim().toLowerCase() : null;
+    if (nextRoleNormalized && String(adminUser.id) === String(id) && !['admin', 'director'].includes(nextRoleNormalized)) {
+      return res.status(400).json({ error: 'You cannot demote your own active administrator account.' });
+    }
+    if (
+      nextRoleNormalized &&
+      isPrivilegedTeamManager(existing) &&
+      !['admin', 'director'].includes(nextRoleNormalized)
+    ) {
+      const adminCount = await prisma.user.count({
+        where: { role: { in: ['admin', 'director'] } }
+      });
+      if (adminCount <= 1) {
+        return res.status(400).json({ error: 'Cannot demote the last remaining administrator account.' });
+      }
+    }
+
     const updated = await prisma.user.update({
       where: { id: id as string },
       data: {
         ...(name && { name }),
         ...(phone !== undefined && { phone }),
-        ...(role && { role: String(role).trim().toLowerCase() }),
+        ...(nextRoleNormalized && { role: nextRoleNormalized }),
         ...(leadCapacity !== undefined && { leadCapacity: parseInt(leadCapacity) }),
         ...(employeeCode !== undefined && { employeeCode: employeeCode ? String(employeeCode).trim().toUpperCase() : null }),
         ...(organizationId !== undefined && { organizationId: organizationId || null }),
-        ...(role || organizationId !== undefined ? { sessionVersion: { increment: 1 } } : {}),
-      }
+        ...(nextRoleNormalized || organizationId !== undefined ? { sessionVersion: { increment: 1 } } : {}),
+      },
+      select: TEAM_MEMBER_SELECT
     });
 
     await prisma.auditLog.create({

@@ -27,8 +27,9 @@ import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddl
 import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
-const adminOps = authorizeRoles('admin', 'operations');
-const fleetOps = authorizeRoles('admin', 'operations', 'driver');
+const adminOps = authorizeRoles('admin', 'director', 'operations');
+// SECURITY: Drivers must never access cross-tenant fleet ops data or inject ops logs.
+const fleetOps = authorizeRoles('admin', 'director', 'operations');
 
 // Public live matching & real-time tourist dispatch endpoints (MUST stay above /:id)
 router.get('/live-matches', optionalAuthenticate, getLiveCabMatches);
