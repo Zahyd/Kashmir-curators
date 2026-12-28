@@ -2015,10 +2015,11 @@ export const confirmRideOffer = async (req: any, res: Response) => {
           offer: sanitizeOfferForTourist(result.confirmedOffer, 'DISPATCHED'),
         });
         req.io.to(`user-${reservation.userId}`).emit('booking-updated', {
+          type: 'UPDATE',
+          booking: result.booking,
           bookingId: result.booking.id,
           reservationId: result.updatedReservation.id,
           status: result.booking.status,
-          type: 'cab',
         });
       }
       req.io.to('admin-room').emit('new-system-event', {
@@ -2098,10 +2099,16 @@ export const cancelRideRequest = async (req: any, res: Response) => {
       if (reservation.userId) {
         req.io.to(`user-${reservation.userId}`).emit('cab-reservation-updated', { reservation: updated });
         req.io.to(`user-${reservation.userId}`).emit('booking-updated', {
+          type: 'UPDATE',
+          booking: {
+            id: reservation.bookingId || id,
+            itemName: `${reservation.pickupLocation} to ${reservation.dropLocation}`,
+            status: 'cancelled',
+            type: 'cab',
+          },
           bookingId: reservation.bookingId || undefined,
           reservationId: id,
           status: 'cancelled',
-          type: 'cab',
         });
       }
       req.io.to('cabs-public').emit('live-drivers-updated', { type: 'RIDE_CANCELLED' });

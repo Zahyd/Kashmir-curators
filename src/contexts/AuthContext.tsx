@@ -105,8 +105,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       newSocket.on('booking-updated', (data) => {
         refreshBookings();
-        toast.info(`Booking updated: ${data.booking.itemName}`, {
-          description: `Status changed to ${data.booking.status}`,
+        const label = data?.booking?.itemName || data?.message || (data?.type === 'cab' ? 'Cab transfer' : 'Reservation');
+        const nextStatus = data?.booking?.status || data?.status;
+        toast.info(`Booking updated: ${label}`, {
+          ...(nextStatus ? { description: `Status changed to ${nextStatus}` } : {}),
           icon: '🚀'
         });
       });

@@ -271,9 +271,15 @@ export const bookingAutomationService = {
             const targetUserId = linkedBookingRec?.userId || inquiry.userId;
             if (targetUserId) {
               io.to(`user-${targetUserId}`).emit('booking-updated', {
+                type: 'UPDATE',
+                booking: {
+                  id: linkedBookingRec?.id || createdCabRes.id,
+                  itemName: selectedCab.name,
+                  status: createdCabRes.status,
+                  type: 'cab',
+                },
                 bookingId: linkedBookingRec?.id || undefined,
                 reservationId: createdCabRes.id,
-                type: 'cab',
                 status: createdCabRes.status,
               });
             }

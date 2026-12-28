@@ -1828,10 +1828,16 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
     );
     if (reservation.userId) {
       getActiveIo(req)?.to(`user-${reservation.userId}`).emit('booking-updated', {
+        type: 'UPDATE',
+        booking: {
+          id: reservation.bookingId || id,
+          itemName: `${reservation.pickupLocation} to ${reservation.dropLocation}`,
+          status: 'dispatched',
+          type: 'cab',
+        },
         bookingId: reservation.bookingId || undefined,
         reservationId: id,
         status: 'dispatched',
-        type: 'cab',
       });
     }
 
@@ -2044,10 +2050,16 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
         status: nextStatus,
       });
       activeIo?.to(`user-${reservation.userId}`).emit('booking-updated', {
+        type: 'UPDATE',
+        booking: {
+          id: reservation.bookingId || id,
+          itemName: `${reservation.pickupLocation} to ${reservation.dropLocation}`,
+          status: nextStatus.toLowerCase(),
+          type: 'cab',
+        },
         bookingId: reservation.bookingId || undefined,
         reservationId: id,
         status: nextStatus.toLowerCase(),
-        type: 'cab',
       });
     }
     if (nextStatus === 'COMPLETED') {
