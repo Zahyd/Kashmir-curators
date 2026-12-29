@@ -19,7 +19,14 @@ globalThis.fetch = async (input, init) => {
   if (input !== 'https://api.razorpay.com/v1/payment_links') return testFetch(input, init);
   const { amount, currency, notes, callback_url } = JSON.parse(String(init?.body));
   const id = `plink_${notes.quoteId}`;
-  const query = new URLSearchParams({ amount, currency, inquiryId: notes.inquiryId, quoteId: notes.quoteId, callback: callback_url });
+  const query = new URLSearchParams({
+    amount,
+    currency,
+    inquiryId: notes.inquiryId,
+    quoteId: notes.quoteId,
+    ...(notes.holdId ? { holdId: notes.holdId } : {}),
+    callback: callback_url,
+  });
   return Response.json({ id, short_url: `https://rzp.io/test-checkout?${query}` });
 };
 

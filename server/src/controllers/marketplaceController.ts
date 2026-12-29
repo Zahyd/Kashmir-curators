@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
+import { blackoutDates, conflictBody, inspectInventory, inventoryConflict, InventoryConflictError, InventoryForbiddenError, SLOT_TIME } from '../lib/inventoryExchange';
 import {
   DEFAULT_TENANT_ID,
   canAccessTenantRecord,
@@ -162,7 +163,8 @@ function buildPublicOfferFromHotel(hotel: any, org: any, availableUnits: number 
     cancellationPolicy: hotel.cancellationPolicy || null,
     availableUnits,
     availabilityStatus,
-    availabilityUpdatedAt: syncedAtIso,
+    availabilityUpdatedAt: hotel.lastVerifiedAt ?? syncedAtIso,
+    lastVerifiedAt: hotel.lastVerifiedAt ?? null,
     bookingEligibility,
     externalUrl: null,
     detailHref: `/hotels?highlight=${encodeURIComponent(hotel.id)}`,
@@ -188,7 +190,8 @@ function buildPublicOfferFromListing(listing: any, org: any, syncedAtIso: string
     cancellationPolicy: null,
     availableUnits: listing.datedUnits ?? null,
     availabilityStatus: listing.datedUnits > 0 ? 'AVAILABLE' : 'ON_REQUEST',
-    availabilityUpdatedAt: syncedAtIso,
+    availabilityUpdatedAt: listing.lastVerifiedAt ?? syncedAtIso,
+    lastVerifiedAt: listing.lastVerifiedAt ?? null,
     bookingEligibility: 'REQUEST_TO_BOOK',
     externalUrl: null,
     detailHref:`/experiences?category=${encodeURIComponent(catUpper)}&listing=${encodeURIComponent(listing.id)}`,
@@ -289,7 +292,7 @@ export function formatMarketplacePackage(pkg: any) {
     cancellationPolicy: pkg.cancellationPolicy || null,
     verifiedOperator: Boolean(org?.isMarketplaceVerified),
     bookingEligibility: 'REQUEST_TO_BOOK' as BookingEligibility,
-    availabilityStatus: 'ON_REQUEST' as const,
+    ...catalogAvailability(pkg),
     availabilityUpdatedAt: new Date(pkg.updatedAt || pkg.createdAt || Date.now()).toISOString(),
     offerCount: 1,
     offers: [] as PublicSupplierOffer[],
@@ -343,7 +346,8 @@ export function formatMarketplaceHotel(
     bookingEligibility: bestOffer.bookingEligibility,
     availabilityStatus: bestOffer.availabilityStatus,
     availableUnits: bestOffer.availableUnits,
-    availabilityUpdatedAt: syncedAtIso,
+    availabilityUpdatedAt: bestOffer.availabilityUpdatedAt,
+    lastVerifiedAt: bestOffer.lastVerifiedAt,
     offerCount: offers.length,
     offers,
     organization: bestSupplier,
@@ -380,7 +384,7 @@ export function formatMarketplaceCab(cab: any) {
     // Fixed trust bug: unlinked cabs no longer default to verifiedOperator=true
     verifiedOperator: Boolean(cab.verificationStatus === 'APPROVED' && org?.isMarketplaceVerified),
     bookingEligibility: 'REQUEST_TO_BOOK' as BookingEligibility,
-    availabilityStatus: 'ON_REQUEST' as const,
+    ...catalogAvailability(cab),
     availabilityUpdatedAt: new Date(cab.updatedAt || cab.createdAt || Date.now()).toISOString(),
     offerCount: 1,
     offers: [] as PublicSupplierOffer[],
@@ -389,6 +393,12 @@ export function formatMarketplaceCab(cab: any) {
     isFeatured: Boolean(cab.fourWheelDrive),
     createdAt: cab.createdAt,
   };
+}
+
+function catalogAvailability(item:{datedUnits?:number|null;lastVerifiedAt?:string|null}) {
+  const units = item.datedUnits ?? null;
+  return {availableUnits:units,lastVerifiedAt:item.lastVerifiedAt ?? null,
+    availabilityStatus:units===null ? 'ON_REQUEST' : units===0 ? 'SOLD_OUT' : units<=2 ? 'LIMITED' : 'AVAILABLE'};
 }
 
 export function formatMarketplaceListing(listing: any) {
@@ -416,6 +426,7 @@ export function formatMarketplaceListing(listing: any) {
     canonicalEntityId: `LISTING:${listing.id}`,
     itemType: 'LISTING' as const,
     listingCategory: catUpper,
+    slots:listing.slots,
     title: listing.title,
     category: displayCategory,
     destination: listing.location || 'Kashmir',
@@ -435,8 +446,7 @@ export function formatMarketplaceListing(listing: any) {
     cancellationPolicy: null,
     verifiedOperator: Boolean(org?.isMarketplaceVerified),
     bookingEligibility: 'REQUEST_TO_BOOK' as BookingEligibility,
-    availabilityStatus: listing.datedUnits > 0 ? ('AVAILABLE' as const) : ('ON_REQUEST' as const),
-    availableUnits: listing.datedUnits ?? null,
+    ...catalogAvailability(listing),
     availabilityUpdatedAt: new Date(listing.updatedAt || listing.createdAt || Date.now()).toISOString(),
     offerCount: 1,
     offers: [] as PublicSupplierOffer[],
@@ -765,6 +775,12 @@ export const searchMarketplaceCatalog = async (req: any, res: Response) => {
     const adults = Number(req.query.adults ?? 1);
     const children = Number(req.query.children ?? 0);
     const passengers = adults + children;
+    const roomCategory = req.query.roomCategory ? String(req.query.roomCategory).trim() : undefined;
+    const slotStart = req.query.slotStart ? String(req.query.slotStart) : undefined;
+    if ((slotStart && (!SLOT_TIME.test(slotStart) || dates?.length!==1)) || (roomCategory && roomCategory.length>120)) {
+      return res.status(400).json({error:'Invalid room category or service slot.'});
+    }
+    if (dates?.length) res.setHeader('Cache-Control','no-store');
     const listingId = String(req.query.listingId || '');
     if (!dates || (dates.length && tab === 'stays' && !req.query.checkOut) ||
         ![rooms,adults,children].every(Number.isInteger) || rooms < 1 || rooms > 20 ||
@@ -873,38 +889,46 @@ export const searchMarketplaceCatalog = async (req: any, res: Response) => {
 
     const [available,vendors] = await Promise.all([
       lookupAvailability(dates,[
-        ...hotels.map(h => ['HOTEL',h.id] as [string,string]),
+        ...hotels.map(h => ['HOTEL',h.id,roomCategory] as [string,string,string?]),
         ...listings.map(l => ['LISTING',l.id] as [string,string]),
         ...pkgs.map(p => ['PACKAGE',p.id] as [string,string]),
         ...cabs.map(c => ['CAB',c.id] as [string,string]),
-      ]),houseboatVendors(listings),
+      ],{partySize:passengers,slotStart,
+        listingLimits:new Map(listings.filter(l=>l.inventoryCount>0 && ['HOTEL','HOMESTAY'].includes(l.category))
+          .map(l=>[l.id,l.inventoryCount]))}),houseboatVendors(listings),
     ]);
     const eligible = listings.flatMap(l => {
       const stay = ['HOTEL','HOMESTAY'].includes(l.category);
       const qty = stay ? rooms : passengers;
-      const datedUnits = available('LISTING',l.id,qty,safeParseArray(l.blackoutDates));
+      const datedUnits = available('LISTING',l.id,qty,blackoutDates(l.blackoutDates));
       if ((datedUnits !== null && datedUnits < qty) || (stay && l.inventoryCount > 0 && l.inventoryCount < rooms)) return [];
-      return [{...l,stay,datedUnits,houseboat:vendors.has(l.vendorId)}];
+      return [{...l,stay,datedUnits,lastVerifiedAt:available.verifiedAt('LISTING',l.id),houseboat:vendors.has(l.vendorId),slots:available.slots(l.id,qty),
+        basePrice:available.tariff('LISTING',l.id,l.basePrice,qty)}];
     });
     const stayListings = eligible.filter(l => l.stay);
     const nonStayListings = eligible.filter(l => !l.stay);
 
     const formattedHotels = hotels.flatMap((h) => {
-      const units = available('HOTEL',h.id,rooms,[],undefined,true);
+      const units = available('HOTEL',h.id,rooms,[],roomCategory);
       if (units !== null && units < rooms) return [];
       const linked = stayListings.filter((sl) => sl.hotelId === h.id);
-      return [formatMarketplaceHotel(h, linked, units, syncedAtIso)];
+      return [formatMarketplaceHotel({...h,lastVerifiedAt:available.verifiedAt('HOTEL',h.id,roomCategory),
+        pricePerNight:available.tariff('HOTEL',h.id,h.pricePerNight,rooms,roomCategory)}, linked, units, syncedAtIso)];
     });
     const standaloneStayListings = stayListings
       .filter((l) => !l.hotelId || !formattedHotels.some((h) => h.id === l.hotelId))
       .map(formatMarketplaceListing);
 
     const normalizedItems = [
-      ...pkgs.filter(p => (available('PACKAGE',p.id,passengers) ?? passengers) >= passengers).map(formatMarketplacePackage),
+      ...pkgs.filter(p => (available('PACKAGE',p.id,passengers) ?? passengers) >= passengers)
+        .map(p=>formatMarketplacePackage({...p,datedUnits:available('PACKAGE',p.id,passengers),lastVerifiedAt:available.verifiedAt('PACKAGE',p.id),
+          price:available.tariff('PACKAGE',p.id,p.price,passengers)})),
       ...formattedHotels,
       ...standaloneStayListings,
       ...nonStayListings.map(formatMarketplaceListing),
-      ...cabs.filter(c => c.capacity >= passengers && (available('CAB',c.id,1) ?? 1) >= 1).map(formatMarketplaceCab),
+      ...cabs.filter(c => c.capacity >= passengers && (available('CAB',c.id,1) ?? 1) >= 1)
+        .map(c=>formatMarketplaceCab({...c,datedUnits:available('CAB',c.id,1),lastVerifiedAt:available.verifiedAt('CAB',c.id),
+          basePrice:available.tariff('CAB',c.id,c.basePrice,1)})),
     ];
 
     // Cab service areas and time slots are confirmed by dispatch. A pickup
@@ -1250,6 +1274,8 @@ export const removeWishlistItem = async (req: any, res: Response) => {
 // Centralized Marketplace Quotation Funnel (/api/marketplace/quotes/*)
 // ---------------------------------------------------------------------------
 const quoteRequestSchema = z.object({
+  slotStart:z.string().regex(SLOT_TIME).optional(),
+  expectedVersion:z.string().max(128).optional(),
   sourceItemId:z.string().min(1).max(120).optional(),
   sourceItemType:z.enum(['PACKAGE','HOTEL','LISTING','CAB']).optional(),
   roomCategory:z.string().max(120).optional(),
@@ -1305,17 +1331,21 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
       const party = (data.adultsCount ?? 2) + (data.childrenCount ?? 0);
       const stay = type === 'HOTEL' || ('category' in source && ['HOTEL','HOMESTAY'].includes(String(source.category)));
       const qty = stay ? data.rooms || 1 : type === 'CAB' ? 1 : party;
-      requested = {type,id,quantity:qty,roomCategory:stay ? data.roomCategory : undefined,
+      requested = {type,id,quantity:qty,roomCategory:stay ? data.roomCategory : undefined,slotStart:data.slotStart,
         ...(type === 'CAB' ? {pickup:data.pickup,drop:data.drop} : {}),time:data.time};
       if (type === 'HOTEL' && (!data.checkIn || !data.checkOut)) {
         return res.status(400).json({ error: 'Choose check-in and check-out dates for this property.' });
       }
       if (stay && data.checkIn && !data.checkOut) return res.status(400).json({error:'Choose a check-out date.'});
-      const available = await lookupAvailability(dates,[[type,id,data.roomCategory]]);
-      const free = available(type,id,qty,'blackoutDates' in source ? safeParseArray(source.blackoutDates) : [],data.roomCategory,type === 'HOTEL');
-      if ((free !== null && free < qty) || ('capacity' in source && Number(source.capacity) < party) ||
+      if (data.slotStart && (!dates.length || type!=='LISTING')) return res.status(400).json({error:'Select a dated activity.'});
+      const inventory = dates.length ? (await inspectInventory(prisma,{entityType:type,itemId:id,quantityHeld:qty,
+        partySize:party,roomCategory:data.roomCategory,slotStart:data.slotStart,storefrontId:organizationId,
+        expectedVersion:data.expectedVersion,startDate:data.checkIn,endDate:data.checkOut})).view : null;
+      if (inventory?.stale || (inventory && inventory.availableUnits!==null && !inventory.canHold) ||
+          ('capacity' in source && Number(source.capacity) < party) ||
           (stay && 'inventoryCount' in source && Number(source.inventoryCount) > 0 && Number(source.inventoryCount) < qty)) {
-        return res.status(409).json({error:'Unavailable for this selection. Change your dates or group size.'});
+        return res.status(409).json(conflictBody('Unavailable for this selection. Change your dates or group size.',
+          {availableUnits:inventory?.availableUnits ?? null,stale:inventory?.stale ?? false}));
       }
     } else if (data.targetOperatorSlug) {
       const targetOrg = await prisma.organization.findFirst({
@@ -1325,7 +1355,7 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
       if (!targetOrg || (req.storefrontTenantId && targetOrg.id !== req.storefrontTenantId)) return res.status(404).json({error:'This operator is no longer available.'});
       organizationId = targetOrg.id;
     }
-    const notes = [id && `${type}:${id}`,data.checkIn && `Travel dates (Asia/Kolkata): ${data.checkIn}${data.checkOut ? ` to ${data.checkOut}` : ''}`,
+    const notes = [id && `${type}:${id}`,data.slotStart && `Slot: ${data.slotStart} IST`,data.checkIn && `Travel dates (Asia/Kolkata): ${data.checkIn}${data.checkOut ? ` to ${data.checkOut}` : ''}`,
       data.rooms && `Rooms: ${data.rooms}${data.roomCategory ? ` · ${data.roomCategory}` : ''}`, data.notes].filter(Boolean).join('\n') || null;
 
     // Two-hour duplicate guard per organization + phone + destination
@@ -1417,6 +1447,8 @@ export const createMarketplaceQuoteRequest = async (req: any, res: Response) => 
       inquiry: {id:inquiry.id,leadId:inquiry.leadId},
     });
   } catch (error: any) {
+    if (error instanceof InventoryForbiddenError) return res.status(404).json({error:'Offer unavailable.'});
+    if (error instanceof InventoryConflictError) return res.status(409).json(inventoryConflict(error));
     console.error('[Marketplace:QuoteRequest] Failed:', error?.message || error);
     return res.status(500).json({ error: 'Failed to submit trip quotation request' });
   }
@@ -1573,7 +1605,7 @@ export const acceptInquiryQuote = async (req: any, res: Response) => {
       return res.status(409).json({error:'This trip already has an accepted quote or a payment under review.'});
     }
     if (inq.sourceCta === 'TRIP_REQUEST_WIZARD' && !await canFulfilRequest({...inq,organizationId:quote.organizationId})) {
-      return res.status(409).json({error:'Please request new dates or availability from your operator.'});
+      return res.status(409).json(conflictBody('Please request new dates or availability from your operator.'));
     }
 
     const updatedQuote = await prisma.$transaction(async (tx: any) => {
@@ -1938,9 +1970,12 @@ export const getAuthenticatedPartnerContacts = async (req: any, res: Response) =
 };
 
 const revalidateOfferSchema = z.object({
+  expectedVersion:z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  partySize:z.number().int().positive().max(10000).optional(),
+  slotStart:z.string().regex(SLOT_TIME).optional(),
   checkIn:z.string().optional(),
   checkOut:z.string().optional(),
-  roomCategory:z.string().max(120).optional(),
+  roomCategory:z.string().trim().min(1).max(120).regex(/[a-z0-9]/i).optional(),
   offerId: z.string().min(3).max(160),
   sourceItemType: z.enum(['HOTEL', 'LISTING', 'PACKAGE', 'CAB']),
   sourceItemId: z.string().min(1).max(120),
@@ -1964,9 +1999,27 @@ export const revalidateMarketplaceOffer = async (_req: any, res: Response) => {
       return res.status(400).json({valid:false,error:'Invalid selection or travel dates.'});
     }
     const visibility = buildPublicVisibilityWhere(_req);
-    const available = await lookupAvailability(dates,[[sourceItemType,sourceItemId,parsed.data.roomCategory]]);
-    const units = available(sourceItemType,sourceItemId,quantity,[],parsed.data.roomCategory,sourceItemType === 'HOTEL');
-    const nowIso = new Date().toISOString();
+    if (dates.length) {
+      const {checkIn,checkOut,roomCategory,slotStart,partySize,expectedVersion} = parsed.data;
+      if (slotStart && (sourceItemType!=='LISTING' || dates.length!==1)) {
+        return res.status(400).json({valid:false,error:'Choose a single dated activity.'});
+      }
+      const {view,source} = await prisma.$transaction(tx=>inspectInventory(tx,{
+        entityType:sourceItemType,itemId:sourceItemId,quantityHeld:quantity,
+        startDate:checkIn,endDate:checkOut,roomCategory,slotStart,partySize,expectedVersion,storefrontId:visibility.organizationId}),
+        {isolationLevel:'RepeatableRead'});
+      if (visibility.organizationId && source.organizationId!==visibility.organizationId) return res.status(404).json({valid:false});
+      if ('vendorId' in source && ['HOTEL','HOMESTAY'].includes(source.category) && !checkOut) {
+        return res.status(400).json({valid:false,error:'Choose a check-out date.'});
+      }
+      if (view.stale) return res.status(409).json({...view,offerId,valid:false,
+        ...conflictBody('This selection has changed. Review the new availability and price.',{stale:true})});
+      return res.json({...view,offerId,valid:view.canHold,
+        priceInr:view.price.days[0].unitPaise/100,taxRatePct:'taxRatePct' in source ? Number(source.taxRatePct ?? 0) : 0,
+        cancellationPolicy:'cancellationPolicy' in source ? source.cancellationPolicy : null});
+    }
+    if (parsed.data.slotStart || parsed.data.expectedVersion) return res.status(400).json({valid:false,error:'Choose service dates.'});
+    const undated = {checkedAt:new Date().toISOString(),lastVerifiedAt:null,canHold:false,availabilityStatus:'ON_REQUEST'};
 
     if (sourceItemType === 'HOTEL') {
       const hotel = await prisma.hotel.findFirst({
@@ -1975,16 +2028,15 @@ export const revalidateMarketplaceOffer = async (_req: any, res: Response) => {
       });
       if (!hotel) return res.status(404).json({ valid: false, error: 'Property offer is no longer active' });
 
-      const freeUnits = units;
       return res.json({
-        valid: freeUnits === null || freeUnits >= quantity,
+        valid: true,
         offerId,
         priceInr: Number(hotel.pricePerNight),
         taxRatePct: Number(hotel.taxRatePct ?? 0),
         cancellationPolicy: hotel.cancellationPolicy || null,
-        availableUnits: freeUnits,
+        availableUnits: null,
         bookingEligibility: 'REQUEST_TO_BOOK',
-        checkedAt: nowIso,
+        ...undated,
       });
     }
 
@@ -1995,32 +2047,32 @@ export const revalidateMarketplaceOffer = async (_req: any, res: Response) => {
       });
       if (!pkg) return res.status(404).json({ valid: false, error: 'Package offer is no longer active' });
       return res.json({
-        valid: units === null || units >= quantity,
+        valid: true,
         offerId,
         priceInr: Number(pkg.price),
         taxRatePct: Number(pkg.taxRatePct ?? 0),
         cancellationPolicy: pkg.cancellationPolicy || null,
         availableUnits: null,
         bookingEligibility: 'REQUEST_TO_BOOK',
-        checkedAt: nowIso,
+        ...undated,
       });
     }
 
     if (sourceItemType === 'CAB') {
       const cab = await prisma.cab.findFirst({
         where: { id: sourceItemId, ...visibility, verificationStatus: 'APPROVED' },
-        select: { id: true, basePrice: true },
+        select: { id: true, basePrice: true, capacity: true },
       });
       if (!cab) return res.status(404).json({ valid: false, error: 'Vehicle offer is no longer active' });
       return res.json({
-        valid: units === null || units >= quantity,
+        valid: quantity===1 && (parsed.data.partySize ?? 1)<=cab.capacity,
         offerId,
         priceInr: Number(cab.basePrice),
         taxRatePct: 0,
         cancellationPolicy: null,
         availableUnits: null,
         bookingEligibility: 'REQUEST_TO_BOOK',
-        checkedAt: nowIso,
+        ...undated,
       });
     }
 
@@ -2029,21 +2081,21 @@ export const revalidateMarketplaceOffer = async (_req: any, res: Response) => {
       select: { id: true, basePrice: true, inventoryCount: true, blackoutDates:true,category:true },
     });
     if (!listing) return res.status(404).json({ valid: false, error: 'Listing offer is no longer active' });
-    if (['HOTEL','HOMESTAY'].includes(listing.category) && dates.length && !parsed.data.checkOut)
-      return res.status(400).json({valid:false,error:'Choose a check-out date.'});
     const inv = Number(listing.inventoryCount ?? 0);
-    const free = available('LISTING',listing.id,quantity,safeParseArray(listing.blackoutDates));
     return res.json({
-      valid: (free === null || free >= quantity) && (!['HOTEL','HOMESTAY'].includes(listing.category) || inv <= 0 || inv >= quantity),
+      valid: !['HOTEL','HOMESTAY'].includes(listing.category) || inv <= 0 || inv >= quantity,
       offerId,
       priceInr: Number(listing.basePrice),
       taxRatePct: 0,
       cancellationPolicy: null,
-      availableUnits: free,
+      availableUnits: null,
       bookingEligibility: 'REQUEST_TO_BOOK',
-      checkedAt: nowIso,
+      ...undated,
     });
   } catch (error: any) {
+    if (error instanceof InventoryForbiddenError) return res.status(404).json({valid:false,error:'Offer unavailable.'});
+    if (error instanceof InventoryConflictError) return res.status(409).json({
+      ...inventoryConflict(error),valid:false,canHold:false,availableUnits:0,lastVerifiedAt:null,checkedAt:new Date().toISOString()});
     console.error('[Marketplace:Revalidate] Failed:', error?.message || error);
     return res.status(500).json({ valid: false, error: 'Unable to revalidate offer right now' });
   }

@@ -17,6 +17,10 @@
   --dds-ink-muted: #5B635E;
   --dds-ink-stone: #737B76;
   --dds-ink-inverse: #FAF9F6;
+  /* Semantic text aliases for cross-portal compatibility */
+  --dds-text-primary: var(--dds-ink-primary);
+  --dds-text-secondary: var(--dds-ink-secondary);
+  --dds-text-muted: var(--dds-ink-muted);
 
   --dds-brand-primary: #163D32;
   --dds-brand-primary-hover: #0F2B23;
@@ -40,6 +44,14 @@
   --dds-status-danger-bg: #FEF2F2;
   --dds-status-info: #163D32;
   --dds-status-info-bg: #EDF4F1;
+  --dds-status-neutral: #4B5550;
+  --dds-status-neutral-bg: #F1F2F0;
+
+  /* Unified Typography Families */
+  --dds-font-sans: "Geist Variable", "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dds-font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
+  --dds-font-serif: "Instrument Serif", Georgia, serif;
+  --dds-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Fluid Typography Scale */
   --dds-text-hero: clamp(2.25rem, 4.2vw + 0.9rem, 4.5rem);
@@ -47,18 +59,36 @@
   --dds-text-h2: clamp(1.375rem, 1.5vw + 0.7rem, 2rem);
   --dds-text-h3: clamp(1.125rem, 0.8vw + 0.75rem, 1.375rem);
 
+  /* Spacing Rhythm */
+  --dds-space-page-x: clamp(1rem, 2.5vw, 2rem);
+  --dds-space-section: clamp(2.5rem, 5vw, 4.5rem);
+  --dds-space-card: 1.25rem;
+
+  /* Z-index Scale (eliminates portal stacking conflicts) */
+  --dds-z-base: 0;
+  --dds-z-sticky: 20;
+  --dds-z-header: 30;
+  --dds-z-nav: 40;
+  --dds-z-drawer: 50;
+  --dds-z-modal: 60;
+  --dds-z-popover: 70;
+  --dds-z-toast: 80;
+
   /* Radii & Elevations */
   --dds-radius-sm: 0.375rem;
   --dds-radius-md: 0.75rem;
   --dds-radius-lg: 1rem;
+  --dds-radius-xl: 1.25rem;
   --dds-shadow-flat: none;
   --dds-shadow-raised: 0 1px 2px rgba(16, 23, 20, 0.04), 0 8px 24px -8px rgba(16, 23, 20, 0.08);
   --dds-shadow-floating: 0 16px 40px -12px rgba(16, 23, 20, 0.16), 0 0 0 1px rgba(16, 23, 20, 0.06);
 
-  /* Motion */
+  /* Motion (150-300ms GPU-friendly) */
   --dds-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --dds-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --dds-duration-fast: 150ms;
   --dds-duration-normal: 220ms;
+  --dds-duration-slow: 280ms;
 }
 
 .dark {
@@ -74,6 +104,9 @@
   --dds-ink-muted: #A5AEA9;
   --dds-ink-stone: #8C9590;
   --dds-ink-inverse: #101714;
+  --dds-text-primary: var(--dds-ink-primary);
+  --dds-text-secondary: var(--dds-ink-secondary);
+  --dds-text-muted: var(--dds-ink-muted);
 
   --dds-brand-primary: #2A6B57;
   --dds-brand-primary-hover: #35836B;
@@ -97,6 +130,8 @@
   --dds-status-danger-bg: rgba(185, 28, 28, 0.24);
   --dds-status-info: #6EE7B7;
   --dds-status-info-bg: rgba(22, 61, 50, 0.35);
+  --dds-status-neutral: #B8C0BC;
+  --dds-status-neutral-bg: rgba(250, 249, 246, 0.08);
 
   --dds-shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 28px -8px rgba(0, 0, 0, 0.45);
   --dds-shadow-floating: 0 20px 44px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(250, 249, 246, 0.12);
@@ -125,6 +160,40 @@
   transition-timing-function: var(--dds-ease-standard);
 }
 
+.dds-transition-fast {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: var(--dds-duration-fast);
+  transition-timing-function: var(--dds-ease-standard);
+}
+
+.dds-hover-lift {
+  transition: transform var(--dds-duration-normal) var(--dds-ease-standard), box-shadow var(--dds-duration-normal) var(--dds-ease-standard);
+}
+.dds-hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--dds-shadow-raised);
+}
+
+.dds-img-zoom {
+  transition: transform var(--dds-duration-slow) var(--dds-ease-standard);
+}
+.group:hover .dds-img-zoom {
+  transform: scale(1.035);
+}
+
+.dds-font-serif {
+  font-family: var(--dds-font-serif);
+}
+
+.dds-font-display {
+  font-family: var(--dds-font-display);
+  letter-spacing: -0.03em;
+}
+
+.dds-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 .dds-focus-ring:focus-visible {
   outline: 2px solid var(--dds-border-focus);
   outline-offset: 2px;
@@ -132,6 +201,19 @@
 
 .dds-hairline {
   border-color: var(--dds-border-subtle);
+}
+
+.dds-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--dds-z-header);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dds-hover-lift:hover,
+  .group:hover .dds-img-zoom {
+    transform: none;
+  }
 }
 
 @font-face {

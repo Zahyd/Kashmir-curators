@@ -31,19 +31,18 @@ import {
 } from '../types/driver';
 
 const DEFAULT_ADVISORY: HighwayAdvisory = {
-  location: 'Tangmarg — Gulmarg Road',
-  status: 'Snow Chains Recommended',
-  message: 'Sub-zero morning frost expected above 6,000 ft. Anti-skid chains required for Gulmarg sector.',
-  snowChainsMandatory: true,
-  tempC: -1,
+  location: 'Corridor status unavailable',
+  status: 'Unverified',
+  message: 'No live road advisory is loaded yet. Verify mountain-pass conditions with dispatch before departure.',
+  snowChainsMandatory: false,
 };
 
 const EMPTY_EARNINGS: DriverEarnings = {
   todayTotal: 0,
   tripsCount: 0,
   onlineHours: '0.0 hrs',
-  acceptanceRate: 96,
-  upiId: 'kashmir.driver@okaxis',
+  acceptanceRate: 0,
+  upiId: '',
   availableBalance: 0,
   lifetimeTotal: 0,
   lifetimeTrips: 0,

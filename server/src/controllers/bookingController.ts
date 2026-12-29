@@ -2,6 +2,10 @@ import prisma from '../lib/prisma';
 import { Request, Response } from 'express';
 import { withStrictTenantScope, withTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { cancelMarketplaceBooking, MarketplaceBookingConflict, marketplaceReference, paymentReviewIds } from '../services/marketplace/checkout';
+import { DAY, IST_OFFSET, inventoryConflict, InventoryConflictError, normalizeUtcDate } from '../lib/inventoryExchange';
+import { cancelDispatch } from '../lib/inventoryCommitments';
+import type { Booking, Prisma } from '@prisma/client';
+import { lookupAvailability } from '../services/marketplace/availability';
 
 export const getAllBookings = async (req: any, res: Response) => {
   try {
@@ -31,25 +35,33 @@ export const getAllBookings = async (req: any, res: Response) => {
   }
 };
 
-const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
+function packageTransfers(booking:Booking) {
+  return {userId:booking.userId,organizationId:booking.organizationId,type:'cab',totalAmount:0,
+    details:{contains:`"parentPackageBookingId":"${booking.id}"`}};
+}
+
+async function linkedDispatches(tx:Prisma.TransactionClient, booking:Booking) {
+  const children = booking.type==='package' ? await tx.booking.findMany({where:packageTransfers(booking),select:{id:true}}) : [];
+  const trips = await tx.cabReservation.findMany({where:{
+    bookingId:{in:[booking.id,...children.map(c=>c.id)]},userId:booking.userId,
+    status:{notIn:['CANCELLED','EXPIRED']},
+  },orderBy:{id:'asc'}});
+  return {children,trips};
+}
+
+const autoGenerateCabForPackageBooking = async (packageBooking: Booking) => {
   try {
     if (packageBooking.type !== 'package') return;
 
     // Check if cab booking already exists for this package booking
-    const existingCabBooking = await prisma.booking.findFirst({
-      where: {
-        type: 'cab',
-        details: {
-          contains: `"parentPackageBookingId":"${packageBooking.id}"`
-        }
-      }
-    });
+    const existingCabBooking = await prisma.booking.findFirst({where:packageTransfers(packageBooking)});
 
     if (existingCabBooking) return;
 
     // Create the automatically generated cab booking
     const ref = `KC-CAB-AUTO-${Math.floor(100000 + Math.random() * 900000)}`;
-    const bookingDateStr = packageBooking.bookingDate.toISOString().split('T')[0];
+    const serviceDay = normalizeUtcDate(packageBooking.bookingDate);
+    const bookingDateStr = serviceDay.toISOString().slice(0,10);
 
     // Find first active approved cab available on bookingDate within tenant or marketplace-shared pool
     const candidateCabs = await prisma.cab.findMany({
@@ -76,24 +88,15 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
       take: 15,
     });
 
-    const dayStart = new Date(`${bookingDateStr}T00:00:00.000Z`);
-    const dayEnd = new Date(`${bookingDateStr}T23:59:59.999Z`);
-    let defaultCab: any = null;
-    for (const candidate of candidateCabs) {
-      const busy = await prisma.cabReservation.findFirst({
-        where: {
-          cabId: candidate.id,
-          status: { notIn: ['CANCELLED', 'COMPLETED'] },
-          startDate: { lt: dayEnd },
-          endDate: { gt: dayStart },
-        },
-        select: { id: true },
-      });
-      if (!busy) {
-        defaultCab = candidate;
-        break;
-      }
-    }
+    let partySize = 2;
+    try {
+      const details = JSON.parse(packageBooking.details);
+      const count = Number(details.travelersCount ?? details.partySize ?? details.travelers ??
+        (Number(details.adultsCount ?? details.adults ?? 2) + Number(details.childrenCount ?? details.children ?? 0)));
+      if (Number.isSafeInteger(count) && count>0) partySize = count;
+    } catch { /* Legacy notes can be plain text. */ }
+    const available = await lookupAvailability([serviceDay],candidateCabs.map(c=>['CAB',c.id]),{partySize});
+    const defaultCab = candidateCabs.find(c=>c.capacity>=partySize && available('CAB',c.id,1)===1);
 
     const cabDetails = {
       pickupLocation: 'Srinagar Airport (SXR)',
@@ -111,8 +114,8 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
         cabType: defaultCab.type,
         ownership: defaultCab.ownership || 'COMPANY',
         registrationNo: defaultCab.plateNumber || '',
-        driverName: defaultCab.driverProfile?.user?.name || defaultCab.driverName || '',
-        driverPhone: defaultCab.driverProfile?.user?.phone || defaultCab.driverPhone || '',
+        driverName: defaultCab.driverProfile?.user?.name || '',
+        driverPhone: defaultCab.driverProfile?.user?.phone || '',
         pickupDateTime: `${bookingDateStr}T10:00`,
         dropDateTime: `${bookingDateStr}T18:00`,
         pickupLocation: 'Srinagar Airport (SXR)',
@@ -136,7 +139,11 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
       } : undefined
     };
 
-    const createdCabBooking = await prisma.booking.create({
+    await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id=${packageBooking.id} FOR UPDATE`;
+    if (!await tx.booking.findFirst({where:{id:packageBooking.id,status:'confirmed',updatedAt:packageBooking.updatedAt}}) ||
+        await tx.booking.findFirst({where:packageTransfers(packageBooking)})) return;
+    const createdCabBooking = await tx.booking.create({
       data: {
         userId: packageBooking.userId,
         organizationId: packageBooking.organizationId || null,
@@ -145,32 +152,35 @@ const autoGenerateCabForPackageBooking = async (packageBooking: any) => {
         bookingDate: packageBooking.bookingDate,
         totalAmount: 0, // Package-inclusive
         details: JSON.stringify(cabDetails),
-        status: 'confirmed'
+        status: defaultCab ? 'confirmed' : 'pending'
       }
     });
 
     if (defaultCab) {
-      await (prisma as any).cabReservation.create({
+      await tx.cabReservation.create({
         data: {
           bookingId: createdCabBooking.id,
+          travelersCount:partySize,
+          tripType:'package',
           userId: packageBooking.userId,
           organizationId: packageBooking.organizationId || defaultCab.organizationId || null,
           cabId: defaultCab.id,
           driverProfileId: defaultCab.driverProfileId || null,
-          driverName: defaultCab.driverProfile?.user?.name || defaultCab.driverName || 'Pending Chauffeur Assignment',
-          driverPhone: defaultCab.driverProfile?.user?.phone || defaultCab.driverPhone || null,
+          driverName: defaultCab.driverProfile?.user?.name || 'Pending Chauffeur Assignment',
+          driverPhone: defaultCab.driverProfile?.user?.phone || null,
           vehicleRegNo: defaultCab.plateNumber || null,
           pickupLocation: 'Srinagar Airport (SXR)',
           dropLocation: 'Srinagar Hotel / Resort',
-          startDate: new Date(bookingDateStr),
-          endDate: new Date(bookingDateStr),
+          startDate: new Date(+serviceDay-IST_OFFSET),
+          endDate: new Date(+serviceDay-IST_OFFSET+DAY),
           status: defaultCab.driverProfileId ? 'ALLOCATED' : 'PENDING_DISPATCH',
           contractRate: defaultCab.basePrice || 0,
           totalCost: defaultCab.basePrice || 0,
           voucherReference: `KC-PKGCAB-${createdCabBooking.id.slice(-6).toUpperCase()}`,
         }
-      }).catch((e: any) => console.warn('[Package-to-Cab] CabReservation skipped:', e?.message));
+      });
     }
+    });
 
     console.log(`[Package-to-Cab Automation] Generated cab transfer for package booking ${packageBooking.id}`);
   } catch (error: any) {
@@ -371,7 +381,20 @@ export const updateBookingStatus = async (req: any, res: Response) => {
     }
     const booking = reference
       ? await prisma.booking.findUnique({ where: { id }, include })
-      : await prisma.booking.update({ where: { id }, data: updateData, include });
+      : await prisma.$transaction(async tx=>{
+          const updated = await tx.booking.update({where:{id,updatedAt:existing.updatedAt},data:updateData,include});
+          if (String(status).toLowerCase()==='cancelled' || bookingDate!==undefined) {
+            const {children,trips} = await linkedDispatches(tx,existing);
+            if (String(status).toLowerCase()==='cancelled') {
+              for (const trip of trips) await cancelDispatch(tx,trip);
+              if (children.length) await tx.booking.updateMany({where:{id:{in:children.map(c=>c.id)},status:{in:['confirmed','pending']}},
+                data:{status:'cancelled',stage:'CANCELLED'}});
+            } else if (trips.length && +updated.bookingDate!==+existing.bookingDate) {
+              throw new InventoryConflictError('Reschedule the assigned vehicle with dispatch first.');
+            }
+          }
+          return updated;
+        });
     if (!booking) return res.status(404).json({ error: 'Booking not found' });
 
     // Auto-generate cab for confirmed package booking
@@ -423,6 +446,8 @@ export const updateBookingStatus = async (req: any, res: Response) => {
     res.json(parsedBooking);
   } catch (error) {
     if (error instanceof MarketplaceBookingConflict) return res.status(409).json({ error: error.message });
+    if (error instanceof InventoryConflictError) return res.status(409).json(inventoryConflict(error));
+    if ((error as any).code==='P2025') return res.status(409).json({error:'The booking changed. Refresh before updating.'});
     console.error('Failed to update booking:', error);
     res.status(500).json({ error: 'Failed to update booking' });
   }
@@ -443,12 +468,16 @@ export const deleteBooking = async (req: any, res: Response) => {
       return res.status(409).json({ error: 'Cancel the booking to preserve its payment record.' });
     }
 
-    const booking = await prisma.booking.delete({
-      where: { id: id as string }
+    const booking = await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "Booking" WHERE id=${existing.id} FOR UPDATE`;
+      const {children,trips} = await linkedDispatches(tx,existing);
+      if (children.length || trips.length) throw new InventoryConflictError('Retain the booking for the assigned vehicle.');
+      return tx.booking.delete({where:{id:existing.id,updatedAt:existing.updatedAt}});
     });
 
     res.json({ message: 'Booking deleted successfully', booking });
   } catch (error) {
+    if (error instanceof InventoryConflictError) return res.status(409).json(inventoryConflict(error));
     console.error('Failed to delete booking:', error);
     res.status(500).json({ error: 'Failed to delete booking' });
   }

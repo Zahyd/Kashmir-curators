@@ -68,9 +68,11 @@ interface MenuItem {
 const allMenuItems: MenuItem[] = [
   // Operations & Radar
   { id: 'dashboard', label: 'Executive Deck', icon: LayoutDashboard, category: 'OPERATIONS & RADAR' },
-  { id: 'attendance', label: 'Employee Attendance & Presence', icon: UserCheck, badge: 'Live', category: 'OPERATIONS & RADAR' },
-  { id: 'disruptions', label: 'Disruptions & Safety', icon: ShieldAlert, badge: 'Live', category: 'OPERATIONS & RADAR' },
-  { id: 'inquiries', label: 'Trip Inquiries', icon: MessageSquare, badge: 'New', category: 'OPERATIONS & RADAR' },
+  { id: 'inventory', label: 'Inventory Exchange', icon: CalendarCheck, category: 'OPERATIONS & RADAR' },
+  { id: 'continuity', label: 'Trip Continuity', icon: ShieldAlert, category: 'OPERATIONS & RADAR' },
+  { id: 'attendance', label: 'Employee Attendance & Presence', icon: UserCheck, category: 'OPERATIONS & RADAR' },
+  { id: 'disruptions', label: 'Disruptions & Safety', icon: ShieldAlert, category: 'OPERATIONS & RADAR' },
+  { id: 'inquiries', label: 'Trip Inquiries', icon: MessageSquare, category: 'OPERATIONS & RADAR' },
   { id: 'reservations', label: 'Hotel Reservations', icon: CalendarCheck, category: 'OPERATIONS & RADAR' },
   { id: 'bookings', label: 'Bookings Engine', icon: Package, category: 'OPERATIONS & RADAR' },
 

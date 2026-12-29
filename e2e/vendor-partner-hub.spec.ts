@@ -59,8 +59,9 @@ test.describe('Kashmir Curators Partner Hub (/vendor) E2E (Desktop & Mobile)', (
     // Verify authentic bundled Kashmir photograph loads cleanly on desktop
     const photo = page.locator('aside img');
     await expect(photo).toBeVisible();
-    const imgLoaded = await photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
-    expect(imgLoaded).toBe(true);
+    await expect
+      .poll(() => photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+      .toBe(true);
 
     // Toggle between Daylight Mode and Night Mode via the Navbar preferences menu
     const prefsMenu = page.getByRole('button', { name: /Language & display currency/i });

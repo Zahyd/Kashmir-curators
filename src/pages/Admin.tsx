@@ -56,6 +56,10 @@ const CMSJourney = lazy(() => import('@/components/admin/CMSJourney'));
 const CMSProfile = lazy(() => import('@/components/admin/CMSProfile'));
 const CMSReservations = lazy(() => import('@/components/admin/CMSReservations'));
 const CMSDisruptions = lazy(() => import('@/components/admin/CMSDisruptions'));
+const CMSInventory = lazy(() => import('@/components/admin/CMSInventory'));
+const TripContinuityCenter = lazy(() =>
+  import('@/modules/continuity/TripContinuityCenter').then((m) => ({ default: m.TripContinuityCenter }))
+);
 const CMSPageBuilder = lazy(() => import('@/components/admin/CMSPageBuilder'));
 const CMSMarketplaceCollections = lazy(() => import('@/components/admin/CMSMarketplaceCollections'));
 const CMSDestinations = lazy(() => import('@/components/admin/CMSDestinations'));
@@ -204,6 +208,8 @@ export default function Admin() {
           />
         );
 
+      case 'inventory': return <div className="animate-in fade-in duration-300"><CMSInventory /></div>;
+      case 'continuity': return <div className="animate-in fade-in duration-300"><TripContinuityCenter mode="admin" /></div>;
       case 'disruptions': return <div className="animate-in fade-in duration-300"><CMSDisruptions /></div>;
       case 'attendance': return <div className="animate-in fade-in duration-300"><CMSAttendance /></div>;
       case 'inquiries': return <div className="animate-in fade-in duration-300"><CMSInquiries /></div>;

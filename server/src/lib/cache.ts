@@ -72,6 +72,7 @@ class CacheService {
 }
 
 export const appCache = new CacheService();
+export const invalidateMarketplaceMetrics = () => appCache.invalidatePattern('market-metrics:');
 
 /**
  * Express middleware to cache GET responses

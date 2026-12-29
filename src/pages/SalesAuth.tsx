@@ -1,111 +1,53 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-  Shield, Key, Loader2, AlertCircle, ArrowRight, Sparkles, 
-  Users, TrendingUp, CheckCircle2, Lock, ShieldCheck, Compass, 
-  Layers, BarChart3, Building2, ChevronRight, RefreshCw, Zap
+import {
+  Key,
+  Loader2,
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft,
+  Lock,
+  ShieldCheck,
+  RefreshCw,
+  CheckCircle2,
+  WifiOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { useTeamAuth, ROLE_LABELS, ROLE_COLORS, TeamRole } from '@/contexts/TeamAuthContext';
-import { canAccessAdminDashboard, canAccessSalesPortal, getPortalDestinationForRole, isB2BAgentRole } from '@/lib/rbac';
+import { useTeamAuth } from '@/contexts/TeamAuthContext';
+import {
+  canAccessAdminDashboard,
+  canAccessSalesPortal,
+  getPortalDestinationForRole,
+  isB2BAgentRole,
+} from '@/lib/rbac';
 import { SOCKET_URL } from '@/lib/api';
 import { Logo } from '@/components/ui/Logo';
+import SeoMeta from '@/components/SeoMeta';
+import '@/styles/workspace-os.css';
 
-interface RolePreset {
-  code: string;
-  role: TeamRole;
-  title: string;
-  badge: string;
-  description: string;
-  icon: any;
-  destination: string;
-  color: string;
-}
-
-const ROLE_PRESETS: RolePreset[] = [
-  {
-    code: 'ADMIN001',
-    role: 'admin',
-    title: 'Director Command Deck',
-    badge: 'Super Admin',
-    description: 'Full system control, CMS Page Builder, fiscal intelligence & operational telemetry.',
-    icon: Shield,
-    destination: '/admin',
-    color: 'from-amber-500/20 to-yellow-500/10 border-amber-400/30 text-amber-300'
-  },
-  {
-    code: 'OPS001',
-    role: 'operations',
-    title: 'Ground Operations Hub',
-    badge: 'Operations',
-    description: 'Transit corridor radar, road status, lead dispatch, hotel dues & cab fleet.',
-    icon: Compass,
-    destination: '/admin',
-    color: 'from-blue-500/20 to-cyan-500/10 border-blue-400/30 text-blue-300'
-  },
-  {
-    code: 'SALES001',
-    role: 'sales',
-    title: 'Private Client Concierge',
-    badge: 'Sales Portal',
-    description: 'High-value customer pipeline, custom itinerary architect, quote generator & CRM.',
-    icon: Zap,
-    destination: '/sales/portal',
-    color: 'from-emerald-500/20 to-teal-500/10 border-emerald-400/30 text-emerald-300'
-  },
-  {
-    code: 'MKT001',
-    role: 'marketing',
-    title: 'Editorial & Atelier CMS',
-    badge: 'Marketing',
-    description: 'Visual Page Builder, destinations grid, experiences, testimonials & SEO suite.',
-    icon: Layers,
-    destination: '/admin',
-    color: 'from-purple-500/20 to-pink-500/10 border-purple-400/30 text-purple-300'
-  },
-  {
-    code: 'FIN001',
-    role: 'finance',
-    title: 'Fiscal Audit & Revenue Intel',
-    badge: 'Finance',
-    description: 'Revenue forecasting, payment gateways, coupon redemption & audit logs.',
-    icon: BarChart3,
-    destination: '/admin',
-    color: 'from-cyan-500/20 to-blue-500/10 border-cyan-400/30 text-cyan-300'
-  }
-];
+type GatewayStatus = 'untested' | 'checking' | 'online' | 'degraded' | 'offline';
 
 export default function SalesAuth() {
   const navigate = useNavigate();
   const { teamUser, isTeamAuthenticated, teamSendOtp, teamVerifyOtp, teamLogout } = useTeamAuth();
-  const [employeeCode, setEmployeeCode] = useState('ADMIN001');
+  const [employeeCode, setEmployeeCode] = useState('');
   const [otp, setOtp] = useState('');
   const [isOtpSent, setIsOtpSent] = useState(false);
-  const [maskedPhone, setMaskedPhone] = useState('');
+  const [maskedContact, setMaskedContact] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
-  const [selectedRolePreset, setSelectedRolePreset] = useState<RolePreset | null>(ROLE_PRESETS[0]);
-  const [activeTab, setActiveTab] = useState<'presets' | 'custom'>('presets');
   const [resendCooldown, setResendCooldown] = useState(0);
-
-  // Google workspace login states
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
-  const [selectedGoogleEmail, setSelectedGoogleEmail] = useState('');
-
-  // Diagnostic state
-  const [diagnosticsRunning, setDiagnosticsRunning] = useState(false);
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatus>('untested');
+  const [gatewayLatencyMs, setGatewayLatencyMs] = useState<number | null>(null);
 
   useEffect(() => {
-    let timer: any;
-    if (resendCooldown > 0) {
-      timer = setTimeout(() => setResendCooldown(resendCooldown - 1), 1000);
-    }
-    return () => clearTimeout(timer);
+    if (resendCooldown <= 0) return;
+    const timer = window.setTimeout(() => setResendCooldown((prev) => Math.max(0, prev - 1)), 1000);
+    return () => window.clearTimeout(timer);
   }, [resendCooldown]);
 
   useEffect(() => {
@@ -114,8 +56,8 @@ export default function SalesAuth() {
         navigate(getPortalDestinationForRole(teamUser.role), { replace: true });
       } else {
         const msg = isB2BAgentRole(teamUser.role)
-          ? "B2B Partner ('agent') accounts cannot access the Admin or Sales Terminal. Please sign in via /agent."
-          : `Access Denied: Account role '${teamUser.role}' is not authorized for the Staff Command Terminal.`;
+          ? 'B2B partner accounts cannot enter the staff terminal. Please sign in at /agent.'
+          : `Account role '${teamUser.role}' is not authorized for the staff terminal.`;
         setError(msg);
         toast.error(msg);
         teamLogout();
@@ -123,424 +65,181 @@ export default function SalesAuth() {
     }
   }, [isTeamAuthenticated, teamUser, navigate, teamLogout]);
 
-  const handleSelectRolePreset = (preset: RolePreset) => {
-    setSelectedRolePreset(preset);
-    setEmployeeCode(preset.code);
-    setError('');
-  };
-
-  const handleSelectGoogleAccount = async (account: { name: string; email: string; code: string }) => {
-    setSelectedGoogleEmail(account.email);
-    setGoogleLoading(true);
-    
-    // Luxury workspace handshaking simulation
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    
-    const result = await teamSendOtp(account.code);
-    
-    if (result.success) {
-      toast.success(`Google Workspace verified. Real-time OTP dispatched.`);
-      setEmployeeCode(account.code);
-      setIsOtpSent(true);
-      setMaskedPhone(result.phone || '');
-      setShowGoogleModal(false);
-      setResendCooldown(30);
-    } else {
-      setError(result.error || 'Google Workspace auth failed');
-      toast.error('Workspace verification failed');
-    }
-    
-    setGoogleLoading(false);
-    setSelectedGoogleEmail('');
-  };
-
-  const handleLogin = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!employeeCode.trim()) {
-      setError('Employee identification code is required');
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = employeeCode.trim().toUpperCase();
+    if (!cleanCode) {
+      setError('Enter your assigned employee ID code.');
       return;
     }
 
     setIsProcessing(true);
     setError('');
 
-    const sleepTimeoutId = setTimeout(() => {
-      toast.info('Connecting to secure cloud node. This first request may take a few moments...', {
-        duration: 8000,
-        icon: '⏳'
+    const slowNotice = window.setTimeout(() => {
+      toast.info('Connecting to authentication service. The first request may take a moment…', {
+        duration: 6000,
       });
     }, 4000);
 
-    if (!isOtpSent) {
-      // Step 1: Send OTP
-      const result = await teamSendOtp(employeeCode);
-
-      if (result.success) {
-        setIsOtpSent(true);
-        setMaskedPhone(result.phone || '');
-        setResendCooldown(30);
-        toast.success('Security verification code dispatched via email.');
+    try {
+      if (!isOtpSent) {
+        const result = await teamSendOtp(cleanCode);
+        if (result.success) {
+          setEmployeeCode(cleanCode);
+          setIsOtpSent(true);
+          setMaskedContact(result.phone || '');
+          setResendCooldown(30);
+          toast.success('Verification code sent to your registered staff email.');
+        } else {
+          setError(result.error || 'Could not send verification code. Confirm your employee ID.');
+        }
       } else {
-        setError(result.error || 'Authentication server unreachable');
-        toast.error('Identity Verification Failed');
+        const cleanOtp = otp.replace(/\D/g, '');
+        if (cleanOtp.length < 4) {
+          setError('Enter the verification code sent to your registered email.');
+          return;
+        }
+        const result = await teamVerifyOtp(cleanCode, cleanOtp);
+        if (result.success) {
+          toast.success('Staff session verified.');
+        } else {
+          setError(result.error || 'Invalid or expired verification code.');
+        }
       }
-    } else {
-      // Step 2: Verify OTP
-      if (!otp.trim()) {
-        setError('Verification OTP is required');
-        clearTimeout(sleepTimeoutId);
-        setIsProcessing(false);
-        return;
-      }
-
-      const result = await teamVerifyOtp(employeeCode, otp);
-
-      if (result.success) {
-        toast.success(`Welcome to The Kashmir Curators Command Center`);
-      } else {
-        setError(result.error || 'Invalid or expired OTP code');
-        toast.error('Identity Verification Failed');
-      }
+    } finally {
+      window.clearTimeout(slowNotice);
+      setIsProcessing(false);
     }
-
-    clearTimeout(sleepTimeoutId);
-    setIsProcessing(false);
   };
 
   const handleResendOtp = async () => {
     if (resendCooldown > 0 || isProcessing) return;
     setIsProcessing(true);
     setError('');
-    const result = await teamSendOtp(employeeCode);
-    setIsProcessing(false);
-    if (result.success) {
-      setMaskedPhone(result.phone || '');
-      setResendCooldown(30);
-      toast.success('New verification code dispatched via email.');
-    } else {
-      setError('Failed to resend code');
+    try {
+      const result = await teamSendOtp(employeeCode.trim().toUpperCase());
+      if (result.success) {
+        setMaskedContact(result.phone || '');
+        setResendCooldown(30);
+        toast.success('New verification code sent.');
+      } else {
+        setError(result.error || 'Unable to resend code right now.');
+      }
+    } finally {
+      setIsProcessing(false);
     }
   };
 
   const runDiagnostics = async () => {
-    setDiagnosticsRunning(true);
-    const start = Date.now();
+    setGatewayStatus('checking');
+    const started = Date.now();
     try {
-      const res = await fetch(`${SOCKET_URL}/health-check`);
-      const dbRes = await fetch(`${SOCKET_URL}/db-check`);
-      const duration = Date.now() - start;
-      
-      if (res.ok && dbRes.ok) {
-        toast.success(`Full Ground OS Active: Render Gateway & Neon DB Online (${duration}ms)`);
-      } else if (res.ok) {
-        toast.warning(`Gateway Online (${duration}ms), Neon DB syncing...`);
+      const [healthRes, dbRes] = await Promise.all([
+        fetch(`${SOCKET_URL}/health-check`),
+        fetch(`${SOCKET_URL}/db-check`),
+      ]);
+      setGatewayLatencyMs(Math.max(1, Date.now() - started));
+      if (healthRes.ok && dbRes.ok) {
+        setGatewayStatus('online');
+      } else if (healthRes.ok) {
+        setGatewayStatus('degraded');
       } else {
-        throw new Error();
+        setGatewayStatus('offline');
       }
-    } catch (e) {
-      toast.error('Gateway Unreachable. Backend warming up on Render.');
-    } finally {
-      setDiagnosticsRunning(false);
+    } catch {
+      setGatewayLatencyMs(null);
+      setGatewayStatus('offline');
     }
   };
 
   return (
-    <div className="min-h-screen relative flex flex-col items-center justify-between p-4 sm:p-6 md:p-10 bg-[#090F0D] text-[#FAF9F6] selection:bg-[#C68B3C]/30 selection:text-[#F3D29D] overflow-x-hidden font-sans dds-os-grid-bg">
+    <div className="ws-shell min-h-[100dvh] flex flex-col justify-between p-4 sm:p-6 lg:p-10">
+      <SeoMeta
+        title="Staff Sign In | Kashmir Curators"
+        description="Authorized staff authentication using employee ID and one-time email verification."
+      />
 
-      {/* Top Header Bar */}
-      <header className="w-full max-w-6xl mx-auto flex items-center justify-between py-2 sm:py-4 relative z-20">
-        <Link 
-          to="/" 
-          className="flex items-center gap-3 p-2 rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#C68B3C]/40 hover:bg-white/[0.06] transition-colors group"
+      <header className="w-full max-w-5xl mx-auto flex items-center justify-between gap-4 py-2">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-3 rounded-xl px-2 py-1.5 dds-focus-ring hover:bg-[var(--ws-surface-soft)] dds-transition-fast"
         >
-          <Logo isDarkBg={true} className="h-8 sm:h-9 w-auto" />
-          <div className="hidden sm:flex flex-col border-l border-white/10 pl-3">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#FAF9F6]">Curators Command</span>
-            <span className="text-[9px] font-medium uppercase tracking-widest text-[#E4B169]">Atelier Operations</span>
-          </div>
+          <Logo className="h-8 w-auto" />
+          <span className="hidden sm:inline border-l border-[var(--ws-border-strong)] pl-3 text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--ws-ink-muted)]">
+            Staff Terminal
+          </span>
         </Link>
 
-        <div className="flex items-center gap-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#163D32]/35 border border-[#163D32] text-[10px] font-semibold uppercase tracking-widest text-emerald-200">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="hidden sm:inline">GROUND GATEWAY ACTIVE</span>
-            <span className="sm:hidden">ACTIVE</span>
-          </div>
-          <Link 
-            to="/" 
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 hover:border-[#C68B3C]/40 hover:bg-white/[0.08] text-[10px] font-semibold uppercase tracking-widest text-white/80 hover:text-white transition-colors group"
-          >
-            <span>Live Sanctuary</span>
-            <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-[#E4B169]" />
-          </Link>
-        </div>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-soft)] dds-transition-fast dds-focus-ring"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Back to marketplace</span>
+        </Link>
       </header>
 
-      {/* Central Command Access Module */}
-      <main className="w-full max-w-4xl mx-auto my-auto py-8 relative z-20">
-        
-        {/* Terminal Header Info */}
-        <div className="text-center mb-8 sm:mb-10 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#163D32]/35 border border-[#C68B3C]/35 text-[#E4B169] text-[10px] font-semibold uppercase tracking-[0.22em]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#E4B169]" />
-            <span>Restricted Ground Operations Node</span>
+      <main id="main-content" className="w-full max-w-md mx-auto my-8 space-y-6">
+        <div className="text-center space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] px-3 py-1 text-[11px] font-mono uppercase tracking-[0.14em] text-[var(--ws-gold-ink)]">
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Authorized Personnel Only</span>
           </div>
-          <h1 className="dds-os-display text-4xl sm:text-5xl text-[#FAF9F6] uppercase leading-[0.96]">
-            Curators <span className="text-[#E4B169]">Terminal</span>
+          <h1 className="ws-display text-3xl sm:text-4xl font-bold text-[var(--ws-ink)] tracking-tight">
+            Operations <span className="ws-serif font-normal text-[var(--ws-pine)]">sign in.</span>
           </h1>
-          <p className="text-white/65 text-xs sm:text-sm max-w-lg mx-auto font-normal leading-relaxed">
-            Role-governed executive access for Kashmir Curators Directors, Operations Managers, Sales Concierges, and Editors.
+          <p className="text-sm text-[var(--ws-ink-muted)] leading-relaxed">
+            Sign in with your assigned employee ID and the one-time verification code sent to your registered email.
           </p>
         </div>
 
-        {/* Master Login Terminal Card */}
-        <div className="bg-[#101916] border border-white/15 p-6 sm:p-10 rounded-2xl relative overflow-hidden">
-          {/* Top Saffron Horizon Line */}
-          <div className="absolute top-0 left-0 right-0 h-[2px] bg-[#C68B3C]" />
-          
+        <form onSubmit={handleSubmit} className="ws-card p-6 sm:p-7 space-y-5" noValidate>
           {!isOtpSent ? (
-            <div className="space-y-8">
-              
-              {/* Navigation Segment Tabs */}
-              <div className="flex p-1.5 rounded-xl bg-[#101714] border border-white/10 max-w-md mx-auto">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('presets')}
-                  className={cn(
-                    "flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-2",
-                    activeTab === 'presets'
-                      ? "bg-[#C68B3C] text-[#101714] font-bold"
-                      : "text-white/60 hover:text-white hover:bg-white/[0.04]"
-                  )}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Executive Presets</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('custom')}
-                  className={cn(
-                    "flex-1 py-2.5 px-4 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors flex items-center justify-center gap-2",
-                    activeTab === 'custom'
-                      ? "bg-[#C68B3C] text-[#101714] font-bold"
-                      : "text-white/60 hover:text-white hover:bg-white/[0.04]"
-                  )}
-                >
-                  <Key className="w-3.5 h-3.5" />
-                  <span>Manual Passkey</span>
-                </button>
+            <div className="space-y-2">
+              <Label htmlFor="staff-employee-code" className="text-xs font-semibold text-[var(--ws-ink)]">
+                Employee ID
+              </Label>
+              <div className="relative">
+                <Key
+                  className="w-4 h-4 text-[var(--ws-ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <Input
+                  id="staff-employee-code"
+                  name="employeeCode"
+                  type="text"
+                  autoComplete="username"
+                  spellCheck={false}
+                  placeholder="Enter your employee ID"
+                  value={employeeCode}
+                  onChange={(e) => {
+                    setEmployeeCode(e.target.value.toUpperCase());
+                    if (error) setError('');
+                  }}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'staff-auth-error' : 'staff-auth-hint'}
+                  className="ws-input pl-10 font-mono uppercase tracking-wider"
+                />
               </div>
-
-              {/* TAB 1: EXECUTIVE ROLE PRESETS */}
-              {activeTab === 'presets' && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between px-1">
-                    <p className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-[#E4B169]">
-                      Select Your Operational Role
-                    </p>
-                    <span className="text-[10px] text-white/60 font-mono">
-                      Selected: <b className="text-white">{employeeCode}</b>
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {ROLE_PRESETS.map((preset) => {
-                      const isSelected = employeeCode === preset.code;
-                      const IconComponent = preset.icon;
-                      return (
-                        <div
-                          key={preset.code}
-                          onClick={() => handleSelectRolePreset(preset)}
-                          className={cn(
-                            "cursor-pointer p-4 rounded-xl border transition-colors flex flex-col justify-between gap-3 text-left relative overflow-hidden group/card",
-                            isSelected
-                              ? "bg-[#163D32]/40 border-[#C68B3C] shadow-sm ring-1 ring-[#C68B3C]/40"
-                              : "bg-[#101714]/60 border-white/10 hover:border-[#C68B3C]/40 hover:bg-white/[0.04]"
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className={cn(
-                              "w-10 h-10 rounded-lg flex items-center justify-center transition-colors",
-                              isSelected 
-                                ? "bg-[#C68B3C] text-[#101714]" 
-                                : "bg-white/5 text-[#E4B169] group-hover/card:bg-[#C68B3C]/20"
-                            )}>
-                              <IconComponent className="w-5 h-5" />
-                            </div>
-                            <Badge variant="outline" className={cn(
-                              "text-[9px] font-semibold uppercase tracking-wider rounded-md",
-                              isSelected ? "bg-[#C68B3C]/20 text-[#F3D29D] border-[#C68B3C]/40" : "bg-white/5 text-white/60 border-white/10"
-                            )}>
-                              {preset.badge}
-                            </Badge>
-                          </div>
-
-                          <div>
-                            <h4 className="text-sm font-semibold text-[#FAF9F6] group-hover/card:text-[#E4B169] transition-colors">
-                              {preset.title}
-                            </h4>
-                            <p className="text-[11px] text-white/60 line-clamp-2 mt-1 leading-relaxed">
-                              {preset.description}
-                            </p>
-                          </div>
-
-                          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-white/50">
-                            <span>CODE: <b className="text-[#FAF9F6]">{preset.code}</b></span>
-                            <ChevronRight className={cn(
-                              "w-3.5 h-3.5 transition-transform",
-                              isSelected ? "text-[#E4B169] translate-x-1" : "text-white/30 group-hover/card:translate-x-1"
-                            )} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* TAB 2: MANUAL PASSKEY */}
-              {activeTab === 'custom' && (
-                <div className="max-w-md mx-auto space-y-3">
-                  <label className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-[#E4B169] ml-1">
-                    Personnel Employee ID Code
-                  </label>
-                  <div className="relative group/input">
-                    <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/40 group-focus-within/input:text-[#E4B169] transition-colors" />
-                    <Input
-                      type="text"
-                      placeholder="e.g. ADMIN001, OPS001, SALES001"
-                      value={employeeCode}
-                      onChange={(e) => {
-                        setEmployeeCode(e.target.value.toUpperCase());
-                        setError('');
-                      }}
-                      className={cn(
-                        "pl-12 h-12 bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/35 rounded-xl text-base font-mono tracking-wider focus:border-[#E4B169] transition-colors",
-                        error && "border-rose-500"
-                      )}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {error && (
-                <div className="flex items-center justify-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs animate-in fade-in">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="space-y-4 pt-2">
-                <Button
-                  type="button"
-                  onClick={() => handleLogin()}
-                  disabled={isProcessing}
-                  className="w-full h-14 text-base font-bold uppercase tracking-wider rounded-xl bg-[#C68B3C] hover:bg-[#B0782F] text-[#101714] transition-colors shadow-sm relative overflow-hidden group/btn"
-                >
-                  {isProcessing ? (
-                    <div className="flex items-center gap-3">
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      <span>Authenticating Credentials...</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-center gap-2">
-                      <span>Access Operational Workspace</span>
-                      <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1.5 transition-transform" />
-                    </div>
-                  )}
-                </Button>
-
-                <p className="text-xs text-white/55 text-center pt-1">
-                  Enter your assigned Employee ID above to receive a one-time email verification code.
-                </p>
-              </div>
-
+              <p id="staff-auth-hint" className="text-xs text-[var(--ws-ink-muted)]">
+                No preset accounts are shown here. Contact your administrator if you need access.
+              </p>
             </div>
           ) : (
-            /* STEP 2: VERIFICATION OTP SCREEN */
-            <div className="max-w-md mx-auto space-y-6 animate-in fade-in duration-500">
-              
-              <div className="text-center space-y-2">
-                <div className="w-16 h-16 rounded-2xl bg-[#C68B3C]/15 border border-[#C68B3C]/35 text-[#E4B169] flex items-center justify-center mx-auto mb-4">
-                  <Lock className="w-8 h-8" />
-                </div>
-                <h3 className="dds-os-display text-2xl text-[#FAF9F6]">Identity Verification</h3>
-                <p className="text-xs text-white/60 leading-relaxed">
-                  Enter the 6-digit authentication security passkey dispatched to your registered address.
-                </p>
-              </div>
-
-              {/* Identity Capsule */}
-              <div className="p-4 rounded-xl bg-[#090F0D] border border-white/15 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#C68B3C]/15 border border-[#C68B3C]/35 flex items-center justify-center text-[#E4B169]">
-                    <Shield className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-[#FAF9F6] font-mono">{employeeCode}</p>
-                    <p className="text-[10px] text-white/55">Verified Staff Credentials</p>
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface-soft)] px-3.5 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Lock className="w-4 h-4 text-[var(--ws-pine)] shrink-0" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-mono font-semibold text-[var(--ws-ink)] truncate">
+                      {employeeCode}
+                    </p>
+                    <p className="text-[11px] text-[var(--ws-ink-muted)] truncate">
+                      {maskedContact ? `Code sent to ${maskedContact}` : 'Code sent to registered email'}
+                    </p>
                   </div>
                 </div>
-                {maskedPhone && (
-                  <span className="text-[10px] font-mono text-[#E4B169] bg-[#C68B3C]/15 px-2.5 py-1 rounded-md border border-[#C68B3C]/30">
-                    {maskedPhone}
-                  </span>
-                )}
-              </div>
-
-              {/* OTP Form Input */}
-              <div className="space-y-3">
-                <label className="text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-[#E4B169] ml-1">
-                  6-Digit Verification PIN
-                </label>
-                <div className="relative group/otp">
-                  <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-white/40 group-focus-within/otp:text-[#E4B169] transition-colors" />
-                  <Input
-                    type="text"
-                    maxLength={6}
-                    placeholder="• • • • • •"
-                    value={otp}
-                    onChange={(e) => {
-                      setOtp(e.target.value.replace(/\D/g, ''));
-                      setError('');
-                    }}
-                    className={cn(
-                      "pl-12 h-14 bg-[#090F0D] border-white/15 text-[#FAF9F6] placeholder:text-white/30 rounded-xl tracking-[0.4em] font-mono text-center text-2xl font-bold focus:border-[#E4B169]",
-                      error && "border-rose-500"
-                    )}
-                  />
-                </div>
-                {error && (
-                  <div className="flex items-center gap-2 text-red-400 text-xs mt-2 ml-1 animate-in fade-in">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    <span>{error}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Verify Button */}
-              <Button
-                type="button"
-                onClick={() => handleLogin()}
-                disabled={isProcessing}
-                className="w-full h-14 text-base font-bold uppercase tracking-wider rounded-xl bg-[#C68B3C] hover:bg-[#B0782F] text-[#101714] transition-colors shadow-sm"
-              >
-                {isProcessing ? (
-                  <div className="flex items-center gap-3">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span>Validating Passkey...</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center gap-2">
-                    <span>Confirm & Launch Terminal</span>
-                    <ArrowRight className="w-5 h-5" />
-                  </div>
-                )}
-              </Button>
-
-              {/* Footer Controls */}
-              <div className="flex items-center justify-between text-xs pt-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -548,56 +247,117 @@ export default function SalesAuth() {
                     setOtp('');
                     setError('');
                   }}
-                  className="text-white/40 hover:text-white transition-colors text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5"
+                  className="text-xs font-semibold text-[var(--ws-pine)] hover:underline dds-focus-ring rounded shrink-0"
                 >
-                  <ArrowRight className="w-3 h-3 rotate-180" /> Change Role / Code
-                </button>
-
-                <button
-                  type="button"
-                  disabled={resendCooldown > 0 || isProcessing}
-                  onClick={handleResendOtp}
-                  className={cn(
-                    "text-[10px] font-mono font-bold uppercase tracking-wider transition-colors",
-                    resendCooldown > 0
-                      ? "text-white/40 cursor-not-allowed"
-                      : "text-[#E4B169] hover:text-[#FAF9F6]"
-                  )}
-                >
-                  {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
+                  Change ID
                 </button>
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="staff-otp-code" className="text-xs font-semibold text-[var(--ws-ink)]">
+                  One-time verification code
+                </Label>
+                <Input
+                  id="staff-otp-code"
+                  name="otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="6-digit code"
+                  value={otp}
+                  onChange={(e) => {
+                    setOtp(e.target.value.replace(/\D/g, ''));
+                    if (error) setError('');
+                  }}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'staff-auth-error' : undefined}
+                  className="ws-input text-center font-mono text-xl font-bold tracking-[0.35em]"
+                />
+              </div>
             </div>
           )}
 
-        </div>
+          {error && (
+            <div
+              id="staff-auth-error"
+              role="alert"
+              className="rounded-xl border border-[var(--ws-err-ink)]/25 bg-[var(--ws-err-bg)] px-3.5 py-2.5 flex items-start gap-2 text-xs text-[var(--ws-err-ink)]"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        {/* Operational Diagnostics Telemetry Bar */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-white/[0.02] border border-white/5 text-[10px] text-white/40 font-mono">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span>Kashmir Curators Enterprise Management Platform • v4.2 Production</span>
+          <Button type="submit" disabled={isProcessing} className="ws-btn-primary w-full">
+            {isProcessing ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <span>{isOtpSent ? 'Verifying code…' : 'Sending verification code…'}</span>
+              </>
+            ) : (
+              <>
+                <span>{isOtpSent ? 'Verify & continue' : 'Send verification code'}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </>
+            )}
+          </Button>
+
+          {isOtpSent && (
+            <div className="text-center">
+              <button
+                type="button"
+                disabled={resendCooldown > 0 || isProcessing}
+                onClick={handleResendOtp}
+                className={cn(
+                  'text-xs font-medium dds-focus-ring rounded',
+                  resendCooldown > 0
+                    ? 'text-[var(--ws-ink-muted)] cursor-not-allowed'
+                    : 'text-[var(--ws-pine)] hover:underline'
+                )}
+              >
+                {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend verification code'}
+              </button>
+            </div>
+          )}
+        </form>
+
+        <div className="rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface)] px-4 py-3 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 min-w-0 text-[var(--ws-ink-muted)]">
+            {gatewayStatus === 'online' && <CheckCircle2 className="w-4 h-4 text-[var(--ws-ok-ink)] shrink-0" aria-hidden="true" />}
+            {gatewayStatus === 'degraded' && <AlertCircle className="w-4 h-4 text-[var(--ws-warn-ink)] shrink-0" aria-hidden="true" />}
+            {gatewayStatus === 'offline' && <WifiOff className="w-4 h-4 text-[var(--ws-err-ink)] shrink-0" aria-hidden="true" />}
+            <span className="truncate">
+              {gatewayStatus === 'untested' && 'API status not checked yet'}
+              {gatewayStatus === 'checking' && 'Checking API and database…'}
+              {gatewayStatus === 'online' && `API and database reachable${gatewayLatencyMs ? ` (${gatewayLatencyMs} ms)` : ''}`}
+              {gatewayStatus === 'degraded' && 'API reachable; database check reported an issue'}
+              {gatewayStatus === 'offline' && 'API unreachable right now'}
+            </span>
           </div>
-
           <button
             type="button"
             onClick={runDiagnostics}
-            disabled={diagnosticsRunning}
-            className="flex items-center gap-2 hover:text-[#E4B169] transition-colors uppercase tracking-widest font-bold"
+            disabled={gatewayStatus === 'checking'}
+            className="inline-flex items-center gap-1.5 font-semibold text-[var(--ws-pine)] hover:underline shrink-0 dds-focus-ring rounded disabled:opacity-60"
           >
-            <RefreshCw className={cn("w-3 h-3", diagnosticsRunning && "animate-spin")} />
-            <span>Test Gateway Health</span>
+            <RefreshCw className={cn('w-3.5 h-3.5', gatewayStatus === 'checking' && 'animate-spin')} aria-hidden="true" />
+            <span>Check</span>
           </button>
         </div>
 
+        <p className="text-center text-xs text-[var(--ws-ink-muted)]">
+          Traveler, agent, hotel, or chauffeur?{' '}
+          <Link to="/auth" className="font-semibold text-[var(--ws-pine)] hover:underline">
+            Use the main sign-in page
+          </Link>
+          .
+        </p>
       </main>
 
-      {/* Footer System Credits */}
-      <footer className="w-full max-w-6xl mx-auto py-4 text-center text-white/20 text-[10px] font-mono uppercase tracking-[0.25em] relative z-20">
-        &copy; {new Date().getFullYear()} The Kashmir Curators • Valley Ground Telemetry Active
+      <footer className="w-full max-w-5xl mx-auto py-3 text-center text-[11px] text-[var(--ws-ink-muted)]">
+        &copy; {new Date().getFullYear()} Kashmir Curators
       </footer>
-
     </div>
   );
 }

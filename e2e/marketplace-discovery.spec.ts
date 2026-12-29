@@ -68,13 +68,15 @@ test.describe('Phase 4 Consumer Marketplace Discovery, Storefronts & Quote Compa
     const checkout = page.waitForRequest('https://rzp.io/test-checkout?*');
     await page.getByRole('button', { name: 'Pay deposit' }).click();
     const params = new URL((await checkout).url()).searchParams;
+    const holdId = params.get('holdId');
+    expect(holdId).toBeTruthy();
     expect(Object.fromEntries(params)).toEqual({
-      amount: '1800000', currency: 'INR', inquiryId: inquiry.id, quoteId: quote.id, callback: callback.href,
+      amount: '1800000', currency: 'INR', inquiryId: inquiry.id, quoteId: quote.id, holdId, callback: callback.href,
     });
     await expect(page.getByText(/Waiting for payment verification/)).toBeVisible();
     const body = JSON.stringify({ event: 'payment_link.paid', payload: {
       payment: { entity: { id: 'pay_e2e_stay', amount: Number(params.get('amount')), currency: 'INR', status: 'captured' } },
-      payment_link: { entity: { notes: { inquiryId: inquiry.id, quoteId: quote.id } } },
+      payment_link: { entity: { notes: { inquiryId: inquiry.id, quoteId: quote.id, holdId } } },
     } });
     const payment = await request.post(`${api}/payments/webhook`, {
       data: body, headers: {

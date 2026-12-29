@@ -83,6 +83,11 @@ export default function HotelConfirm() {
         })
       });
       const result = await response.json();
+      if (response.status === 409) {
+        toast.error(result.error || 'This reservation was updated elsewhere. Refreshing latest status.');
+        await fetchReservationDetails();
+        return;
+      }
       if (!response.ok || result.reservation?.status !== 'Confirmed') {
         throw new Error(result.error || result.message || 'Failed to submit confirmation');
       }
@@ -109,6 +114,12 @@ export default function HotelConfirm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ reason: declineReason })
       });
+      if (response.status === 409) {
+        const result = await response.json().catch(() => ({}));
+        toast.error(result.error || 'This reservation changed elsewhere. Reloaded current details.');
+        await fetchReservationDetails();
+        return;
+      }
       if (!response.ok) throw new Error('Failed to submit decline request');
       setSuccessMsg('declined');
       toast.success('Reservation decline successfully recorded');

@@ -61,6 +61,8 @@ model Organization {
   employeeSessions      EmployeeSession[]
   customerSearchIntents CustomerSearchIntent[]
   disruptionImpacts     DisruptionImpact[]
+  recoveryProposals     RecoveryProposal[]
+  emergencyAllotments   EmergencyAllotment[]
   packages              Package[]
   inventoryAllotments   InventoryAllotment[]
   buyerRateHolds        RateHold[]             @relation("BuyerRateHolds")
@@ -218,6 +220,7 @@ model Hotel {
   vendorListings      VendorListing[]
   inventoryAllotments InventoryAllotment[]
   rateHolds           RateHold[]
+  replacementStays    RecoveryProposal[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -272,6 +275,7 @@ model Cab {
   vendorListings      VendorListing[]
   inventoryAllotments InventoryAllotment[]
   rateHolds           RateHold[]
+  replacementTrips    RecoveryProposal[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -316,6 +320,7 @@ model Booking {
   stage          String        @default("DRAFT") // DRAFT, SUPPLIER_REQUESTED, CONFIRMED, VOUCHERED, EXECUTED, COMPLETED, CANCELLED
   totalAmount    Float
   details        String        // JSON string
+  recoveryProposals RecoveryProposal[]
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   createdAt      DateTime      @default(now())
@@ -768,6 +773,7 @@ model TravelAdvisory {
   isVerified          Boolean            @default(true)
   emergencyModeActive Boolean            @default(false)
   disruptionImpacts   DisruptionImpact[]
+  emergencyAllotments EmergencyAllotment[]
   lastUpdated         DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
 }
@@ -1134,6 +1140,8 @@ model Supplier {
   remarks            String?
   reviewedAt         DateTime?
   reviewedBy         String?
+  emergencyAllotments EmergencyAllotment[]
+  recoveryProposals  RecoveryProposal[]
   userId             String?       @unique
   user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   organizationId     String?
@@ -1335,6 +1343,7 @@ model DisruptionImpact {
   resolutionType       String?        // REROUTED, RESCHEDULED, WALLET_CREDITED, REFUNDED
   customerNotified     Boolean        @default(false)
   agentNotified        Boolean        @default(false)
+  proposals            RecoveryProposal[]
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
 
@@ -1389,6 +1398,8 @@ model VendorListing {
   isActive            Boolean              @default(true)
   inventoryAllotments InventoryAllotment[]
   rateHolds           RateHold[]
+  seasonalRates       ListingSeasonalRate[]
+  replacementOffers   RecoveryProposal[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -1419,7 +1430,14 @@ model InventoryAllotment {
   bookedUnits      Int            @default(0)
   heldUnits        Int            @default(0)
   netRate          Float?
+  retailRate       Decimal?       @db.Decimal(12, 2)
+  buyerRates       Json?          // approved buyer organization ID -> INR per unit
+  minOccupancy     Int?
+  maxOccupancy     Int?
+  slotStart        String?        // local wall clock HH:mm, Asia/Kolkata
+  slotEnd          String?
   isBlocked        Boolean        @default(false)
+  emergencyReleases EmergencyAllotment[]
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
 
@@ -1428,6 +1446,7 @@ model InventoryAllotment {
   @@index([hotelId, allotmentDate])
   @@index([cabId, allotmentDate])
   @@index([packageId, allotmentDate])
+  @@index([vendorListingId, allotmentDate])
 }
 
 model RateHold {
@@ -1438,6 +1457,17 @@ model RateHold {
   supplierOrgId   String?
   supplierOrg     Organization?  @relation("SupplierRateHolds", fields: [supplierOrgId], references: [id], onDelete: SetNull)
   heldByUserId    String?
+  requestKey      String?       @unique
+  requestHash     String?
+  resourceKey     String?       // exact pool used at acquisition, including any STANDARD fallback
+  slotStart       String?
+  driverProfileId String?
+  partySize       Int?
+  priceSnapshot   Json?
+  quoteId         String?
+  bookingId       String?       @unique
+  reservationId   String?       @unique
+  recoveryProposal RecoveryProposal?
   entityType      String         // HOTEL, CAB, PACKAGE, LISTING
   itemId          String
   hotelId         String?
@@ -1464,6 +1494,109 @@ model RateHold {
   @@index([supplierOrgId, status])
   @@index([status, expiresAt])
   @@index([itemId, status])
+  @@index([resourceKey, status, expiresAt])
+  @@index([quoteId, status])
+  @@index([driverProfileId, status, startDate, endDate])
+}
+
+// Tariff end dates are inclusive, as on RoomCategory.SeasonalRate.
+model ListingSeasonalRate {
+  id         String        @id(map: "kc_listing_rate_pk") @default(uuid())
+  listingId  String
+  listing    VendorListing @relation(fields: [listingId], references: [id], onDelete: Cascade, map: "kc_listing_rate_listing_fk")
+  seasonName String
+  startDate  DateTime      @db.Date
+  endDate    DateTime      @db.Date
+  flatRate   Decimal?      @db.Decimal(12, 2)
+  multiplier Decimal?      @db.Decimal(6, 4)
+  isActive   Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([listingId, isActive, startDate, endDate], map: "kc_listing_rate_window_idx")
+}
+
+// Actor IDs may identify an operations portal key rather than a User.
+model RecoveryProposal {
+  id              String           @id(map: "kc_recovery_pk") @default(uuid())
+  impactId        String
+  impact          DisruptionImpact @relation(fields: [impactId], references: [id], onDelete: Restrict, map: "kc_recovery_impact_fk")
+  bookingId       String
+  booking         Booking          @relation(fields: [bookingId], references: [id], onDelete: Restrict, map: "kc_recovery_booking_fk")
+  organizationId  String
+  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict, map: "kc_recovery_org_fk")
+  supplierId      String?
+  supplier        Supplier?        @relation(fields: [supplierId], references: [id], onDelete: Restrict, map: "kc_recovery_supplier_fk")
+  resourceKey     String?
+  driverProfileId String?
+  entityType      String
+  itemId          String
+  hotelId         String?
+  hotel           Hotel?           @relation(fields: [hotelId], references: [id], onDelete: SetNull, map: "kc_recovery_hotel_fk")
+  cabId           String?
+  cab             Cab?             @relation(fields: [cabId], references: [id], onDelete: SetNull, map: "kc_recovery_cab_fk")
+  vendorListingId String?
+  vendorListing   VendorListing?   @relation(fields: [vendorListingId], references: [id], onDelete: SetNull, map: "kc_recovery_listing_fk")
+  roomCategory    String?
+  slotStart       String?
+  quantity        Int
+  partySize       Int
+  startDate       DateTime         @db.Date
+  endDate         DateTime         @db.Date
+  priceSnapshot   Json
+  status          String           @default("PROPOSED")
+  expiresAt       DateTime
+  createdById     String
+  approvedById    String?
+  approvedAt      DateTime?
+  holdId          String?          @unique(map: "kc_recovery_hold_key")
+  hold            RateHold?        @relation(fields: [holdId], references: [id], onDelete: Restrict, map: "kc_recovery_hold_fk")
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([impactId, createdAt], map: "kc_recovery_impact_idx")
+  @@index([bookingId, status], map: "kc_recovery_booking_idx")
+  @@index([organizationId, status, expiresAt], map: "kc_recovery_expiry_idx")
+}
+
+// One historical record per pool/day in a single authorized publication.
+model EmergencyAllotment {
+  id              String              @id(map: "kc_emergency_pk") @default(uuid())
+  actionId        String
+  advisoryId      String
+  advisory        TravelAdvisory      @relation(fields: [advisoryId], references: [id], onDelete: Restrict, map: "kc_emergency_advisory_fk")
+  organizationId  String
+  organization    Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict, map: "kc_emergency_org_fk")
+  supplierId      String?
+  supplier        Supplier?           @relation(fields: [supplierId], references: [id], onDelete: Restrict, map: "kc_emergency_supplier_fk")
+  allotmentId     String
+  allotment       InventoryAllotment  @relation(fields: [allotmentId], references: [id], onDelete: Restrict, map: "kc_emergency_pool_fk")
+  resourceKey     String
+  allotmentDate   DateTime            @db.Date
+  previousUnits   Int
+  totalUnits      Int
+  authorizedById  String
+  createdAt       DateTime            @default(now())
+
+  @@unique([actionId, allotmentId], map: "kc_emergency_action_key")
+  @@index([allotmentId], map: "kc_emergency_pool_idx")
+  @@index([organizationId, advisoryId], map: "kc_emergency_advisory_idx")
+}
+
+// Committed invalidations. One event per resource and transaction; no passenger or tariff data.
+model InventoryChange {
+  id             BigInt   @id @default(autoincrement())
+  eventName      String   @default("inventory-updated")
+  organizationId String
+  entityType     String
+  itemId         String
+  transactionId  BigInt
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, entityType, itemId, transactionId])
+  @@index([organizationId, id])
+  @@index([organizationId, entityType, itemId, id])
+  @@index([createdAt])
 }
 
 model Wallet {

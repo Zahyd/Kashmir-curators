@@ -12,9 +12,12 @@ process.env.BETTER_AUTH_SECRET = 'kashmir_curators_test_better_auth_secret_2026'
 process.env.BETTER_AUTH_URL = 'http://127.0.0.1:5000';
 process.env.WHATSAPP_VERIFY_TOKEN = 'test_verify_token';
 // Disable outbound email / sheets / external sync side-effects during tests
-delete process.env.GMAIL_USER;
-delete process.env.GMAIL_APP_PASSWORD;
-delete process.env.RESEND_API_KEY;
+// Keep these defined so a later dotenv.config() cannot reload local mail credentials.
+process.env.GMAIL_USER = '';
+process.env.GMAIL_APP_PASSWORD = '';
+process.env.RESEND_API_KEY = '';
+process.env.RAZORPAY_KEY_ID = '';
+process.env.RAZORPAY_KEY_SECRET = '';
 if (process.env.KC_E2E_MAIL === 'true') {
   // The browser tests exercise the real dispatch claim and delivery audit
   // against an isolated provider. No SMTP or email API traffic is sent.

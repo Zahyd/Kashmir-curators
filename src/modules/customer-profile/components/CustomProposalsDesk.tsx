@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { acceptMarketplaceQuoteApi, type TravelerTripRequest } from '@/lib/marketplaceApi';
+import { ErrorState } from '@/components/dds/ErrorState';
 import { formatInr, formatIstTimestamp } from '../journeyEngine';
 import type { CustomerInquiry } from '../types';
 import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
@@ -55,15 +56,20 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [filterTab, setFilterTab] = useState<'ALL' | 'READY' | 'CURATING' | 'BOOKED'>('ALL');
   const [acceptingQuoteId, setAcceptingQuoteId] = useState<string | null>(null);
+  const [quoteConflictError, setQuoteConflictError] = useState<string | null>(null);
 
   const handleAcceptOperatorQuote = async (quoteId: string) => {
     setAcceptingQuoteId(quoteId);
+    setQuoteConflictError(null);
     try {
       await acceptMarketplaceQuoteApi(quoteId);
       toast.success('Quote accepted. Payment is pending.');
       onRetry();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Unable to accept quote');
+      const msg = err instanceof Error ? err.message : 'Unable to accept quote';
+      setQuoteConflictError(msg);
+      toast.error(msg);
+      onRetry();
     } finally {
       setAcceptingQuoteId(null);
     }
@@ -166,6 +172,20 @@ export const CustomProposalsDesk: React.FC<CustomProposalsDeskProps> = ({
           onRetry={onRetry}
         />
       ) : null}
+
+      {quoteConflictError && (
+        <ErrorState
+          kind="conflict"
+          compact
+          title="Proposal or availability changed"
+          message={`${quoteConflictError} Proposals were refreshed so you can review the latest status before continuing.`}
+          onRetry={() => {
+            setQuoteConflictError(null);
+            onRetry();
+          }}
+          retryLabel="Refresh quotes"
+        />
+      )}
 
       {visibleMarketplace.length > 0 && (
         <section className="space-y-4">

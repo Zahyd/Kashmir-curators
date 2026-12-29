@@ -19,7 +19,15 @@ export interface SalesSseClient {
   employeeCode?: string;
   role: string;
   tenantId: string | null;
+  inventoryUser?: Record<string,any>;
 }
+
+export type InventoryInvalidation = {id:string;entityType:string;itemId:string};
+export type InventoryTarget = {
+  user:Record<string,any>;
+  tenantId:string;
+  send:(name:string,payload:InventoryInvalidation)=>void;
+};
 
 const INSTANCE_ID = `node-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
 const REDIS_CHANNEL = 'kc:sales:realtime:v2';
@@ -151,6 +159,37 @@ class RealtimeBus extends EventEmitter {
 
   public getSseClientCount(): number {
     return this.sseClients.size;
+  }
+
+  // Inventory uses the committed journal on each instance. Deliver only to
+  // local authenticated transports, never the implicit admin/sales rooms or
+  // Redis fan-out (which would repeat the same journal row on other nodes).
+  public inventoryTargets(): InventoryTarget[] {
+    const targets:InventoryTarget[] = [];
+    for (const socket of this.ioInstance?.sockets?.sockets?.values() ?? []) {
+      const user = socket.data?.user;
+      if (!user?.id) continue;
+      targets.push({user,tenantId:user.organizationId || DEFAULT_TENANT_ID,
+        send:(name,payload)=>{ if (socket.connected) socket.emit(name,payload); }});
+    }
+    for (const client of this.sseClients.values()) {
+      if (!client.inventoryUser) continue;
+      targets.push({user:client.inventoryUser,tenantId:client.tenantId || DEFAULT_TENANT_ID,
+        send:(name,payload)=>{
+          if (client.res.destroyed || client.res.writableEnded || client.res.writableNeedDrain) return;
+          client.res.write(`event: ${name}\ndata: ${JSON.stringify(payload)}\n\n`);
+        }});
+    }
+    return targets;
+  }
+
+  public publishInventory(target:InventoryTarget,name:string,payload:InventoryInvalidation) {
+    try {
+      target.send(name==='allotment-updated' ? name : 'inventory-updated',
+        {id:payload.id,entityType:payload.entityType,itemId:payload.itemId});
+    } catch {
+      // A closed transport recovers via /inventory/events on reconnect.
+    }
   }
 
   public trackSocketConnect(user: { id: string; employeeCode?: string; code?: string; name?: string; role: string; organizationId?: string | null }) {

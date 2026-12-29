@@ -30,6 +30,8 @@ const DEFAULT_TIMESTAMPS = new Set([
   'roomCategory',
   'hotelRoom',
   'seasonalRate',
+  'listingSeasonalRate',
+  'recoveryProposal',
   'maintenanceRequest',
   'vendorSettlement',
   'housekeepingTask',
@@ -60,6 +62,8 @@ const DEFAULT_TIMESTAMPS = new Set([
 ]);
 
 const CREATED_AT_ONLY = new Set([
+  'emergencyAllotment',
+  'inventoryChange',
   'testimonial',
   'fAQ',
   'leadActivity',
@@ -118,6 +122,9 @@ const MODEL_NAMES = [
   'roomCategory',
   'hotelRoom',
   'seasonalRate',
+  'listingSeasonalRate',
+  'recoveryProposal',
+  'emergencyAllotment',
   'maintenanceRequest',
   'vendorSettlement',
   'housekeepingTask',
@@ -135,6 +142,7 @@ const MODEL_NAMES = [
   'customerSearchIntent',
   'inquiryDocument',
   'inventoryAllotment',
+  'inventoryChange',
   'rateHold',
   'metaPageBinding',
   'webhookEventLog',
@@ -209,6 +217,10 @@ export function createInMemoryPrisma() {
         return db.cabDispatchOffer.filter((o) => o.cabId === row.id);
       case 'booking.user':
         return db.user.find((u) => u.id === row.userId) || null;
+      case 'recoveryProposal.hold':
+        return db.rateHold.find(h=>h.id===row.holdId) ?? null;
+      case 'disruptionImpact.advisory':
+        return db.travelAdvisory.find(a=>a.id===row.advisoryId) ?? null;
       case 'hotel.roomCategories':
         return db.roomCategory.filter((c) => c.hotelId === row.id);
       case 'hotel.rooms':
@@ -874,6 +886,13 @@ export function createInMemoryPrisma() {
       record.netPaid = record.netPaid ?? 0;
     } else if (model === 'seasonalRate') {
       record.multiplier = record.multiplier ?? 1.0;
+    } else if (model === 'listingSeasonalRate') {
+      record.isActive = record.isActive ?? true;
+    } else if (model === 'recoveryProposal') {
+      record.status ??= 'PROPOSED';
+      record.holdId ??= null;
+      record.approvedAt ??= null;
+      record.slotStart ??= null;
     } else if (model === 'housekeepingTask') {
       record.taskType = record.taskType ?? 'TURNOVER';
       record.status = record.status ?? 'DIRTY';
@@ -1024,6 +1043,10 @@ export function createInMemoryPrisma() {
         }
         const created = applyDefaultsAndCreate(model, args.data);
         return applyProjection(model, created, args);
+      },
+      async createMany(args: { data: Row[] }) {
+        for (const data of args.data) applyDefaultsAndCreate(model, data);
+        return {count:args.data.length};
       },
       async update(args: { where: Row; data: Row; include?: Row; select?: Row }) {
         const idx = db[model].findIndex((r) => matchesWhere(model, r, args.where));

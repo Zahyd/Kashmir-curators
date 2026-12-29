@@ -152,14 +152,14 @@ html {
 body {
   background-color: var(--dds-bg-canvas);
   color: var(--dds-ink-primary);
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--dds-font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
 }
 
 .font-display {
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--dds-font-display);
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -185,18 +185,16 @@ body {
 
 @layer base {
   .dark {
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 38 70% 55%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 38 70% 55%;
+    --sidebar-background: 157 19% 10%;
+    --sidebar-foreground: 45 29% 97%;
+    --sidebar-primary: 34 55% 51%;
+    --sidebar-primary-foreground: 154 18% 8%;
+    --sidebar-accent: 158 19% 15%;
+    --sidebar-accent-foreground: 45 29% 97%;
+    --sidebar-border: 156 14% 20%;
+    --sidebar-ring: 34 55% 51%;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
@@ -217,16 +215,11 @@ body {
 
 @layer utilities {
   .font-display {
-    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: var(--dds-font-display);
   }
 
   .font-sans {
-    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  }
-
-  .text-gradient {
-    @apply bg-clip-text text-transparent;
-    background-image: var(--gradient-gold);
+    font-family: var(--dds-font-sans);
   }
 
   .bg-hero-gradient {
@@ -467,18 +460,17 @@ body.dark footer {
   border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
 
-/* Primary Action Buttons in Night Mode (scoped only to buttons/links, never footer) */
+/* Primary Action Buttons in Night Mode (preserve accessible emerald/gold tokens, no loud gradient override) */
 html.dark button.bg-\[\#111439\],
 html.dark button[class*="bg-[#111439]"]:not(footer *),
 html.dark a.bg-\[\#111439\],
 html.dark a[class*="bg-[#111439]"]:not(footer *) {
-  background: linear-gradient(to right, #D4AF37, #f59e0b) !important;
-  color: #000000 !important;
-  box-shadow: 0 10px 25px -5px rgba(212, 175, 55, 0.35) !important;
+  background-color: var(--dds-brand-primary);
+  color: var(--dds-brand-on-primary);
 }
 html.dark button.bg-\[\#111439\]:hover,
 html.dark button[class*="bg-[#111439]"]:not(footer *):hover {
-  background: linear-gradient(to right, #fbbf24, #f59e0b) !important;
+  background-color: var(--dds-brand-primary-hover);
 }
 
 /* Dynamic Ticker in Night Mode */

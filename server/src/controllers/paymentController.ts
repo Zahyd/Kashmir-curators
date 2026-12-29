@@ -10,7 +10,8 @@ import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
 import { timingSafeStringEqual } from '../lib/webhookSecurity';
-import { advanceInr, canFulfilRequest, canPayProposal, marketplaceCheckoutQuote, linkedBooking, marketplaceReference, requestedService, requestPaidStay } from '../services/marketplace/checkout';
+import { advanceInr, allocateCapturedTrip, canPayProposal, marketplaceCheckoutQuote, linkedBooking, marketplaceReference, requestedService, prepareCheckoutInventory } from '../services/marketplace/checkout';
+import { conflictBody, inventoryConflict, InventoryForbiddenError } from '../lib/inventoryExchange';
 import { recordProviderRefund } from '../services/marketplace/refunds';
 import { isRefundEntry } from '../lib/paymentLedger';
 import { storefrontUrl } from '../lib/storefrontUrl';
@@ -62,7 +63,7 @@ async function checkoutTerms(inquiry:Inquiry, amount:number, req:Request) {
   let quoteId:string | undefined;
   if (marketplace) {
     const quote = await marketplaceCheckoutQuote(inquiry);
-    if (quote.error) return { error: quote.error, status: quote.status };
+    if (quote.error) return { error: quote.error, status: quote.status, inventory:quote.inventory };
     quoteId = quote.quoteId;
   }
   return {owner,quoteId,total};
@@ -72,7 +73,7 @@ async function checkoutTerms(inquiry:Inquiry, amount:number, req:Request) {
 // record the order total and post the actual payment in one transaction.
 async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquiry,payment:{
   gateway:'Stripe'|'Razorpay';paymentId:string;orderId:string;amount:number;
-  paid:boolean;currency:string;quoteId?:string;
+  paid:boolean;currency:string;quoteId?:string;holdId?:string;
 }) {
   const {gateway,paymentId,orderId,amount,quoteId} = payment;
   const inquiryId = proposal.id;
@@ -108,7 +109,6 @@ async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquir
     return reconcile('proposal_mismatch');
   }
   const service = requestedService(proposal.intentQuery);
-  const needsReview = !!(accepted.validUntil && accepted.validUntil <= new Date()) || !await canFulfilRequest(proposal);
   const result = await prisma.$transaction(async tx => {
     // Operators can edit the lead stage. A previous capture for this quote
     // still owns its booking, even if a different payment link completes later.
@@ -120,9 +120,13 @@ async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquir
       data:{leadStage:'PAYMENT_RECEIVED',status:'Pending Curation'},
     });
     if (!claim.count) return null;
-    const reservationId = !needsReview && service?.type === 'HOTEL'
-      ? await requestPaidStay(tx,proposal,service,amount,accepted.id) : null;
-    const review = needsReview || (service?.type === 'HOTEL' && !reservationId);
+    const bookingId = crypto.randomUUID();
+    const currentQuote = await tx.inquiryQuote.findFirst({where:{id:accepted.id,inquiryId,status:'ACCEPTED',
+      organizationId:accepted.organizationId,currency:'INR'}});
+    const {review,reservationId,serviceReservationId} = !currentQuote || Number(currentQuote.priceInr)!==total ||
+      (currentQuote.validUntil && currentQuote.validUntil<=new Date())
+      ? {review:true,reservationId:null,serviceReservationId:null}
+      : await allocateCapturedTrip(tx,proposal,amount,accepted.id,bookingId,payment.holdId);
     if (review) {
       await tx.leadActivity.create({data:{
         inquiryId,organizationId:proposal.organizationId,type:'PAYMENT_RECEIVED',
@@ -132,10 +136,10 @@ async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquir
       }});
     }
     const booking = await tx.booking.create({data:{
-      userId:ownerId,organizationId:proposal.organizationId,
+      id:bookingId,userId:ownerId,organizationId:proposal.organizationId,
       type:service?.type.toLowerCase() || 'package',itemName:accepted.title,
       bookingDate:proposal.travelStartDate || new Date(),totalAmount:total,
-      details:JSON.stringify({inquiryId,quoteId:accepted.id,service,reservationId,needsReview:review,travelers:proposal.travelers,
+      details:JSON.stringify({inquiryId,quoteId:accepted.id,service,reservationId,serviceReservationId,needsReview:review,travelers:proposal.travelers,
         duration:proposal.duration,checkIn:proposal.travelStartDate,checkOut:proposal.travelEndDate,
         paymentMethod:gateway,amountReceived:amount}),
       status:'pending',stage:'SUPPLIER_REQUESTED',
@@ -150,7 +154,7 @@ async function settleMarketplacePayment(req:Request,res:Response,proposal:Inquir
         description: `${gateway} payment ${paymentId} applied to booking ${booking.id}.` },
     });
     return {booking,ledger,reservationId};
-  });
+  },{timeout:20000,maxWait:10000});
   if (!result) {
     const processed = await prisma.transactionLedger.findUnique({where:{paymentId}});
     return processed ? res.json({status:'ignored',reason:'already_processed'}) : reconcile('proposal_changed_or_paid');
@@ -275,6 +279,7 @@ export const handleRazorpayWebhook = async (req: Request, res: Response) => {
       return await settleMarketplacePayment(req,res,proposal,{
         gateway:'Razorpay',paymentId,orderId,amount,paid:!isSimulation && paymentEntity?.status === 'captured',
         currency:paymentEntity?.currency,quoteId:payload?.payment_link?.entity?.notes?.quoteId || paymentEntity?.notes?.quoteId,
+        holdId:payload?.payment_link?.entity?.notes?.holdId || paymentEntity?.notes?.holdId,
       });
     }
     if (proposal?.sourceCta === 'TRIP_REQUEST_WIZARD' && isFailureEvent) {
@@ -843,12 +848,13 @@ export const createStripeCheckoutSession = async (req: Request, res: Response) =
     }
     const finalAmount = Number(amount);
     const terms = await checkoutTerms(inquiry,finalAmount,req);
-    if (terms.error) return res.status(terms.status).json({error:terms.error});
+    if (terms.error) return res.status(terms.status).json(terms.inventory ? conflictBody(terms.error) : {error:terms.error});
 
     if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET) {
       return res.status(503).json({ error: 'Stripe payment gateway is not configured on server' });
     }
 
+    const hold = terms.quoteId ? await prepareCheckoutInventory(inquiry,terms.quoteId,req.body.expectedVersion) : undefined;
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
@@ -869,6 +875,7 @@ export const createStripeCheckoutSession = async (req: Request, res: Response) =
       metadata: {
         inquiryId: inquiry.id,
         quoteId:terms.quoteId,
+        holdId:hold?.id,
         customerName: inquiry.customerName,
         advanceAmount: String(finalAmount)
       },
@@ -876,8 +883,10 @@ export const createStripeCheckoutSession = async (req: Request, res: Response) =
       cancel_url: storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}?payment=cancelled`).href,
     });
 
-    res.json({ sessionUrl: session.url, sessionId: session.id });
+    res.json({ sessionUrl: session.url, sessionId: session.id, holdExpiresAt:hold?.expiresAt });
   } catch (error: any) {
+    const conflict = error instanceof InventoryForbiddenError ? conflictBody('Offer unavailable.') : inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('[Stripe] Create session error:', error.message);
     res.status(500).json({ error: 'Failed to initialize Stripe payment: ' + error.message });
   }
@@ -937,7 +946,7 @@ export const handleStripeWebhook = async (req: Request, res: Response) => {
         if (inquiry?.sourceCta === 'TRIP_REQUEST_WIZARD') {
           return await settleMarketplacePayment(req,res,inquiry,{
             gateway:'Stripe',paymentId,orderId:session.id,amount:Number(session.amount_total)/100,
-            currency:session.currency,paid:session.payment_status === 'paid',quoteId:metadata.quoteId,
+            currency:session.currency,paid:session.payment_status === 'paid',quoteId:metadata.quoteId,holdId:metadata.holdId,
           });
         }
         if (event.type === 'checkout.session.async_payment_succeeded') return res.json({ received: true });
@@ -1046,7 +1055,7 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
     }
     const finalAmount = Number(amount);
     const terms = await checkoutTerms(inquiry,finalAmount,req);
-    if (terms.error) return res.status(terms.status).json({error:terms.error});
+    if (terms.error) return res.status(terms.status).json(terms.inventory ? conflictBody(terms.error) : {error:terms.error});
     const {quoteId,owner,total:expectedQuote} = terms;
 
     const keyId = process.env.RAZORPAY_KEY_ID;
@@ -1056,6 +1065,7 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
       return res.status(503).json({error:'Online payments are unavailable. Please contact the booking team.'});
     }
 
+    const hold = quoteId ? await prepareCheckoutInventory(inquiry,quoteId,req.body.expectedVersion) : undefined;
     // Call Razorpay API to generate Payment Link
     const response = await fetch('https://api.razorpay.com/v1/payment_links', {
       method: 'POST',
@@ -1080,7 +1090,7 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
         },
         reminder_enable: true,
         notes: {
-          inquiryId: inquiry.id,quoteId
+          inquiryId: inquiry.id,quoteId,holdId:hold?.id
         },
         callback_url: storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}?payment=success`).href,
         callback_method: 'get'
@@ -1093,8 +1103,10 @@ export const createRazorpayPaymentLink = async (req: Request, res: Response) => 
     }
 
     const data = await response.json();
-    res.json({ sessionUrl: data.short_url, paymentLinkId: data.id });
+    res.json({ sessionUrl: data.short_url, paymentLinkId: data.id, holdExpiresAt:hold?.expiresAt });
   } catch (error: any) {
+    const conflict = error instanceof InventoryForbiddenError ? conflictBody('Offer unavailable.') : inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('[Razorpay] Create payment link error:', error.message);
     res.status(500).json({ error: 'Failed to initialize Razorpay payment: ' + error.message });
   }

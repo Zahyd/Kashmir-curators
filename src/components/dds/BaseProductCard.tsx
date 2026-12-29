@@ -16,6 +16,7 @@ import { useMarketplace } from '@/contexts/MarketplaceContext';
 import { withTrip } from '@/lib/storefront';
 import type { MarketplaceProduct, PartnerContactCard } from '@/lib/marketplaceApi';
 import { PartnerContactStrip } from '@/components/marketplace/PartnerContactStrip';
+import { AvailabilityBadge } from '@/components/inventory/AvailabilityBadge';
 import { VerificationBadge } from './VerificationBadge';
 import { ReviewSummary } from './ReviewSummary';
 import { cn } from '@/lib/utils';
@@ -253,11 +254,14 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
             </div>
           )}
 
-          {product.availableUnits && trip.has('checkIn') ? (
-            <p className="text-[11px] font-medium text-[var(--dds-status-success)]">
-              Availability checked for your dates
-            </p>
-          ) : <p className="text-xs text-[var(--dds-ink-muted)]">Availability on request</p>}
+          <AvailabilityBadge
+            status={product.availabilityStatus}
+            availableUnits={product.availableUnits ?? null}
+            hasSelectedDates={trip.has('checkIn')}
+            updatedAt={product.availabilityUpdatedAt}
+            requireConfirmationNote={product.bookingEligibility === 'REQUEST_TO_BOOK'}
+            compact
+          />
 
           {product.highlights.length > 0 && variant !== 'compact' && (
             <ul className="flex flex-wrap gap-1.5 pt-0.5">

@@ -24,7 +24,9 @@ export type HospitalityRealtimeEventName =
   | 'portal-key-status-updated'
   | 'permissions-updated'
   | 'employee-pulse'
-  | 'notification:acked';
+  | 'notification:acked'
+  | 'inventory-updated'
+  | 'allotment-updated';
 
 const LISTEN_EVENTS: HospitalityRealtimeEventName[] = [
   'new-system-event',
@@ -47,6 +49,8 @@ const LISTEN_EVENTS: HospitalityRealtimeEventName[] = [
   'permissions-updated',
   'employee-pulse',
   'notification:acked',
+  'inventory-updated',
+  'allotment-updated',
 ];
 
 export interface UseHospitalityRealtimeOptions {

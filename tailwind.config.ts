@@ -14,10 +14,11 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["'Bricolage Grotesque'", "'Bricolage Fallback'", "Arial", "sans-serif"],
-        editorial: ["'Bricolage Grotesque'", "'Bricolage Fallback'", "Arial", "sans-serif"],
-        sans: ["'DM Sans'", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
-        mono: ["'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "monospace"],
+        display: ["var(--dds-font-display)", "'Bricolage Grotesque Variable'", "'Bricolage Grotesque'", "system-ui", "sans-serif"],
+        editorial: ["var(--dds-font-serif)", "'Instrument Serif'", "Georgia", "serif"],
+        serif: ["var(--dds-font-serif)", "'Instrument Serif'", "Georgia", "serif"],
+        sans: ["var(--dds-font-sans)", "'Geist Variable'", "'Geist'", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["var(--dds-font-mono)", "'JetBrains Mono'", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       fontSize: {
         xs: ["0.725rem", { lineHeight: "1rem" }],

@@ -26,3 +26,19 @@ export { TransactionCheckoutShell } from './shells/TransactionCheckoutShell';
 export { AccountWorkspaceShell, type WorkspaceNavItem } from './shells/AccountWorkspaceShell';
 export { OperationsDesktopShell, type OpsNavItem } from './shells/OperationsDesktopShell';
 export { MobileCockpitShell, type CockpitTabItem } from './shells/MobileCockpitShell';
+export { AppShell, type AppShellProps } from './AppShell';
+export { DashboardShell, type DashboardShellProps } from './DashboardShell';
+export { PageHeader, type PageHeaderProps, type PageBreadcrumbItem } from './PageHeader';
+export { MetricCard, type MetricCardProps } from './MetricCard';
+export { FilterToolbar, type FilterToolbarProps } from './FilterToolbar';
+export { StatusBadge, type StatusBadgeProps, type StatusTone, type InventoryStatusKey } from './StatusBadge';
+export { LoadingSkeleton, type LoadingSkeletonProps, type LoadingSkeletonVariant } from './LoadingSkeleton';
+export { ErrorState, type ErrorStateProps } from './ErrorState';
+export { NotificationCenter, type NotificationCenterProps, type NotificationEntry } from './NotificationCenter';
+export { SearchCommand, type SearchCommandProps, type SearchCommandAction } from './SearchCommand';
+export { DateRangePicker, type DateRangePickerProps } from './DateRangePicker';
+export {
+  SupplierReliabilityBadge,
+  type SupplierReliabilityBadgeProps,
+  type SupplierReliabilityMetrics,
+} from './SupplierReliabilityBadge';

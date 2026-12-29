@@ -41,6 +41,10 @@ import {
   PARTNER_CATEGORIES,
 } from '@/modules/vendor/constants/partnerCategories';
 import { PartnerHubPage } from '@/modules/vendor/components/PartnerHubPage';
+import { VendorInventoryWorkspace } from '@/modules/vendor/components/VendorInventoryWorkspace';
+import { VendorEmergencyReleasePanel } from '@/modules/vendor/components/VendorEmergencyReleasePanel';
+import { VendorReliabilityPanel } from '@/modules/vendor/components/VendorReliabilityPanel';
+import { FinancialBreakdownBar } from '@/modules/finance/FinancialBreakdownBar';
 import type { PartnerApplicationRecord } from '@/modules/vendor/components/ApplicationStatusCard';
 
 const VENDOR_CATEGORIES = [
@@ -95,6 +99,7 @@ interface VendorStatsSummary {
   totalPayoutsCompleted?: number;
   pendingSettlements?: number;
   settlementBalance?: number;
+  recognizedRevenueInr?: number | null;
   settlements?: VendorSettlementItem[];
   recentBookings?: VendorBookingItem[];
 }
@@ -137,10 +142,6 @@ export default function VendorPortal() {
   const [disruptionCondition, setDisruptionCondition] = useState('Caution');
   const [disruptionMessage, setDisruptionMessage] = useState('');
   const [isReportingDisruption, setIsReportingDisruption] = useState(false);
-
-  // Blackout Date state
-  const [blackoutAssetId, setBlackoutAssetId] = useState('');
-  const [blackoutDateRange, setBlackoutDateRange] = useState('');
 
   // Enforce centralized permission resolution (never grant console access to driver/unverified user)
   const portalResolution = resolvePortalRouting({ authUser: user, portalAccess });
@@ -360,32 +361,6 @@ export default function VendorPortal() {
   // ==========================================
   // VIEW 2: COMPLETE VENDOR OPERATIONS DASHBOARD
   // ==========================================
-  const handleApplyBlackout = async () => {
-    if (!blackoutAssetId || !blackoutDateRange.trim()) {
-      toast.error('Select an asset and enter a blackout date range.');
-      return;
-    }
-    try {
-      const res = await fetch(`${API_BASE_URL}/vendors/listings/${blackoutAssetId}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ blackoutDates: [blackoutDateRange.trim()] }),
-      });
-      if (res.ok) {
-        toast.success('Selected dates marked as Blackout. Bookings suspended for this period.');
-        setBlackoutDateRange('');
-        void fetchVendorData();
-      } else {
-        toast.error('Failed to update blackout dates.');
-      }
-    } catch {
-      toast.error('Network error updating blackout dates.');
-    }
-  };
-
   const overviewBookings = bookings.length > 0 ? bookings : stats?.recentBookings || [];
   const settlementRows = stats?.settlements || [];
   const inputSurfaceClass =
@@ -724,6 +699,9 @@ export default function VendorPortal() {
                       <span className="font-bold text-emerald-700 dark:text-emerald-400">Enabled</span>
                     </div>
                   </div>
+                  <div className="mt-4 pt-4 border-t border-[var(--dds-border-strong)]">
+                    <VendorReliabilityPanel token={token} />
+                  </div>
                 </div>
 
                 <div className={`${cardSurfaceClass} p-6`}>
@@ -961,92 +939,11 @@ export default function VendorPortal() {
         )}
 
         {/* ======================================================== */}
-        {/* TAB 4: CALENDAR & BLACKOUT DATES */}
+        {/* TAB 4: CALENDAR, QUICK UPDATE & BLACKOUT CONTROL */}
         {/* ======================================================== */}
         {dashboardTab === 'calendar' && (
-          <div className="space-y-6 animate-in fade-in duration-300">
-            <div>
-              <h3 className="text-xl font-bold text-[var(--dds-ink-primary)]">Weather &amp; Blackout Date Control</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Freeze availability during unseasonal snowfall, road repairs or private reservations
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className={`${cardSurfaceClass} p-6 space-y-4`}>
-                <h4 className="text-sm font-bold text-[var(--dds-ink-primary)]">Block Asset Dates</h4>
-                <div>
-                  <span className="text-xs text-slate-600 dark:text-slate-300 block mb-1">Target Asset</span>
-                  <Select value={blackoutAssetId} onValueChange={setBlackoutAssetId}>
-                    <SelectTrigger className={inputSurfaceClass}>
-                      <SelectValue placeholder="Choose property / fleet" />
-                    </SelectTrigger>
-                    <SelectContent className={selectContentClass}>
-                      {listings.map((l) => (
-                        <SelectItem key={l.id} value={l.id}>
-                          {l.title}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <span className="text-xs text-slate-600 dark:text-slate-300 block mb-1">Date Range to Freeze</span>
-                  <Input
-                    placeholder="e.g. 15 Dec 2026 - 20 Dec 2026"
-                    value={blackoutDateRange}
-                    onChange={(e) => setBlackoutDateRange(e.target.value)}
-                    className={inputSurfaceClass}
-                  />
-                </div>
-
-                <Button
-                  type="button"
-                  onClick={() => void handleApplyBlackout()}
-                  className="w-full bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] font-bold text-xs rounded-xl h-11"
-                >
-                  Apply Blackout Lock
-                </Button>
-              </div>
-
-              <div className={`${cardSurfaceClass} lg:col-span-2 p-6`}>
-                <h4 className="text-sm font-bold text-[var(--dds-ink-primary)] mb-3">Peak Season Surge Windows</h4>
-                <p className="text-xs text-slate-600 dark:text-slate-300 mb-6">
-                  Regional seasonal demand multipliers configured with central rate cards (Winter Snow, Tulip Festival, Autumn Foliage).
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {[
-                    { season: 'Winter Snow Peak', months: 'Dec - Feb', surge: '1.35x', active: true },
-                    { season: 'Tulip Garden Season', months: 'Mar - Apr', surge: '1.25x', active: false },
-                    { season: 'Autumn Chinar Foliage', months: 'Oct - Nov', surge: '1.15x', active: false },
-                  ].map((s) => (
-                    <div
-                      key={s.season}
-                      className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] flex flex-col justify-between"
-                    >
-                      <div>
-                        <span className="text-xs font-bold text-[var(--dds-ink-primary)] block">{s.season}</span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">{s.months}</span>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between">
-                        <span className="font-bold text-[var(--dds-accent-saffron-ink)] text-base">{s.surge}</span>
-                        <Badge
-                          className={`text-[9px] ${
-                            s.active
-                              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-400'
-                          }`}
-                        >
-                          {s.active ? 'Enabled' : 'Disabled'}
-                        </Badge>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+          <div className="animate-in fade-in duration-300">
+            <VendorInventoryWorkspace listings={listings} token={token} />
           </div>
         )}
 
@@ -1072,6 +969,13 @@ export default function VendorPortal() {
                 <span>Request Instant Payout</span>
               </Button>
             </div>
+
+            <FinancialBreakdownBar
+              collectedPaymentsInr={stats?.totalPayoutsCompleted ?? null}
+              pendingSettlementsInr={stats?.pendingSettlements ?? null}
+              supplierLiabilitiesInr={stats?.settlementBalance ?? null}
+              recognizedRevenueInr={stats?.recognizedRevenueInr ?? null}
+            />
 
             <div className={`${cardSurfaceClass} p-6`}>
               <h4 className="text-sm font-bold text-[var(--dds-ink-primary)] mb-4">
@@ -1251,6 +1155,8 @@ export default function VendorPortal() {
                 </div>
               </div>
             </div>
+
+            <VendorEmergencyReleasePanel listings={listings} token={token} />
           </div>
         )}
 

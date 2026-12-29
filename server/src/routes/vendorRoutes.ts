@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import {
   onboardVendor,
   registerVendor,
@@ -20,6 +20,9 @@ import {
   verifyVendor
 } from '../controllers/vendorController';
 import { authenticateToken } from '../middleware/authMiddleware';
+import { listingSeasonalRates } from '../controllers/listingSeasonController';
+import { vendorReliability } from '../controllers/marketplaceMetricsController';
+import { publishEmergencyAllotment } from '../services/emergencyAllotments';
 import { authorizeRoles, requireVerifiedVendorOrStaff } from '../middleware/roleMiddleware';
 
 const router = Router();
@@ -40,12 +43,25 @@ router.patch('/listings/:id/moderate', authenticateToken, authorizeRoles('admin'
 router.post('/listings', authenticateToken, requireVerifiedVendorOrStaff, createListing);
 router.patch('/listings/:id', authenticateToken, requireVerifiedVendorOrStaff, updateListing);
 router.delete('/listings/:id', authenticateToken, requireVerifiedVendorOrStaff, deleteListing);
+const seasons = '/listings/:id/seasonal-rates';
+router.get(seasons, authenticateToken, requireVerifiedVendorOrStaff, listingSeasonalRates);
+router.post(seasons, authenticateToken, requireVerifiedVendorOrStaff, listingSeasonalRates);
+router.patch(`${seasons}/:rateId`, authenticateToken, requireVerifiedVendorOrStaff, listingSeasonalRates);
+router.delete(`${seasons}/:rateId`, authenticateToken, requireVerifiedVendorOrStaff, listingSeasonalRates);
 router.get('/bookings', authenticateToken, requireVerifiedVendorOrStaff, getVendorBookings);
 router.post('/payout-request', authenticateToken, requireVerifiedVendorOrStaff, requestVendorPayout);
 router.post('/report-disruption', authenticateToken, requireVerifiedVendorOrStaff, reportGroundDisruption);
 router.get('/stats', authenticateToken, requireVerifiedVendorOrStaff, getVendorDashboardStats);
-router.get('/allotments', authenticateToken, requireVerifiedVendorOrStaff, getSupplyAllotments);
-router.post('/allotments', authenticateToken, requireVerifiedVendorOrStaff, saveSupplyAllotments);
+router.get('/reliability', authenticateToken, requireVerifiedVendorOrStaff, vendorReliability);
+// Only the calendar endpoints accept reception credentials. The controller
+// verifies the live property grant again inside the publication transaction.
+const calendarAccess: RequestHandler = (req, res, next) => {
+  if ((req as any).user?.role==='hospitality') return next();
+  return requireVerifiedVendorOrStaff(req,res,next);
+};
+router.get('/allotments', authenticateToken, calendarAccess, getSupplyAllotments);
+router.post('/allotments', authenticateToken, calendarAccess, saveSupplyAllotments);
+router.post('/emergency-allotments', authenticateToken, requireVerifiedVendorOrStaff, publishEmergencyAllotment);
 router.patch('/:id/verify', authenticateToken, authorizeRoles('admin', 'director', 'operations'), verifyVendor);
 
 export default router;

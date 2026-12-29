@@ -3,6 +3,7 @@ import prisma from '../lib/prisma';
 import { emailText, receptionUrl } from './notificationService';
 import { storefrontUrl } from '../lib/storefrontUrl';
 import { isMarketplaceStay } from './marketplace/checkout';
+import { releaseHotelInventory } from '../lib/inventoryExchange';
 
 export interface InboundParsedResult {
   intent: 'CONFIRM_BOOKING' | 'CONFIRM_AVAILABILITY' | 'OFFER_ALTERNATIVE' | 'REJECT_SOLD_OUT' | 'CLARIFICATION' | 'OTHER';
@@ -205,7 +206,8 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
 
     // A parsed email can be incomplete or refer to another set of rooms.
     // Keep the evidence for the desk; only reception may settle a paid stay.
-    const requiresReview = isMarketplaceStay(reservation);
+    const requiresReview = isMarketplaceStay(reservation) || !['Pending','Sent','Hold'].includes(reservation.status) ||
+      (reservation.status==='Hold' && !!reservation.holdUntil && reservation.holdUntil<=new Date());
     if (requiresReview) {
       actionTitle = 'Paid stay: review hotel reply';
       actionDesc = `${result.summary} Verify the reply in reception before changing the reservation.`;
@@ -256,9 +258,11 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
 
     // Save reservation updates
     if (!requiresReview) {
-      await p.hotelReservation.update({
-        where: { id: reservationId },
-        data: updates
+      await prisma.$transaction(async tx=>{
+        await tx.hotelReservation.update({
+          where:{id:reservationId,updatedAt:reservation.updatedAt,status:reservation.status},data:updates,
+        });
+        if (updates.status==='Rejected') await releaseHotelInventory(tx,reservation);
       });
     }
 

@@ -5,6 +5,7 @@ import { flagDispatchFailure } from './bookingAutomationService';
 import { WhatsAppWorkflowEngine } from './whatsappService';
 import { realtimeBus } from '../lib/realtimeBus';
 import { expireStaleRateHolds } from '../lib/inventoryExchange';
+import { expireDeskHolds } from '../lib/inventoryCommitments';
 import { isMarketplaceStay, verifiedStayForEmail } from './marketplace/checkout';
 
 class CronService {
@@ -93,11 +94,17 @@ class CronService {
       }
     });
 
-    // 7. Every 5 minutes: Expire Stale B2B Supply Rate Holds and Release Allotments
-    cron.schedule('*/5 * * * *', async () => {
+    cron.schedule('0 3 * * *', async () => {
+      await this.runWithAdvisoryLock('purge-inventory-events',async ()=>{
+        await prisma.inventoryChange.deleteMany({where:{createdAt:{lt:new Date(Date.now()-7*86400000)}}});
+      }).catch(error=>console.error('[Cron Service] Inventory event retention failed:',error));
+    });
+    // Writers also release elapsed holds under the resource lock.
+    cron.schedule('* * * * *', async () => {
       try {
         await this.runWithAdvisoryLock('expire-rate-holds', async () => {
           const released = await expireStaleRateHolds();
+          await expireDeskHolds();
           if (released > 0) {
             console.log(`[Cron Service] Expired ${released} stale rate hold(s).`);
           }

@@ -283,7 +283,8 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
     assert.equal(seat2.status, 201);
     assert.equal(seat2.body.seats.length, 2);
 
-    // 4. Supply from PostgreSQL + 48h Hold
+    // 4. A hold requires tracked capacity, even when the legacy client omits dates.
+    await inMemoryPrisma.hotelRoom.create({data:{hotelId:'htl-real-1',roomNumber:'101',status:'AVAILABLE'}});
     const supplyRes = await reqJson(baseUrl, 'GET', '/api/agents/supply', undefined, tokenA);
     assert.equal(supplyRes.status, 200);
     assert.ok(supplyRes.body.items.some((it: any) => it.title === 'Khyber Winter Lodge'));
@@ -298,6 +299,7 @@ describe('Agent Command Desk Real-Time, Metrics Scoping & DB Endpoints', () => {
     );
     assert.equal(holdRes.status, 201);
     assert.ok(holdRes.body.hold.id.startsWith('HOLD-'));
+    assert.equal(holdRes.body.hold.netRate,20000);
 
     // 5. XML & JSON Feed and API key generation require ENTERPRISE plan
     const xmlDenied = await reqJson(baseUrl, 'GET', '/api/agents/api-feed?category=hotels&format=xml', undefined, tokenA);

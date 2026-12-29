@@ -1,8 +1,11 @@
 import prisma from '../../lib/prisma';
-import { randomBytes } from 'node:crypto';
-import type { Booking, HotelReservation, Inquiry, InquiryQuote, Prisma } from '@prisma/client';
-import { InventoryConflictError, normalizeRoomCategoryKey, releaseHotelInventory, reserveHotelInventoryOrThrow } from '../../lib/inventoryExchange';
-import { lookupAvailability, travelDates } from './availability';
+import { randomBytes, randomUUID } from 'node:crypto';
+import type { Booking, HotelReservation, Inquiry, InquiryQuote, Prisma, RateHold } from '@prisma/client';
+import { acquireHoldInTransaction, expireStaleRateHolds, inspectInventory, inventoryConflict, InventoryConflictError, InventoryForbiddenError,
+  normalizeRoomCategoryKey, normalizeUtcDate, releaseHotelInventory, reserveHotelInventoryOrThrow, retireHold } from '../../lib/inventoryExchange';
+import { lockSource, windowFor } from '../../lib/inventoryCapacity';
+import { cancelService, commitService, lockedCommitment } from '../../lib/inventoryCommitments';
+import { travelDates } from './availability';
 import { isRefundEntry } from '../../lib/paymentLedger';
 
 // Cash collection is in INR. Cap the existing minimum advance at the full
@@ -25,6 +28,7 @@ export interface RequestedService {
   pickup?:string;
   drop?:string;
   time?:string;
+  slotStart?:string;
 }
 
 export function requestedService(intent?:string|null): RequestedService | null {
@@ -37,39 +41,76 @@ export function requestedService(intent?:string|null): RequestedService | null {
   return null;
 }
 
-// The operator has already quoted this request. Block known shortfalls before
-// sending the traveller to the payment gateway. Supplier-managed inventory
-// without online allotments continues through the existing operator workflow.
-export async function canFulfilRequest(inquiry: {
-  intentQuery?:string|null; travelStartDate?:Date|null; travelEndDate?:Date|null;
-  organizationId?:string|null; adultsCount:number;childrenCount:number;
-}) {
-  const selection = requestedService(inquiry.intentQuery);
-  const dates = travelDates(inquiry.travelStartDate?.toISOString().slice(0,10),inquiry.travelEndDate?.toISOString().slice(0,10));
-  if (!dates) return false;
-  if (!selection) return true;
-  const {type,id,quantity,roomCategory} = selection;
-  if (type === 'HOTEL' && (!inquiry.travelStartDate || !inquiry.travelEndDate)) return false;
-  const where = {id,isActive:true,visibilityScope:{not:'PRIVATE_TENANT'}};
-  const source = type === 'HOTEL' ? await prisma.hotel.findFirst({where:{...where,moderationStatus:'VERIFIED'},select:{organizationId:true}})
-    : type === 'PACKAGE' ? await prisma.package.findFirst({where:{...where,moderationStatus:'VERIFIED'},select:{organizationId:true}})
-    : type === 'CAB' ? await prisma.cab.findFirst({where:{...where,verificationStatus:'APPROVED'},select:{organizationId:true,capacity:true}})
-    : await prisma.vendorListing.findFirst({where:{...where,verificationStatus:'VERIFIED'},select:{organizationId:true,blackoutDates:true,category:true,inventoryCount:true}});
-  if (!source || (source.organizationId && source.organizationId !== inquiry.organizationId)) return false;
-  if ('capacity' in source && Number(source.capacity) < inquiry.adultsCount + inquiry.childrenCount) return false;
-  let blackouts:string[] = [];
-  if ('blackoutDates' in source) {
-    const raw = String(source.blackoutDates || '[]');
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) blackouts = parsed.map(String);
-    } catch { blackouts = raw.split(',').map(s=>s.trim()); }
+type Trip = Pick<Inquiry,'intentQuery'|'travelStartDate'|'travelEndDate'|'organizationId'|'adultsCount'|'childrenCount'> &
+  Partial<Pick<Inquiry,'id'|'userId'>>;
+
+const unavailable = () => new InventoryConflictError('Refresh your dates and supplier availability before paying.');
+
+// The same selection is checked at acceptance, checkout and verified capture.
+// A retry may credit only this traveller's own unexpired hold on this quote.
+async function checkTrip(db:Prisma.TransactionClient, inquiry:Trip, quoteId?:string, lock=false, expectedVersion?:string) {
+  const service = requestedService(inquiry.intentQuery);
+  const day = (d:Date|null) => d ? normalizeUtcDate(d).toISOString().slice(0,10) : undefined;
+  const dates = travelDates(day(inquiry.travelStartDate),day(inquiry.travelEndDate));
+  if (!dates) throw unavailable();
+  if (!service) return null;
+  const {type,id,quantity,roomCategory,slotStart} = service;
+  if (type==='HOTEL' && !inquiry.travelEndDate) throw unavailable();
+  const params = {entityType:type,itemId:id,roomCategory,slotStart,quantityHeld:quantity,
+    partySize:inquiry.adultsCount+inquiry.childrenCount,storefrontId:inquiry.organizationId,
+    startDate:inquiry.travelStartDate,endDate:inquiry.travelEndDate,expectedVersion};
+  if (lock) {
+    await lockSource(db,type,id);
+    await expireStaleRateHolds(db,new Date(),id);
   }
-  if ('category' in source && ['HOTEL','HOMESTAY'].includes(String(source.category)) &&
-      'inventoryCount' in source && Number(source.inventoryCount)>0 && Number(source.inventoryCount)<quantity) return false;
-  const available = await lookupAvailability(dates,[[type,id,roomCategory]]);
-  const units = available(type,id,quantity,blackouts,roomCategory,type === 'HOTEL');
-  return units === null || units >= quantity;
+  const prior = quoteId && inquiry.userId ? await db.rateHold.findFirst({
+    where:{quoteId,heldByUserId:inquiry.userId,status:'ACTIVE',expiresAt:{gt:new Date()}},
+  }) : null;
+  const {startDate,endDate} = windowFor(params);
+  if (prior && (prior.entityType!==type || prior.itemId!==id || prior.quantityHeld!==quantity ||
+      prior.partySize!==params.partySize || +prior.startDate!==+startDate || +prior.endDate!==+endDate ||
+      (prior.slotStart ?? null)!==(slotStart ?? null) ||
+      normalizeRoomCategoryKey(prior.roomCategory)!==normalizeRoomCategoryKey(roomCategory))) throw unavailable();
+  const checked = await inspectInventory(db,params,lock,prior);
+  if (checked.source.organizationId && checked.source.organizationId!==inquiry.organizationId) throw unavailable();
+  if (!dates.length) return null; // Undated requests remain subject to an operator's decision.
+  if ((!prior && checked.view.stale) || !checked.view.canHold ||
+      (prior && ((checked.rows[0]?.resourceKey ?? null)!==prior.resourceKey ||
+        (checked.driverProfileId ?? null)!==(prior.driverProfileId ?? null) ||
+        checked.source.organizationId!==prior.supplierOrgId))) throw unavailable();
+  return {params,prior,tracked:checked.view.canHold};
+}
+
+export async function canFulfilRequest(inquiry:Trip, quoteId?:string) {
+  try {
+    if (!quoteId && inquiry.id && inquiry.userId) {
+      quoteId = (await prisma.inquiryQuote.findFirst({where:{inquiryId:inquiry.id,status:'ACCEPTED',
+        organizationId:inquiry.organizationId ?? undefined},select:{id:true}}))?.id;
+    }
+    await checkTrip(prisma,inquiry,quoteId);
+    return true;
+  } catch (e) {
+    if (e instanceof InventoryConflictError || e instanceof InventoryForbiddenError) return false;
+    throw e;
+  }
+}
+
+export async function prepareCheckoutInventory(inquiry:Inquiry, quoteId:string, expectedVersion?:string) {
+  return prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT id FROM "Inquiry" WHERE id=${inquiry.id} FOR UPDATE`;
+    const current = await tx.inquiry.findFirst({where:{id:inquiry.id,userId:inquiry.userId,organizationId:inquiry.organizationId,
+      leadStage:'PAYMENT_PENDING',updatedAt:inquiry.updatedAt,netPrice:inquiry.netPrice}});
+    const quote = await tx.inquiryQuote.findFirst({where:{id:quoteId,inquiryId:inquiry.id,status:'ACCEPTED',currency:'INR'}});
+    if (!current?.userId || !quote || quote.organizationId!==current.organizationId || Number(quote.priceInr)!==current.netPrice ||
+        (quote.validUntil && quote.validUntil<=new Date()) || await hasPaymentReview(tx,inquiry.id) || await linkedBooking(tx,current,quote)) {
+      throw unavailable();
+    }
+    const selection = await checkTrip(tx,current,quoteId,true,expectedVersion);
+    if (!selection?.tracked) return undefined;
+    if (selection.prior) return {id:selection.prior.id,expiresAt:selection.prior.expiresAt.toISOString()};
+    const hold = await acquireHoldInTransaction(tx,{...selection.params,quoteId,heldByUserId:current.userId});
+    return {id:hold.dbId,expiresAt:hold.expiresAt};
+  },{timeout:20000});
 }
 
 export function marketplaceReference(raw: unknown) {
@@ -101,7 +142,7 @@ export async function marketplaceCheckoutQuote(
   inquiry: Inquiry
 ): Promise<
   | { quoteId: string; error?: never; status?: never }
-  | { quoteId?: never; error: string; status: 409 | 503 }
+  | { quoteId?: never; error: string; status: 409 | 503; inventory?: boolean }
 > {
   const needsQuote = { error: 'This selection needs a new quote. Please contact your operator.', status: 409 } as const;
   if (!inquiry.userId || !inquiry.organizationId || !canPayProposal(inquiry)) return needsQuote;
@@ -117,7 +158,7 @@ export async function marketplaceCheckoutQuote(
   if (await hasPaymentReview(prisma, inquiry.id)) {
     return { error: 'Your operator is checking an earlier payment. Please contact them before paying again.', status: 409 } as const;
   }
-  if (!await canFulfilRequest(inquiry)) return needsQuote;
+  if (!await canFulfilRequest(inquiry,quote.id)) return {...needsQuote,inventory:true};
   if (!process.env.FRONTEND_URL?.trim()) {
     return { error: 'Payment return links are not configured. Contact your operator.', status: 503 } as const;
   }
@@ -136,9 +177,11 @@ export async function guardQuotedTerms(db: Prisma.TransactionClient, inquiry: In
   if (inquiry.sourceCta !== 'TRIP_REQUEST_WIZARD') return;
   const fields = [
     'netPrice', 'destination', 'duration', 'adultsCount', 'childrenCount', 'travelers', 'accommodation',
-    'customerName', 'email', 'phone', 'quoteData', 'proposalUrl', 'arrivalCity', 'transportPreference',
+    'customerName', 'email', 'phone', 'quoteData', 'proposalUrl', 'arrivalCity', 'transportPreference', 'intentQuery',
   ] as const;
-  if (fields.some(field => data[field] !== undefined && data[field] !== inquiry[field]) &&
+  const datesChanged = (['travelStartDate','travelEndDate'] as const).some(field=>
+    data[field]!==undefined && data[field]?.getTime()!==inquiry[field]?.getTime());
+  if ((datesChanged || fields.some(field => data[field] !== undefined && data[field] !== inquiry[field])) &&
       await hasAcceptedQuote(db, inquiry.id)) {
     throw new MarketplaceBookingConflict('Create a new proposal to change the accepted trip or its price.');
   }
@@ -208,6 +251,12 @@ async function cancelPaidTrip(tx: Prisma.TransactionClient, inquiry: Inquiry, bo
     throw new MarketplaceBookingConflict('This booking can no longer be cancelled.');
   }
   const { reservationId } = booking.details;
+  if (typeof booking.details.serviceReservationId === 'string') {
+    const commitment = await tx.rateHold.findUnique({where:{bookingId:booking.id}});
+    if (!commitment || commitment.quoteId!==booking.details.quoteId ||
+        commitment.reservationId!==booking.details.serviceReservationId) throw new MarketplaceBookingConflict('Review the service reservation.');
+    await cancelService(tx,await lockedCommitment(tx,commitment.id));
+  }
   if (typeof reservationId === 'string') {
     const stay = await tx.hotelReservation.findUnique({ where: { id: reservationId } });
     if (!stay || !matchesPaidStay(inquiry, stay, booking.details) || ['Checked-In', 'Checked-Out'].includes(stay.status)) {
@@ -265,6 +314,11 @@ export async function syncMarketplaceBooking(tx:Prisma.TransactionClient, inquir
   }
   if (cancelled) {
     if (booking) await cancelPaidTrip(tx, inquiry, booking, 'Operations');
+    else {
+      const quotes = await tx.inquiryQuote.findMany({where:{inquiryId:inquiry.id,status:'ACCEPTED'},select:{id:true}});
+      const held = await tx.rateHold.findMany({where:{quoteId:{in:quotes.map(q=>q.id)},status:'ACTIVE',heldByUserId:inquiry.userId}});
+      for (const hold of held) await retireHold(tx,hold,new Date(),false);
+    }
     return;
   }
   if (!['CONFIRMED','COMPLETED'].includes(inquiry.leadStage)) {
@@ -404,7 +458,7 @@ export async function syncMarketplaceStay(
 // Use the same reservation and inventory machinery as the reception portal.
 // A partner listing has its own allotment and is handled by that operator.
 export async function requestPaidStay(
-  tx:Prisma.TransactionClient, inquiry:Inquiry, selection:RequestedService, amount:number, quoteId:string,
+  tx:Prisma.TransactionClient, inquiry:Inquiry, selection:RequestedService, amount:number, quoteId:string, hold?:RateHold|null,
 ) {
   const {travelStartDate:checkIn, travelEndDate:checkOut} = inquiry;
   if (!checkIn || !checkOut || selection.type !== 'HOTEL') return null;
@@ -426,16 +480,13 @@ export async function requestPaidStay(
   if (!hotel || (hotel.organizationId && hotel.organizationId !== inquiry.organizationId)) return null;
   const roomType = selection.roomCategory || 'Standard';
   const roomsCount = selection.quantity;
-  try {
-    await reserveHotelInventoryOrThrow(tx,{hotelId,hotelName:hotel.name,roomType,checkIn,checkOut,roomsCount});
-  } catch (error) {
-    // A stay could sell out while the gateway is open. Record the captured
-    // funds and route the conflict to operations without overselling.
-    if (error instanceof InventoryConflictError) return null;
-    throw error;
-  }
+  const reservationId = randomUUID();
+  await reserveHotelInventoryOrThrow(tx,{hotelId,hotelName:hotel.name,roomType,checkIn,checkOut,roomsCount,
+    partySize:inquiry.adultsCount+inquiry.childrenCount,rateHoldCodeOrId:hold?.id,quoteId,
+    customerId:inquiry.userId ?? undefined,reservationId});
   const total = Number(inquiry.netPrice);
   const reservation = await tx.hotelReservation.create({data:{
+    id:reservationId,
     inquiryId:inquiry.id,organizationId:inquiry.organizationId,hotelId,checkIn,checkOut,roomsCount,roomType,
     adults:inquiry.adultsCount,children:inquiry.childrenCount,guestName:inquiry.customerName,
     guestEmail:inquiry.email,guestPhone:inquiry.phone,mealPlan:'To be confirmed',
@@ -448,4 +499,45 @@ export async function requestPaidStay(
     idempotencyKey,status:'Pending',confirmationStage:'PENDING_RESPONSE',
   }});
   return reservation.id;
+}
+
+// Roll back the entire fulfilment attempt (including dispatch triggers) if
+// capacity changed. The enclosing transaction still posts the captured funds.
+export async function allocateCapturedTrip(tx:Prisma.TransactionClient, inquiry:Inquiry, amount:number,
+  quoteId:string, bookingId:string, holdId?:string) {
+  const review = {review:true,reservationId:null,serviceReservationId:null};
+  const service = requestedService(inquiry.intentQuery);
+  await tx.$queryRaw`SAVEPOINT inventory_fulfilment`;
+  try {
+    const selection = await checkTrip(tx,inquiry,quoteId,true);
+    let hold = selection?.prior;
+    if (holdId && hold?.id!==holdId) throw unavailable();
+    // Links issued before exchange rollout may have no inventory metadata.
+    // Never let an old link resurrect an expired or released checkout hold.
+    if (!holdId && await tx.rateHold.findFirst({where:{quoteId}})) throw unavailable();
+    let reservationId:string|null = null;
+    let serviceReservationId:string|null = null;
+    if (service?.type==='HOTEL') {
+      reservationId = await requestPaidStay(tx,inquiry,service,amount,quoteId,hold);
+      if (!reservationId) throw unavailable();
+      if (hold) await tx.rateHold.update({where:{id:hold.id},data:{bookingId}});
+    } else if (selection?.tracked && service) {
+      if (!hold) {
+        const created = await acquireHoldInTransaction(tx,{...selection.params,quoteId,heldByUserId:inquiry.userId});
+        hold = await tx.rateHold.findUnique({where:{id:created.dbId}});
+      }
+      if (!hold) throw unavailable();
+      serviceReservationId = await commitService(tx,hold,{name:inquiry.customerName,phone:inquiry.phone,
+        userId:inquiry.userId ?? undefined,inquiryId:inquiry.id,pickup:service.pickup ?? inquiry.arrivalCity ?? undefined,
+        drop:service.drop ?? inquiry.destination},bookingId);
+    }
+    await tx.$queryRaw`RELEASE SAVEPOINT inventory_fulfilment`;
+    return {review:false,reservationId,serviceReservationId};
+  } catch (error) {
+    // Only recover a failed fulfilment. Never suppress a financial write or
+    // an unknown provider/database error in the outer capture transaction.
+    if (!(error instanceof InventoryForbiddenError || inventoryConflict(error))) throw error;
+    await tx.$queryRaw`ROLLBACK TO SAVEPOINT inventory_fulfilment`;
+    return review;
+  }
 }

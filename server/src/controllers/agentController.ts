@@ -1,22 +1,28 @@
 import crypto from 'crypto';
+import { z } from 'zod';
 import dns from 'dns';
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middleware/authMiddleware';
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
-import { DEFAULT_TENANT_ID, invalidateStorefrontHostCache, withTenantScope } from '../lib/tenant';
+import { DEFAULT_TENANT_ID, invalidateStorefrontHostCache } from '../lib/tenant';
 import { resolvePreservedPartnerRole, isStaffRole } from '../lib/roleUtils';
 import { emitPermissionSync } from '../lib/portalAccess';
 import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
 import { authenticateSseStream } from '../lib/sseTickets';
 import { notificationService } from '../services/notificationService';
+import { lookupAvailability, travelDates } from '../services/marketplace/availability';
+import { inventoryScope } from '../lib/inventoryAccess';
+import { parsePermittedHotelIds } from '../lib/propertyScope';
 import {
-  InventoryConflictError,
+  inventoryConflict,
   InventoryForbiddenError,
   acquireSupplyHold,
-  expireStaleRateHolds,
+  blackoutDates,
   releaseRateHold,
   serializeRateHold,
+  SLOT_TIME,
+  SERVICE_TYPES,
 } from '../lib/inventoryExchange';
 
 const CNAME_TARGET = 'cname.kashmircurators.vercel.app';
@@ -151,7 +157,9 @@ async function resolveAgentWorkspace(userId: string, createOrgIfMissing = false)
       });
     }
   } else if (org) {
-    await syncUserOrganizationMembership(user.id, org.id, user.role || 'agent').catch(() => null);
+    const membership = await prisma.organizationMembership.findFirst({where:{userId:user.id,organizationId:org.id}});
+    if (membership && membership.status!=='ACTIVE') return null;
+    if (!membership) await syncUserOrganizationMembership(user.id, org.id, user.role || 'agent').catch(() => null);
   }
 
   return { user, profile, org };
@@ -215,6 +223,7 @@ export const streamAgentEvents = (req: AuthRequest, res: Response) => {
     userId: String(req.user?.id || ''),
     employeeCode: req.user?.employeeCode || req.user?.code,
     role: String(req.user?.role || 'agent'),
+    inventoryUser: req.user,
     tenantId: req.user?.organizationId || null
   });
 
@@ -1213,17 +1222,56 @@ export const deleteAgentTeamSeat = async (req: AuthRequest, res: Response) => {
   }
 };
 
+const units = z.number().int().min(1).max(10000);
+const queryUnits = z.string().regex(/^\d+$/).transform(Number).pipe(units);
+const roomName = z.string().trim().min(1).max(120).regex(/[a-z0-9]/i);
+const selectionParams = z.object({
+  quantity:queryUnits.optional(),quantityHeld:queryUnits.optional(),
+  partySize:queryUnits.optional(),occupancy:queryUnits.optional(),
+  roomCategory:roomName.optional(),slotStart:z.string().regex(SLOT_TIME).optional(),
+});
+const requestKey = z.string().trim().min(1).max(160);
+const agentHold = z.object({
+  itemId:z.string().trim().min(1).max(120),category:z.string().trim().toUpperCase().optional(),
+  sourceType:z.string().trim().toUpperCase().optional(),roomCategory:roomName.nullish(),
+  slotStart:z.string().regex(SLOT_TIME).nullish(),quantity:units.optional(),quantityHeld:units.optional(),
+  partySize:units.optional(),occupancy:units.optional(),ttlMinutes:z.number().int().positive().optional(),
+  startDate:z.string().min(10).max(35).nullish(),endDate:z.string().min(10).max(35).nullish(),
+  requestKey:requestKey.optional(),expectedVersion:z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  inquiryId:z.string().trim().min(1).max(120).optional(),
+});
+function ambiguousSelection(p:{quantity?:number;quantityHeld?:number;partySize?:number;occupancy?:number}) {
+  return (p.quantity && p.quantityHeld && p.quantity!==p.quantityHeld) ||
+    (p.partySize && p.occupancy && p.partySize!==p.occupancy);
+}
+async function supplyScope(req:AuthRequest) {
+  const scope = await inventoryScope(prisma,req);
+  if (scope.hotels || scope.role!=='agent') throw new InventoryForbiddenError('Approved agency workspace required.');
+  return scope;
+}
+async function liveAgencyHolds(buyerOrgId:string) {
+  const rows = await prisma.rateHold.findMany({
+    where:{buyerOrgId,status:'ACTIVE',expiresAt:{gt:new Date()}},orderBy:{createdAt:'desc'},
+  });
+  return rows.map(serializeRateHold);
+}
+
 /**
  * GET /api/agents/supply & POST /api/agents/supply/hold
  * Live wholesale B2B inventory queried directly from PostgreSQL Hotel, Cab & Package models
  */
 export const getAgentSupply = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = String(req.user?.id || '');
-    const workspace = await resolveAgentWorkspace(userId, false);
-    const commissionPct = Math.max(5, Math.min(35, Number(workspace?.profile?.commissionPct || 12)));
-    const discountFactor = 1 - commissionPct / 100;
-    const effectiveTenantId = req.tenantId || workspace?.org?.id || DEFAULT_TENANT_ID;
+    res.setHeader('Cache-Control','private, no-store');
+    const {organizationId:effectiveTenantId,commissionPct} = await supplyScope(req);
+    const parsed = selectionParams.safeParse(req.query);
+    const dates = travelDates(req.query.startDate,req.query.endDate);
+    if (!parsed.success || !dates || ambiguousSelection(parsed.data) || (parsed.data.slotStart && dates.length!==1)) {
+      return res.status(400).json({error:'Invalid inventory selection.'});
+    }
+    const quantity = parsed.data.quantityHeld ?? parsed.data.quantity ?? 1;
+    const partySize = parsed.data.partySize ?? parsed.data.occupancy ?? quantity;
+    const {roomCategory:room,slotStart} = parsed.data;
     const isDefaultTenant = effectiveTenantId === DEFAULT_TENANT_ID;
 
     const category = String(req.query.category || 'ALL').toUpperCase();
@@ -1241,20 +1289,27 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
     const [hotels, cabs, packages, vendorListings] = await Promise.all([
       prisma.hotel.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, moderationStatus: 'VERIFIED' }),
+        select:{id:true,name:true,organizationId:true,location:true,pricePerNight:true,amenities:true,starRating:true,
+          rating:true,cancellationPolicy:true,visibilityScope:true,moderationStatus:true},
         take: 50,
       }),
       prisma.cab.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, verificationStatus: 'APPROVED' }),
+        select:{id:true,name:true,type:true,organizationId:true,basePrice:true,features:true,capacity:true,visibilityScope:true},
         take: 50,
       }),
       prisma.package.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, moderationStatus: 'VERIFIED' }),
+        select:{id:true,name:true,organizationId:true,price:true,highlights:true,destination:true,duration:true,
+          rating:true,cancellationPolicy:true,visibilityScope:true,moderationStatus:true},
         take: 50,
-      }).catch(() => []),
+      }),
       prisma.vendorListing.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, verificationStatus: 'VERIFIED' }),
+        select:{id:true,hotelId:true,cabId:true,packageId:true,organizationId:true,category:true,title:true,location:true,
+          basePrice:true,amenitiesOrFeatures:true,rating:true,visibilityScope:true,verificationStatus:true,blackoutDates:true,inventoryCount:true},
         take: 50,
-      }).catch(() => []),
+      }),
     ]);
 
     const supplyItems: Array<Record<string, any>> = [];
@@ -1263,7 +1318,7 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
     hotels.forEach((h: any) => {
       seenCanonicalIds.add(h.id);
       const retailRate = Number(h.pricePerNight || 0);
-      const netRate = Math.round(retailRate * discountFactor);
+      const netRate = retailRate;
       let features: string[] = [];
       try {
         const parsed = JSON.parse(h.amenities || '[]');
@@ -1292,8 +1347,8 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
 
     cabs.forEach((c: any) => {
       seenCanonicalIds.add(c.id);
-      const retailRate = Number(c.basePrice || c.pricePerKm * 120 || 0);
-      const netRate = Math.round(retailRate * discountFactor);
+      const retailRate = Number(c.basePrice ?? 0);
+      const netRate = retailRate;
       let features: string[] = [];
       try {
         const parsed = JSON.parse(c.features || '[]');
@@ -1321,7 +1376,7 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
     packages.forEach((pkg: any) => {
       seenCanonicalIds.add(pkg.id);
       const retailRate = Number(pkg.price || 0);
-      const netRate = Math.round(retailRate * discountFactor);
+      const netRate = retailRate;
       let highlights: string[] = [];
       try {
         const parsed = typeof pkg.highlights === 'string' ? JSON.parse(pkg.highlights) : pkg.highlights;
@@ -1352,7 +1407,7 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
         return;
       }
       const retailRate = Number(vl.basePrice || 0);
-      const netRate = Math.round(retailRate * discountFactor);
+      const netRate = retailRate;
       let features: string[] = [];
       try {
         const parsed = JSON.parse(vl.amenitiesOrFeatures || '[]');
@@ -1378,7 +1433,12 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
       });
     });
 
+    const suppliers = [...new Set(supplyItems.map(item=>item.supplierOrgId).filter(Boolean))];
+    const active = new Set((await prisma.organization.findMany({
+      where:{id:{in:suppliers},status:'ACTIVE'},select:{id:true},
+    })).map(org=>org.id));
     const filtered = supplyItems.filter((item) => {
+      if ((item.supplierOrgId && !active.has(item.supplierOrgId)) || (slotStart && item.sourceType!=='LISTING')) return false;
       const catOk = category === 'ALL' || item.category === category;
       const searchOk =
         !search ||
@@ -1387,114 +1447,89 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
       return catOk && searchOk;
     });
 
-    const buyerOrgId = workspace?.org?.id || effectiveTenantId;
-    await expireStaleRateHolds(prisma, new Date()).catch(() => 0);
-    const dbHolds = await prisma.rateHold.findMany({
-      where: {
-        buyerOrgId,
-        status: 'ACTIVE',
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    }).catch(() => []);
-
-    const activeHolds = dbHolds.map((h: any) => serializeRateHold(h)).filter(Boolean);
+    const buyerOrgId = effectiveTenantId;
+    if (dates.length) {
+      const listingLimits = new Map(vendorListings.filter(l=>l.inventoryCount>0 && ['HOTEL','HOMESTAY'].includes(l.category))
+        .map(l=>[l.id,l.inventoryCount]));
+      const owners = new Map(filtered.map(item=>[`${item.sourceType}:${item.id}`,item.supplierOrgId ?? DEFAULT_TENANT_ID]));
+      const availability = await lookupAvailability(dates,filtered.map(item=>[item.sourceType,item.id,room]),
+        {slotStart,partySize,buyerOrgId,owners,listingLimits});
+      const byListing = new Map(vendorListings.map(v=>[v.id,v]));
+      const byCab = new Map(cabs.map(c=>[c.id,c]));
+      for (const item of filtered) {
+        const listing = item.sourceType==='LISTING' ? byListing.get(item.id) : undefined;
+        const blackouts = blackoutDates(listing?.blackoutDates);
+        const cab = item.sourceType==='CAB' ? byCab.get(item.id) : undefined;
+        const units = cab && (partySize>cab.capacity || quantity!==1) ? 0 :
+          availability(item.sourceType,item.id,quantity,blackouts,room);
+        item.availableUnits = units;
+        const slots = listing && units ? availability.slots(item.id,quantity) : [];
+        item.canHold = units!==null && units>=quantity && (!slots.length || !!slotStart);
+        item.availabilityStatus = availability.blocked(item.sourceType,item.id,room) ||
+          dates.some(d=>blackouts.includes(d.toISOString().slice(0,10))) ? 'BLOCKED' :
+          units===null ? 'ON_REQUEST' : units<quantity ? 'SOLD_OUT' : units<=2 ? 'LIMITED' : 'AVAILABLE';
+        item.lastVerifiedAt = availability.verifiedAt(item.sourceType,item.id,room);
+        item.netRate = availability.tariff(item.sourceType,item.id,item.retailRate,quantity,room);
+        item.retailRate = availability.tariff(item.sourceType,item.id,item.retailRate,quantity,room,true);
+        if (listing) item.slots = slots;
+      }
+    } else {
+      for (const item of filtered) Object.assign(item,{availableUnits:null,lastVerifiedAt:null,canHold:false,availabilityStatus:'ON_REQUEST'});
+    }
+    const activeHolds = await liveAgencyHolds(buyerOrgId);
 
     res.json({
       items: filtered,
+      checkedAt:new Date().toISOString(),
       commissionPct,
       activeHolds,
       total: filtered.length
     });
   } catch (error) {
+    if (error instanceof InventoryForbiddenError) return res.status(403).json({error:error.message});
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('getAgentSupply error:', error);
     res.status(500).json({ error: 'Failed to load wholesale inventory from database' });
   }
 };
 
 export const holdAgentSupplyRate = async (req: AuthRequest, res: Response) => {
-  const userId = String(req.user?.id || '');
-  const {
-    itemId,
-    category,
-    title,
-    netRate,
-    inquiryId,
-    startDate,
-    endDate,
-    quantityHeld,
-    roomCategory,
-    ttlMinutes,
-  } = req.body || {};
-
-  if (!itemId || !title || netRate === undefined) {
-    return res.status(400).json({ error: 'itemId, title, and netRate are required' });
+  res.setHeader('Cache-Control','private, no-store');
+  const parsed = agentHold.safeParse(req.body);
+  const header = requestKey.optional().safeParse(req.get('Idempotency-Key'));
+  if (!parsed.success || !header.success || ambiguousSelection(parsed.data) ||
+      (header.data && parsed.data.requestKey && header.data!==parsed.data.requestKey)) {
+    return res.status(400).json({error:'Invalid selection or conflicting request keys.'});
   }
-
+  const data = parsed.data;
+  const type = z.enum(SERVICE_TYPES).safeParse(data.sourceType ?? data.category ?? 'HOTEL');
+  if (!type.success) return res.status(400).json({error:'Invalid inventory source. Use the supplied sourceType.'});
   try {
-    const workspace = await resolveAgentWorkspace(userId, true);
-    if (!workspace || !workspace.org) return res.status(404).json({ error: 'Workspace unavailable' });
-
+    const {organizationId:buyerOrgId,userId} = await supplyScope(req);
     const holdRecord = await acquireSupplyHold({
-      buyerOrgId: workspace.org.id,
-      heldByUserId: userId,
-      entityType: String(category || 'HOTEL').toUpperCase(),
-      itemId: String(itemId),
-      roomCategory: roomCategory ? String(roomCategory) : null,
-      title: String(title),
-      netRate: Number(netRate),
-      commissionPct: Number(workspace.profile?.commissionPct || 12),
-      quantityHeld: quantityHeld !== undefined ? Number(quantityHeld) : 1,
-      startDate,
-      endDate,
-      ttlMinutes: ttlMinutes !== undefined ? Number(ttlMinutes) : 30,
-    } as any);
-
-    const dbHolds = await prisma.rateHold.findMany({
-      where: {
-        buyerOrgId: workspace.org.id,
-        status: 'ACTIVE',
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-    const activeHolds = dbHolds.map((h: any) => serializeRateHold(h)).filter(Boolean);
-
-    await prisma.auditLog.create({
-      data: {
-        userId,
-        action: 'AGENT_B2B_RATE_HOLD',
-        details: JSON.stringify(holdRecord)
-      }
-    }).catch(() => null);
-
-    if (inquiryId) {
-      await prisma.leadActivity.create({
-        data: {
-          inquiryId: String(inquiryId),
-          type: 'QUOTE_DISPATCHED',
-          title: `B2B Rate Locked: ${holdRecord?.title}`,
-          description: `Contract rate held at ₹${Number(holdRecord?.netRate || 0).toLocaleString('en-IN')}`,
-          performedBy: workspace.user.name || workspace.user.email
+      ...data,buyerOrgId,heldByUserId:userId,entityType:type.data,
+      requestKey:data.requestKey ?? header.data,quantityHeld:data.quantityHeld ?? data.quantity,
+      partySize:data.partySize ?? data.occupancy,
+      onCreated:async (tx,hold)=>{
+        if (data.inquiryId) {
+          const inquiry = await tx.inquiry.findFirst({where:{id:data.inquiryId,organizationId:buyerOrgId},select:{id:true}});
+          if (!inquiry) throw new InventoryForbiddenError('Choose an inquiry in this workspace.');
+          await tx.leadActivity.create({data:{
+            organizationId:buyerOrgId,inquiryId:inquiry.id,type:'QUOTE_DISPATCHED',
+            title:`B2B Rate Locked: ${hold.title}`,description:'Contract rate held.',performedBy:req.user?.name || userId,
+          }});
         }
-      }).catch(() => null);
-    }
-
-    publishWorkspaceUpdate(req, userId, workspace.org.id, 'supply-hold', {
-      hold: holdRecord,
-      activeHolds
+        await tx.auditLog.create({data:{userId,organizationId:buyerOrgId,action:'AGENT_B2B_RATE_HOLD',
+          details:JSON.stringify({holdId:hold.id,itemId:hold.itemId,quantity:hold.quantityHeld})}});
+      },
     });
-
+    const activeHolds = await liveAgencyHolds(buyerOrgId);
     res.status(201).json({ success: true, hold: holdRecord, activeHolds });
   } catch (error: any) {
     if (error instanceof InventoryForbiddenError) return res.status(403).json({ error: error.message });
-    if (error instanceof InventoryConflictError || error?.code === 'INVENTORY_CONFLICT') {
-      return res.status(409).json({
-        error: error.message,
-        code: 'INVENTORY_CONFLICT',
-        details: error.details,
-      });
-    }
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('holdAgentSupplyRate error:', error);
     res.status(500).json({ error: 'Failed to lock wholesale rate' });
   }
@@ -1502,23 +1537,11 @@ export const holdAgentSupplyRate = async (req: AuthRequest, res: Response) => {
 
 export const getAgentSupplyHolds = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = String(req.user?.id || '');
-    const workspace = await resolveAgentWorkspace(userId, false);
-    const buyerOrgId = workspace?.org?.id || req.tenantId || DEFAULT_TENANT_ID;
-
-    await expireStaleRateHolds(prisma, new Date()).catch(() => 0);
-
-    const holds = await prisma.rateHold.findMany({
-      where: {
-        buyerOrgId,
-        status: 'ACTIVE',
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    return res.json({ activeHolds: holds.map((h: any) => serializeRateHold(h)).filter(Boolean) });
+    res.setHeader('Cache-Control','private, no-store');
+    const scope = await supplyScope(req);
+    return res.json({activeHolds:await liveAgencyHolds(scope.organizationId)});
   } catch (error: any) {
+    if (error instanceof InventoryForbiddenError) return res.status(403).json({error:error.message});
     console.error('getAgentSupplyHolds error:', error.message);
     return res.status(500).json({ error: 'Failed to load active supply holds' });
   }
@@ -1526,39 +1549,25 @@ export const getAgentSupplyHolds = async (req: AuthRequest, res: Response) => {
 
 export const releaseAgentSupplyHold = async (req: AuthRequest, res: Response) => {
   try {
-    const userId = String(req.user?.id || '');
+    res.setHeader('Cache-Control','private, no-store');
+    const {userId,organizationId:callerOrgId} = await supplyScope(req);
     const holdId = String(req.params.holdId || '');
-    const workspace = await resolveAgentWorkspace(userId, false);
-    const callerOrgId = workspace?.org?.id || req.tenantId || null;
-    const isPrivileged = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
-
-    const released = await releaseRateHold(holdId, callerOrgId, isPrivileged);
+    const released = await releaseRateHold(holdId, callerOrgId, false, prisma, userId);
     if (!released) {
       return res.status(404).json({ error: 'Rate hold not found' });
     }
 
-    const activeHolds = await prisma.rateHold.findMany({
-      where: {
-        ...(isPrivileged ? {} : { buyerOrgId: callerOrgId || DEFAULT_TENANT_ID }),
-        status: 'ACTIVE',
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    }).catch(() => []);
-    publishWorkspaceUpdate(req, userId, callerOrgId, 'supply-holds', {
-      releasedHoldId: holdId,
-      activeCount: activeHolds.length,
-    });
-
     return res.json({
       success: true,
       hold: released,
-      activeHolds: activeHolds.map((h: any) => serializeRateHold(h)).filter(Boolean),
+      activeHolds: await liveAgencyHolds(callerOrgId),
     });
   } catch (error: any) {
     if (error instanceof InventoryForbiddenError || error?.code === 'INVENTORY_FORBIDDEN') {
       return res.status(403).json({ error: error.message });
     }
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('releaseAgentSupplyHold error:', error.message);
     return res.status(500).json({ error: 'Failed to release supply rate hold' });
   }
@@ -1570,10 +1579,12 @@ export const releaseAgentSupplyHold = async (req: AuthRequest, res: Response) =>
  */
 export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
   try {
+    res.setHeader('Cache-Control','private, no-store');
     const userId = String(req.user?.id || '');
     const workspace = await resolveAgentWorkspace(userId, false);
-    if (!workspace) return res.status(404).json({ error: 'User not found' });
-
+    if (!workspace || (workspace.org && workspace.org.status!=='ACTIVE') || parsePermittedHotelIds(req.user?.propertyScope)) {
+      return res.status(403).json({error:'Active workspace required.'});
+    }
     const category = String(req.query.category || 'hotels').toLowerCase();
     const format = String(req.query.format || 'json').toLowerCase();
     const plan = normalizePlan(workspace.profile?.plan || workspace.org?.tier);
@@ -1583,15 +1594,13 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
     const agentCode = workspace.profile?.agentCode || `AGT-${userId.slice(0, 6).toUpperCase()}`;
     const settings = parseOrgSettings(workspace.org?.settings);
     const apiKeyMasked = settings.apiKeyPrefix || (settings.apiKey ? `${String(settings.apiKey).slice(0, 18)}••••` : null);
-    const discountFactor = 1 - Math.max(5, Math.min(35, Number(workspace.profile?.commissionPct || 12))) / 100;
+    const dates = travelDates(req.query.startDate,req.query.endDate);
+    if (!dates) return res.status(400).json({error:'Invalid service dates.'});
 
     let payload: any;
     if (category === 'cabs') {
       const cabs = await prisma.cab.findMany({
-        where: withTenantScope(
-          { isActive: true, moderationStatus: 'VERIFIED', verificationStatus: 'APPROVED', visibilityScope: 'MARKETPLACE_SHARED' },
-          req.tenantId
-        ),
+        where: { isActive: true, verificationStatus: 'APPROVED', visibilityScope: 'MARKETPLACE_SHARED' },
         take: 25
       });
       payload = {
@@ -1606,14 +1615,14 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
           name: c.name,
           type: c.type,
           capacity: c.capacity,
-          b2bNetRate: Math.round(Number(c.basePrice || c.pricePerKm * 120 || 0) * discountFactor),
-          retailMrp: Number(c.basePrice || c.pricePerKm * 120 || 0),
+          b2bNetRate: Number(c.basePrice),
+          retailMrp: Number(c.basePrice),
           isActive: Boolean(c.isActive)
         }))
       };
     } else if (category === 'packages') {
       const packages = await prisma.package.findMany({
-        where: withTenantScope({ isActive: true, visibilityScope: 'MARKETPLACE_SHARED' }, req.tenantId),
+        where: { isActive: true, moderationStatus:'VERIFIED', visibilityScope: 'MARKETPLACE_SHARED' },
         take: 25
       }).catch(() => []);
       payload = {
@@ -1628,14 +1637,14 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
           name: p.name,
           destination: p.destination,
           duration: p.duration,
-          b2bNetRate: Math.round(Number(p.price || 0) * discountFactor),
+          b2bNetRate: Number(p.price || 0),
           retailMrp: Number(p.price || 0),
           isActive: Boolean(p.isActive)
         }))
       };
     } else {
       const hotels = await prisma.hotel.findMany({
-        where: withTenantScope({ isActive: true, moderationStatus: 'VERIFIED', visibilityScope: 'MARKETPLACE_SHARED' }, req.tenantId),
+        where: { isActive: true, moderationStatus: 'VERIFIED', visibilityScope: 'MARKETPLACE_SHARED' },
         take: 25
       });
       payload = {
@@ -1650,13 +1659,24 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
           name: h.name,
           location: h.location,
           starRating: h.starRating,
-          b2bNetRate: Math.round(Number(h.pricePerNight || 0) * discountFactor),
+          b2bNetRate: Number(h.pricePerNight || 0),
           retailMrp: Number(h.pricePerNight || 0),
           isActive: Boolean(h.isActive)
         }))
       };
     }
 
+    if (dates.length && workspace.org) {
+      const type = category==='cabs' ? 'CAB' : category==='packages' ? 'PACKAGE' : 'HOTEL';
+      const room = type==='HOTEL' && req.query.roomCategory ? String(req.query.roomCategory) : undefined;
+      const partySize = Number(req.query.partySize ?? 1);
+      if (!Number.isInteger(partySize) || partySize<1 || partySize>10000) return res.status(400).json({error:'Invalid party size.'});
+      const calendar = await lookupAvailability(dates,payload.items.map((item:any)=>[type,item.id,room]),{buyerOrgId:workspace.org.id,partySize});
+      for (const item of payload.items) {
+        item.b2bNetRate = calendar.tariff(type,item.id,item.retailMrp,1,room);
+        item.availableUnits = type==='CAB' && partySize>item.capacity ? 0 : calendar(type,item.id,1,[],room);
+      }
+    }
     if (format === 'xml') {
       const xmlItems = (payload.items || [])
         .map(
@@ -1664,6 +1684,7 @@ export const getAgentApiFeed = async (req: AuthRequest, res: Response) => {
             `    <Item id="${escapeXml(item.id)}" name="${escapeXml(item.name)}" location="${escapeXml(item.location || item.destination || item.type || '')}">\n` +
             `      <NetRate currency="INR">${escapeXml(item.b2bNetRate)}</NetRate>\n` +
             `      <RetailMrp currency="INR">${escapeXml(item.retailMrp)}</RetailMrp>\n` +
+            (item.availableUnits!=null ? `      <AvailableUnits>${item.availableUnits}</AvailableUnits>\n` : '') +
             `    </Item>`
         )
         .join('\n');
