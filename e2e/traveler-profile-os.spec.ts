@@ -89,7 +89,9 @@ test.describe('Traveler Destination Commerce OS (/profile)', () => {
     await expect(page.getByText(/No Bookings Found/i)).toHaveCount(0);
 
     await page.goto('/profile?tab=updates');
-    await expect(page.getByRole('alert')).toContainText(/Advisory feed unavailable/i);
+    await expect(
+      page.getByRole('region', { name: 'Published travel advisories' }).getByRole('alert')
+    ).toContainText(/Advisory feed unavailable/i);
     await expect(page.getByText(/Highways Operational/i)).toHaveCount(0);
     await expect(page.getByText(/NH-44/i)).toHaveCount(0);
   });
