@@ -48,6 +48,8 @@ import PageLoading from '@/components/layout/PageLoading';
 const ItineraryBuilder = lazy(() => import('@/components/sales/ItineraryBuilder'));
 import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
 import { useSelectiveInventoryRefresh } from '@/modules/inventory';
+import { TripContinuityCenter } from '@/modules/continuity/TripContinuityCenter';
+import { FinancialBreakdownBar } from '@/modules/finance/FinancialBreakdownBar';
 import {
   agentApi,
   AgentBranding,
@@ -774,6 +776,8 @@ export const AgentDashboard: React.FC = () => {
                     />
                   )}
                 </div>
+
+                <TripContinuityCenter mode="agent" />
               </div>
             )}
 
@@ -949,6 +953,13 @@ export const AgentDashboard: React.FC = () => {
             {/* TAB 6: COMMISSION & EARNINGS LEDGER */}
             {activeTab === 'commission' && (
               <div className="space-y-6">
+                <FinancialBreakdownBar
+                  collectedPaymentsInr={creditLedger?.confirmedRevenue ?? agentStats?.confirmedRevenue ?? null}
+                  pendingSettlementsInr={null}
+                  supplierLiabilitiesInr={null}
+                  recognizedRevenueInr={creditLedger?.commissionEarned ?? agentStats?.commissionEarned ?? null}
+                  loading={isLoading}
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <Card className="rounded-3xl border border-border/70 p-5 bg-card">
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
