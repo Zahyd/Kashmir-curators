@@ -36,6 +36,7 @@ import { NotificationsCenter } from '@/modules/customer-profile/components/Notif
 import { DriverTrackingModal } from '@/modules/customer-profile/components/DriverTrackingModal';
 import { ProfileCommandPalette } from '@/modules/customer-profile/components/ProfileCommandPalette';
 import { KashmirAiPopup } from '@/modules/customer-profile/components/KashmirAiPopup';
+import { TripContinuityCenter } from '@/modules/continuity/TripContinuityCenter';
 import {
   formatInr,
   formatShortIstDate,
@@ -598,18 +599,21 @@ export default function Profile() {
             {activeTab === 'saved' && <SavedItemsDesk />}
 
             {activeTab === 'updates' && (
-              <TravelUpdatesDesk
-                advisories={advisories}
-                advisoriesError={advisoriesQuery.isError ? 'Advisory feed unavailable.' : null}
-                advisoriesLoading={advisoriesQuery.isLoading}
-                weatherEstimates={weatherQuery.data || []}
-                weatherError={weatherQuery.isError ? 'Weather guide unavailable.' : null}
-                isOffline={isOffline}
-                lastSyncedAt={advisoriesQuery.dataUpdatedAt || undefined}
-                onRefresh={async () => {
-                  await Promise.all([advisoriesQuery.refetch(), weatherQuery.refetch()]);
-                }}
-              />
+              <div className="space-y-6">
+                <TravelUpdatesDesk
+                  advisories={advisories}
+                  advisoriesError={advisoriesQuery.isError ? 'Advisory feed unavailable.' : null}
+                  advisoriesLoading={advisoriesQuery.isLoading}
+                  weatherEstimates={weatherQuery.data || []}
+                  weatherError={weatherQuery.isError ? 'Weather guide unavailable.' : null}
+                  isOffline={isOffline}
+                  lastSyncedAt={advisoriesQuery.dataUpdatedAt || undefined}
+                  onRefresh={async () => {
+                    await Promise.all([advisoriesQuery.refetch(), weatherQuery.refetch()]);
+                  }}
+                />
+                <TripContinuityCenter mode="traveler" token={token} />
+              </div>
             )}
 
             {activeTab === 'payments' && (

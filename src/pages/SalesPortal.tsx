@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { TripContinuityCenter } from '@/modules/continuity/TripContinuityCenter';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
 import {
   normalizeSalesRole,
@@ -858,6 +859,7 @@ export default function SalesPortal() {
                     />
                   </div>
                 </div>
+                <TripContinuityCenter mode="agent" className="mt-6" />
               </div>
             )}
 

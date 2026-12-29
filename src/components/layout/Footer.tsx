@@ -23,6 +23,7 @@ import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
 const DEFAULT_COLLECTIONS = [
   { label: 'Explore Marketplace', href: '/explore' },
+  { label: 'North Kashmir Community', href: '/community' },
   { label: 'Holiday Packages', href: '/packages' },
   { label: 'Hotels & Houseboats', href: '/hotels' },
   { label: 'Experiences & Activities', href: '/experiences' },
@@ -37,8 +38,8 @@ const DEFAULT_GEOGRAPHY = [
   { label: 'Gulmarg Alpine Slopes', href: '/explore?destination=Gulmarg' },
   { label: 'Pahalgam Lidder Valley', href: '/explore?destination=Pahalgam' },
   { label: 'Sonamarg Glacier Meadow', href: '/explore?destination=Sonamarg' },
-  { label: 'Yusmarg Cedar Pastures', href: '/explore?destination=Yusmarg' },
-  { label: 'Doodhpathri Pine Valleys', href: '/explore?destination=Doodhpathri' },
+  { label: 'Sopore & Wular Lake', href: '/community' },
+  { label: 'Lolab, Bangus & Gurez', href: '/community' },
 ];
 
 const B2B_ECOSYSTEM = [

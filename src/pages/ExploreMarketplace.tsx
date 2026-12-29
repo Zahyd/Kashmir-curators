@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Search,
   Map as MapIcon,
@@ -183,6 +183,12 @@ export default function ExploreMarketplace() {
                 <h1 className="kc-title">
                   {destination || 'Explore Kashmir'}
                 </h1>
+                <Link
+                  to="/community"
+                  className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-[var(--dds-brand-primary)] hover:underline"
+                >
+                  <span>Explore North Kashmir Community (Sopore, Wular, Lolab, Gurez) →</span>
+                </Link>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">

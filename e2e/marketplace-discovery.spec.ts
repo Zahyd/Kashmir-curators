@@ -168,7 +168,7 @@ test.describe('Phase 4 Consumer Marketplace Discovery, Storefronts & Quote Compa
     // 1. Navigate from Hero Search into /explore
     await page.goto('/');
     await page.getByRole('tab', { name: /^Packages$/i }).click();
-    await page.getByLabel(/Destination/i).fill('Srinagar');
+    await page.getByRole('combobox', { name: 'Destination' }).fill('Srinagar');
     await page.getByRole('button', { name: /^Search$/i }).click();
     await expect(page).toHaveURL(/\/explore\?tab=packages.*destination=Srinagar/);
 

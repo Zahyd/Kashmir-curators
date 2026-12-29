@@ -30,6 +30,7 @@ import { hospitalityApi } from '@/lib/hospitalityApi';
 import { canManageHospitalityFinance } from '@/lib/rbac';
 import type { HotelRecord, SettlementLedgerResponse, SettlementRecord } from '../types/hospitality';
 import { HospitalityPayoutModal } from './HospitalityPayoutModal';
+import { FinancialBreakdownBar } from '@/modules/finance/FinancialBreakdownBar';
 
 interface SettlementLedgerViewProps {
   selectedHotelId?: string;
@@ -326,6 +327,15 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
           </Button>
         </div>
       </div>
+
+      {/* Financial Separation Summary (server values only; dashes when unavailable) */}
+      <FinancialBreakdownBar
+        collectedPaymentsInr={data?.summary?.totalGrossRevenue ?? null}
+        pendingSettlementsInr={data?.summary?.outstandingDues ?? null}
+        supplierLiabilitiesInr={null}
+        recognizedRevenueInr={data?.summary?.totalCommissions ?? null}
+        loading={isLoading}
+      />
 
       {/* KPI Metrics Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -7,14 +7,14 @@ import { LoadingSkeleton } from '@/components/dds/LoadingSkeleton';
 import { ErrorState } from '@/components/dds/ErrorState';
 import { cn } from '@/lib/utils';
 
-interface WeatherEntry {
-  location?: string;
-  destination?: string;
-  tempC?: number | null;
-  condition?: string | null;
-  source?: string | null;
-  isEstimate?: boolean;
-  updatedAt?: string | null;
+interface WeatherAlertEntry {
+  destination: string;
+  temperature: number;
+  condition: string;
+  isSnowing?: boolean;
+  marketingHook?: string;
+  dataSource: 'SEASONAL_ESTIMATE' | string;
+  isLiveTelemetry: boolean;
 }
 
 interface DestinationIntelligencePanelProps {
@@ -27,19 +27,22 @@ export const DestinationIntelligencePanel: React.FC<DestinationIntelligencePanel
   className,
 }) => {
   const weatherQuery = useQuery({
-    queryKey: ['intelligence', 'weather', destination],
+    queryKey: ['intelligence', 'weather', 'alerts'],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE_URL}/weather?location=${encodeURIComponent(destination)}`, {
+      const res = await fetch(`${API_BASE_URL}/weather/alerts`, {
         cache: 'no-store',
       });
       if (!res.ok) throw new Error(`Weather service unavailable (${res.status})`);
-      return (await res.json()) as WeatherEntry;
+      const raw = await res.json();
+      return (Array.isArray(raw) ? raw : []) as WeatherAlertEntry[];
     },
     staleTime: 1000 * 60 * 10,
     retry: 1,
   });
 
-  const data = weatherQuery.data;
+  const data = weatherQuery.data?.find(
+    (entry) => entry.destination.toLowerCase() === destination.toLowerCase()
+  );
 
   return (
     <section
@@ -63,40 +66,47 @@ export const DestinationIntelligencePanel: React.FC<DestinationIntelligencePanel
 
       {weatherQuery.isLoading ? (
         <LoadingSkeleton variant="detail" label="Fetching conditions…" />
-      ) : weatherQuery.isError || !data ? (
+      ) : weatherQuery.isError ? (
         <ErrorState
           kind="unavailable"
           compact
-          title="Live conditions unavailable"
+          title="Conditions unavailable"
           message="External weather or corridor telemetry could not be loaded right now. Check official advisories before travel."
           onRetry={() => void weatherQuery.refetch()}
         />
+      ) : !data ? (
+        <div className="space-y-1.5 text-xs text-[var(--dds-ink-muted)] leading-relaxed">
+          <p>No seasonal climate baseline or live sensor reading is published for {destination}.</p>
+          <p className="inline-flex items-center gap-1 text-[11px] font-mono">
+            <Clock className="w-3 h-3" aria-hidden="true" />
+            Verify road and weather status before departure.
+          </p>
+        </div>
       ) : (
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <CloudSun className="w-5 h-5 text-[var(--dds-brand-primary)]" aria-hidden="true" />
               <span className="text-lg font-bold font-mono dds-tabular text-[var(--dds-ink-primary)]">
-                {typeof data.tempC === 'number' ? `${Math.round(data.tempC)}°C` : 'Temp N/A'}
+                {typeof data.temperature === 'number' ? `${Math.round(data.temperature)}°C` : 'Temp N/A'}
               </span>
               {data.condition && (
                 <span className="text-xs text-[var(--dds-ink-secondary)]">{data.condition}</span>
               )}
             </div>
             <StatusBadge
-              status={data.isEstimate ? 'PENDING' : 'VERIFIED'}
-              label={data.isEstimate ? 'Seasonal estimate' : 'Reported reading'}
-              tone={data.isEstimate ? 'warning' : 'success'}
+              status={data.isLiveTelemetry ? 'VERIFIED' : 'PENDING'}
+              label={data.isLiveTelemetry ? 'Reported reading' : 'Seasonal estimate'}
+              tone={data.isLiveTelemetry ? 'success' : 'warning'}
             />
           </div>
+          {data.marketingHook && (
+            <p className="text-xs text-[var(--dds-ink-muted)] leading-relaxed">{data.marketingHook}</p>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--dds-ink-muted)] border-t dds-hairline pt-2">
-            <span>Source: {data.source || 'Unattributed'}</span>
-            {data.updatedAt && (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="w-3 h-3" aria-hidden="true" />
-                {new Date(data.updatedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-              </span>
-            )}
+            <span>
+              Source: {data.isLiveTelemetry ? data.dataSource : 'Seasonal baseline (not live telemetry)'}
+            </span>
           </div>
         </div>
       )}
