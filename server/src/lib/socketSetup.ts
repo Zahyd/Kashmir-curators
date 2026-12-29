@@ -110,6 +110,8 @@ export function configureSocketServer(io: any) {
         if (session?.user && new Date(session.expiresAt) > new Date()) {
           socket.data.user = {
             id: session.user.id,
+            inventorySessionId: session.id,
+            sessionVersion: session.user.sessionVersion,
             email: session.user.email,
             name: session.user.name,
             role: session.user.role || 'user',

@@ -182,6 +182,7 @@ export class DisruptionService {
               data: {
                 advisoryId: advisory.id,
                 bookingId: booking.id,
+                organizationId: booking.organizationId,
                 affectedDestination: advisory.location,
                 affectedDateFrom: advisory.validFrom || new Date(),
                 affectedDateTo: advisory.validUntil,

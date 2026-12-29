@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SERVICE_TYPES, SLOT_TIME } from '../lib/inventoryPolicy';
 
 export const ALLOWED_VENDOR_CATEGORIES = [
   'HOTEL',
@@ -19,15 +20,27 @@ const inventoryNumber = z.union([
 ]);
 
 export const supplyAllotmentSchema = z.object({
-  entityType: z.string().trim().toUpperCase().pipe(z.enum(['HOTEL', 'HOUSEBOAT', 'CAB', 'PACKAGE', 'LISTING'])),
-  itemId: z.string().trim().min(1),
+  entityType: z.string().trim().toUpperCase().pipe(z.enum(SERVICE_TYPES)),
+  itemId: z.string().trim().min(1).max(120),
   roomCategory: z.string().trim().max(120).regex(/[a-z0-9]/i).nullish(),
   startDate: z.string().trim().min(1),
   endDate: z.string().trim().min(1).optional(),
   totalUnits: inventoryNumber,
   netRate: inventoryNumber.nullish(),
+  retailRate: inventoryNumber.nullish(),
+  buyerRates: z.record(z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/),inventoryNumber)
+    .refine(r=>Object.keys(r).length<=100).nullish(),
+  slotStart: z.string().regex(SLOT_TIME).nullish(),
+  slotEnd: z.string().regex(SLOT_TIME).nullish(),
+  minOccupancy: z.number().int().positive().nullish(),
+  maxOccupancy: z.number().int().positive().nullish(),
   isBlocked: z.boolean().optional(),
-});
+}).refine(p=>(p.slotStart===undefined && p.slotEnd===undefined) ||
+  (p.slotStart===null && p.slotEnd===null) ||
+  (typeof p.slotStart==='string' && typeof p.slotEnd==='string' && p.slotEnd>p.slotStart),
+  {message:'Supply both slot times in ascending order, or clear both.'})
+  .refine(p=>!p.minOccupancy || !p.maxOccupancy || p.minOccupancy<=p.maxOccupancy,
+    {message:'Minimum occupancy exceeds maximum.'});
 
 const nonEmptyTrimmed = (label: string, min = 2, max = 160) =>
   z

@@ -2,9 +2,11 @@ import { Request, Response } from 'express';
 import type { HousekeepingTask, Prisma } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { withTenantScope, withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
-import { invalidateRouteCache } from '../lib/cache';
+import { invalidateMarketplaceMetrics, invalidateRouteCache } from '../lib/cache';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import { canAccessScopedHotel, parsePermittedHotelIds, publicHotelSelect, resolveScopedHotelWhere } from '../lib/propertyScope';
+import { conflictBody, InventoryConflictError, normalizeUtcDate } from '../lib/inventoryExchange';
+import { lockSource } from '../lib/inventoryCapacity';
 
 const safeParse = (str: any) => {
   if (!str || typeof str !== 'string') return Array.isArray(str) ? str : [];
@@ -389,6 +391,7 @@ export const deleteHotel = async (req: any, res: Response) => {
 
     res.status(204).send();
   } catch (error) {
+    if (error instanceof Error && error.message.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('This hotel has outstanding holds or reservations.'));
     res.status(500).json({ error: 'Failed to delete hotel' });
   }
 };
@@ -628,6 +631,10 @@ export const createRoomCategory = async (req: any, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant category creation denied' });
     }
 
+    if (!Number.isFinite(Number(basePrice ?? 0)) || Number(basePrice)<0 ||
+        (maxOccupancy!==undefined && (!Number.isInteger(Number(maxOccupancy)) || Number(maxOccupancy)<1))) {
+      return res.status(400).json({error:'Invalid category price or occupancy.'});
+    }
     const category = await prisma.roomCategory.create({
       data: {
         hotelId: cleanHotelId,
@@ -679,6 +686,10 @@ export const updateRoomCategory = async (req: any, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant category modification denied' });
     }
 
+    if ((basePrice!==undefined && (!Number.isFinite(Number(basePrice)) || Number(basePrice)<0)) ||
+        (maxOccupancy!==undefined && (!Number.isInteger(Number(maxOccupancy)) || Number(maxOccupancy)<1))) {
+      return res.status(400).json({error:'Invalid category price or occupancy.'});
+    }
     const category = await prisma.roomCategory.update({
       where: { id },
       data: {
@@ -811,8 +822,9 @@ export const createSeasonalRate = async (req: any, res: Response) => {
     if (!Number.isFinite(numericMultiplier) || numericMultiplier <= 0) {
       return res.status(400).json({ error: 'multiplier must be greater than 0.' });
     }
-    const start = new Date(startDate);
-    const end = new Date(endDate);
+    if (flatRate!=null && (!Number.isFinite(Number(flatRate)) || Number(flatRate)<0)) return res.status(400).json({error:'Invalid flat rate.'});
+    const start = normalizeUtcDate(startDate);
+    const end = normalizeUtcDate(endDate);
     if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
       return res.status(400).json({ error: 'Invalid date range: endDate must be on or after startDate.' });
     }
@@ -822,7 +834,7 @@ export const createSeasonalRate = async (req: any, res: Response) => {
       include: { hotel: true },
     });
     if (!category) return res.status(404).json({ error: 'Room category not found' });
-    if (!canAccessTenantRecord(req, category.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, category.hotel?.organizationId) || !canAccessScopedHotel(req.user,category.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant tariff creation denied' });
     }
 
@@ -863,6 +875,7 @@ export const createSeasonalRate = async (req: any, res: Response) => {
 
     res.status(201).json(rate);
   } catch (error: any) {
+    if (error instanceof InventoryConflictError) return res.status(400).json({error:error.message});
     res.status(500).json({ error: error.message });
   }
 };
@@ -876,12 +889,14 @@ export const updateSeasonalRate = async (req: any, res: Response) => {
       include: { category: { include: { hotel: true } } },
     });
     if (!existing) return res.status(404).json({ error: 'Seasonal rate not found' });
-    if (!canAccessTenantRecord(req, existing.category?.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.category?.hotel?.organizationId) || !canAccessScopedHotel(req.user,existing.category.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant tariff modification denied' });
     }
 
-    const nextStart = startDate ? new Date(startDate) : existing.startDate;
-    const nextEnd = endDate ? new Date(endDate) : existing.endDate;
+    if ((multiplier!==undefined && (!Number.isFinite(Number(multiplier)) || Number(multiplier)<=0)) ||
+        (flatRate!=null && (!Number.isFinite(Number(flatRate)) || Number(flatRate)<0))) return res.status(400).json({error:'Invalid tariff.'});
+    const nextStart = normalizeUtcDate(startDate ?? existing.startDate);
+    const nextEnd = normalizeUtcDate(endDate ?? existing.endDate);
     if (nextEnd < nextStart) {
       return res.status(400).json({ error: 'Invalid date range: endDate must be on or after startDate.' });
     }
@@ -923,6 +938,7 @@ export const updateSeasonalRate = async (req: any, res: Response) => {
 
     res.json(rate);
   } catch (error: any) {
+    if (error instanceof InventoryConflictError) return res.status(400).json({error:error.message});
     res.status(500).json({ error: error.message });
   }
 };
@@ -935,7 +951,7 @@ export const deleteSeasonalRate = async (req: any, res: Response) => {
       include: { category: { include: { hotel: true } } },
     });
     if (!existing) return res.status(404).json({ error: 'Seasonal rate not found' });
-    if (!canAccessTenantRecord(req, existing.category?.hotel?.organizationId)) {
+    if (!canAccessTenantRecord(req, existing.category?.hotel?.organizationId) || !canAccessScopedHotel(req.user,existing.category.hotelId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant tariff deletion denied' });
     }
 
@@ -1127,6 +1143,7 @@ export const updateHotelRoom = async (req: any, res: Response) => {
     if (maintenanceNotes !== undefined) updateData.maintenanceNotes = maintenanceNotes;
 
     const room = await prisma.$transaction(async tx => {
+      await lockSource(tx,'HOTEL',existing.hotelId);
       const renaming = roomNumber !== undefined && updateData.roomNumber !== existing.roomNumber;
       if (renaming && await roomNumberTaken(tx, existing.hotelId, updateData.roomNumber)) return null;
       if (renaming || status !== undefined || operationalStatus !== undefined || housekeeping !== undefined) {
@@ -1183,6 +1200,7 @@ export const deleteHotelRoom = async (req: any, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant room deletion denied' });
     }
     const removed = await prisma.$transaction(async tx => {
+      await lockSource(tx,'HOTEL',existing.hotelId);
       const { maintenance, cleaning } = await openRoomTasks(tx, existing);
       if (maintenance || cleaning) return null;
       return tx.hotelRoom.deleteMany({
@@ -1490,6 +1508,7 @@ export const createVendorSettlement = async (req: any, res: Response) => {
       include: { hotel: { select: { id: true, name: true } } },
     });
 
+    invalidateMarketplaceMetrics();
     const payload = {
       type: 'CREATE',
       message: `Settlement recorded for ${hotel.name}`,

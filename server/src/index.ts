@@ -51,6 +51,8 @@ import metaLeadRoutes from './routes/metaLeadRoutes';
 import auditRoutes from './routes/auditRoutes';
 import organizationRoutes from './routes/organizationRoutes';
 import marketplaceRoutes from './routes/marketplaceRoutes';
+import inventoryRoutes from './routes/inventoryRoutes';
+import { startInventoryRealtime } from './lib/inventoryRealtime';
 import travelerRoutes from './routes/travelerRoutes';
 import { tenantMiddleware } from './middleware/tenantMiddleware';
 import { requestCorrelationMiddleware } from './middleware/requestCorrelation';
@@ -101,6 +103,8 @@ const corsOptions: cors.CorsOptions = {
   allowedHeaders: [
     'Content-Type',
     'Authorization',
+    'Idempotency-Key',
+    'Last-Event-ID',
     'X-Requested-With',
     'Accept',
     'Origin',
@@ -380,6 +384,8 @@ app.use('/api/webhooks/meta-leads', metaLeadRoutes);
 app.use('/api/audit-logs', auditRoutes);
 app.use('/api/organizations', organizationRoutes);
 app.use('/api/marketplace', marketplaceRoutes);
+app.use('/api/v1/inventory', inventoryRoutes);
+app.use('/api/inventory', inventoryRoutes);
 app.use('/api/traveler', travelerRoutes);
 app.use('/', seoRoutes);
 
@@ -457,6 +463,7 @@ realtimeBus.initRedisPubSub().catch((err: any) => {
 });
 
 httpServer.listen(PORT, () => {
+  startInventoryRealtime();
   console.log(`Real-Time Server is running on port ${PORT}`);
   console.log(`Swagger documentation available at http://localhost:${PORT}/api-docs`);
 });

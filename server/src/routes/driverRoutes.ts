@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
+import { conflictBody } from '../lib/inventoryPolicy';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 import { authenticateSseStream } from '../lib/sseTickets';
@@ -1476,9 +1477,11 @@ router.delete('/vehicles/:id', authenticateToken, driverOrOps, async (req: any, 
       return res.status(403).json({ error: 'Forbidden: you do not own this vehicle' });
     }
 
-    await p.cab.delete({ where: { id } });
+    if (!canAccessTenantRecord(req,existing.organizationId)) return res.status(403).json({error:'Vehicle outside this fleet.'});
+    await p.cab.delete({ where: { id,organizationId:existing.organizationId } });
     res.status(204).send();
   } catch (err: any) {
+    if (err.message?.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('Vehicle has outstanding holds or trips.'));
     res.status(500).json({ error: 'Failed to delete vehicle' });
   }
 });
@@ -1595,7 +1598,7 @@ router.post('/bookings/:id/counter-offer', authenticateToken, driverOrOps, async
     const updatedReservation =
       reservation.status === 'SEARCHING'
         ? await p.cabReservation.update({
-            where: { id },
+            where: { id,status:'SEARCHING' },
             data: { status: 'OFFERED' },
           })
         : reservation;
@@ -1672,6 +1675,7 @@ router.post('/bookings/:id/counter-offer', authenticateToken, driverOrOps, async
       offer: updatedOffer,
     });
   } catch (err: any) {
+    if (err.code==='P2025') return res.status(409).json({error:'Trip changed. Refresh before bidding.'});
     console.error('[Counter Offer] Error:', err.message);
     res.status(500).json({ error: 'Failed to submit counter offer' });
   }
@@ -1759,7 +1763,7 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
       }
 
       const updatedReservation = await p.cabReservation.update({
-        where: { id },
+        where: { id,status:reservation.status },
         data: { status: 'OFFERED' },
       });
 
@@ -1788,6 +1792,7 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
 
     // Admin/Ops ALLOCATED direct dispatch -> atomic DISPATCHED (prevent hijacking another driver's trip)
     const isOpsStaff = ['admin', 'director', 'operations'].includes(String(req.user?.role || '').toLowerCase());
+    if (!['ALLOCATED','PENDING_DISPATCH'].includes(resStatus)) return res.status(409).json({error:'This trip cannot be dispatched.'});
     if (!isOpsStaff) {
       if (!dp) {
         return res.status(403).json({ error: 'Verified driver profile required.' });
@@ -1806,19 +1811,15 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
       updatePayload.driverProfileId = dp.id;
     }
 
-    const updated = await p.cabReservation.update({
-      where: { id },
-      data: updatePayload,
+    const updated = await prisma.$transaction(async tx=>{
+      const result = await tx.cabReservation.update({
+        where:{id,status:reservation.status,updatedAt:reservation.updatedAt},data:updatePayload,
+      });
+      if (dp) await tx.driverProfile.update({
+        where:{id:dp.id,approvalStatus:'APPROVED'},data:{status:'ON_TRIP',offersAccepted:{increment:1}},
+      });
+      return result;
     });
-
-    if (dp) {
-      await p.driverProfile
-        .update({
-          where: { id: dp.id },
-          data: { status: 'ON_TRIP', offersAccepted: { increment: 1 } },
-        })
-        .catch(() => null);
-    }
 
     emitSocketAndSse(
       req,
@@ -1846,6 +1847,7 @@ router.post('/bookings/:id/accept', authenticateToken, driverOrOps, async (req: 
       assignment: updated,
     });
   } catch (error: any) {
+    if (error.code==='P2025' || error.message?.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('Trip or availability changed.'));
     console.error('[Driver Accept] Error:', error.message);
     res.status(500).json({ error: 'Failed to lock trip assignment' });
   }
@@ -1981,6 +1983,7 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
     }
 
     const currentStatus = String(reservation.status || '').toUpperCase();
+    if (currentStatus===nextStatus) return res.json({success:true,stage,status:currentStatus,updated:reservation});
     const allowedNext = ALLOWED_TRANSITIONS[currentStatus] || [];
     if (currentStatus !== nextStatus && !allowedNext.includes(nextStatus)) {
       return res.status(409).json({
@@ -1998,12 +2001,12 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
       const earned = Number(reservation.agreedFare || reservation.contractRate || reservation.totalCost || 0);
       updated = await p.$transaction(async (tx: any) => {
         const resUpdate = await tx.cabReservation.updateMany({
-          where: { id, status: { not: 'COMPLETED' } },
+          where: { id, status:currentStatus,updatedAt:reservation.updatedAt },
           data: { status: 'COMPLETED' },
         });
+        if (!resUpdate.count) throw Object.assign(new Error('Trip changed.'),{code:'P2025'});
         if (resUpdate.count === 1 && driverProfileId) {
-          await tx.driverProfile
-            .update({
+          await tx.driverProfile.update({
               where: { id: driverProfileId },
               data: {
                 status: 'AVAILABLE',
@@ -2011,22 +2014,20 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
                 earnings: { increment: earned },
                 availableBalance: { increment: earned },
               },
-            })
-            .catch(() => null);
+            });
         }
         if (reservation.bookingId) {
           await tx.booking
-            .update({
-              where: { id: reservation.bookingId },
+            .updateMany({
+              where: { id: reservation.bookingId,type:'cab',status:'confirmed' },
               data: { status: 'completed', stage: 'COMPLETED' },
-            })
-            .catch(() => null);
+            });
         }
         return tx.cabReservation.findUnique({ where: { id } });
       });
     } else {
       updated = await p.cabReservation.update({
-        where: { id },
+        where: { id,status:currentStatus,updatedAt:reservation.updatedAt },
         data: { status: nextStatus },
       });
     }
@@ -2073,6 +2074,7 @@ router.post('/bookings/:id/transition', authenticateToken, driverOrOps, async (r
       updated,
     });
   } catch (error: any) {
+    if (error.code==='P2025' || error.message?.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('Trip or availability changed.'));
     console.error('[Driver Transition] Error:', error.message);
     res.status(500).json({ error: 'Failed to transition trip status' });
   }

@@ -324,6 +324,7 @@ export default function ExploreMarketplace() {
         onOpenChange={(open) => !open && setCompareProduct(null)}
         product={compareProduct}
         contactsByOrgId={contactsByOrgId}
+        onRefreshOffers={() => void refetch()}
       />
 
       <TripRequestWizard

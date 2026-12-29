@@ -12,6 +12,9 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { canAccessScopedHotel, parsePermittedHotelIds, reservationHotel, reservationSummarySelect, resolveScopedHotelWhere } from '../lib/propertyScope';
 import {
   InventoryConflictError,
+  inventoryConflict,
+  normalizeUtcDate,
+  holdMinutes,
   normalizeRoomCategoryKey,
   releaseAssignedRoom,
   releaseHotelInventory,
@@ -20,16 +23,16 @@ import {
 
 // Helper to compute nights between check-in and check-out
 const calculateNights = (checkInStr: string, checkOutStr: string): number => {
-  const checkIn = new Date(checkInStr);
-  const checkOut = new Date(checkOutStr);
+  const checkIn = normalizeUtcDate(checkInStr);
+  const checkOut = normalizeUtcDate(checkOutStr);
   const diffTime = checkOut.getTime() - checkIn.getTime();
   return Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
 };
 
 // Helper to detect conflicts (overlapping bookings for the same guest at the same hotel)
 const checkDuplicateConflict = async (hotelId: string, guestName: string, checkInStr: string, checkOutStr: string, excludeId?: string) => {
-  const checkIn = new Date(checkInStr);
-  const checkOut = new Date(checkOutStr);
+  const checkIn = normalizeUtcDate(checkInStr);
+  const checkOut = normalizeUtcDate(checkOutStr);
   const p = prisma as any;
 
   const overlapping = await p.hotelReservation.findFirst({
@@ -482,7 +485,7 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       extraBedPolicy,
       advanceReceived,
       outstandingAmount,
-      idempotencyKey,
+      idempotencyKey = req.get('Idempotency-Key'),
       assignedEmployeeName,
       assignedEmployeeCode,
       dispatchEmailImmediately
@@ -495,15 +498,26 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Create an active reservation before using the front desk.' });
     }
     const requestedRoomType = typeof roomType === 'string' && roomType.trim() || 'Standard';
-    const parsedCheckIn = new Date(checkIn);
-    const parsedCheckOut = new Date(checkOut);
+    const parsedCheckIn = normalizeUtcDate(checkIn);
+    const parsedCheckOut = normalizeUtcDate(checkOut);
     if (isNaN(parsedCheckIn.getTime()) || isNaN(parsedCheckOut.getTime()) || parsedCheckOut <= parsedCheckIn) {
       return res.status(400).json({ error: 'Check-out date must be after check-in date.' });
     }
 
-    // Idempotency check: if reservation already exists with this key, return it
+    const replay = (existing:HotelReservation) => {
+      if (!canAccessTenantRecord(req, existing.organizationId) || !canAccessScopedHotel(req.user, existing.hotelId)) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant reservation access denied' });
+      }
+      if (existing.hotelId!==hotelId || existing.guestName!==guestName ||
+          +normalizeUtcDate(existing.checkIn)!==+parsedCheckIn || +normalizeUtcDate(existing.checkOut)!==+parsedCheckOut ||
+          (roomsCount!==undefined && existing.roomsCount!==Number(roomsCount)) ||
+          (roomType && normalizeRoomCategoryKey(existing.roomType)!==normalizeRoomCategoryKey(roomType))) {
+        return res.status(409).json({error:'This key was used for another reservation.'});
+      }
+      return res.status(200).json(existing);
+    };
     if (idempotencyKey) {
-      if (typeof idempotencyKey !== 'string' || /^marketplace[:-]/.test(idempotencyKey)) {
+      if (typeof idempotencyKey !== 'string' || idempotencyKey.length>160 || /^(marketplace|inventory)[:-]/.test(idempotencyKey)) {
         return res.status(400).json({ error: 'Invalid reservation key.' });
       }
       const existingKeyRes = await p.hotelReservation.findUnique({
@@ -514,16 +528,14 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           emailDispatches: { orderBy: { createdAt: 'desc' } }
         }
       });
-      if (existingKeyRes) {
-        if (!canAccessTenantRecord(req, existingKeyRes.organizationId) || !canAccessScopedHotel(req.user, existingKeyRes.hotelId)) {
-          return res.status(403).json({ error: 'Forbidden: Cross-tenant reservation access denied' });
-        }
-        return res.status(200).json(existingKeyRes);
-      }
+      if (existingKeyRes) return replay(existingKeyRes);
     }
 
-    const nights = calculateNights(checkIn, checkOut);
-    const rooms = Math.max(1, Number(roomsCount) || 1);
+    const nights = calculateNights(parsedCheckIn.toISOString(),parsedCheckOut.toISOString());
+    const rooms = Number(roomsCount ?? 1);
+    const adultCount = Number(adults ?? Math.max(2,rooms)), childCount = Number(children ?? 0);
+    if (!Number.isSafeInteger(adultCount) || adultCount<1 || !Number.isSafeInteger(childCount) || childCount<0 ||
+        (holdUntil && !(new Date(holdUntil)>new Date()))) return res.status(400).json({error:'Invalid party size or hold expiry.'});
     const cRate = Number(agreedWholesaleRate) || Number(contractRate) || 0;
     const sPrice = Number(seasonalPricing) || 0;
     const commRate = Number(commissionRate) || 0;
@@ -593,11 +605,18 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
     }
 
     const requestEmail = dispatchEmailImmediately !== false && status !== 'Confirmed';
-    const checkInDate = new Date(checkIn);
-    const checkOutDate = new Date(checkOut);
+    const checkInDate = parsedCheckIn;
+    const checkOutDate = parsedCheckOut;
+    const reservationId = crypto.randomUUID();
 
     let reservation = await p.$transaction(async (tx: any) => {
-      await reserveHotelInventoryOrThrow(tx, {
+      if (idempotencyKey) {
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${`stay:${idempotencyKey}`},0))`;
+        const prior = await tx.hotelReservation.findUnique({where:{idempotencyKey},
+          include:{hotel:reservationHotel,inquiry:true,emailDispatches:true}});
+        if (prior) return prior;
+      }
+      const allocation = await reserveHotelInventoryOrThrow(tx, {
         hotelId,
         hotelName: hotelRecord?.name,
         roomType: requestedRoomType,
@@ -606,10 +625,13 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
         roomsCount: rooms,
         rateHoldCodeOrId: req.body?.rateHoldId || req.body?.holdId || null,
         buyerOrgId: resolveWriteTenantId(req),
+        customerId:req.user?.id,partySize:adultCount+childCount,reservationId,
       });
-
+      const snapshot = allocation.priceSnapshot as {totalPaise:number;days:{unitPaise:number}[]}|null;
+      const heldRate = snapshot ? snapshot.days[0].unitPaise/100 : cRate;
       return tx.hotelReservation.create({
         data: {
+          id:reservationId,
           inquiryId: inquiryId || null,
           hotelId,
           guestName,
@@ -619,8 +641,8 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           checkOut: checkOutDate,
           roomType: requestedRoomType,
           roomsCount: rooms,
-          adults: Number(adults) || 2,
-          children: Number(children) || 0,
+          adults: adultCount,
+          children: childCount,
           childrenAges: childrenAges || null,
           mealPlan: mealPlan || 'EP',
           specialRequests: specialRequests || null,
@@ -629,13 +651,13 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           lifecycleStatus: 'NEW',
           paymentStatus: paymentStatus || 'Unpaid',
           bookingReference: generatedRef,
-          holdUntil: holdUntil ? new Date(holdUntil) : null,
-          contractRate: cRate,
+          holdUntil: holdUntil ? new Date(holdUntil) : status==='Hold' ? new Date(Date.now()+holdMinutes()*60000) : null,
+          contractRate: heldRate,
           seasonalPricing: sPrice,
           commissionRate: commRate,
           totalAmount: grossTotal,
-          profitMargin: profit,
-          hotelDues: hotelDues,
+          profitMargin: snapshot && !commRate ? grossTotal-snapshot.totalPaise/100 : profit,
+          hotelDues: snapshot ? snapshot.totalPaise/100 : hotelDues,
           createdById: validUserId,
           agentName: agentName || employeeName,
           assignedEmployeeName: employeeName,
@@ -645,7 +667,7 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           bookingSource: bookingSource || 'B2B_PORTAL',
           bedConfiguration: bedConfiguration || 'Standard Bedding',
           requestedTariff: Number(requestedTariff) || cRate,
-          agreedWholesaleRate: cRate,
+          agreedWholesaleRate: heldRate,
           taxGstRate: Number(taxGstRate) || 12.0,
           extraBedPolicy: extraBedPolicy || null,
           advanceReceived: Number(advanceReceived) || 0,
@@ -667,7 +689,8 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
           emailDispatches: true
         }
       });
-    });
+    },{timeout:20000});
+    if (reservation.id!==reservationId) return replay(reservation);
 
     // The reservation is already committed. A failed email must leave it
     // available to the desk without prompting the operator to book it twice.
@@ -723,15 +746,10 @@ export const createReservation = async (req: AuthRequest, res: Response) => {
       hasConflict
     });
   } catch (error: any) {
-    if (error instanceof InventoryConflictError || error?.code === 'INVENTORY_CONFLICT') {
-      return res.status(409).json({
-        error: error.message,
-        code: 'INVENTORY_CONFLICT',
-        details: error.details,
-      });
-    }
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('[ReservationsController] Creation error:', error);
-    res.status(500).json({ error: error.message || 'Failed to create reservation' });
+    res.status(500).json({ error: 'Failed to create reservation' });
   }
 };
 
@@ -822,6 +840,10 @@ export const updateReservation = async (req: AuthRequest, res: Response) => {
     }
 
     if (holdUntil !== undefined) {
+      if ((holdUntil && !(new Date(holdUntil)>new Date())) || (!holdUntil && (status || existing.status)==='Hold') ||
+          (existing.status==='Hold' && existing.holdUntil && existing.holdUntil<=new Date())) {
+        return res.status(409).json({error:'Choose a future deadline for an active hold.'});
+      }
       updateData.holdUntil = holdUntil ? new Date(holdUntil) : null;
     }
     if (req.body.guestName) updateData.guestName = req.body.guestName.trim();
@@ -837,7 +859,12 @@ export const updateReservation = async (req: AuthRequest, res: Response) => {
     if (receptionEmail !== undefined) updateData.receptionEmail = receptionEmail;
     if (receptionPhone !== undefined) updateData.receptionPhone = receptionPhone;
     if (receptionContact !== undefined) updateData.receptionContact = receptionContact;
-    if (roomsCount !== undefined) updateData.roomsCount = Math.max(1, Number(roomsCount) || 1);
+    if (roomsCount !== undefined) {
+      if (!Number.isSafeInteger(Number(roomsCount)) || Number(roomsCount)<1 || Number(roomsCount)>2147483647) {
+        return res.status(400).json({error:'Invalid room count.'});
+      }
+      updateData.roomsCount = Number(roomsCount);
+    }
     if (roomType !== undefined) updateData.roomType = roomType;
     if (mealPlan !== undefined) updateData.mealPlan = mealPlan;
 
@@ -851,8 +878,8 @@ export const updateReservation = async (req: AuthRequest, res: Response) => {
       req.body.seasonalPricing !== undefined ||
       req.body.commissionRate !== undefined
     ) {
-      const checkIn = req.body.checkIn ? new Date(req.body.checkIn) : new Date(existing.checkIn);
-      const checkOut = req.body.checkOut ? new Date(req.body.checkOut) : new Date(existing.checkOut);
+      const checkIn = normalizeUtcDate(req.body.checkIn || existing.checkIn);
+      const checkOut = normalizeUtcDate(req.body.checkOut || existing.checkOut);
       if (isNaN(checkIn.getTime()) || isNaN(checkOut.getTime()) || checkOut <= checkIn) {
         return res.status(400).json({ error: 'Check-out date must be after check-in date.' });
       }
@@ -886,6 +913,11 @@ export const updateReservation = async (req: AuthRequest, res: Response) => {
     updateData.auditLogs = JSON.stringify(updatedHistory);
 
     const closing = ['Cancelled', 'Rejected'].includes(updateData.status);
+    if (updateData.hotelDues!==undefined && await prisma.rateHold.findFirst({
+      where:{reservationId:existing.id,status:'CONVERTED'},select:{id:true},
+    })) {
+      throw new InventoryConflictError('The contracted tariff is fixed by the original hold.');
+    }
     const changingInventory =
       (updateData.roomsCount !== undefined && updateData.roomsCount !== existing.roomsCount) ||
       (updateData.roomType !== undefined && normalizeRoomCategoryKey(updateData.roomType) !== normalizeRoomCategoryKey(existing.roomType)) ||
@@ -926,8 +958,8 @@ export const updateReservation = async (req: AuthRequest, res: Response) => {
 
     res.json(updated);
   } catch (error: any) {
-    if (error instanceof InventoryConflictError) return res.status(409).json({ error: error.message, code: error.code });
-    if (error.code === 'P2025') return res.status(409).json({ error: 'The reservation has changed. Refresh before saving.' });
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('[ReservationsController] Update error:', error);
     res.status(500).json({ error: 'Failed to update reservation' });
   }
@@ -976,6 +1008,11 @@ async function recordHotelResponse(
   data: Prisma.HotelReservationUpdateManyMutationInput,
 ) {
   const cancelling = data.status === 'Cancelled' && existing.status === 'Confirmed';
+  if (existing.status==='Hold' && existing.holdUntil && existing.holdUntil<=new Date() &&
+      !['Cancelled','Rejected'].includes(String(data.status))) return null;
+  if (data.status==='Hold' && !data.holdUntil && !existing.holdUntil && !isMarketplaceStay(existing)) {
+    data.holdUntil = new Date(Date.now()+holdMinutes()*60000);
+  }
   const amending = !data.status && !isMarketplaceStay(existing) && existing.status === 'Confirmed';
   if (!amending && !cancelling && !acceptsHotelResponse(existing)) return null;
   const committed = await prisma.$transaction(async tx => {
@@ -998,8 +1035,9 @@ async function recordHotelResponse(
         existing.checkIn.getTime() !== reservation.checkIn.getTime() ||
         existing.checkOut.getTime() !== reservation.checkOut.getTime() ||
         normalizeRoomCategoryKey(existing.roomType) !== normalizeRoomCategoryKey(reservation.roomType)) {
-      if (existing.assignedRoomId || isMarketplaceStay(existing)) {
-        throw new InventoryConflictError('The assigned or paid rooms cannot be changed directly.');
+      if (existing.assignedRoomId || isMarketplaceStay(existing) ||
+          await tx.rateHold.findFirst({where:{reservationId:existing.id,status:'CONVERTED'},select:{id:true}})) {
+        throw new InventoryConflictError('Cancel the original commitment before changing assigned, paid or contracted rooms.');
       }
       // Amend both sides in one transaction. A sold-out replacement must
       // leave the original dates and their inventory intact.
@@ -1007,6 +1045,7 @@ async function recordHotelResponse(
       await reserveHotelInventoryOrThrow(tx, {
         hotelId: reservation.hotelId, checkIn: reservation.checkIn, checkOut: reservation.checkOut,
         roomsCount: reservation.roomsCount, roomType: reservation.roomType, excludeReservationId: reservation.id,
+        partySize:reservation.adults+reservation.children,
       });
     }
     const booking = ['Confirmed', 'Cancelled', 'Rejected'].includes(reservation.status)
@@ -1166,7 +1205,8 @@ export const deleteReservation = async (req: AuthRequest, res: Response) => {
 
     res.json({ success: true, message: `Reservation #${existing.bookingReference || id.slice(0, 8)} permanently deleted`, id });
   } catch (error: any) {
-    if (error.code === 'P2025') return res.status(409).json({ error: 'The reservation has changed. Refresh before deleting.' });
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('[ReservationsController] Delete error:', error.message);
     res.status(500).json({ error: error.message || 'Failed to delete reservation' });
   }
@@ -1572,6 +1612,8 @@ export const rejectPublicReservation = async (req: Request, res: Response) => {
 
     res.json({ success: true, message: 'Reservation decline recorded successfully', reservation: publicReservationUpdate(updated) });
   } catch (error: any) {
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('[ReservationsController] Public decline error:', error);
     res.status(500).json({ error: 'Failed to decline reservation' });
   }
@@ -1711,7 +1753,8 @@ export const employeeAcceptAlternative = async (req: AuthRequest, res: Response)
       reservation: updated
     });
   } catch (error: any) {
-    if (error instanceof InventoryConflictError) return res.status(409).json({ error: error.message, code: error.code });
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
     console.error('[ReservationsController] Accept alternative error:', error);
     res.status(500).json({ error: 'Failed to accept alternative proposal' });
   }
@@ -2485,6 +2528,8 @@ export const managerOverrideStatus = async (req: AuthRequest, res: Response) => 
     if (isMarketplaceStay(reservation) && !['Cancelled', 'Rejected'].includes(newStatus)) {
       return res.status(409).json({ error: 'Use the reception workflow to change a paid stay.' });
     }
+    if (reservation.status==='Hold' && reservation.holdUntil && reservation.holdUntil<=new Date() &&
+        !['Cancelled','Rejected'].includes(newStatus)) return res.status(409).json({error:'This hold has expired.'});
     const completing = reservation.status === 'Checked-Out' && newStatus === 'Completed';
     if (!completing && (!['Pending', 'Sent', 'Hold', 'Confirmed'].includes(reservation.status) ||
         (newStatus && !['Pending', 'Sent', 'Hold', 'Confirmed', 'Rejected', 'Cancelled'].includes(newStatus)) ||
@@ -2506,6 +2551,7 @@ export const managerOverrideStatus = async (req: AuthRequest, res: Response) => 
 
     const updateData: any = { auditLogs: JSON.stringify(history) };
     if (newStatus) updateData.status = newStatus;
+    if (newStatus==='Hold' && !reservation.holdUntil) updateData.holdUntil = new Date(Date.now()+holdMinutes()*60000);
     if (newLifecycleStatus) updateData.lifecycleStatus = newLifecycleStatus;
     if (newConfirmationStage) updateData.confirmationStage = newConfirmationStage;
 
@@ -2534,6 +2580,8 @@ export const managerOverrideStatus = async (req: AuthRequest, res: Response) => 
 
     res.json(updated);
   } catch (error: any) {
-    res.status(500).json({ error: error.message || 'Failed to apply status override' });
+    const conflict = inventoryConflict(error);
+    if (conflict) return res.status(409).json(conflict);
+    res.status(500).json({ error: 'Failed to apply status override' });
   }
 };

@@ -37,6 +37,7 @@ export interface PublicSupplierOffer {
   availableUnits: number | null;
   availabilityStatus: 'AVAILABLE' | 'LIMITED' | 'ON_REQUEST' | 'SOLD_OUT';
   availabilityUpdatedAt: string;
+  lastVerifiedAt: string | null;
   bookingEligibility: BookingEligibility;
   externalUrl: string | null;
   detailHref: string;

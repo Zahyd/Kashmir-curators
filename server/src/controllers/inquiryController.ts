@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { releaseHotelInventory, inventoryConflict, InventoryConflictError } from '../lib/inventoryExchange';
+import { canAccessScopedHotel } from '../lib/propertyScope';
 import { notificationService } from '../services/notificationService';
 import { googleSheetsService } from '../services/googleSheetsService';
 import { PricingService } from '../services/pricingService';
@@ -844,15 +846,19 @@ export const deleteInquiry = async (req: Request, res: Response) => {
       return res.status(409).json({ error: 'Retain this inquiry for its accepted quote and payment history.' });
     }
 
-    // Delete any linked hotel reservations, then delete the inquiry
-    await p.$transaction([
-      p.hotelReservation.deleteMany({
-        where: { inquiryId: id }
-      }),
-      p.inquiry.delete({
-        where: { id, updatedAt: existing.updatedAt }
-      })
-    ]);
+    await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "Inquiry" WHERE id=${existing.id} FOR UPDATE`;
+      const stays = await tx.hotelReservation.findMany({where:{inquiryId:existing.id},orderBy:{hotelId:'asc'}});
+      for (const stay of stays) {
+        if (!canAccessTenantRecord(req as any,stay.organizationId) || !canAccessScopedHotel((req as any).user,stay.hotelId) ||
+            stay.idempotencyKey?.startsWith('marketplace:') || ['Checked-In','Checked-Out'].includes(stay.status)) {
+          throw new InventoryConflictError('Review the linked reservations before deleting this inquiry.');
+        }
+        await tx.hotelReservation.delete({where:{id:stay.id,updatedAt:stay.updatedAt,status:stay.status}});
+        if (!['Cancelled','Rejected'].includes(stay.status)) await releaseHotelInventory(tx,stay);
+      }
+      await tx.inquiry.delete({where:{id:existing.id,updatedAt:existing.updatedAt}});
+    });
 
     const tenantId = existing.organizationId || (req as any).tenantId || null;
     realtimeBus.publish('LEAD_DELETED', { id, organizationId: tenantId }, { io: (req as any).io, tenantId });
@@ -865,6 +871,7 @@ export const deleteInquiry = async (req: Request, res: Response) => {
 
     res.json({ success: true, message: 'Inquiry permanently deleted' });
   } catch (error: any) {
+    if (error instanceof InventoryConflictError) return res.status(409).json(inventoryConflict(error));
     if (error?.code === 'P2025') return res.status(409).json({ error: 'The inquiry changed. Refresh before deleting.' });
     console.error('Delete inquiry error:', error.message);
     res.status(500).json({ error: 'Failed to delete inquiry' });

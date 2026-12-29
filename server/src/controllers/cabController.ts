@@ -3,7 +3,11 @@ import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import prisma from '../lib/prisma';
 import { whatsappService } from '../services/whatsappService';
-import { withTenantScope, withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord, isPlatformPrivilegedUser } from '../lib/tenant';
+import { withTenantScope, withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord, isPlatformPrivilegedUser, DEFAULT_TENANT_ID } from '../lib/tenant';
+import { buildStayDates, conflictBody, DAY, InventoryConflictError, normalizeUtcDate, serviceInstant } from '../lib/inventoryExchange';
+import { cancelDispatch } from '../lib/inventoryCommitments';
+import { lookupAvailability } from '../services/marketplace/availability';
+import { lockSource } from '../lib/inventoryCapacity';
 import { hashPortalAccessKey } from '../lib/portalKeyUtils';
 import { parseCabFeaturesArray } from '../lib/cabBackfill';
 import { broadcastDriverEvent } from '../lib/driverRealtime';
@@ -108,6 +112,11 @@ export const createCab = async (req: any, res: Response) => {
       : parseCabFeaturesArray(features, type);
 
     const resolvedStatus = verificationStatus ? String(verificationStatus).toUpperCase() : 'APPROVED';
+    if (!Number.isInteger(Number(capacity)) || Number(capacity)<1) return res.status(400).json({error:'Invalid passenger capacity.'});
+    if (driverProfileId) {
+      const driver = await prisma.driverProfile.findUnique({where:{id:driverProfileId}});
+      if (!driver || !canAccessTenantRecord(req,driver.organizationId)) return res.status(403).json({error:'Driver outside this fleet.'});
+    }
 
     const data: Record<string, any> = {
       name: String(name),
@@ -225,10 +234,17 @@ export const updateCab = async (req: any, res: Response) => {
             ? req.body.rateCard
             : JSON.stringify(req.body.rateCard);
     }
-    if (req.body.driverProfileId !== undefined) updateData.driverProfileId = req.body.driverProfileId;
+    if (updateData.capacity!==undefined && (!Number.isInteger(updateData.capacity) || updateData.capacity<1)) {
+      return res.status(400).json({error:'Invalid passenger capacity.'});
+    }
+    if (req.body.driverProfileId) {
+      const driver = await prisma.driverProfile.findUnique({where:{id:req.body.driverProfileId}});
+      if (!driver || !canAccessTenantRecord(req,driver.organizationId)) return res.status(403).json({error:'Driver outside this fleet.'});
+    }
+    if (req.body.driverProfileId !== undefined) updateData.driverProfileId = req.body.driverProfileId || null;
 
     const cab = await p.cab.update({
-      where: { id },
+      where: { id, organizationId:existingCab.organizationId },
       data: updateData,
     });
     const formatted = serializeCab(cab);
@@ -247,6 +263,7 @@ export const updateCab = async (req: any, res: Response) => {
 
     res.json(formatted);
   } catch (error) {
+    if (error instanceof Error && error.message.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('This change conflicts with an existing trip or hold.'));
     console.error('Cab update error:', error);
     res.status(500).json({ error: (error as any).message || 'Node reconfiguration failed' });
   }
@@ -278,15 +295,18 @@ export const deleteCab = async (req: any, res: Response) => {
     
     res.status(204).send();
   } catch (error) {
+    if (error instanceof Error && error.message.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('This vehicle has outstanding holds or trips.'));
     res.status(500).json({ error: 'Failed to delete cab' });
   }
 };
 
 // --- Fleet Operations Command Center ---
 
-const getOrCreateFleetOperationsDoc = async () => {
+const getOrCreateFleetOperationsDoc = async (tenant?:string|null) => {
+  const organizationId = tenant && tenant!==DEFAULT_TENANT_ID ? tenant : null;
   let doc = await prisma.siteContent.findFirst({
-    where: { sectionKey: 'fleet_operations' },
+    where: { sectionKey: 'fleet_operations',...(organizationId ? {organizationId} :
+      {OR:[{organizationId:DEFAULT_TENANT_ID},{organizationId:null}]}) },
     orderBy: { updatedAt: 'desc' },
   });
 
@@ -305,6 +325,7 @@ const getOrCreateFleetOperationsDoc = async () => {
     doc = await prisma.siteContent.create({
       data: {
         sectionKey: 'fleet_operations',
+        organizationId,
         title: 'Fleet Operations Settings',
         subtitle: 'Dynamic metadata override for Kashmir Curators vehicles',
         content: defaultData
@@ -332,7 +353,7 @@ const getOrCreateFleetOperationsDoc = async () => {
 
 export const getOperationsData = async (req: any, res: Response) => {
   try {
-    const { data } = await getOrCreateFleetOperationsDoc();
+    const { data } = await getOrCreateFleetOperationsDoc(req.tenantId);
     
     const bookings = await prisma.booking.findMany({
       where: withStrictTenantScope({}, req.tenantId),
@@ -451,7 +472,7 @@ export const updateCabSettings = async (req: any, res: Response) => {
   const { ownership, vendorName, vendorPhone, registrationNo, driverName, driverPhone, notes } = req.body;
 
   try {
-    const { doc, data } = await getOrCreateFleetOperationsDoc();
+    const { doc, data } = await getOrCreateFleetOperationsDoc(req.tenantId);
     
     const originalMetadata = data.cabsMetadata[cabId] || {};
     data.cabsMetadata[cabId] = {
@@ -479,7 +500,7 @@ export const updateCabSettings = async (req: any, res: Response) => {
     data.logs = data.logs.slice(0, 100);
 
     await prisma.siteContent.update({
-      where: { id: doc.id },
+      where: { id: doc.id,updatedAt:doc.updatedAt },
       data: { content: data }
     });
 
@@ -501,14 +522,19 @@ export const blockCabDates = async (req: any, res: Response) => {
   const { cabId, startDate, endDate, reason, status } = req.body;
 
   try {
-    const { doc, data } = await getOrCreateFleetOperationsDoc();
+    if (!cabId || !startDate || !endDate) return res.status(400).json({error:'A vehicle and dates are required.'});
+    const first = normalizeUtcDate(startDate), last = normalizeUtcDate(endDate);
+    buildStayDates(first,new Date(+last+DAY));
+    const cab = await prisma.cab.findUnique({where:{id:String(cabId)}});
+    if (!cab || !canAccessTenantRecord(req,cab.organizationId)) return res.status(403).json({error:'Vehicle outside this fleet.'});
+    const { doc, data } = await getOrCreateFleetOperationsDoc(cab.organizationId);
     
     const blockId = Math.random().toString(36).substring(2, 11);
     const newBlock = {
       id: blockId,
       cabId,
-      startDate,
-      endDate,
+      startDate:first.toISOString().slice(0,10),
+      endDate:last.toISOString().slice(0,10),
       reason: reason || 'Scheduled maintenance',
       status: status || 'Maintenance',
       createdAt: new Date().toISOString()
@@ -516,7 +542,6 @@ export const blockCabDates = async (req: any, res: Response) => {
 
     data.manualBlockings.push(newBlock);
 
-    const cab = cabId ? await prisma.cab.findUnique({ where: { id: String(cabId) } }) : null;
     const cabName = cab ? cab.name : 'Unknown Cab';
     const logMsg = `${cabName} placed on ${status || 'Maintenance'} from ${startDate} to ${endDate}.`;
 
@@ -529,20 +554,15 @@ export const blockCabDates = async (req: any, res: Response) => {
 
     data.logs = data.logs.slice(0, 100);
 
-    await prisma.siteContent.update({
-      where: { id: doc.id },
-      data: { content: data }
+    await prisma.$transaction(async tx=>{
+      await lockSource(tx,'CAB',cab.id);
+      await tx.siteContent.update({where:{id:doc.id,updatedAt:doc.updatedAt},data:{content:data}});
+      await tx.cab.update({where:{id:cab.id,organizationId:cab.organizationId},data:{updatedAt:new Date()}});
     });
 
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'CREATE',
-        message: logMsg
-      });
-    }
-
     res.status(201).json(data);
-  } catch (error) {
+  } catch (error:any) {
+    if (error instanceof InventoryConflictError || error.code==='P2025') return res.status(409).json(conflictBody('Invalid or changed fleet calendar.'));
     console.error('Failed to block dates:', error);
     res.status(500).json({ error: 'Failed to block dates' });
   }
@@ -552,7 +572,7 @@ export const unblockCabDates = async (req: any, res: Response) => {
   const { blockId } = req.params;
 
   try {
-    const { doc, data } = await getOrCreateFleetOperationsDoc();
+    const { doc, data } = await getOrCreateFleetOperationsDoc(req.tenantId);
     
     const blockIndex = data.manualBlockings.findIndex((b: any) => b.id === blockId);
     if (blockIndex === -1) {
@@ -563,6 +583,7 @@ export const unblockCabDates = async (req: any, res: Response) => {
     data.manualBlockings.splice(blockIndex, 1);
 
     const cab = block.cabId ? await prisma.cab.findUnique({ where: { id: String(block.cabId) } }) : null;
+    if (!cab || !canAccessTenantRecord(req,cab.organizationId)) return res.status(403).json({error:'Vehicle outside this fleet.'});
     const cabName = cab ? cab.name : 'Unknown Cab';
     const logMsg = `Released block (${block.status}) on ${cabName} for dates ${block.startDate} to ${block.endDate}.`;
 
@@ -575,20 +596,15 @@ export const unblockCabDates = async (req: any, res: Response) => {
 
     data.logs = data.logs.slice(0, 100);
 
-    await prisma.siteContent.update({
-      where: { id: doc.id },
-      data: { content: data }
+    await prisma.$transaction(async tx=>{
+      await lockSource(tx,'CAB',cab.id);
+      await tx.siteContent.update({where:{id:doc.id,updatedAt:doc.updatedAt},data:{content:data}});
+      await tx.cab.update({where:{id:cab.id,organizationId:cab.organizationId},data:{updatedAt:new Date()}});
     });
-
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'DELETE',
-        message: logMsg
-      });
-    }
 
     res.json(data);
   } catch (error) {
+    if ((error as any).code==='P2025') return res.status(409).json({error:'Fleet calendar changed. Refresh before saving.'});
     console.error('Failed to unblock dates:', error);
     res.status(500).json({ error: 'Failed to unblock dates' });
   }
@@ -605,7 +621,7 @@ export const notifyDriver = async (req: any, res: Response) => {
     const success = await whatsappService.sendWhatsAppText(driverPhone, messageText);
     
     if (success) {
-      const { doc, data } = await getOrCreateFleetOperationsDoc();
+      const { doc, data } = await getOrCreateFleetOperationsDoc(req.tenantId);
       const logMsg = `WhatsApp notification dispatched to driver (${driverPhone}).`;
       
       data.logs.unshift({
@@ -616,7 +632,7 @@ export const notifyDriver = async (req: any, res: Response) => {
       });
 
       await prisma.siteContent.update({
-        where: { id: doc.id },
+        where: { id: doc.id,updatedAt:doc.updatedAt },
         data: { content: data }
       });
 
@@ -645,7 +661,7 @@ export const addOperationsLog = async (req: any, res: Response) => {
   }
 
   try {
-    const { doc, data } = await getOrCreateFleetOperationsDoc();
+    const { doc, data } = await getOrCreateFleetOperationsDoc(req.tenantId);
     
     data.logs.unshift({
       id: Math.random().toString(36).substring(2, 11),
@@ -657,7 +673,7 @@ export const addOperationsLog = async (req: any, res: Response) => {
     data.logs = data.logs.slice(0, 100);
 
     await prisma.siteContent.update({
-      where: { id: doc.id },
+      where: { id: doc.id,updatedAt:doc.updatedAt },
       data: { content: data }
     });
 
@@ -1176,12 +1192,12 @@ export const updateMaintenanceRecords = async (req: any, res: Response) => {
   const { records } = req.body;
 
   try {
-    const { doc, data } = await getOrCreateFleetOperationsDoc();
+    const { doc, data } = await getOrCreateFleetOperationsDoc(req.tenantId);
     
     data.maintenanceRecords = records;
 
     await prisma.siteContent.update({
-      where: { id: doc.id },
+      where: { id: doc.id,updatedAt:doc.updatedAt },
       data: { content: data }
     });
 
@@ -1360,9 +1376,11 @@ export const getLiveCabMatches = async (req: any, res: Response) => {
       onlineMap.set(dp.id, dp);
     }
 
+    const schedule = await lookupAvailability([normalizeUtcDate(req.query.startDate || new Date())],
+      cabs.map((c:any)=>['CAB',c.id]),{partySize:pax});
     const matches = cabs
       .filter((cab: any) => {
-        if (cab.capacity < pax) return false;
+        if (cab.capacity < pax || schedule('CAB',cab.id,1)===0) return false;
         if (cabTypeFilter && cabTypeFilter !== 'all') {
           const hay = `${cab.type} ${cab.name}`.toLowerCase();
           if (!hay.includes(cabTypeFilter)) return false;
@@ -1442,6 +1460,7 @@ export const getLiveCabMatches = async (req: any, res: Response) => {
     });
   } catch (error: any) {
     console.error('[Cabs] live-matches error:', error);
+    if (error instanceof InventoryConflictError) return res.status(400).json({error:error.message});
     res.status(500).json({ error: error.message || 'Failed to compute live cab matches' });
   }
 };
@@ -1513,8 +1532,8 @@ export const createRideRequest = async (req: any, res: Response) => {
       return res.status(400).json({ error: 'pickupLocation and dropLocation are required' });
     }
 
-    const parsedStart = startDate ? new Date(startDate) : new Date();
-    const parsedEnd = endDate ? new Date(endDate) : new Date(parsedStart.getTime() + 4 * 3600 * 1000);
+    const parsedStart = startDate ? serviceInstant(startDate) : new Date();
+    const parsedEnd = endDate ? serviceInstant(endDate) : new Date(parsedStart.getTime() + 4 * 3600 * 1000);
     if (!Number.isFinite(parsedStart.getTime()) || !(parsedEnd > parsedStart) || (startDate && parsedStart.getTime() < Date.now() - 60000)) {
       return res.status(400).json({ error: 'Choose a future pickup time and a later return.' });
     }
@@ -1546,8 +1565,11 @@ export const createRideRequest = async (req: any, res: Response) => {
       p.user.findUnique({ where: { id: req.user.id } }).catch(() => null),
     ]);
 
+    const dates = buildStayDates(parsedStart,new Date(+normalizeUtcDate(new Date(+parsedEnd-1))+DAY));
+    const schedule = await lookupAvailability(dates,activeCabs.map((c:any)=>['CAB',c.id]),
+      {partySize:Number(travelersCount),pickup:parsedStart,drop:parsedEnd});
     const eligibleCabs = activeCabs.filter((c:any) =>
-      c.capacity >= Number(travelersCount) && (!preferredCabId || c.id === preferredCabId) &&
+      c.capacity >= Number(travelersCount) && schedule('CAB',c.id,1)!==0 && (!preferredCabId || c.id === preferredCabId) &&
       (!requestedCabType || String(c.type).toLowerCase().includes(String(requestedCabType).toLowerCase()))
     );
     const preferredCab = eligibleCabs[0];
@@ -1733,6 +1755,7 @@ export const createRideRequest = async (req: any, res: Response) => {
     });
   } catch (error: any) {
     console.error('[Cabs] createRideRequest error:', error);
+    if (error instanceof InventoryConflictError) return res.status(400).json({error:error.message});
     res.status(500).json({ error: error.message || 'Failed to create ride request' });
   }
 };
@@ -1754,7 +1777,7 @@ export const getRideRequestById = async (req: any, res: Response) => {
     }
 
     const role = String(req.user?.role || '').toLowerCase();
-    const isStaff = ['admin', 'operations', 'sales'].includes(role);
+    const isStaff = ['admin', 'operations', 'sales'].includes(role) && canAccessTenantRecord(req,reservation.organizationId);
     const isOwner = reservation.userId === req.user.id;
     const isParticipatingDriver =
       role === 'driver' &&
@@ -1804,11 +1827,11 @@ export const touristCounterOffer = async (req: any, res: Response) => {
     if (!reservation) return res.status(404).json({ error: 'Ride request not found' });
 
     const role = String(req.user?.role || '').toLowerCase();
-    if (reservation.userId !== req.user.id && !['admin', 'operations'].includes(role)) {
+    if (reservation.userId !== req.user.id && (!['admin', 'operations'].includes(role) || !canAccessTenantRecord(req,reservation.organizationId))) {
       return res.status(403).json({ error: 'Forbidden: only the booking guest can counter-offer' });
     }
 
-    if (!['SEARCHING', 'OFFERED', 'ALLOCATED'].includes(String(reservation.status).toUpperCase())) {
+    if (!['SEARCHING', 'OFFERED'].includes(String(reservation.status).toUpperCase())) {
       return res.status(400).json({ error: `Cannot counter-offer in status ${reservation.status}` });
     }
 
@@ -1885,7 +1908,7 @@ export const confirmRideOffer = async (req: any, res: Response) => {
     if (!reservation) return res.status(404).json({ error: 'Ride request not found' });
 
     const role = String(req.user?.role || '').toLowerCase();
-    if (reservation.userId !== req.user.id && !['admin', 'operations'].includes(role)) {
+    if (reservation.userId !== req.user.id && (!['admin', 'operations'].includes(role) || !canAccessTenantRecord(req,reservation.organizationId))) {
       return res.status(403).json({ error: 'Forbidden: only the booking guest can confirm' });
     }
 
@@ -1920,7 +1943,7 @@ export const confirmRideOffer = async (req: any, res: Response) => {
 
     const result = await p.$transaction(async (tx: any) => {
       const claim = await tx.cabReservation.updateMany({
-        where:{id,status:{in:['SEARCHING','OFFERED']}},data:{status:'DISPATCHED'},
+        where:{id,status:{in:['SEARCHING','OFFERED']}},data:{status:'DISPATCHED',cabId:offer.cabId,driverProfileId:offer.driverProfileId},
       });
       if (!claim.count) return null;
       const accepted = await tx.cabDispatchOffer.updateMany({
@@ -2054,6 +2077,7 @@ export const confirmRideOffer = async (req: any, res: Response) => {
       confirmedOffer: sanitizeOfferForTourist(result.confirmedOffer, 'DISPATCHED'),
     });
   } catch (error: any) {
+    if (error.message?.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('Vehicle or chauffeur is unavailable.'));
     if (error.message === 'FARE_CHANGED') return res.status(409).json({error:'Please review the latest driver offer.'});
     console.error('[Cabs] confirmRideOffer error:', error);
     res.status(500).json({ error: error.message || 'Failed to confirm chauffeur offer' });
@@ -2067,7 +2091,7 @@ export const cancelRideRequest = async (req: any, res: Response) => {
     if (!reservation) return res.status(404).json({ error: 'Ride request not found' });
 
     const role = String(req.user?.role || '').toLowerCase();
-    if (reservation.userId !== req.user.id && !['admin', 'operations'].includes(role)) {
+    if (reservation.userId !== req.user.id && (!['admin', 'operations'].includes(role) || !canAccessTenantRecord(req,reservation.organizationId))) {
       return res.status(403).json({ error: 'Forbidden' });
     }
 
@@ -2075,24 +2099,17 @@ export const cancelRideRequest = async (req: any, res: Response) => {
       return res.status(400).json({ error: `Cannot cancel ride in ${reservation.status}` });
     }
 
-    const updated = await p.cabReservation.update({
-      where: { id },
-      data: { status: 'CANCELLED' },
+    if (reservation.status==='CANCELLED') return res.json({success:true,reservation});
+    const updated = await prisma.$transaction(async tx=>{
+      if (reservation.bookingId && reservation.userId) {
+        await tx.booking.updateMany({
+          where:{id:reservation.bookingId,type:'cab',userId:reservation.userId,organizationId:reservation.organizationId,
+            status:{in:['pending','confirmed']}},
+          data:{status:'cancelled',stage:'CANCELLED'},
+        });
+      }
+      return cancelDispatch(tx,reservation);
     });
-
-    await p.cabDispatchOffer.updateMany({
-      where: { reservationId: id, status: { not: 'ACCEPTED' } },
-      data: { status: 'EXPIRED' },
-    });
-
-    if (reservation.driverProfileId) {
-      await p.driverProfile
-        .update({
-          where: { id: reservation.driverProfileId },
-          data: { status: 'AVAILABLE' },
-        })
-        .catch(() => null);
-    }
 
     if (req.io) {
       req.io.to('driver-room').emit('cab-reservation-cancelled', { reservationId: id });
@@ -2117,6 +2134,9 @@ export const cancelRideRequest = async (req: any, res: Response) => {
     broadcastDriverEvent('RIDE_CANCELLED', { reservationId: id });
     res.json({ success: true, reservation: updated });
   } catch (error: any) {
+    if (error instanceof InventoryConflictError || error.code==='P2025' || error.message?.includes('INVENTORY_CONFLICT:')) {
+      return res.status(409).json(conflictBody('Trip changed or linked to an inventory commitment. Review the original booking.'));
+    }
     console.error('[Cabs] cancelRideRequest error:', error);
     res.status(500).json({ error: 'Failed to cancel ride request' });
   }

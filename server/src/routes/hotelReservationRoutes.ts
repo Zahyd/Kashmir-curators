@@ -113,6 +113,7 @@ router.get(
     const clientId = `hosp-sse-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     realtimeBus.addSseClient({
       id: clientId,
+      inventoryUser:req.user,
       res,
       userId: String(req.user?.id || ''),
       employeeCode: req.user?.employeeCode || req.user?.code || req.user?.accessKey,

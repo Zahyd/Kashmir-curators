@@ -179,7 +179,7 @@ export default function Index() {
         <Link className="kc-link" to="/vendor">{t('List a restaurant or experience','रेस्तरां या अनुभव जोड़ें')} <ArrowUpRight size={17}/></Link>
       </div>
     </section>
-    <OfferComparisonSheet open={!!compare} onOpenChange={open => !open && setCompare(null)} product={compare} contactsByOrgId={contactsByOrgId}/>
+    <OfferComparisonSheet open={!!compare} onOpenChange={open => !open && setCompare(null)} product={compare} contactsByOrgId={contactsByOrgId} onRefreshOffers={() => void refetch()}/>
     <TripRequestWizard open={!!quote} onOpenChange={open => !open && setQuote(null)} prefillProduct={quote?.product} prefillOperatorSlug={quote?.slug} prefillOperatorName={quote?.name}/>
   </PublicMarketplaceShell>;
 }

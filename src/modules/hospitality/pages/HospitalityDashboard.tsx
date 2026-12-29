@@ -58,6 +58,8 @@ import { HotelDirectoryManager } from '../components/HotelDirectoryManager';
 import { AccommodationManager } from '../components/AccommodationManager';
 import { SeasonalTariffManager } from '../components/SeasonalTariffManager';
 import { SettlementLedgerView } from '../components/SettlementLedgerView';
+import { InventoryExchangeDesk } from '../components/InventoryExchangeDesk';
+import { useSelectiveInventoryRefresh } from '@/modules/inventory';
 
 const normalizeHospitalityTab = (rawTab?: string | null): string => {
   const t = (rawTab || '').trim().toLowerCase();
@@ -243,6 +245,8 @@ export const HospitalityDashboard: React.FC = () => {
     loadHeaderMetadata();
   }, [loadHeaderMetadata, refreshTick]);
 
+  const scheduleInventoryRefresh = useSelectiveInventoryRefresh();
+
   const handleRealtimeEvent = useCallback(
     (eventName: HospitalityRealtimeEventName, payload: Record<string, unknown>) => {
       // Handle real-time portal key revocation immediately
@@ -267,6 +271,8 @@ export const HospitalityDashboard: React.FC = () => {
           .catch(() => {});
         return;
       }
+      // Selectively refresh affected TanStack Query inventory caches (coalesced, no full page reload)
+      scheduleInventoryRefresh(eventName);
       setRefreshTick((t) => t + 1);
       if (eventName === 'hotel-reply-processed' || eventName === 'hotel-crs-inquiry') {
         if (typeof payload?.message === 'string' && payload.message) {
@@ -274,10 +280,10 @@ export const HospitalityDashboard: React.FC = () => {
         }
       }
     },
-    [session?.accessKey]
+    [session?.accessKey, scheduleInventoryRefresh]
   );
 
-  const { connectionStatus, latencyMs } = useHospitalityRealtime({
+  const { connectionStatus, latencyMs, lastEventAt } = useHospitalityRealtime({
     enabled: isAuthorized,
     hotelId: selectedHotelId,
     onEvent: handleRealtimeEvent,
@@ -291,7 +297,7 @@ export const HospitalityDashboard: React.FC = () => {
         e.preventDefault();
         setCommandOpen((o) => !o);
       } else if (e.altKey) {
-        const tabs = ['overview', 'reception', 'dispatch', 'attendance', 'hotels', 'accommodations', 'tariffs'];
+        const tabs = ['overview', 'reception', 'dispatch', 'attendance', 'hotels', 'accommodations', 'inventory', 'tariffs'];
         if (canSeeFinance) tabs.push('settlement');
         const idx = parseInt(e.key, 10) - 1;
         if (idx >= 0 && idx < tabs.length) {
@@ -385,6 +391,7 @@ export const HospitalityDashboard: React.FC = () => {
     { id: 'attendance', label: 'Employee Attendance', keywords: 'clock in break shift radar presence' },
     { id: 'hotels', label: 'Hotels & Houseboats Directory', keywords: 'property partners contact' },
     { id: 'accommodations', label: 'Accommodations & Rooms', keywords: 'categories rooms housekeeping maintenance winter' },
+    { id: 'inventory', label: 'Inventory & Availability Calendar', keywords: 'allotment calendar bulk edit quick update holds blockout' },
     { id: 'tariffs', label: 'Seasonal Tariffs & Rates', keywords: 'pricing multiplier peak season' },
     ...(canSeeFinance
       ? [{ id: 'settlement', label: 'Settlement & Bank Dues', keywords: 'payout bank ifsc neft finance' }]
@@ -624,6 +631,16 @@ export const HospitalityDashboard: React.FC = () => {
                 setSelectedHotelId(hotelId);
                 setActiveTab('dispatch');
               }}
+            />
+          )}
+
+          {activeTab === 'inventory' && (
+            <InventoryExchangeDesk
+              selectedHotelId={selectedHotelId}
+              hotels={hotels}
+              activeRole={activeRole}
+              connectionStatus={connectionStatus}
+              lastEventAt={lastEventAt}
             />
           )}
 

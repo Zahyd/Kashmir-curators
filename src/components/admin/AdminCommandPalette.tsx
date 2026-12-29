@@ -69,9 +69,12 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
     { id: 'os-sales', title: 'Launch Sales CRM Desk', category: 'Multi-OS Portal', icon: TrendingUp, run: () => onNavigateRoute('/sales/portal') },
     { id: 'os-agent', title: 'Launch B2B Agent CRM & Licensing', category: 'Multi-OS Portal', icon: Building2, run: () => onNavigateRoute('/agent') },
     { id: 'os-driver', title: 'Launch Driver Fleet Cockpit', category: 'Multi-OS Portal', icon: Car, run: () => onNavigateRoute('/driver') },
+    { id: 'os-community', title: 'Open North Kashmir Community Marketplace', category: 'Multi-OS Portal', icon: Compass, run: () => onNavigateRoute('/community') },
     { id: 'os-site', title: 'Preview Live Public Website', category: 'Multi-OS Portal', icon: ExternalLink, run: () => onNavigateRoute('/') },
     // Operations & Radar
     { id: 'dashboard', title: 'Executive Deck & Live Telemetry', category: 'Operations', icon: LayoutDashboard, run: () => onSelectSection('dashboard') },
+    { id: 'inventory', title: 'Live Inventory Exchange & Calendar', category: 'Operations', icon: CalendarCheck, run: () => onSelectSection('inventory') },
+    { id: 'continuity', title: 'Trip Continuity & Advisory Center', category: 'Operations', icon: ShieldAlert, run: () => onSelectSection('continuity') },
     { id: 'attendance', title: 'Employee Attendance & Presence', category: 'Operations', icon: UserCheck, run: () => onSelectSection('attendance') },
     { id: 'disruptions', title: 'Disruptions & Road Safety Radar', category: 'Operations', icon: ShieldAlert, run: () => onSelectSection('disruptions') },
     { id: 'inquiries', title: 'Trip Inquiries & Lead Queue', category: 'Operations', icon: MessageSquare, run: () => onSelectSection('inquiries') },

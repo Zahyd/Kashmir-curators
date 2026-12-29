@@ -151,7 +151,14 @@ export default function PaymentRequest() {
           if (!verifyRes.ok) {
             const errBody = await verifyRes.json().catch(() => ({}));
             setPaymentStatus('failed');
-            setErrorMessage(errBody.error || 'Payment verification failed. Contact operations with your transaction reference.');
+            if (verifyRes.status === 409) {
+              setErrorMessage(
+                errBody.error ||
+                  'Availability or quote status changed while checkout was open. Do not pay again — contact operations with your payment reference so they can confirm or refund.'
+              );
+            } else {
+              setErrorMessage(errBody.error || 'Payment verification failed. Contact operations with your transaction reference.');
+            }
             return;
           }
           setPaymentStatus('success');

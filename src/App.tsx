@@ -24,6 +24,7 @@ const CallbackRequestModal = lazy(() => import("@/components/leads/CallbackReque
 const Index = lazy(() => import("./pages/Index"));
 const Packages = lazy(() => import("./pages/Packages"));
 const ExploreMarketplace = lazy(() => import("./pages/ExploreMarketplace"));
+const NorthKashmirCommunity = lazy(() => import("./pages/NorthKashmirCommunity"));
 const Experiences = lazy(() => import("./pages/Experiences"));
 const OperatorStorefrontPage = lazy(() => import("./pages/OperatorStorefrontPage"));
 const WishlistPage = lazy(() => import("./pages/WishlistPage"));
@@ -93,6 +94,7 @@ const App = () => {
                         <Routes>
                         <Route path="/" element={<Index />} />
                         <Route path="/explore" element={<ExploreMarketplace />} />
+                        <Route path="/community" element={<NorthKashmirCommunity />} />
                         <Route path="/experiences" element={<Experiences />} />
                         <Route path="/operators/:slug" element={<OperatorStorefrontPage />} />
                         <Route path="/wishlist" element={<WishlistPage />} />

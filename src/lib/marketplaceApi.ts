@@ -430,12 +430,29 @@ export async function fetchAuthenticatedPartnerContacts(
   return data.contacts || {};
 }
 
+export class MarketplaceRevalidateError extends Error {
+  status: number;
+  code?: string;
+  stale?: boolean;
+
+  constructor(message: string, status: number, code?: string, stale?: boolean) {
+    super(message);
+    this.name = 'MarketplaceRevalidateError';
+    this.status = status;
+    this.code = code;
+    this.stale = stale;
+  }
+}
+
 export async function revalidateMarketplaceOfferApi(payload: {
   offerId: string;
   sourceItemType: 'HOTEL' | 'LISTING' | 'PACKAGE' | 'CAB';
   sourceItemId: string;
   quantity?: number;
   roomCategory?: string;
+  slotStart?: string;
+  partySize?: number;
+  expectedVersion?: string;
   checkIn?: string;
   checkOut?: string;
 }) {
@@ -447,7 +464,12 @@ export async function revalidateMarketplaceOfferApi(payload: {
   });
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data?.error || 'Offer is no longer available');
+    throw new MarketplaceRevalidateError(
+      data?.error || 'Offer is no longer available',
+      res.status,
+      typeof data?.code === 'string' ? data.code : undefined,
+      Boolean(data?.stale || data?.details?.stale)
+    );
   }
   return data as {
     valid: boolean;
@@ -456,6 +478,11 @@ export async function revalidateMarketplaceOfferApi(payload: {
     taxRatePct: number;
     cancellationPolicy: string | null;
     availableUnits: number | null;
+    availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'BLOCKED' | 'SOLD_OUT' | 'ON_REQUEST';
+    canHold?: boolean;
+    version?: string;
+    stale?: boolean;
+    lastVerifiedAt?: string | null;
     bookingEligibility: BookingEligibility;
     checkedAt: string;
   };
@@ -636,4 +663,64 @@ export async function deleteAdminCollectionApi(id: string) {
     headers: buildAuthHeaders(true),
   });
   if (!res.ok) throw new Error('Failed to delete collection');
+}
+
+export interface SupplierReliabilityResponse {
+  verified: boolean;
+  completedBookings: number;
+  fulfilmentPct: number | null;
+  avgResponseMinutes: number | null;
+  updatedAt: string | null;
+}
+
+export async function fetchOperatorReliability(slug: string): Promise<SupplierReliabilityResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/marketplace/operators/${encodeURIComponent(slug)}/reliability`,
+    { headers: buildAuthHeaders() }
+  );
+  if (!res.ok) throw new Error(`Operator reliability unavailable (${res.status})`);
+  return (await res.json()) as SupplierReliabilityResponse;
+}
+
+export async function fetchVendorReliability(token?: string | null): Promise<SupplierReliabilityResponse> {
+  const auth = token || getPrimaryAuthToken();
+  const res = await fetch(`${API_BASE_URL}/vendors/reliability`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
+    },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`Supplier reliability unavailable (${res.status})`);
+  return (await res.json()) as SupplierReliabilityResponse;
+}
+
+export interface CommunityRegionImpact {
+  region: string;
+  verifiedBusinesses: number;
+  activeListings: number;
+  completedExperiences: number;
+  supplierEarningsInr: number | null;
+}
+
+export interface CommunityImpactResponse {
+  regions: CommunityRegionImpact[];
+  totals: {
+    verifiedBusinesses: number;
+    activeListings: number;
+    completedExperiences: number;
+    supplierEarningsInr: number | null;
+  };
+  computedAt: string;
+}
+
+export async function fetchCommunityImpact(regions?: string[]): Promise<CommunityImpactResponse> {
+  const qs = new URLSearchParams();
+  if (regions && regions.length > 0) {
+    qs.set('regions', regions.join(','));
+  }
+  const query = qs.toString();
+  const res = await fetch(`${API_BASE_URL}/marketplace/community/impact${query ? `?${query}` : ''}`);
+  if (!res.ok) throw new Error(`Community impact unavailable (${res.status})`);
+  return (await res.json()) as CommunityImpactResponse;
 }

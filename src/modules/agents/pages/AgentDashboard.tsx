@@ -47,6 +47,7 @@ import PageLoading from '@/components/layout/PageLoading';
 
 const ItineraryBuilder = lazy(() => import('@/components/sales/ItineraryBuilder'));
 import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
+import { useSelectiveInventoryRefresh } from '@/modules/inventory';
 import {
   agentApi,
   AgentBranding,
@@ -187,6 +188,8 @@ export const AgentDashboard: React.FC = () => {
     }
   }, [token, agentPermission.allowed, refreshUserProfile]);
 
+  const scheduleInventoryRefresh = useSelectiveInventoryRefresh();
+
   const scheduleRealtimeSync = useCallback(() => {
     if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     refreshTimerRef.current = setTimeout(() => {
@@ -282,7 +285,11 @@ export const AgentDashboard: React.FC = () => {
       'booking-updated',
       'whatsapp-message-received',
       'whatsapp-message-sent',
-      'agent-workspace-updated'
+      'agent-workspace-updated',
+      'inventory-updated',
+      'allotment-updated',
+      'supply-hold',
+      'supply-holds',
     ];
     silentSyncEvents.forEach((evt) => {
       socket.on(evt, (payload?: { section?: string }) => {
@@ -291,6 +298,16 @@ export const AgentDashboard: React.FC = () => {
         }
         if (evt === 'agent-workspace-updated' && (payload?.section === 'verification' || payload?.section === 'subscription')) {
           void refreshUserProfile();
+        }
+        if (
+          evt === 'inventory-updated' ||
+          evt === 'allotment-updated' ||
+          evt === 'supply-hold' ||
+          evt === 'supply-holds' ||
+          (evt === 'agent-workspace-updated' && (payload?.section === 'supply-hold' || payload?.section === 'supply-holds'))
+        ) {
+          scheduleInventoryRefresh(payload?.section || evt);
+          return;
         }
         scheduleRealtimeSync();
       });

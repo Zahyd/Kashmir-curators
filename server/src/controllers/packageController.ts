@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { conflictBody } from '../lib/inventoryPolicy';
 import { canAccessTenantRecord, DEFAULT_TENANT_ID, isPlatformPrivilegedUser, resolveWriteTenantId, withTenantScope } from '../lib/tenant';
 
 const ALLOWED_VISIBILITY_SCOPES = ['PRIVATE_TENANT', 'STOREFRONT_ONLY', 'MARKETPLACE_SHARED'] as const;
@@ -280,6 +281,7 @@ export const deletePackage = async (req: any, res: Response) => {
     
     res.status(204).send();
   } catch (error) {
+    if (error instanceof Error && error.message.includes('INVENTORY_CONFLICT:')) return res.status(409).json(conflictBody('This package has outstanding holds or reservations.'));
     res.status(500).json({ error: 'Failed to delete package' });
   }
 };

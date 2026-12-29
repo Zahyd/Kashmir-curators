@@ -1,5 +1,7 @@
 import prisma from '../lib/prisma';
 import type { Prisma } from '@prisma/client';
+import { buildStayDates, DAY, IST_OFFSET, normalizeUtcDate } from '../lib/inventoryExchange';
+import { lookupAvailability } from './marketplace/availability';
 import { notificationService, receptionUrl } from './notificationService';
 import { linkedBooking, marketplaceReference, matchesPaidStay, requestedService, syncMarketplaceBooking } from './marketplace/checkout';
 
@@ -181,8 +183,11 @@ export const bookingAutomationService = {
 
       // Marketplace requests go to the operator selected by the traveller.
       if (!marketplace && !existingCabReservation) {
-        const startDate = inquiry.travelStartDate ? new Date(inquiry.travelStartDate) : new Date();
-        const endDate = inquiry.travelEndDate ? new Date(inquiry.travelEndDate) : new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+        const first = normalizeUtcDate(inquiry.travelStartDate ?? new Date());
+        const last = inquiry.travelEndDate ? normalizeUtcDate(inquiry.travelEndDate) : new Date(+first+5*DAY);
+        const startDate = new Date(+first-IST_OFFSET);
+        const endDate = new Date(Math.max(+first+DAY,+last)-IST_OFFSET);
+        const partySize = Number(inquiry.adultsCount ?? 2)+Number(inquiry.childrenCount ?? 0);
         const tenantId = inquiry.organizationId || null;
 
         const candidateCabs = await p.cab.findMany({
@@ -209,21 +214,9 @@ export const bookingAutomationService = {
           take: 25,
         });
 
-        let selectedCab: any = null;
-        for (const candidate of candidateCabs) {
-          const conflictingRes = await p.cabReservation.findFirst({
-            where: {
-              cabId: candidate.id,
-              status: { notIn: ['CANCELLED', 'COMPLETED'] },
-              startDate: { lt: endDate },
-              endDate: { gt: startDate },
-            },
-            select: { id: true },
-          });
-          if (conflictingRes) continue;
-          selectedCab = candidate;
-          break;
-        }
+        const available = await lookupAvailability(buildStayDates(startDate,endDate),
+          candidateCabs.map((cab:any)=>['CAB',cab.id]),{partySize});
+        const selectedCab = candidateCabs.find((cab:any)=>cab.capacity>=partySize && available('CAB',cab.id,1)===1);
 
         if (selectedCab) {
           const voucherRef = `KC-CAB-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -240,12 +233,17 @@ export const bookingAutomationService = {
           const linkedBookingRec = await p.booking
             .findFirst({ where: { details: { contains: inquiry.id } }, orderBy: { createdAt: 'desc' }, select: { id: true, userId: true } })
             .catch(() => null);
-          const createdCabRes = await p.cabReservation.create({
+          const createdCabRes = await prisma.$transaction(async tx=>{
+            await tx.$queryRaw`SELECT id FROM "Inquiry" WHERE id=${inquiry.id} FOR UPDATE`;
+            const prior = await tx.cabReservation.findFirst({where:{inquiryId:inquiry.id}});
+            if (prior) return prior;
+            return tx.cabReservation.create({
             data: {
               inquiryId: inquiry.id,
               bookingId: linkedBookingRec?.id || null,
               userId: linkedBookingRec?.userId || inquiry.userId || null,
               passengerName: inquiry.customerName || null,
+              travelersCount:partySize,
               passengerPhone: inquiry.phone || null,
               organizationId: inquiry.organizationId || selectedCab.organizationId || null,
               cabId: selectedCab.id,
@@ -262,6 +260,7 @@ export const bookingAutomationService = {
               totalCost: selectedCab.basePrice * 1.15,
               voucherReference: voucherRef
             }
+            });
           });
           if (io) {
             io.to('admin-room').emit('new-system-event', {

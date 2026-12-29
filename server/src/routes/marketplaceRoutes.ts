@@ -24,12 +24,15 @@ import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddl
 import { authorizeRoles } from '../middleware/roleMiddleware';
 import { tenantMiddleware } from '../middleware/tenantMiddleware';
 import { cacheResponse } from '../lib/cache';
+import { getCommunityImpact, operatorReliability } from '../controllers/marketplaceMetricsController';
 
 const router = Router();
 const adminRoles = authorizeRoles('admin', 'director', 'operations', 'marketing');
 const quoteOperatorRoles = authorizeRoles('agent', 'supplier', 'sales', 'operations', 'admin', 'director');
 
 // Public marketplace home, autocomplete & paginated search (CDN/in-memory cacheable by storefront host; NO partner PII)
+router.get('/operators/:slug/reliability', tenantMiddleware, operatorReliability);
+router.get('/community/impact', tenantMiddleware, getCommunityImpact);
 router.get('/home', optionalAuthenticate, tenantMiddleware, cacheResponse(120), getMarketplaceHome);
 const cachedCatalog = cacheResponse(60);
 router.get('/catalog', optionalAuthenticate, tenantMiddleware, (req,res,next) => {

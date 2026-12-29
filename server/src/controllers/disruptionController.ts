@@ -2,6 +2,11 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { disruptionService } from '../services/disruptionService';
 import { MarketplaceBookingConflict } from '../services/marketplace/checkout';
+import { proposalView } from '../services/recoveryProposals';
+import { inventoryHandler } from '../lib/inventoryHttp';
+import { inventoryScope } from '../lib/inventoryAccess';
+import { InventoryForbiddenError } from '../lib/inventoryPolicy';
+import { withStrictTenantScope } from '../lib/tenant';
 
 export const getDisruptionStatus = async (req: Request, res: Response) => {
   try {
@@ -13,46 +18,43 @@ export const getDisruptionStatus = async (req: Request, res: Response) => {
   }
 };
 
-export const getAffectedBookings = async (req: Request, res: Response) => {
-  try {
-    const statusFilter = (req.query.status as string) || undefined;
-    const impacts = await prisma.disruptionImpact.findMany({
-      where: statusFilter ? { status: statusFilter } : undefined,
-      include: {
-        advisory: true
-      },
-      orderBy: { createdAt: 'desc' }
+export const getAffectedBookings = inventoryHandler(async (req,res)=>{
+  const result = await prisma.$transaction(async tx=>{
+    const {organizationId,hotels} = await inventoryScope(tx,req);
+    if (hotels) throw new InventoryForbiddenError('Trip-wide operations access required.');
+    const status = typeof req.query.status==='string' ? req.query.status || undefined : undefined;
+    // Older impacts were saved without an organization. In that case only
+    // the original booking can establish a tenant, never the ID alone.
+    const impacts = await tx.disruptionImpact.findMany({
+      where:{status,OR:[{organizationId},{organizationId:null,bookingId:{not:null}}]},
+      include:{advisory:true},
+      orderBy:{createdAt:'desc'},
     });
-
-    // Enrich with booking and customer details
-    const enriched = await Promise.all(
-      impacts.map(async (impact) => {
-        let bookingData = null;
-        let customerData = null;
-        if (impact.bookingId) {
-          bookingData = await prisma.booking.findUnique({
-            where: { id: impact.bookingId },
-            include: { user: { select: { id: true, name: true, email: true, phone: true } } }
-          });
-          if (bookingData?.user) {
-            customerData = bookingData.user;
-          }
-        }
-        return {
-          ...impact,
-          booking: bookingData,
-          customer: customerData,
-          alternatives: impact.suggestedAlternative ? JSON.parse(impact.suggestedAlternative) : []
-        };
-      })
-    );
-
-    res.json(enriched);
-  } catch (error: any) {
-    console.error('getAffectedBookings error:', error.message);
-    res.status(500).json({ error: 'Failed to fetch affected bookings' });
-  }
-};
+    const bookings = await tx.booking.findMany({
+      where:withStrictTenantScope({id:{in:impacts.flatMap(i=>i.bookingId ? [i.bookingId] : [])}},organizationId),
+      include:{user:{select:{id:true,name:true,email:true,phone:true}}},
+    });
+    const byId = new Map(bookings.map(b=>[b.id,b]));
+    const visible = impacts.filter(i=>i.bookingId ? byId.has(i.bookingId) : i.organizationId===organizationId);
+    const proposals = await tx.recoveryProposal.findMany({
+      where:{organizationId,impactId:{in:visible.map(i=>i.id)}},
+      include:{hold:{select:{status:true,expiresAt:true}}},orderBy:{createdAt:'desc'},
+    });
+    const byImpact = new Map<string,ReturnType<typeof proposalView>['proposal'][]>();
+    for (const proposal of proposals) {
+      const items = byImpact.get(proposal.impactId) ?? [];
+      items.push(proposalView(proposal,proposal.hold).proposal);
+      byImpact.set(proposal.impactId,items);
+    }
+    return visible.map(impact=>{
+      const booking = impact.bookingId ? byId.get(impact.bookingId) ?? null : null;
+      return {...impact,booking,customer:booking?.user ?? null,
+        alternatives:impact.suggestedAlternative ? JSON.parse(impact.suggestedAlternative) : [],
+        proposals:(byImpact.get(impact.id) ?? []).filter(p=>p.bookingId===impact.bookingId)};
+    });
+  },{isolationLevel:'RepeatableRead'});
+  res.json(result);
+});
 
 export const triggerDisruptionEvaluation = async (req: Request, res: Response) => {
   try {

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { MapPin, Clock, ChevronRight, MessageSquare } from 'lucide-react';
 import SeoMeta from '@/components/SeoMeta';
 import { BRAND_CONFIG } from '@/config/brand';
@@ -15,9 +16,10 @@ import {
   TransportCard,
   SkeletonPreset,
   EmptyState,
+  SupplierReliabilityBadge,
 } from '@/components/dds';
 import { useOperatorStorefront } from '@/hooks/useMarketplaceHome';
-import type { MarketplaceProduct } from '@/lib/marketplaceApi';
+import { fetchOperatorReliability, type MarketplaceProduct } from '@/lib/marketplaceApi';
 import { cn } from '@/lib/utils';
 
 type StorefrontTab = 'packages' | 'hotels' | 'experiences' | 'cabs' | 'reviews';
@@ -25,6 +27,13 @@ type StorefrontTab = 'packages' | 'hotels' | 'experiences' | 'cabs' | 'reviews';
 export default function OperatorStorefrontPage() {
   const { slug } = useParams<{ slug: string }>();
   const { data, isLoading, isError } = useOperatorStorefront(slug);
+  const reliabilityQuery = useQuery({
+    queryKey: ['operator-reliability', slug],
+    queryFn: () => fetchOperatorReliability(String(slug || '')),
+    enabled: Boolean(slug),
+    staleTime: 30_000,
+    retry: 1,
+  });
   const [activeTab, setActiveTab] = useState<StorefrontTab>('packages');
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardProduct, setWizardProduct] = useState<MarketplaceProduct | null>(null);
@@ -132,6 +141,10 @@ export default function OperatorStorefrontPage() {
                   <p className="text-sm sm:text-base text-[var(--dds-ink-secondary)] leading-relaxed">
                     {op.branding.tagline}
                   </p>
+                )}
+
+                {reliabilityQuery.data && (
+                  <SupplierReliabilityBadge metrics={reliabilityQuery.data} className="max-w-xl" />
                 )}
               </div>
 
