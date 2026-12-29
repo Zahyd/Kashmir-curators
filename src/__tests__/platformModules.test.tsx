@@ -8,6 +8,10 @@ import { FinancialBreakdownBar } from '@/modules/finance/FinancialBreakdownBar';
 import { TripContinuityCenter } from '@/modules/continuity/TripContinuityCenter';
 import { TripCostCalculator } from '@/modules/calculator/TripCostCalculator';
 import { ListingSeasonalRatesManager } from '@/modules/vendor/components/ListingSeasonalRatesManager';
+import {
+  NorthKashmirSpotlightSection,
+  StorefrontPlannerAndCalculatorSection,
+} from '@/components/marketplace/StorefrontShowcaseSections';
 import NorthKashmirCommunity from '@/pages/NorthKashmirCommunity';
 import { inventoryApi } from '@/modules/inventory/inventoryApi';
 
@@ -225,6 +229,9 @@ describe('NorthKashmirCommunity', () => {
       if (url.includes('/marketplace/catalog')) {
         return new Response(JSON.stringify({ items: [], total: 0, page: 1, limit: 12 }), { status: 200 });
       }
+      if (url.includes('/weather/alerts')) {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
       return new Response(JSON.stringify({}), { status: 200 });
     });
 
@@ -238,6 +245,50 @@ describe('NorthKashmirCommunity', () => {
       expect(screen.getByText('Withheld')).toBeInTheDocument();
       expect(screen.getByText(/payouts withheld/i)).toBeInTheDocument();
     });
+  });
+});
+
+describe('StorefrontShowcaseSections', () => {
+  it('renders North Kashmir spotlight with all 9 corridors and Withheld payouts when suppressed', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          regions: [],
+          totals: { verifiedBusinesses: 2, activeListings: 3, completedExperiences: 5, supplierEarningsInr: null },
+          computedAt: '2026-12-30T00:00:00.000Z',
+        }),
+        { status: 200 }
+      )
+    );
+
+    withQuery(
+      <MemoryRouter>
+        <NorthKashmirSpotlightSection />
+      </MemoryRouter>
+    );
+
+    for (const town of ['Rafiabad', 'Watergam', 'Sopore', 'Wular Lake', 'Baramulla', 'Kupwara', 'Lolab', 'Bangus', 'Gurez']) {
+      expect(screen.getByRole('button', { name: town })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Gurez' }));
+    expect(screen.getByText(/Kishanganga valley/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText('Withheld')).toBeInTheDocument();
+    });
+  });
+
+  it('does not call /inventory/availability when unauthenticated on the public landing page', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify([]), { status: 200 })
+    );
+    withQuery(
+      <MemoryRouter>
+        <StorefrontPlannerAndCalculatorSection products={[]} advisories={[]} isAuthenticated={false} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('link', { name: /Sign in for live rates/i })).toBeInTheDocument();
+    expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('/inventory/availability'))).toBe(false);
   });
 });
 

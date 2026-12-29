@@ -10,6 +10,12 @@ import { TripRequestWizard } from '@/components/marketplace/TripRequestWizard';
 import { OfferComparisonSheet } from '@/components/marketplace/OfferComparisonSheet';
 import { AffiliatedCustomCardItem, LiveAgentCard } from '@/components/marketplace/LiveAgentCard';
 import { Landscape, Seasons, ValleyHero } from '@/components/marketplace/ValleyScenes';
+import {
+  CategoryQuickStrip,
+  CommerceTrustBar,
+  NorthKashmirSpotlightSection,
+  StorefrontPlannerAndCalculatorSection,
+} from '@/components/marketplace/StorefrontShowcaseSections';
 import { useMarketplaceHome } from '@/hooks/useMarketplaceHome';
 import { usePartnerContacts } from '@/hooks/usePartnerContacts';
 import { useAuth } from '@/contexts/AuthContext';
@@ -122,12 +128,14 @@ export default function Index() {
         potentialAction:{ '@type':'SearchAction', target:`${base}/explore?search={search_term_string}`, 'query-input':'required name=search_term_string' }}} />
     <ValleyHero />
     <Gallery/>
+    <CategoryQuickStrip />
     {isError && <div className="kc-wrap kc-section"><ErrorRecoveryBanner onRetry={() => refetch()}/></div>}
     {isLoading && <div className="kc-wrap kc-section"><SkeletonPreset variant="card" count={3}/></div>}
     {!isLoading && !isError && !pool.length && <p className="kc-wrap kc-section">No listings are published right now. <Link className="underline" to="/planner">Plan a custom trip</Link></p>}
     <Rail title={t('Inspired by your saves','आपके लिए')} href="/wishlist">{cards(picks)}</Rail>
     <Rail title={featured?.title}>{cards(selected)}</Rail>
     <Rail title={<>{t('Places to','ठहरने की')} <em>{t('stay','जगहें')}</em></>} href="/explore?tab=stays">{cards(groups.stays)}</Rail>
+    <NorthKashmirSpotlightSection />
     <Seasons campaigns={data?.seasonalCampaigns || []} products={pool}/>
     {active && <Rail title={<>{t('Things to','स्थानीय')} <em>{t('do','अनुभव')}</em></>} href={`/explore?${searchRoute(active)}`}
       controls={activities.length > 1 && <div className="kc-switch">{activities.map(key =>
@@ -138,6 +146,11 @@ export default function Index() {
       {cards(groups.houseboats)}
     </Rail>
     <Rail title={t('Curated journeys','चुनी हुई यात्राएं')} href="/explore?tab=packages">{cards(groups.packages)}</Rail>
+    <StorefrontPlannerAndCalculatorSection
+      products={pool}
+      advisories={data?.advisories || []}
+      isAuthenticated={isAuthenticated}
+    />
     <div className="kc-section kc-wrap kc-journey">
       <Landscape name="houseboats" sizes="(min-width:800px) 50vw,100vw"/>
       <div>
@@ -164,6 +177,7 @@ export default function Index() {
         {g.imageUrl && <img className="w-full object-cover rounded-2xl aspect-[3/2] mb-4" alt="" loading="lazy" src={optimizeImageUrl(g.imageUrl,720,82)}/>}
         <h3>{g.title}</h3><p>{g.excerpt}</p>
       </Link>)}</Rail>
+    <CommerceTrustBar />
     <section className="kc-wrap kc-section kc-assist">
       <div>
         <h2>{t('Ask a local','स्थानीय मदद')}</h2>

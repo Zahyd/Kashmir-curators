@@ -69,6 +69,7 @@ const MARKETPLACE_LINKS = [
   { href: '/packages', label: 'Packages' },
   { href: '/hotels', label: 'Stays' },
   { href: '/experiences', label: 'Experiences' },
+  { href: '/community', label: 'North Kashmir' },
   { href: '/cabs', label: 'Transport' },
 ];
 
@@ -77,8 +78,8 @@ const DESTINATION_CORRIDORS = [
   { name: 'Gulmarg', region: 'Apharwat Ski & Gondola', altitude: '2,650m', thumb: gulmargThumb, href: '/explore?destination=Gulmarg' },
   { name: 'Pahalgam', region: 'Lidder, Betaab & Aru Valley', altitude: '2,130m', thumb: pahalgamThumb, href: '/explore?destination=Pahalgam' },
   { name: 'Sonamarg', region: 'Thajiwas Glacier Meadow', altitude: '2,730m', thumb: pahalgamThumb, href: '/explore?destination=Sonamarg' },
-  { name: 'Yusmarg', region: 'Cedar Pastures & Trails', altitude: '2,396m', thumb: srinagarThumb, href: '/explore?destination=Yusmarg' },
-  { name: 'Doodhpathri', region: 'Alpine Meadow Streams', altitude: '2,730m', thumb: gulmargThumb, href: '/explore?destination=Doodhpathri' },
+  { name: 'Wular & Sopore', region: 'Orchards & Wetland Villages', altitude: '1,580m', thumb: srinagarThumb, href: '/community' },
+  { name: 'Lolab & Gurez', region: 'North Kashmir Community', altitude: '2,400m', thumb: gulmargThumb, href: '/community' },
 ];
 
 const PORTAL_META: Record<
@@ -170,7 +171,8 @@ export default function Navbar() {
   const COMMERCE_NAV_LINKS = [
     { href: '/explore', label: t('Explore', 'खोजें') },
     { href: '/explore?tab=experiences', label: t('Experiences', 'अनुभव') },
-    { href: '/blog', label: t('Travel guides', 'यात्रा गाइड') },
+    { href: '/community', label: t('North Kashmir', 'उत्तरी कश्मीर') },
+    { href: '/blog', label: t('Guides', 'गाइड') },
   ];
 
   useEffect(() => {
@@ -265,7 +267,7 @@ export default function Navbar() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="hidden xl:inline-flex items-center gap-1 mr-5"
+                className="hidden xl:inline-flex items-center gap-1 mr-2"
               >
                 <span>{t('Partners','साझेदार')}</span>
                 <ChevronDown className="w-3 h-3 opacity-60" aria-hidden="true" />

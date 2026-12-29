@@ -1365,6 +1365,26 @@ async function start() {
   app.use('/api/flights', flightRoutes);
   app.use('/api/wallets', walletRoutes);
   app.use('/api/wallet', walletRoutes);
+  app.get('/api/marketplace/community/impact', (req, res) => {
+    const raw = typeof req.query.regions === 'string' ? req.query.regions : '';
+    const requested = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    res.json({
+      regions: requested.map((region) => ({
+        region,
+        verifiedBusinesses: 0,
+        activeListings: 0,
+        completedExperiences: 0,
+        supplierEarningsInr: null,
+      })),
+      totals: {
+        verifiedBusinesses: 0,
+        activeListings: 0,
+        completedExperiences: 0,
+        supplierEarningsInr: null,
+      },
+      computedAt: new Date().toISOString(),
+    });
+  });
   app.use('/api/marketplace', marketplaceRoutes);
   app.use('/api/traveler', travelerRoutes);
   app.use('/api/safety-card', safetyCardRoutes);
