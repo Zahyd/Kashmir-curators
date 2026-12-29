@@ -16,15 +16,33 @@ test('supplier tariffs, public aggregates and trip continuity in disposable Post
   const url = new URL(process.env.DATABASE_URL!);
   assert.equal(process.env.NODE_ENV,'test');
   assert.equal(process.env.DATABASE_URL,process.env.DATABASE_URL_UNPOOLED);
-  assert.match(url.username,/^kc_test_[a-f0-9]{32}$/);
-  assert.equal(url.hostname,'127.0.0.1');
-  assert.equal(url.port,process.env.PGPORT);
-  assert.equal(url.username,process.env.PGUSER);
-  assert.equal(url.pathname,`/${process.env.PGDATABASE}`);
-  assert.equal(url.username,process.env.PGDATABASE);
+  const isDisposableLocal =
+    /^kc_test_[a-f0-9]{32}$/.test(url.username) &&
+    url.hostname === '127.0.0.1' &&
+    url.port === process.env.PGPORT &&
+    url.username === process.env.PGUSER &&
+    url.pathname === `/${process.env.PGDATABASE}` &&
+    url.username === process.env.PGDATABASE;
+  const isCiEphemeral =
+    process.env.GITHUB_ACTIONS === 'true' &&
+    process.env.CI === 'true' &&
+    url.hostname === '127.0.0.1' &&
+    url.username === 'kc_ci' &&
+    url.pathname === '/kashmir_ci';
+  assert.ok(
+    isDisposableLocal || isCiEphemeral,
+    'supplier-continuity.pg.test.ts must only run against a disposable local cluster or the ephemeral CI PostgreSQL database'
+  );
   const [identity] = await prisma.$queryRaw<{name:string;role:string;host:string;port:number}[]>`
     SELECT current_database() AS name,current_user AS role,host(inet_server_addr()) AS host,inet_server_port() AS port`;
-  assert.deepEqual(identity,{name:url.username,role:url.username,host:url.hostname,port:Number(url.port)});
+  if (isCiEphemeral) {
+    assert.deepEqual(
+      {name:identity.name,role:identity.role,port:identity.port},
+      {name:'kashmir_ci',role:'kc_ci',port:Number(url.port)}
+    );
+  } else {
+    assert.deepEqual(identity,{name:url.username,role:url.username,host:url.hostname,port:Number(url.port)});
+  }
   const server = express().use(express.json()).use('/inventory',inventory).use('/vendors',vendors)
     .use('/marketplace',marketplace).use('/disruptions',disruptions).listen(0,'127.0.0.1');
   t.after(async ()=>{

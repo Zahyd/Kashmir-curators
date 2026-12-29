@@ -115,7 +115,12 @@ export function buildStayDates(startDate: Date | string, endDate: Date | string)
 }
 
 export function normalizeRoomCategoryKey(room?: string | null) {
-  return String(room || 'STANDARD').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'STANDARD';
+  const normalized = String(room || 'STANDARD').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_');
+  let start = 0;
+  let end = normalized.length;
+  while (start < end && normalized[start] === '_') start++;
+  while (end > start && normalized[end - 1] === '_') end--;
+  return normalized.slice(start, end) || 'STANDARD';
 }
 
 export function buildResourceKey(raw: string, itemId: string, room?: string | null, slot?: string | null) {
