@@ -219,7 +219,7 @@ export default function Footer() {
                 <Mail className="h-4 w-4 text-[#E4B169] shrink-0" aria-hidden="true" />
                 <a
                   href={`mailto:${footerInfo.email || BRAND_CONFIG.supportEmail}`}
-                  className="text-white/90 hover:text-[#E4B169] dds-transition break-all"
+                  className="text-white/90 hover:text-[#E4B169] dds-transition lg:text-[11px] xl:text-xs break-words sm:whitespace-nowrap"
                 >
                   {footerInfo.email || BRAND_CONFIG.supportEmail}
                 </a>

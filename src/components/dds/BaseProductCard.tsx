@@ -1,16 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  Heart,
-  Scale,
-  MapPin,
-  Clock,
-  ArrowUpRight,
-  Sparkles,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
-import { optimizeImageUrl } from '@/lib/imageOptimizer';
+import { Heart, Scale, MapPin, Clock, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ResilientImage } from './ResilientImage';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
 import { withTrip } from '@/lib/storefront';
@@ -35,10 +26,10 @@ export interface BaseProductCardProps {
 }
 
 const ELIGIBILITY_CTA_MAP: Record<string, string> = {
-  INSTANT_BOOK: 'Review stay',
-  REQUEST_TO_BOOK: 'Request to Book',
-  PARTNER_OFFER: 'View Partner Offer',
-  ASSISTED: 'Get Assistance',
+  INSTANT_BOOK: 'View stay',
+  REQUEST_TO_BOOK: 'Check availability',
+  PARTNER_OFFER: 'View offer',
+  ASSISTED: 'Get assistance',
 };
 
 export const BaseProductCard: React.FC<BaseProductCardProps> = ({
@@ -49,7 +40,7 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
   eyebrowSlot,
   metaSlot,
   ctaLabel,
-  aspectClassName = 'aspect-[16/10]',
+  aspectClassName = 'aspect-[4/3]',
   variant = 'default',
   className,
 }) => {
@@ -60,8 +51,7 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
 
   const gallery = product.images && product.images.length > 0 ? product.images : product.image ? [product.image] : [];
   const activeImg = gallery[imgIdx] || product.image || '';
-  const img640 = optimizeImageUrl(activeImg, 640, 80);
-  const img960 = optimizeImageUrl(activeImg, 960, 82);
+  const alternateImgs = gallery.filter((_, idx) => idx !== imgIdx);
 
   const saved = isInWishlist(product.itemType, product.id);
   const comparing = isInCompare(product.itemType, product.id);
@@ -107,23 +97,25 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
           }
           className="block w-full h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dds-border-focus)]"
         >
-          {img640 ? (
-            <img
-              src={img640}
-              srcSet={img960 && img960 !== img640 ? `${img640} 640w, ${img960} 960w` : undefined}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+          {activeImg ? (
+            <ResilientImage
+              src={activeImg}
+              fallbackSources={alternateImgs}
               alt={`${product.title} — ${product.destination}`}
-              loading="lazy"
-              decoding="async"
+              category={`${product.itemType} ${product.category} ${product.destination}`}
+              optimizeWidth={720}
               width={640}
-              height={400}
-              className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              height={480}
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              imgClassName="transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-[#163D32] text-[#FAF9F6] px-4 text-center">
-              <Sparkles className="w-6 h-6 text-[#C68B3C] mb-2" aria-hidden="true" />
-              <span className="text-xs font-semibold uppercase tracking-wider">{product.category}</span>
-            </div>
+            <ResilientImage
+              src=""
+              alt={`${product.title} — ${product.destination}`}
+              category={`${product.itemType} ${product.category} ${product.destination}`}
+              placeholderLabel={product.category}
+            />
           )}
         </Link>
 

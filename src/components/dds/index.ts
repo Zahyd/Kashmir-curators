@@ -42,3 +42,4 @@ export {
   type SupplierReliabilityBadgeProps,
   type SupplierReliabilityMetrics,
 } from './SupplierReliabilityBadge';
+export { ResilientImage, type ResilientImageProps } from './ResilientImage';

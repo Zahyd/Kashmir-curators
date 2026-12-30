@@ -26,11 +26,15 @@ export interface CMSHotel {
   id: string;
   name: string;
   location: string;
+  address?: string | null;
   starRating: number;
   rating: number;
   reviewCount: number;
   pricePerNight: number;
+  taxRatePct?: number | null;
+  cancellationPolicy?: string | null;
   image: string;
+  images?: string[];
   description: string;
   amenities: string[];
   roomTypes: Array<{ id: string; name: string; price: number; capacity: number }>;

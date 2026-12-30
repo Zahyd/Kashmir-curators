@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { 
-  Car, MapPin, Calendar, Clock, Users, Plane, MapIcon, Navigation, 
-  Loader2, CheckCircle, CheckCircle2, Shield, AlertCircle, ArrowRight, Smartphone, Sparkles, Send, IndianRupee, Sliders,
+  Car, MapPin, Calendar, Clock, Users, Plane, MapIcon, Navigation,
+  Loader2, CheckCircle, CheckCircle2, Shield, AlertCircle, ArrowRight, ArrowLeftRight, Briefcase, Minus, Plus, Smartphone, Sparkles, Send, IndianRupee, Sliders,
   MessageSquare, Star, User, Phone, Check, ShieldCheck, Map
 } from 'lucide-react';
+import { ResilientImage } from '@/components/dds/ResilientImage';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/layout/FloatingActions';
@@ -58,8 +59,35 @@ const popularLocations = [
   { name: "Aru Valley, Pahalgam", type: "sightseeing" },
   { name: "Thajiwas Glacier, Sonamarg", type: "sightseeing" },
   { name: "Doodhpathri Meadows", type: "sightseeing" },
-  { name: "Yousmarg Alpine Valley", type: "sightseeing" }
+  { name: "Yousmarg Alpine Valley", type: "sightseeing" },
+  { name: "Sopore Apple Town", type: "city" },
+  { name: "Wular Lake, Bandipora", type: "sightseeing" },
+  { name: "Gurez Valley (Dawar)", type: "sightseeing" },
+  { name: "Lolab Valley, Kupwara", type: "sightseeing" },
 ];
+
+const RECENT_PLACES_KEY = 'kc_recent_cab_places';
+const LUGGAGE_OPTIONS = [
+  { id: 'cabin', label: 'Light / Cabin bags' },
+  { id: 'standard', label: 'Standard suitcases' },
+  { id: 'heavy', label: 'Heavy / Ski gear' },
+] as const;
+
+function formatVehicleType(raw?: string | null): string {
+  const clean = String(raw || '').trim();
+  if (!clean) return 'Vehicle';
+  return clean
+    .replace(/_/g, ' ')
+    .replace(/\bSuv\b/gi, 'SUV')
+    .replace(/\bMuv\b/gi, 'MUV')
+    .replace(/\bAc\b/gi, 'AC')
+    .replace(/\b4x4\b/gi, '4x4')
+    .replace(/\b[a-z]+/gi, (word) =>
+      ['SUV', 'MUV', 'AC', '4x4'].includes(word.toUpperCase())
+        ? word.toUpperCase()
+        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+    );
+}
 
 export default function Cabs() {
   const navigate = useNavigate();
@@ -106,10 +134,46 @@ export default function Cabs() {
 
   // Form states
   const trip = new URLSearchParams(window.location.search);
-  const passengers = Number(trip.get('adults') || 2) + Number(trip.get('children') || 0);
+  const initialPax = Math.max(1, Math.min(16, Number(trip.get('adults') || 2) + Number(trip.get('children') || 0) || 2));
+  const [passengers, setPassengers] = useState<number>(initialPax);
+  const [luggageTier, setLuggageTier] = useState<'cabin' | 'standard' | 'heavy'>('standard');
+  const [recentPlaces, setRecentPlaces] = useState<string[]>(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RECENT_PLACES_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 5) : [];
+    } catch {
+      return [];
+    }
+  });
   const airportDrop = /airport|\bsxr\b/i.test(trip.get('drop') || '');
   const [tripType, setTripType] = useState(trip.get('pickup') && !airportDrop && !/airport|\bsxr\b/i.test(trip.get('pickup')!) ? 'outstation' : 'airport');
   const [airportDirection, setAirportDirection] = useState(airportDrop ? 'departure' : 'arrival');
+
+  const rememberPlace = (place: string) => {
+    const clean = place.trim();
+    if (!clean) return;
+    setRecentPlaces((prev) => {
+      const next = [clean, ...prev.filter((p) => p.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+      try {
+        localStorage.setItem(RECENT_PLACES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore private-mode storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleSwapRoute = () => {
+    if (tripType === 'airport') {
+      setAirportDirection((prev) => (prev === 'arrival' ? 'departure' : 'arrival'));
+    }
+    const prevPickup = pickupInput;
+    const prevPickupCoords = pickupCoords;
+    setPickupInput(dropInput);
+    setDropInput(prevPickup);
+    setPickupCoords(dropCoords);
+    setDropCoords(prevPickupCoords);
+  };
   
   // Location Autocomplete states
   const [pickupInput, setPickupInput] = useState(trip.get('pickup') || '');
@@ -586,8 +650,10 @@ export default function Cabs() {
       attributionControl: false
     }).setView([34.0837, 74.7973], 12); // Centered on Srinagar
 
-    // Premium dark-themed tile layer matching brand aesthetic
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    // Theme-aware CartoDB basemap matching Kashmir Curators light/dark identity
+    const isDark = document.documentElement.classList.contains('dark');
+    const tileVariant = isDark ? 'dark_all' : 'rastertiles/voyager';
+    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${tileVariant}/{z}/{x}/{y}{r}.png`, {
       maxZoom: 20
     }).addTo(map);
 
@@ -684,8 +750,11 @@ export default function Cabs() {
             setHeroTitle(data.fleetHero.title || 'Kashmir Fleet & Private Chauffeurs');
             setHeroSubtitle(data.fleetHero.subtitle || 'Airport pickups, Mughal garden sightseeing, mountain passes, and North Kashmir routes.');
             const rawFleetImg = String(data.fleetHero.image_url || '');
+            // Ignore known promotional/stock poster assets so hero stays authentic text-free Kashmir photography
             setHeroImage(
-              !rawFleetImg || rawFleetImg.includes('photo-1549317661-bd32c8ce0db2')
+              !rawFleetImg ||
+                rawFleetImg.includes('photo-1549317661-bd32c8ce0db2') ||
+                rawFleetImg.includes('unsplash.com')
                 ? '/images/kashmir/riverside-1280.webp'
                 : rawFleetImg
             );
@@ -756,6 +825,10 @@ export default function Cabs() {
       name: db.name,
       type: db.type,
       capacity: db.capacity,
+      luggageCapacity: typeof db.luggageCapacity === 'number' && db.luggageCapacity > 0 ? db.luggageCapacity : null,
+      snowChains: Boolean(db.snowChains),
+      fourWheelDrive: Boolean(db.fourWheelDrive),
+      unionVerified: Boolean(db.unionVerified),
       pricePerKm: db.pricePerKm,
       basePrice: db.basePrice,
       image: finalImage,
@@ -858,7 +931,7 @@ export default function Cabs() {
           preferredDriverProfileId: opts?.preferredDriverProfileId || chosenCab?.driverProfileId || undefined,
           travelersCount: passengers,
           offeredFare: opts?.customFare,
-          specialNotes: passengers ? `${passengers} passengers. ${specialNotes || ''}` : specialNotes,
+          specialNotes: `${passengers} passenger${passengers === 1 ? '' : 's'}, luggage: ${luggageTier}. ${specialNotes || ''}`.trim(),
         }),
       });
 
@@ -1049,333 +1122,453 @@ export default function Cabs() {
 
       {!isTracking ? (
         <>
-          {/* Unified Editorial Fleet Dispatch Hero */}
-          <section className="bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] border-b dds-hairline">
-            <div className="max-w-[1512px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 sm:pt-8 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-              {/* Primary Editorial Fleet Card (8 Cols) */}
-              <div className="lg:col-span-8 relative rounded-3xl overflow-hidden border dds-hairline bg-[#0B3028] flex flex-col justify-between min-h-[380px] sm:min-h-[420px] shadow-[var(--dds-shadow-raised)]">
-                <img
-                  src={heroImage}
-                  alt="Kashmir Mountain Transport & Chauffeurs"
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (!img.dataset.fallback) {
-                      img.dataset.fallback = '1';
-                      img.src = '/images/kashmir/riverside-1280.webp';
-                    }
-                  }}
-                  className="absolute inset-0 w-full h-full object-cover object-center"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#08201B]/95 via-[#08201B]/45 to-[#08201B]/30 pointer-events-none"
-                />
+          {/* Cinematic Editorial Fleet Hero — single unified booking engine sits cleanly below */}
+          <section className="relative overflow-hidden bg-[#0B332B] text-[#FAF9F6]">
+            <div className="absolute inset-0">
+              <img
+                src={heroImage}
+                alt="Scenic riverfront valley road in Kashmir"
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallback) {
+                    img.dataset.fallback = '1';
+                    img.src = '/images/kashmir/riverside-1280.webp';
+                  }
+                }}
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#08241E]/95 via-[#0B332B]/55 to-[#08241E]/40"
+              />
+            </div>
 
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-7 pt-5">
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7]">
-                    Kashmir transport
-                  </span>
-                  <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] text-[#FAF9F6]">
-                    Pickup times in IST
-                  </span>
-                </div>
-
-                <div className="relative z-10 px-5 sm:px-7 pt-10 pb-5 space-y-2.5">
-                  <h1
-                    className="text-[#FAF9F6] font-semibold leading-[1.02] tracking-[-0.035em]"
-                    style={{ fontFamily: "'Bricolage Grotesque Variable', 'Geist Variable', sans-serif", fontSize: 'clamp(2rem, 3.8vw + 0.5rem, 3.75rem)' }}
+            <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 sm:pt-16 sm:pb-20">
+              <div className="max-w-3xl space-y-4">
+                <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#f3d8a7]">
+                  <Car className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Verified Kashmir chauffeurs · Pickup times in IST</span>
+                </p>
+                <h1
+                  className="text-[#FAF9F6] font-semibold leading-[1.0] tracking-[-0.04em]"
+                  style={{ fontFamily: "'Bricolage Grotesque Variable', 'Geist Variable', sans-serif", fontSize: 'clamp(2.25rem, 4.6vw, 4.25rem)' }}
+                >
+                  Move across Kashmir{' '}
+                  <em
+                    className="font-normal text-[#f3d8a7]"
+                    style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
                   >
-                    {heroTitle}
-                  </h1>
-                  <p className="text-sm sm:text-[15px] text-[#FAF9F6]/90 max-w-2xl leading-relaxed">
-                    {heroSubtitle}
-                  </p>
-                </div>
-
-                {/* Integrated Route Corridor Strip */}
-                <div className="relative z-10 bg-[#08201B]/80 backdrop-blur-md border-t border-white/15 px-3.5 sm:px-5 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
-                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] shrink-0 mr-1">
-                    Quick Routes
-                  </span>
-                  {[
-                    { label: 'SXR → Dal Lake', type: 'airport', pickup: 'Srinagar Airport (SXR)', drop: 'Dal Lake / Boulevard' },
-                    { label: 'Srinagar → Gulmarg 4x4', type: 'outstation', pickup: 'Srinagar', drop: 'Gulmarg' },
-                    { label: 'Srinagar → Pahalgam', type: 'outstation', pickup: 'Srinagar', drop: 'Pahalgam' },
-                    { label: 'Srinagar → Sopore / Wular', type: 'outstation', pickup: 'Srinagar', drop: 'Wular Lake' },
-                    { label: 'Srinagar → Gurez 4x4', type: 'outstation', pickup: 'Srinagar', drop: 'Gurez' },
-                  ].map((rt) => (
-                    <button
-                      key={rt.label}
-                      type="button"
-                      onClick={() => {
-                        setTripType(rt.type);
-                        setPickupInput(rt.pickup);
-                        setDropInput(rt.drop);
-                      }}
-                      className="h-9 px-3 rounded-xl border border-white/20 bg-white/10 hover:bg-[#f3d8a7] hover:text-[#0B3028] hover:border-[#f3d8a7] text-[#FAF9F6] text-xs font-semibold whitespace-nowrap transition-colors shrink-0"
-                    >
-                      {rt.label}
-                    </button>
-                  ))}
-                </div>
+                    comfortably.
+                  </em>
+                </h1>
+                <p className="text-sm sm:text-base text-[#FAF9F6]/88 max-w-2xl leading-relaxed">
+                  {heroSubtitle}
+                </p>
               </div>
 
-              {/* Right Journey Selector & Advisory Card (4 Cols) */}
-              <div className="lg:col-span-4 flex flex-col gap-4">
-                <div className="flex-1 rounded-3xl border dds-hairline bg-[var(--dds-bg-surface)] p-5 flex flex-col justify-between gap-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-                      Choose your journey
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-2">
-                    {[
-                      { id: 'airport', label: 'Airport Transfer (SXR)', sub: 'Arrival pickup or departure drop', icon: Plane },
-                      { id: 'local', label: 'Local Sightseeing', sub: 'Mughal gardens, Nigeen & heritage', icon: MapIcon },
-                      { id: 'outstation', label: 'Outstation ride', sub: 'Gulmarg, Pahalgam, Sopore & Gurez', icon: Navigation },
-                    ].map((m) => {
-                      const Icon = m.icon;
-                      const active = tripType === m.id;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => {
-                            setTripType(m.id);
-                            setPickupInput('');
-                            setDropInput('');
-                          }}
-                          className={cn(
-                            'p-3 rounded-2xl border text-left flex items-center gap-3 transition-colors',
-                            active
-                              ? 'bg-[var(--dds-brand-primary)] border-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
-                              : 'bg-[var(--dds-bg-canvas)] border-[var(--dds-border-subtle)] text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
-                          )}
-                        >
-                          <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-[#f3d8a7]' : 'text-[var(--dds-brand-primary)]')} aria-hidden="true" />
-                          <div className="min-w-0">
-                            <p className="font-semibold text-sm leading-tight">{m.label}</p>
-                            <p className={cn('text-[11px] truncate', active ? 'text-white/80' : 'text-[var(--dds-ink-muted)]')}>{m.sub}</p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="rounded-3xl bg-[#0B3028] text-[#FAF9F6] p-5 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] font-semibold">
-                      Pass &amp; Road Advisories
-                    </p>
-                    <p className="text-xs text-white/85 mt-1 leading-relaxed">
-                      Verify live route status and pass advisories before departure.
-                    </p>
-                  </div>
-                  <Link
-                    to="/travel-status"
-                    className="h-10 px-3.5 rounded-xl bg-[#f8f7f4] hover:bg-[#efe0c5] text-[#0B3028] text-xs font-semibold whitespace-nowrap inline-flex items-center shrink-0 transition-colors"
+              <div className="mt-7 flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] mr-1">
+                  Popular routes
+                </span>
+                {[
+                  { label: 'SXR → Dal Lake', type: 'airport', pickup: 'Srinagar Airport (SXR)', drop: 'Dal Lake Ghats, Srinagar' },
+                  { label: 'Srinagar → Gulmarg', type: 'outstation', pickup: 'Srinagar', drop: 'Gulmarg' },
+                  { label: 'Srinagar → Pahalgam', type: 'outstation', pickup: 'Srinagar', drop: 'Pahalgam' },
+                  { label: 'Srinagar → Sopore / Wular', type: 'outstation', pickup: 'Srinagar', drop: 'Wular Lake' },
+                  { label: 'Srinagar → Gurez', type: 'outstation', pickup: 'Srinagar', drop: 'Gurez' },
+                ].map((rt) => (
+                  <button
+                    key={rt.label}
+                    type="button"
+                    onClick={() => {
+                      setTripType(rt.type);
+                      if (rt.type === 'airport') setAirportDirection('arrival');
+                      setPickupInput(rt.pickup);
+                      setDropInput(rt.drop);
+                      rememberPlace(rt.drop);
+                    }}
+                    className="min-h-[38px] px-3.5 rounded-full border border-white/25 bg-white/10 hover:bg-[#f3d8a7] hover:text-[#0B332B] hover:border-[#f3d8a7] text-[#FAF9F6] text-xs font-medium backdrop-blur-sm transition-all duration-200"
                   >
-                    Road Radar →
-                  </Link>
-                </div>
+                    {rt.label}
+                  </button>
+                ))}
+                <Link
+                  to="/travel-status"
+                  className="min-h-[38px] px-3.5 rounded-full border border-[#f3d8a7]/45 bg-[#08241E]/60 hover:bg-[#f3d8a7] hover:text-[#0B332B] text-[#f3d8a7] text-xs font-semibold inline-flex items-center gap-1.5 transition-all duration-200 ml-auto"
+                >
+                  <span>Check road advisories</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
               </div>
             </div>
           </section>
 
-          <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-              
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20 pb-14">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
               {/* Form Input Side */}
-              <div className="lg:col-span-8 space-y-10">
-                
-                {/* Search Configuration Card */}
-                <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl p-4 sm:p-6 md:p-8 shadow-[var(--dds-shadow-raised)] relative overflow-hidden">
-                  <Tabs value={tripType} onValueChange={(val) => { setTripType(val); setPickupInput(''); setDropInput(''); }}>
-                    <TabsList className="grid grid-cols-1 sm:grid-cols-3 mb-8 bg-[var(--dds-bg-subtle)] p-1 rounded-xl h-auto border dds-hairline gap-1 sm:gap-0">
-                      <TabsTrigger value="airport" className="gap-2 py-3 rounded-lg text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
-                        <Plane className="h-4 w-4" />
+              <div className="lg:col-span-8 space-y-8">
+
+                {/* Single Unified Booking Engine */}
+                <div className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-3xl p-4 sm:p-6 md:p-7 shadow-[var(--dds-shadow-floating)] relative">
+                  <Tabs value={tripType} onValueChange={(val) => { setTripType(val); }}>
+                    <TabsList className="grid grid-cols-2 sm:grid-cols-3 mb-6 bg-[var(--dds-bg-subtle)] p-1 rounded-2xl h-auto border dds-hairline gap-1">
+                      <TabsTrigger value="airport" className="gap-2 py-2.5 rounded-xl text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
+                        <Plane className="h-4 w-4" aria-hidden="true" />
                         <span>Airport Transfer</span>
                       </TabsTrigger>
-                      <TabsTrigger value="local" className="gap-2 py-3 rounded-lg text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
-                        <MapIcon className="h-4 w-4" />
+                      <TabsTrigger value="local" className="gap-2 py-2.5 rounded-xl text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
+                        <MapIcon className="h-4 w-4" aria-hidden="true" />
                         <span>Local Sightseeing</span>
                       </TabsTrigger>
-                      <TabsTrigger value="outstation" className="gap-2 py-3 rounded-lg text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
-                        <Navigation className="h-4 w-4" />
-                        <span>Outstation Ride</span>
+                      <TabsTrigger value="outstation" className="col-span-2 sm:col-span-1 gap-2 py-2.5 rounded-xl text-[var(--dds-ink-secondary)] data-[state=active]:bg-[var(--dds-brand-primary)] data-[state=active]:text-[var(--dds-brand-on-primary)] font-semibold dds-transition text-xs">
+                        <Navigation className="h-4 w-4" aria-hidden="true" />
+                        <span>Outstation / Multi-day</span>
                       </TabsTrigger>
                     </TabsList>
 
-                    <div className="space-y-6 animate-in fade-in duration-500">
-                      
-                      {/* Pick / Drop Inputs Wrapper */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        
+                    <div className="space-y-5">
+
+                      {/* Pick / Swap / Drop Inputs */}
+                      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 items-end">
+
                         {/* Pickup Input */}
-                        <div className="space-y-2 relative">
-                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
-                            <MapPin className="h-3 w-3 text-emerald-500" /> Pickup Location
+                        <div className="space-y-1.5 relative">
+                          <label htmlFor="cab-pickup-input" className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-[var(--dds-brand-primary)]" aria-hidden="true" /> Pickup location
                           </label>
                           {tripType === 'airport' && airportDirection === 'arrival' ? (
-                            <div className="w-full h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] rounded-2xl flex items-center px-6 font-bold text-[var(--dds-ink-primary)] text-sm">
-                              Srinagar Airport (SXR)
+                            <div className="w-full h-12 bg-[var(--dds-bg-subtle)] border dds-hairline rounded-xl flex items-center px-4 font-semibold text-[var(--dds-ink-primary)] text-sm">
+                              Srinagar International Airport (SXR)
                             </div>
                           ) : (
                             <>
                               <div className="relative">
                                 <Input
+                                  id="cab-pickup-input"
                                   ref={pickupInputRef}
-                                  className="h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] pl-6 pr-12 font-bold focus:border-[#C68B3C] text-sm"
+                                  className="h-12 bg-[var(--dds-bg-canvas)] border border-[var(--dds-border-strong)] rounded-xl text-[var(--dds-ink-primary)] pl-4 pr-11 font-medium focus:border-[var(--dds-brand-primary)] text-sm"
                                   value={pickupInput}
                                   onChange={(e) => {
                                     setPickupInput(e.target.value);
                                     setShowPickupSuggestions(true);
                                   }}
                                   onFocus={() => setShowPickupSuggestions(true)}
-                                  onBlur={() => setTimeout(() => setShowPickupSuggestions(false), 250)}
-                                  placeholder="Type pickup location / hotel..."
+                                  onBlur={() => setTimeout(() => setShowPickupSuggestions(false), 200)}
+                                  placeholder="Srinagar International Airport"
                                 />
                                 <button
                                   type="button"
                                   onClick={handleDetectGps}
-                                  className="absolute right-3 top-[50%] -translate-y-[50%] p-2 rounded-xl bg-slate-200/80 dark:bg-white/5 border border-[var(--dds-border-strong)] hover:bg-slate-300 dark:hover:bg-white/10 text-[var(--dds-accent-saffron-ink)] transition-all"
-                                  title="Detect GPS Location"
+                                  aria-label="Use current GPS location"
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg bg-[var(--dds-bg-subtle)] hover:bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] dds-transition-fast"
+                                  title="Use current GPS location"
                                 >
                                   {detectingGps ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                                   ) : (
-                                    <Navigation className="w-4 h-4 rotate-45" />
+                                    <Navigation className="w-4 h-4" aria-hidden="true" />
                                   )}
                                 </button>
                               </div>
-                              {showPickupSuggestions && pickupSuggestions.length > 0 && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
-                                  {pickupSuggestions.map((loc, i) => (
-                                    <button
-                                      key={i}
-                                      type="button"
-                                      onClick={() => {
-                                        setPickupInput(loc.name);
-                                        setPickupCoords({ lat: loc.lat, lon: loc.lon, name: loc.name });
-                                        setShowPickupSuggestions(false);
-                                      }}
-                                      className="w-full text-left px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-bold text-[var(--dds-ink-primary)] transition-colors flex items-center gap-2"
-                                    >
-                                      <MapPin className="w-3.5 h-3.5 text-emerald-500" />
-                                      <div className="flex flex-col min-w-0 text-left">
-                                        <span className="truncate font-bold">{loc.name}</span>
-                                        <span className="text-[9px] text-[var(--dds-ink-muted)] truncate font-normal">{loc.fullName}</span>
+                              {showPickupSuggestions && (
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-64 overflow-y-auto shadow-[var(--dds-shadow-floating)] p-2 space-y-1">
+                                  {pickupSuggestions.length > 0 ? (
+                                    pickupSuggestions.map((loc, i) => (
+                                      <button
+                                        key={i}
+                                        type="button"
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => {
+                                          setPickupInput(loc.name);
+                                          setPickupCoords({ lat: loc.lat, lon: loc.lon, name: loc.name });
+                                          rememberPlace(loc.name);
+                                          setShowPickupSuggestions(false);
+                                        }}
+                                        className="w-full text-left px-3 py-2.5 hover:bg-[var(--dds-bg-subtle)] rounded-xl text-xs font-medium text-[var(--dds-ink-primary)] transition-colors flex items-center gap-2.5"
+                                      >
+                                        <MapPin className="w-3.5 h-3.5 text-[var(--dds-brand-primary)] shrink-0" aria-hidden="true" />
+                                        <span className="flex flex-col min-w-0">
+                                          <span className="truncate font-semibold">{loc.name}</span>
+                                          <span className="text-[11px] text-[var(--dds-ink-muted)] truncate">{loc.fullName}</span>
+                                        </span>
+                                      </button>
+                                    ))
+                                  ) : searchingPickup ? (
+                                    <div className="p-3 flex items-center justify-center gap-2 text-xs text-[var(--dds-ink-muted)]">
+                                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                      <span>Searching locations…</span>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      {recentPlaces.length > 0 && (
+                                        <div className="px-3 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)]">
+                                          Recent
+                                        </div>
+                                      )}
+                                      {recentPlaces.map((name) => (
+                                        <button
+                                          key={`recent-p-${name}`}
+                                          type="button"
+                                          onMouseDown={(e) => e.preventDefault()}
+                                          onClick={() => {
+                                            setPickupInput(name);
+                                            setShowPickupSuggestions(false);
+                                          }}
+                                          className="w-full text-left px-3 py-2 hover:bg-[var(--dds-bg-subtle)] rounded-xl text-xs font-medium text-[var(--dds-ink-primary)] flex items-center gap-2"
+                                        >
+                                          <Clock className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] shrink-0" aria-hidden="true" />
+                                          <span className="truncate">{name}</span>
+                                        </button>
+                                      ))}
+                                      <div className="px-3 pt-2 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)]">
+                                        Popular Kashmir pickups
                                       </div>
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                              {showPickupSuggestions && searchingPickup && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
-                                  <Loader2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-spin" />
-                                  <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--dds-ink-muted)]">Searching...</span>
+                                      {popularLocations.slice(0, 6).map((loc) => (
+                                        <button
+                                          key={`pop-p-${loc.name}`}
+                                          type="button"
+                                          onMouseDown={(e) => e.preventDefault()}
+                                          onClick={() => {
+                                            setPickupInput(loc.name);
+                                            rememberPlace(loc.name);
+                                            setShowPickupSuggestions(false);
+                                          }}
+                                          className="w-full text-left px-3 py-2 hover:bg-[var(--dds-bg-subtle)] rounded-xl text-xs font-medium text-[var(--dds-ink-primary)] flex items-center gap-2"
+                                        >
+                                          <MapPin className="w-3.5 h-3.5 text-[var(--dds-ink-muted)] shrink-0" aria-hidden="true" />
+                                          <span className="truncate">{loc.name}</span>
+                                        </button>
+                                      ))}
+                                    </>
+                                  )}
                                 </div>
                               )}
                             </>
                           )}
                         </div>
 
+                        {/* Route Swap Control */}
+                        <button
+                          type="button"
+                          onClick={handleSwapRoute}
+                          aria-label="Swap pickup and drop-off locations"
+                          title="Swap route"
+                          className="h-10 w-10 mx-auto md:mb-1 rounded-full border border-[var(--dds-border-strong)] bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)] flex items-center justify-center dds-transition-fast dds-focus-ring active:scale-95"
+                        >
+                          <ArrowLeftRight className="w-4 h-4 rotate-90 md:rotate-0" aria-hidden="true" />
+                        </button>
+
                         {/* Drop Input */}
-                        <div className="space-y-2 relative">
-                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
-                            <MapPin className="h-3 w-3 text-red-500" /> Drop Destination
+                        <div className="space-y-1.5 relative">
+                          <label htmlFor="cab-drop-input" className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" /> Drop-off destination
                           </label>
                           {tripType === 'airport' && airportDirection === 'departure' ? (
-                            <div className="w-full h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-subtle)] rounded-2xl flex items-center px-6 font-bold text-[var(--dds-ink-primary)] text-sm">
-                              Srinagar Airport (SXR)
+                            <div className="w-full h-12 bg-[var(--dds-bg-subtle)] border dds-hairline rounded-xl flex items-center px-4 font-semibold text-[var(--dds-ink-primary)] text-sm">
+                              Srinagar International Airport (SXR)
                             </div>
                           ) : (
                             <>
                               <Input
+                                id="cab-drop-input"
                                 ref={dropInputRef}
-                                className="h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-6 font-bold focus:border-[#C68B3C] text-sm"
+                                className="h-12 bg-[var(--dds-bg-canvas)] border border-[var(--dds-border-strong)] rounded-xl text-[var(--dds-ink-primary)] px-4 font-medium focus:border-[var(--dds-brand-primary)] text-sm"
                                 value={dropInput}
                                 onChange={(e) => {
                                   setDropInput(e.target.value);
                                   setShowDropSuggestions(true);
                                 }}
                                 onFocus={() => setShowDropSuggestions(true)}
-                                onBlur={() => setTimeout(() => setShowDropSuggestions(false), 250)}
-                                placeholder="Type drop-off location / hotel..."
+                                onBlur={() => setTimeout(() => setShowDropSuggestions(false), 200)}
+                                placeholder="Where would you like to go?"
                               />
-                              {showDropSuggestions && dropSuggestions.length > 0 && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-60 overflow-y-auto shadow-2xl p-2 space-y-1 backdrop-blur-md">
-                                  {dropSuggestions.map((loc, i) => (
-                                    <button
-                                      key={i}
-                                      type="button"
-                                      onClick={() => {
-                                        setDropInput(loc.name);
-                                        setDropCoords({ lat: loc.lat, lon: loc.lon, name: loc.name });
-                                        setShowDropSuggestions(false);
-                                      }}
-                                      className="w-full text-left px-4 py-3 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl text-xs font-bold text-[var(--dds-ink-primary)] transition-colors flex items-center gap-2"
-                                    >
-                                      <MapPin className="w-3.5 h-3.5 text-red-500" />
-                                      <div className="flex flex-col min-w-0 text-left">
-                                        <span className="truncate font-bold">{loc.name}</span>
-                                        <span className="text-[9px] text-[var(--dds-ink-muted)] truncate font-normal">{loc.fullName}</span>
+                              {showDropSuggestions && (
+                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 max-h-64 overflow-y-auto shadow-[var(--dds-shadow-floating)] p-2 space-y-1">
+                                  {dropSuggestions.length > 0 ? (
+                                    dropSuggestions.map((loc, i) => (
+                                      <button
+                                        key={i}
+                                        type="button"
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => {
+                                          setDropInput(loc.name);
+                                          setDropCoords({ lat: loc.lat, lon: loc.lon, name: loc.name });
+                                          rememberPlace(loc.name);
+                                          setShowDropSuggestions(false);
+                                        }}
+                                        className="w-full text-left px-3 py-2.5 hover:bg-[var(--dds-bg-subtle)] rounded-xl text-xs font-medium text-[var(--dds-ink-primary)] transition-colors flex items-center gap-2.5"
+                                      >
+                                        <MapPin className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] shrink-0" aria-hidden="true" />
+                                        <span className="flex flex-col min-w-0">
+                                          <span className="truncate font-semibold">{loc.name}</span>
+                                          <span className="text-[11px] text-[var(--dds-ink-muted)] truncate">{loc.fullName}</span>
+                                        </span>
+                                      </button>
+                                    ))
+                                  ) : searchingDrop ? (
+                                    <div className="p-3 flex items-center justify-center gap-2 text-xs text-[var(--dds-ink-muted)]">
+                                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                                      <span>Searching locations…</span>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      {recentPlaces.length > 0 && (
+                                        <div className="px-3 pt-1 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)]">
+                                          Recent
+                                        </div>
+                                      )}
+                                      {recentPlaces.map((name) => (
+                                        <button
+                                          key={`recent-d-${name}`}
+                                          type="button"
+                                          onMouseDown={(e) => e.preventDefault()}
+                                          onClick={() => {
+                                            setDropInput(name);
+                                            setShowDropSuggestions(false);
+                                          }}
+                                          className="w-full text-left px-3 py-2 hover:bg-[var(--dds-bg-subtle)] rounded-xl text-xs font-medium text-[var(--dds-ink-primary)] flex items-center gap-2"
+                                        >
+                                          <Clock className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] shrink-0" aria-hidden="true" />
+                                          <span className="truncate">{name}</span>
+                                        </button>
+                                      ))}
+                                      <div className="px-3 pt-2 pb-0.5 text-[10px] font-mono uppercase tracking-wider text-[var(--dds-ink-muted)]">
+                                        Popular destinations
                                       </div>
-                                    </button>
-                                  ))}
-                                </div>
-                              )}
-                              {showDropSuggestions && searchingDrop && (
-                                <div className="absolute top-[100%] left-0 right-0 z-50 bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl mt-2 p-4 shadow-2xl flex items-center justify-center gap-2 backdrop-blur-md">
-                                  <Loader2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] animate-spin" />
-                                  <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--dds-ink-muted)]">Searching...</span>
+                                      {popularLocations.slice(0, 8).map((loc) => (
+                                        <button
+                                          key={`pop-d-${loc.name}`}
+                                          type="button"
+                                          onMouseDown={(e) => e.preventDefault()}
+                                          onClick={() => {
+                                            setDropInput(loc.name);
+                                            rememberPlace(loc.name);
+                                            setShowDropSuggestions(false);
+                                          }}
+                                          className="w-full text-left px-3 py-2 hover:bg-[var(--dds-bg-subtle)] rounded-xl text-xs font-medium text-[var(--dds-ink-primary)] flex items-center gap-2"
+                                        >
+                                          <MapPin className="w-3.5 h-3.5 text-[var(--dds-ink-muted)] shrink-0" aria-hidden="true" />
+                                          <span className="truncate">{loc.name}</span>
+                                        </button>
+                                      ))}
+                                    </>
+                                  )}
                                 </div>
                               )}
                             </>
                           )}
                         </div>
-
                       </div>
 
-                      {/* Direction Selection for Airport */}
-                      {tripType === 'airport' && (
-                        <div className="space-y-2">
-                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
-                            <Sliders className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" /> Transfer Direction
-                          </label>
-                          <select
-                            value={airportDirection}
-                            onChange={(e) => {
-                              setAirportDirection(e.target.value);
-                              setPickupInput('');
-                              setDropInput('');
-                            }}
-                            className="w-full h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-6 font-bold focus:outline-none focus:border-[#C68B3C] text-sm"
-                          >
-                            <option value="arrival" className="bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]">Arrival: Airport ➔ Hotel / Destination</option>
-                            <option value="departure" className="bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)]">Departure: Hotel / Origin ➔ Airport</option>
-                          </select>
+                      {/* Transfer Direction + Passengers + Luggage */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t dds-hairline">
+                        {tripType === 'airport' ? (
+                          <div className="space-y-1.5">
+                            <label htmlFor="cab-direction" className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                              <Sliders className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" /> Direction
+                            </label>
+                            <select
+                              id="cab-direction"
+                              value={airportDirection}
+                              onChange={(e) => setAirportDirection(e.target.value)}
+                              className="w-full h-11 bg-[var(--dds-bg-canvas)] border border-[var(--dds-border-strong)] rounded-xl text-[var(--dds-ink-primary)] px-3.5 font-medium focus:outline-none focus:border-[var(--dds-brand-primary)] text-xs"
+                            >
+                              <option value="arrival">Arrival (SXR → Hotel)</option>
+                              <option value="departure">Departure (Hotel → SXR)</option>
+                            </select>
+                          </div>
+                        ) : (
+                          <div className="space-y-1.5">
+                            <span className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                              <Briefcase className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" /> Luggage
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {LUGGAGE_OPTIONS.map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  aria-pressed={luggageTier === opt.id}
+                                  onClick={() => setLuggageTier(opt.id)}
+                                  className={cn(
+                                    'h-9 px-2.5 rounded-lg border text-[11px] font-medium transition-colors',
+                                    luggageTier === opt.id
+                                      ? 'bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)] border-[var(--dds-brand-primary)]'
+                                      : 'bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-secondary)] dds-hairline hover:bg-[var(--dds-bg-subtle)]'
+                                  )}
+                                >
+                                  {opt.id === 'cabin' ? 'Light' : opt.id === 'standard' ? 'Standard' : 'Ski / Heavy'}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                            <Users className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" /> Passengers
+                          </span>
+                          <div className="h-11 px-2.5 rounded-xl border border-[var(--dds-border-strong)] bg-[var(--dds-bg-canvas)] flex items-center justify-between">
+                            <button
+                              type="button"
+                              aria-label="Decrease passengers"
+                              disabled={passengers <= 1}
+                              onClick={() => setPassengers((p) => Math.max(1, p - 1))}
+                              className="w-8 h-8 rounded-lg hover:bg-[var(--dds-bg-subtle)] flex items-center justify-center disabled:opacity-40 dds-focus-ring"
+                            >
+                              <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                            <span className="text-sm font-semibold dds-tabular text-[var(--dds-ink-primary)]">
+                              {passengers} {passengers === 1 ? 'guest' : 'guests'}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label="Increase passengers"
+                              disabled={passengers >= 16}
+                              onClick={() => setPassengers((p) => Math.min(16, p + 1))}
+                              className="w-8 h-8 rounded-lg hover:bg-[var(--dds-bg-subtle)] flex items-center justify-center disabled:opacity-40 dds-focus-ring"
+                            >
+                              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
-                      )}
+
+                        {tripType === 'airport' && (
+                          <div className="space-y-1.5">
+                            <span className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                              <Briefcase className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" /> Luggage
+                            </span>
+                            <select
+                              aria-label="Luggage preference"
+                              value={luggageTier}
+                              onChange={(e) => setLuggageTier(e.target.value as 'cabin' | 'standard' | 'heavy')}
+                              className="w-full h-11 bg-[var(--dds-bg-canvas)] border border-[var(--dds-border-strong)] rounded-xl text-[var(--dds-ink-primary)] px-3.5 font-medium focus:outline-none focus:border-[var(--dds-brand-primary)] text-xs"
+                            >
+                              {LUGGAGE_OPTIONS.map((opt) => (
+                                <option key={opt.id} value={opt.id}>{opt.label}</option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+                      </div>
 
                       {/* Dates / Timing Selection */}
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-3 border-t border-[var(--dds-border-subtle)]">
-                        <div className="space-y-2">
-                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
-                            <Calendar className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" /> Trip Date
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t dds-hairline">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" /> Trip date
                           </label>
                           <Popover>
                             <PopoverTrigger asChild>
                               <Button
                                 variant="outline"
                                 className={cn(
-                                  "w-full h-14 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-left font-bold text-[var(--dds-ink-primary)] px-6 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all",
+                                  "w-full h-12 bg-[var(--dds-bg-canvas)] border border-[var(--dds-border-strong)] rounded-xl text-left font-medium text-[var(--dds-ink-primary)] px-4 justify-between hover:bg-[var(--dds-bg-subtle)] transition-all text-sm",
                                   !bookingDate && "text-[var(--dds-ink-muted)]"
                                 )}
                               >
                                 <span>{formatDisplayDate(bookingDate)}</span>
-                                <Calendar className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" />
+                                <Calendar className="h-4 w-4 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
@@ -1396,34 +1589,34 @@ export default function Cabs() {
                             </PopoverContent>
                           </Popover>
                         </div>
-                        <div className="space-y-2">
-                          <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
-                            <Clock className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" /> Pickup Time
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" /> Pickup time (IST)
                           </label>
                           <Input
                             type="time"
                             aria-label="Pickup time in Kashmir (IST)"
                             value={bookingTime}
                             onChange={(e) => setBookingTime(e.target.value)}
-                            className="h-14 bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] rounded-2xl text-[var(--dds-ink-primary)] px-6 font-bold focus:border-[#C68B3C]"
+                            className="h-12 bg-[var(--dds-bg-canvas)] border border-[var(--dds-border-strong)] rounded-xl text-[var(--dds-ink-primary)] px-4 font-medium focus:border-[var(--dds-brand-primary)] text-sm"
                           />
                         </div>
                         {tripType === 'outstation' && (
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] ml-2 flex items-center gap-1.5">
-                              <Calendar className="h-3 w-3 text-purple-500" /> Return Date (Optional)
+                          <div className="space-y-1.5">
+                            <label className="text-[11px] font-semibold text-[var(--dds-ink-secondary)] flex items-center gap-1.5">
+                              <Calendar className="h-3.5 w-3.5 text-[var(--dds-brand-primary)]" aria-hidden="true" /> Return date (optional)
                             </label>
                             <Popover>
                               <PopoverTrigger asChild>
                                 <Button
                                   variant="outline"
                                   className={cn(
-                                    "w-full h-14 bg-[var(--dds-bg-subtle)] border-[var(--dds-border-strong)] rounded-2xl text-left font-bold text-[var(--dds-ink-primary)] px-6 justify-between hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all",
+                                    "w-full h-12 bg-[var(--dds-bg-canvas)] border border-[var(--dds-border-strong)] rounded-xl text-left font-medium text-[var(--dds-ink-primary)] px-4 justify-between hover:bg-[var(--dds-bg-subtle)] transition-all text-sm",
                                     !returnDate && "text-[var(--dds-ink-muted)]"
                                   )}
                                 >
                                   <span>{formatDisplayDate(returnDate)}</span>
-                                  <Calendar className="h-4 w-4 text-purple-500" />
+                                  <Calendar className="h-4 w-4 text-[var(--dds-brand-primary)]" aria-hidden="true" />
                                 </Button>
                               </PopoverTrigger>
                               <PopoverContent className="w-auto p-0 bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] backdrop-blur-md rounded-2xl shadow-2xl" align="start">
@@ -1490,23 +1683,22 @@ export default function Cabs() {
                             )}
                           >
                             <div className="space-y-5">
-                              {/* Card Image with custom backdrop glow */}
-                              <div className="relative h-44 overflow-hidden rounded-2xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-subtle)] flex items-center justify-center p-2">
-                                {/* Floor shadow ellipse */}
-                                <div className="absolute bottom-4 w-4/5 h-6 bg-slate-950/30 dark:bg-black/60 blur-[14px] rounded-[100%]" />
-                                <img
-                                  src={cab.image || ''}
+                              {/* Card Image with ResilientImage (zero broken icons) */}
+                              <div className="relative h-44 overflow-hidden rounded-2xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-subtle)] flex items-center justify-center">
+                                <ResilientImage
+                                  src={cab.image}
                                   alt={cab.name}
-                                  className="relative max-w-full max-h-full object-contain transition-all duration-700 group-hover:scale-105 group-hover:-translate-y-1 drop-shadow-md"
+                                  category={`cab ${cab.type}`}
+                                  objectFit="contain"
+                                  optimizeWidth={640}
+                                  imgClassName="p-2 transition-transform duration-300 ease-out group-hover:scale-105"
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 dark:from-black/80 via-transparent to-transparent pointer-events-none" />
-                                <Badge className="absolute top-4 right-4 bg-slate-950/70 text-white border-none font-bold uppercase text-[8px] tracking-widest px-2.5 py-1 backdrop-blur-md">
-                                  {cab.type}
+                                <Badge className="absolute top-3 right-3 bg-[#0B332B]/85 text-[#FAF9F6] border-none font-semibold text-[11px] px-2.5 py-1 backdrop-blur-sm">
+                                  {formatVehicleType(cab.type)}
                                 </Badge>
-                                {/* Stock status indicator */}
                                 <Badge className={cn(
-                                  "absolute bottom-4 left-4 border-none font-bold uppercase text-[8px] tracking-widest px-2.5 py-1 backdrop-blur-md",
-                                  cab.availability === "On request" ? "bg-[#0b3028] text-white" : "bg-red-700 text-white"
+                                  "absolute bottom-3 left-3 border-none font-semibold text-[10px] px-2.5 py-1",
+                                  cab.availability === "On request" ? "bg-[#0B332B] text-[#FAF9F6]" : "bg-[#B91C1C] text-[#FAF9F6]"
                                 )}>
                                   {cab.availability}
                                 </Badge>
@@ -1526,11 +1718,32 @@ export default function Cabs() {
                                 </div>
 
                                 {/* Specs */}
-                                <div className="flex items-center gap-4 mt-3">
-                                  <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--dds-ink-muted)] flex items-center gap-1.5">
-                                    <Users className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" /> 
-                                    <span>{cab.capacity} Seats</span>
+                                <div className="flex flex-wrap items-center gap-3 mt-3">
+                                  <p className="text-[11px] font-semibold text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                                    <Users className="h-3.5 w-3.5 text-[var(--dds-brand-primary)]" aria-hidden="true" />
+                                    <span className="dds-tabular">{cab.capacity} seats</span>
                                   </p>
+                                  {cab.luggageCapacity != null && (
+                                    <p className="text-[11px] font-semibold text-[var(--dds-ink-muted)] flex items-center gap-1.5">
+                                      <Briefcase className="h-3.5 w-3.5 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
+                                      <span className="dds-tabular">{cab.luggageCapacity} bags</span>
+                                    </p>
+                                  )}
+                                  {cab.fourWheelDrive && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)]">
+                                      4x4
+                                    </span>
+                                  )}
+                                  {cab.snowChains && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--dds-status-info-bg)] text-[var(--dds-status-info)]">
+                                      Snow chains
+                                    </span>
+                                  )}
+                                  {cab.unionVerified && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] inline-flex items-center gap-1">
+                                      <ShieldCheck className="w-3 h-3" aria-hidden="true" /> Union verified
+                                    </span>
+                                  )}
                                 </div>
 
                                 {/* Amenities list */}
@@ -1641,11 +1854,13 @@ export default function Cabs() {
                                   </div>
                                 </div>
 
-                                <div className="relative w-44 h-24 rounded-2xl bg-[var(--dds-bg-subtle)] flex items-center justify-center p-3 border border-[var(--dds-border-subtle)] shrink-0 self-center md:self-auto shadow-inner">
-                                  <img 
-                                    src={offer.vehicleImage} 
-                                    alt={offer.vehicleName} 
-                                    className="relative max-w-full max-h-full object-contain drop-shadow-md"
+                                <div className="relative w-44 h-24 rounded-2xl overflow-hidden bg-[var(--dds-bg-subtle)] flex items-center justify-center p-2 border border-[var(--dds-border-subtle)] shrink-0 self-center md:self-auto shadow-inner">
+                                  <ResilientImage
+                                    src={offer.vehicleImage}
+                                    alt={offer.vehicleName}
+                                    category={`cab ${offer.vehicleType}`}
+                                    objectFit="contain"
+                                    optimizeWidth={320}
                                   />
                                 </div>
 
@@ -1759,9 +1974,9 @@ export default function Cabs() {
                 <div className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl p-6 md:p-8 backdrop-blur-xl sticky top-28 shadow-xl shadow-slate-200/40 dark:shadow-2xl relative overflow-hidden">
                   <div className="absolute top-0 left-0 w-32 h-32 bg-amber-400/[0.03] blur-3xl rounded-full pointer-events-none" />
                   
-                  <h3 className="font-display text-xl font-bold text-[var(--dds-ink-primary)] uppercase tracking-wider mb-6 flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
-                    Trip Manifest
+                  <h3 className="text-xl font-semibold text-[var(--dds-ink-primary)] mb-5 flex items-center gap-2 tracking-[-0.02em]">
+                    <Car className="w-5 h-5 text-[var(--dds-brand-primary)]" aria-hidden="true" />
+                    Your trip summary
                   </h3>
 
                   {!isBroadcasting ? (
@@ -1806,6 +2021,10 @@ export default function Cabs() {
                           <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
                             <span className="text-[var(--dds-ink-muted)]">Estimated Distance</span>
                             <span className="text-[var(--dds-ink-primary)]">{distanceLabel}</span>
+                          </div>
+                          <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
+                            <span className="text-[var(--dds-ink-muted)]">Passengers &amp; Luggage</span>
+                            <span className="text-[var(--dds-ink-primary)]">{passengers} · {luggageTier}</span>
                           </div>
                           <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
                             <span className="text-[var(--dds-ink-muted)]">Tolls & Fuel</span>

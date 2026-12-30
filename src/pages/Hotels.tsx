@@ -2,13 +2,15 @@ import { useState, useMemo, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { 
   Star, MapPin, Search, Wifi, UtensilsCrossed, Dumbbell, Sparkles, 
-  Calendar as CalendarIcon, Users, Filter, X, ArrowRight, ShieldCheck, 
-  CheckCircle2, Phone, MessageCircle, Eye, Bed, Waves, Mountain, Trees, 
-  RefreshCw, ChevronRight, SlidersHorizontal, Info, Compass, Check
+  Calendar as CalendarIcon, Users, X, ArrowRight,
+  Phone, MessageCircle, Eye, Waves, Mountain,
+  RefreshCw, SlidersHorizontal, Compass, Check, Heart, Map as MapIcon, LayoutGrid, Minus, Plus
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/layout/FloatingActions';
+import { ResilientImage, DateRangePicker, MapExplorer } from '@/components/dds';
+import { useMarketplace } from '@/contexts/MarketplaceContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -104,9 +106,12 @@ export default function Hotels() {
   };
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [previewHotel, setPreviewHotel] = useState<CMSHotel | null>(null);
   const [bookingHotel, setBookingHotel] = useState<CMSHotel | null>(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const { isInWishlist, toggleWishlist } = useMarketplace();
 
   const [filters, setFilters] = useState({
     location: searchParams.get('destination') || searchParams.get('location') || '',
@@ -195,6 +200,31 @@ export default function Hotels() {
     };
   }, []);
 
+  const availableAmenities = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const h of hotels) {
+      for (const am of h.amenities || []) {
+        const clean = am.trim();
+        if (!clean) continue;
+        counts.set(clean, (counts.get(clean) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 10)
+      .map(([name]) => name);
+  }, [hotels]);
+
+  const countsByDestination = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const h of hotels) {
+      const loc = h.location?.trim();
+      if (!loc) continue;
+      map[loc] = (map[loc] || 0) + 1;
+    }
+    return map;
+  }, [hotels]);
+
   const filteredHotels = useMemo(() => {
     if (!hotels) return [];
 
@@ -212,6 +242,11 @@ export default function Hotels() {
         if (cat.type !== selectedCategory) return false;
       }
 
+      if (selectedAmenities.length > 0) {
+        const hotelAms = new Set((hotel.amenities || []).map((a) => a.toLowerCase().trim()));
+        if (!selectedAmenities.every((req) => hotelAms.has(req.toLowerCase().trim()))) return false;
+      }
+
       return true;
     }).sort((a, b) => {
       if (filters.sortBy === 'price-low') return (a.pricePerNight || 0) - (b.pricePerNight || 0);
@@ -219,7 +254,7 @@ export default function Hotels() {
       if (filters.sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
       return (b.starRating || 0) - (a.starRating || 0);
     });
-  }, [hotels, filters, selectedCategory]);
+  }, [hotels, filters, selectedCategory, selectedAmenities]);
 
   const clearFilters = () => {
     setFilters({
@@ -230,6 +265,7 @@ export default function Hotels() {
       sortBy: 'recommended',
     });
     setSelectedCategory('all');
+    setSelectedAmenities([]);
     setSearchParams({});
   };
 
@@ -271,163 +307,197 @@ export default function Hotels() {
       <Navbar />
 
       {/* Unified Editorial Stays Hero */}
-      <section className="bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] border-b dds-hairline">
-        <div className="max-w-[1512px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 sm:pt-8 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-          {/* Primary Editorial Photo Card (8 Cols) */}
-          <div className="lg:col-span-8 relative rounded-3xl overflow-hidden border dds-hairline bg-[#0B3028] flex flex-col justify-between min-h-[380px] sm:min-h-[420px] shadow-[var(--dds-shadow-raised)]">
-            <img
-              src={heroImage}
-              alt="Kashmir Stays and Houseboats"
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (!img.dataset.fallback) {
-                  img.dataset.fallback = '1';
-                  img.src = '/images/kashmir/houseboats-1280.webp';
-                }
-              }}
-              className="absolute inset-0 w-full h-full object-cover object-center"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#08201B]/95 via-[#08201B]/45 to-[#08201B]/30 pointer-events-none"
-            />
+      <section className="relative overflow-hidden bg-[#0B332B] text-[#FAF9F6]">
+        <div className="absolute inset-0">
+          <ResilientImage
+            src={heroImage}
+            fallbackSources={['/images/kashmir/houseboats-1280.webp']}
+            alt="Kashmir houseboats and lakeside stays"
+            category="houseboat"
+            priority
+            optimizeWidth={1600}
+            sizes="100vw"
+            imgClassName="object-center"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#08241E]/95 via-[#0B332B]/65 to-[#08241E]/45 pointer-events-none"
+          />
+        </div>
 
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-7 pt-5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7]">
-                Sanctuary Registry · Valley Stays
-              </span>
-              <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] text-[#FAF9F6] tabular-nums">
-                {isLoading ? 'Syncing…' : `${filteredHotels.length} listed properties`}
-              </span>
-            </div>
-
-            <div className="relative z-10 px-5 sm:px-7 pt-10 pb-5 space-y-2.5">
-              <h1
-                className="text-[#FAF9F6] font-semibold leading-[1.02] tracking-[-0.035em]"
-                style={{ fontFamily: "'Bricolage Grotesque Variable', 'Geist Variable', sans-serif", fontSize: 'clamp(2rem, 3.8vw + 0.5rem, 3.75rem)' }}
+        <div className="relative z-10 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-16 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+          <div className="max-w-3xl space-y-3.5">
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#f3d8a7]">
+              <span>Verified Kashmir stays · {isLoading ? 'Syncing…' : `${filteredHotels.length} listed`}</span>
+            </p>
+            <h1
+              className="text-[#FAF9F6] font-semibold leading-[1.02] tracking-[-0.035em]"
+              style={{ fontFamily: "'Bricolage Grotesque Variable', 'Geist Variable', sans-serif", fontSize: 'clamp(2.15rem, 4.4vw, 4rem)' }}
+            >
+              {heroTitle}{' '}
+              <em
+                className="font-normal text-[#f3d8a7]"
+                style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
               >
-                {heroTitle}
-              </h1>
-              <p className="text-sm sm:text-[15px] text-[#FAF9F6]/90 max-w-2xl leading-relaxed">
-                {heroSubtitle}
-              </p>
-            </div>
-
-            {/* Integrated Search & Category Strip */}
-            <div className="relative z-10 bg-[#08201B]/80 backdrop-blur-md border-t border-white/15 px-3.5 sm:px-5 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-              <div className="flex-1 relative">
-                <Search className="w-4 h-4 text-[#f3d8a7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                <input
-                  type="text"
-                  aria-label="Search stays in hero"
-                  placeholder="Search Dal houseboat, Gulmarg chalet, Pahalgam villa…"
-                  value={filters.search}
-                  onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-xs sm:text-sm text-[#FAF9F6] placeholder:text-white/65 focus:outline-none focus:border-[#f3d8a7]"
-                />
-              </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-                {[
-                  { id: 'all', label: 'All' },
-                  { id: 'houseboat', label: 'Houseboats' },
-                  { id: 'chalet', label: 'Chalets' },
-                  { id: 'cottage', label: 'Cottages' },
-                  { id: 'palatial', label: '5-Star' },
-                ].map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
-                    className={cn(
-                      'h-10 px-3 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors',
-                      selectedCategory === cat.id
-                        ? 'bg-[#f3d8a7] text-[#0B3028]'
-                        : 'bg-white/10 text-white/90 hover:bg-white/20 border border-white/15'
-                    )}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+                direct.
+              </em>
+            </h1>
+            <p className="text-sm sm:text-base text-[#FAF9F6]/88 max-w-2xl leading-relaxed">
+              {heroSubtitle}
+            </p>
           </div>
 
-          {/* Right Corridor Jump & Community Stack (4 Cols) */}
-          <div className="lg:col-span-4 flex flex-col gap-4">
-            <div className="flex-1 rounded-3xl border dds-hairline bg-[var(--dds-bg-surface)] p-5 flex flex-col justify-between gap-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-                  Corridor Jump Rail
-                </span>
-                <Link to="/community" className="text-[11px] font-semibold text-[var(--dds-brand-primary)] hover:underline">
-                  North Kashmir →
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {['Srinagar', 'Gulmarg', 'Pahalgam', 'Sonamarg'].map((valley) => {
-                  const active = filters.location.toLowerCase().includes(valley.toLowerCase());
-                  return (
-                    <button
-                      key={valley}
-                      type="button"
-                      onClick={() =>
-                        setFilters((prev) => ({
-                          ...prev,
-                          location: active ? '' : valley,
-                        }))
-                      }
-                      className={cn(
-                        'p-3 rounded-2xl border text-left transition-colors',
-                        active
-                          ? 'bg-[var(--dds-brand-primary)] border-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
-                          : 'bg-[var(--dds-bg-canvas)] border-[var(--dds-border-subtle)] text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
-                      )}
-                    >
-                      <p className="font-semibold text-sm">{valley}</p>
-                      <p className={cn('text-[11px] mt-0.5', active ? 'text-[#f3d8a7]' : 'text-[var(--dds-ink-muted)]')}>
-                        {active ? 'Selected' : 'Filter stays →'}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-between pt-3 border-t dds-hairline text-xs font-mono text-[var(--dds-ink-muted)]">
-                <span>Active Matches</span>
-                <span className="text-[var(--dds-brand-primary)] font-bold tabular-nums">
-                  {isLoading ? '…' : `${filteredHotels.length} properties`}
-                </span>
-              </div>
-            </div>
-
-            <div className="rounded-3xl bg-[#0B3028] text-[#FAF9F6] p-5 flex flex-col justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] font-semibold">
-                  Private Estate Desk
-                </p>
-                <p className="text-lg font-semibold leading-snug mt-1">
-                  Need a full houseboat wing or heated chalet?
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openCallbackModal({ destination: filters.location || 'Kashmir', sourceCta: 'Hotels Hero Desk' })}
-                  className="flex-1 h-10 px-4 rounded-lg bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold"
-                >
-                  Request Hold
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openWhatsAppLead({ destination: filters.location || 'Kashmir', packageTitle: 'Hotels Curation' })}
-                  className="h-10 px-3.5 rounded-lg border border-white/25 hover:bg-white/10 text-[#FAF9F6] text-xs font-semibold"
-                >
-                  WhatsApp
-                </button>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openCallbackModal({ destination: filters.location || 'Kashmir', sourceCta: 'Hotels Hero Desk' })}
+              className="min-h-[44px] px-5 rounded-full bg-[#C99A54] hover:bg-[#D5AB68] text-[#151A17] text-xs font-semibold transition-all duration-200 active:scale-[0.98]"
+            >
+              Request group hold
+            </button>
+            <Link
+              to="/community"
+              className="min-h-[44px] px-4 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 text-[#FAF9F6] text-xs font-semibold inline-flex items-center gap-1.5 backdrop-blur-sm transition-all duration-200"
+            >
+              <span>North Kashmir stays</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </section>
+
+      {/* Compact Sticky Search & View Engine */}
+      <div className="sticky top-[71px] z-20 bg-[var(--dds-bg-canvas)]/95 backdrop-blur-md border-b dds-hairline shadow-sm">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-[var(--dds-ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <Input
+              type="text"
+              aria-label="Search stays by name or town"
+              placeholder="Search houseboat, Gulmarg resort, Pahalgam cottage…"
+              value={filters.search}
+              onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+              className="h-10 pl-10 pr-8 rounded-xl bg-[var(--dds-bg-surface)] border dds-hairline text-xs sm:text-sm"
+            />
+            {filters.search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setFilters((prev) => ({ ...prev, search: '' }))}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--dds-ink-muted)] hover:text-[var(--dds-ink-primary)]"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-start gap-2">
+            <DateRangePicker
+              startDate={bookingData.checkIn}
+              endDate={bookingData.checkOut}
+              minDate={parseDateString(todayInMarket())}
+              placeholder="Check-in – Check-out"
+              ariaLabel="Check-in and check-out dates"
+              onChange={({ startDate, endDate }) =>
+                setBookingData((prev) => ({ ...prev, checkIn: startDate, checkOut: endDate }))
+              }
+              className="w-full sm:w-auto sm:min-w-[210px] h-10"
+            />
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10 px-3 rounded-xl border dds-hairline bg-[var(--dds-bg-surface)] text-xs font-medium gap-2 shrink-0"
+                >
+                  <Users className="w-4 h-4 text-[var(--dds-ink-muted)]" aria-hidden="true" />
+                  <span className="dds-tabular">
+                    {bookingData.guests} {Number(bookingData.guests) === 1 ? 'guest' : 'guests'} · {bookingData.rooms} {bookingData.rooms === 1 ? 'room' : 'rooms'}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-64 p-4 rounded-2xl border dds-hairline bg-[var(--dds-bg-surface)] shadow-[var(--dds-shadow-floating)] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">Guests</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Decrease guests"
+                      onClick={() => setBookingData((prev) => ({ ...prev, guests: String(Math.max(1, Number(prev.guests) - 1)) }))}
+                      className="w-8 h-8 rounded-full border dds-hairline flex items-center justify-center hover:bg-[var(--dds-bg-subtle)]"
+                    >
+                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <span className="w-5 text-center text-xs font-semibold dds-tabular">{bookingData.guests}</span>
+                    <button
+                      type="button"
+                      aria-label="Increase guests"
+                      onClick={() => setBookingData((prev) => ({ ...prev, guests: String(Math.min(60, Number(prev.guests) + 1)) }))}
+                      className="w-8 h-8 rounded-full border dds-hairline flex items-center justify-center hover:bg-[var(--dds-bg-subtle)]"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t dds-hairline pt-3">
+                  <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">Rooms</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label="Decrease rooms"
+                      onClick={() => setBookingData((prev) => ({ ...prev, rooms: Math.max(1, prev.rooms - 1) }))}
+                      className="w-8 h-8 rounded-full border dds-hairline flex items-center justify-center hover:bg-[var(--dds-bg-subtle)]"
+                    >
+                      <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <span className="w-5 text-center text-xs font-semibold dds-tabular">{bookingData.rooms}</span>
+                    <button
+                      type="button"
+                      aria-label="Increase rooms"
+                      onClick={() => setBookingData((prev) => ({ ...prev, rooms: Math.min(20, prev.rooms + 1) }))}
+                      className="w-8 h-8 rounded-full border dds-hairline flex items-center justify-center hover:bg-[var(--dds-bg-subtle)]"
+                    >
+                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            <div className="inline-flex rounded-xl border dds-hairline bg-[var(--dds-bg-subtle)] p-0.5 shrink-0" role="group" aria-label="View mode">
+              <button
+                type="button"
+                aria-pressed={viewMode === 'list'}
+                onClick={() => setViewMode('list')}
+                className={cn(
+                  'h-9 px-3 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors',
+                  viewMode === 'list'
+                    ? 'bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
+                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)]'
+                )}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">List</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'map'}
+                onClick={() => setViewMode('map')}
+                className={cn(
+                  'h-9 px-3 rounded-[10px] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors',
+                  viewMode === 'map'
+                    ? 'bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
+                    : 'text-[var(--dds-ink-secondary)] hover:text-[var(--dds-ink-primary)]'
+                )}
+              >
+                <MapIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Map</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Main Workspace Layout */}
       <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
@@ -576,6 +646,40 @@ export default function Hotels() {
                 </Select>
               </div>
 
+              {/* Amenity Filter Chips (derived strictly from live hotel records) */}
+              {availableAmenities.length > 0 && (
+                <div className="space-y-2.5 pt-2 border-t border-[var(--dds-border-subtle)]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] block">
+                    Amenities
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableAmenities.map((amenity) => {
+                      const active = selectedAmenities.includes(amenity);
+                      return (
+                        <button
+                          key={amenity}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            setSelectedAmenities((prev) =>
+                              active ? prev.filter((item) => item !== amenity) : [...prev, amenity]
+                            )
+                          }
+                          className={cn(
+                            'px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors',
+                            active
+                              ? 'bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)] border-[var(--dds-brand-primary)]'
+                              : 'bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-secondary)] dds-hairline hover:bg-[var(--dds-bg-subtle)]'
+                          )}
+                        >
+                          {amenity}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Concierge Assistance Card */}
               <div className="pt-4 border-t border-[var(--dds-border-subtle)]">
                 <div className="p-5 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] space-y-3">
@@ -667,17 +771,29 @@ export default function Hotels() {
               ))}
             </div>
 
+            {/* Synchronized Map View */}
+            {viewMode === 'map' && (
+              <MapExplorer
+                selectedDestination={filters.location}
+                onSelectDestination={(destination) =>
+                  setFilters((prev) => ({ ...prev, location: destination }))
+                }
+                countsByDestination={countsByDestination}
+              />
+            )}
+
             {/* Results Count Bar */}
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--dds-border-subtle)] text-xs font-bold">
-              <span className="text-[var(--dds-ink-muted)] tracking-wider uppercase">
-                {isLoading ? 'Loading stays…' : `${filteredHotels.length} properties`}
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--dds-border-subtle)] text-xs font-semibold">
+              <span className="text-[var(--dds-ink-muted)] dds-tabular">
+                {isLoading ? 'Loading stays…' : `${filteredHotels.length} matching ${filteredHotels.length === 1 ? 'stay' : 'stays'}`}
+                {filters.location ? ` in ${filters.location}` : ''}
               </span>
-              {(filters.location || filters.search || filters.starRating || selectedCategory !== 'all') && (
+              {(filters.location || filters.search || filters.starRating || selectedCategory !== 'all' || selectedAmenities.length > 0) && (
                 <button
                   onClick={clearFilters}
                   className="text-[var(--dds-accent-saffron-ink)] hover:underline flex items-center gap-1"
                 >
-                  <RefreshCw className="w-3 h-3" /> Clear Active Filters
+                  <RefreshCw className="w-3 h-3" /> Clear filters
                 </button>
               )}
             </div>
@@ -731,130 +847,167 @@ export default function Hotels() {
 
             {/* Hotel Cards Grid */}
             {!isLoading && filteredHotels.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
                 {filteredHotels.map((hotel, index) => {
                   const category = getHotelCategory(hotel);
                   const startingPrice = hotel.pricePerNight || hotel.roomTypes?.[0]?.price;
+                  const saved = isInWishlist('HOTEL', hotel.id);
 
                   return (
-                    <div
+                    <article
                       key={hotel.id}
-                      className="bg-[var(--dds-bg-surface)] border border-[var(--dds-border-strong)] rounded-2xl overflow-hidden hover:border-[#C68B3C] hover:shadow-2xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 transition-all duration-500 hover:-translate-y-1.5 flex flex-col justify-between group p-4"
-                      style={{ animationDelay: `${index * 50}ms` }}
+                      className="bg-[var(--dds-bg-surface)] border dds-hairline rounded-2xl overflow-hidden hover:border-[var(--dds-border-strong)] hover:shadow-[var(--dds-shadow-raised)] dds-transition flex flex-col justify-between group"
+                      style={{ animationDelay: `${index * 40}ms` }}
                     >
-                      {/* Image Box */}
+                      {/* 4:3 Resilient Photography Surface */}
                       <div>
-                        <div className="relative h-64 sm:h-72 rounded-xl overflow-hidden bg-[var(--dds-bg-subtle)]">
-                          <img
+                        <div className="relative aspect-[4/3] overflow-hidden bg-[var(--dds-bg-subtle)]">
+                          <ResilientImage
                             src={hotel.image}
-                            alt={hotel.name}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                            loading="lazy"
+                            fallbackSources={hotel.images || []}
+                            alt={`${hotel.name} — ${hotel.location}`}
+                            category={`${category.label} ${hotel.location}`}
+                            optimizeWidth={720}
+                            width={640}
+                            height={480}
+                            sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                            imgClassName="transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
-                          
-                          {/* Category Badge */}
-                          <div className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 text-[10px] font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                            <span>{category.icon}</span>
-                            <span>{category.label}</span>
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-[#08241E]/65 via-transparent to-transparent pointer-events-none"
+                          />
+
+                          {/* Category & Wishlist */}
+                          <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#0B332B]/80 backdrop-blur-sm border border-white/15 text-[11px] font-medium text-[#FAF9F6]">
+                            {category.label}
                           </div>
 
-                          {/* Star Rating Badge */}
-                          <div className="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/10 flex items-center gap-1">
-                            {[...Array(hotel.starRating || 0)].map((_, i) => (
-                              <Star key={i} className="h-3 w-3 fill-amber-400 text-[#E4B169]" />
-                            ))}
+                          <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                            {hotel.starRating > 0 && (
+                              <span className="px-2 py-1 rounded-full bg-[#0B332B]/80 backdrop-blur-sm border border-white/15 inline-flex items-center gap-1 text-[11px] font-semibold text-[#f3d8a7] dds-tabular">
+                                <Star className="w-3 h-3 fill-[#C99A54] text-[#C99A54]" aria-hidden="true" />
+                                {hotel.starRating}★
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              aria-label={saved ? `Remove ${hotel.name} from wishlist` : `Save ${hotel.name} to wishlist`}
+                              aria-pressed={saved}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void toggleWishlist({
+                                  itemType: 'HOTEL',
+                                  id: hotel.id,
+                                  title: hotel.name,
+                                  priceInr: startingPrice || 0,
+                                  image: hotel.image || '',
+                                  organization: null,
+                                });
+                              }}
+                              className={cn(
+                                'w-9 h-9 rounded-full backdrop-blur-sm border flex items-center justify-center transition-all duration-200 active:scale-90 dds-focus-ring',
+                                saved
+                                  ? 'bg-[#C99A54] border-[#C99A54] text-[#151A17]'
+                                  : 'bg-[#0B332B]/65 border-white/25 text-[#FAF9F6] hover:bg-[#0B332B]/90'
+                              )}
+                            >
+                              <Heart className={cn('w-4 h-4', saved && 'fill-current')} aria-hidden="true" />
+                            </button>
                           </div>
 
                           {/* Location Tag */}
-                          <div className="absolute bottom-4 left-4 flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 text-white">
-                              <MapPin className="h-4 w-4 text-[#E4B169]" />
-                            </div>
-                            <span className="text-xs font-bold text-white uppercase tracking-wider drop-shadow-md">
-                              {hotel.location}
-                            </span>
+                          <div className="absolute bottom-3 left-3 flex items-center gap-1.5 text-xs font-medium text-[#FAF9F6] drop-shadow-sm">
+                            <MapPin className="h-3.5 w-3.5 text-[#f3d8a7] shrink-0" aria-hidden="true" />
+                            <span>{hotel.location}</span>
                           </div>
-
                         </div>
 
                         {/* Card Content */}
-                        <div className="p-4 sm:p-5">
-                          <div className="flex items-start justify-between gap-2 mb-3">
-                            <h3 className="font-display text-2xl font-bold text-[var(--dds-ink-primary)] leading-snug group-hover:text-amber-600 dark:group-hover:text-[#E4B169] transition-colors line-clamp-1">
-                              {hotel.name}
-                            </h3>
-                          </div>
+                        <div className="p-5 pb-3 space-y-2.5">
+                          <h3 className="font-semibold text-lg sm:text-xl text-[var(--dds-ink-primary)] leading-snug group-hover:text-[var(--dds-brand-primary)] transition-colors line-clamp-1 tracking-[-0.02em]">
+                            {hotel.name}
+                          </h3>
 
-                          <p className="text-xs text-[var(--dds-ink-secondary)] line-clamp-2 leading-relaxed mb-4">
+                          <p className="text-xs sm:text-[13px] text-[var(--dds-ink-secondary)] line-clamp-2 leading-relaxed">
                             {hotel.description}
                           </p>
 
-                          {/* Amenities Badges */}
-                          <div className="flex flex-wrap gap-1.5 mb-6">
-                            {(hotel.amenities || []).slice(0, 3).map((amenity) => {
-                              const Icon = amenityIcons[amenity] || Sparkles;
-                              return (
-                                <div 
-                                  key={amenity} 
-                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-[10px] font-bold text-[var(--dds-ink-secondary)]"
-                                >
-                                  <Icon className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" />
-                                  <span>{amenity}</span>
-                                </div>
-                              );
-                            })}
-                          </div>
+                          {/* Amenities */}
+                          {(hotel.amenities || []).length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {(hotel.amenities || []).slice(0, 3).map((amenity) => {
+                                const Icon = amenityIcons[amenity] || Sparkles;
+                                return (
+                                  <span
+                                    key={amenity}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--dds-bg-subtle)] text-[11px] font-medium text-[var(--dds-ink-secondary)]"
+                                  >
+                                    <Icon className="h-3 w-3 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
+                                    <span>{amenity}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          {hotel.cancellationPolicy && (
+                            <p className="text-[11px] text-[var(--dds-ink-muted)] line-clamp-1 pt-0.5">
+                              {hotel.cancellationPolicy}
+                            </p>
+                          )}
                         </div>
                       </div>
 
                       {/* Card Footer */}
-                      <div className="p-4 sm:p-5 pt-0 border-t border-[var(--dds-border-subtle)] mt-auto">
-                        <div className="flex items-center justify-between py-4">
+                      <div className="px-5 pb-5 pt-3 border-t dds-hairline mt-auto space-y-3.5">
+                        <div className="flex items-end justify-between gap-2">
                           <div>
-                            <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--dds-ink-muted)] block">
-                              Starting from
+                            <span className="text-[11px] text-[var(--dds-ink-muted)] block">
+                              {startingPrice ? 'From per night' : 'Rate'}
                             </span>
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-xl font-bold text-[var(--dds-ink-primary)]">
-                                {startingPrice ? `₹${startingPrice.toLocaleString()}` : 'On request'}
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-xl font-semibold text-[var(--dds-ink-primary)] dds-tabular">
+                                {startingPrice ? `₹${startingPrice.toLocaleString('en-IN')}` : 'On request'}
                               </span>
-                              <span className="text-[11px] font-semibold text-[var(--dds-ink-muted)]">/ night</span>
+                              {startingPrice && (
+                                <span className="text-[11px] text-[var(--dds-ink-muted)]">/ night</span>
+                              )}
                             </div>
-                            <span className="text-[10px] text-[var(--dds-status-success)] font-bold block">
-                              Availability on request
+                            <span className="text-[11px] text-[var(--dds-status-success)] font-medium block">
+                              {typeof hotel.taxRatePct === 'number' && hotel.taxRatePct > 0
+                                ? `+ ${hotel.taxRatePct}% taxes · On request`
+                                : 'Taxes confirmed in quote · On request'}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2">
-                            <div className="text-right">
-                              {hotel.reviewCount && hotel.reviewCount > 0 && hotel.rating ? (
-                                <>
-                                  <div className="flex items-center gap-1 justify-end">
-                                    <Star className="h-3.5 w-3.5 fill-[#C68B3C] text-[#C68B3C]" />
-                                    <span className="text-xs font-semibold text-[var(--dds-ink-primary)]">{hotel.rating.toFixed(1)}</span>
-                                  </div>
-                                  <span className="text-[10px] text-[var(--dds-ink-muted)] font-medium block">
-                                    {hotel.reviewCount} reviews
-                                  </span>
-                                </>
-                              ) : (
-                                <span className="text-[11px] font-medium text-[var(--dds-brand-primary)]">
-                                  No reviews yet
+                          <div className="text-right shrink-0">
+                            {hotel.reviewCount && hotel.reviewCount > 0 && hotel.rating ? (
+                              <>
+                                <div className="flex items-center gap-1 justify-end">
+                                  <Star className="h-3.5 w-3.5 fill-[#C99A54] text-[#C99A54]" aria-hidden="true" />
+                                  <span className="text-xs font-semibold text-[var(--dds-ink-primary)] dds-tabular">{hotel.rating.toFixed(1)}</span>
+                                </div>
+                                <span className="text-[11px] text-[var(--dds-ink-muted)] block">
+                                  {hotel.reviewCount} {hotel.reviewCount === 1 ? 'review' : 'reviews'}
                                 </span>
-                              )}
-                            </div>
+                              </>
+                            ) : (
+                              <span className="text-[11px] text-[var(--dds-ink-muted)]">
+                                No reviews yet
+                              </span>
+                            )}
                           </div>
                         </div>
 
                         {/* Dual Action Buttons */}
-                        <div className="grid grid-cols-2 gap-3 pt-2">
+                        <div className="grid grid-cols-2 gap-2.5">
                           <Button
                             variant="outline"
                             onClick={() => setPreviewHotel(hotel)}
                             className="h-11 rounded-xl dds-hairline font-semibold text-xs flex items-center justify-center gap-1.5"
                           >
-                            <Eye className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" /> Quick Peek
+                            <Eye className="w-3.5 h-3.5 text-[var(--dds-brand-primary)]" aria-hidden="true" /> View stay
                           </Button>
 
                           <Button
@@ -867,11 +1020,11 @@ export default function Hotels() {
                             }}
                             className="h-11 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs flex items-center justify-center gap-1.5"
                           >
-                            Reserve Stay <ArrowRight className="w-3.5 h-3.5 text-[#E4B169]" />
+                            Check availability <ArrowRight className="w-3.5 h-3.5 text-[#f3d8a7]" aria-hidden="true" />
                           </Button>
                         </div>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
@@ -886,18 +1039,20 @@ export default function Hotels() {
         <SheetContent className="w-full sm:max-w-xl bg-[var(--dds-bg-surface)] border-[var(--dds-border-strong)] text-[var(--dds-ink-primary)] p-0 overflow-y-auto">
           {previewHotel && (
             <div className="p-6 md:p-8 space-y-6">
-              <div className="relative h-64 rounded-3xl overflow-hidden">
-                <img 
-                  src={previewHotel.image} 
-                  alt={previewHotel.name} 
-                  className="w-full h-full object-cover"
+              <div className="relative aspect-[4/3] max-h-72 w-full rounded-2xl overflow-hidden bg-[var(--dds-bg-subtle)]">
+                <ResilientImage
+                  src={previewHotel.image}
+                  fallbackSources={previewHotel.images || []}
+                  alt={previewHotel.name}
+                  category={`${getHotelCategory(previewHotel).label} ${previewHotel.location}`}
+                  optimizeWidth={800}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                <div className="absolute bottom-4 left-4 text-white">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] block mb-1">
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08241E]/85 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute bottom-4 left-4 right-4 text-[#FAF9F6]">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] block mb-1">
                     {previewHotel.location}
                   </span>
-                  <h3 className="font-display text-2xl font-bold">{previewHotel.name}</h3>
+                  <h3 className="text-2xl font-semibold tracking-[-0.025em]">{previewHotel.name}</h3>
                 </div>
               </div>
 
@@ -946,8 +1101,8 @@ export default function Hotels() {
                 {/* Room Types Overview */}
                 {previewHotel.roomTypes && previewHotel.roomTypes.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--dds-ink-muted)] mb-3">
-                      Available Chamber Categories
+                    <h4 className="text-xs font-semibold text-[var(--dds-ink-muted)] mb-3">
+                      Room categories
                     </h4>
                     <div className="space-y-2">
                       {previewHotel.roomTypes.map(room => (
@@ -1158,9 +1313,9 @@ export default function Hotels() {
                   </span>
                 </div>
                 <div className="pt-2 border-t border-[var(--dds-border-strong)] flex justify-between items-center">
-                  <span className="text-sm font-bold text-[var(--dds-ink-primary)]">Total Curation Estimate</span>
-                  <span className="text-lg font-bold text-[var(--dds-accent-saffron-ink)]">
-                    ₹{calculateTotal().toLocaleString()}
+                  <span className="text-sm font-semibold text-[var(--dds-ink-primary)]">Estimated stay total</span>
+                  <span className="text-lg font-semibold text-[var(--dds-accent-saffron-ink)] dds-tabular">
+                    ₹{calculateTotal().toLocaleString('en-IN')}
                   </span>
                 </div>
                 <p className="text-[10px] text-[var(--dds-ink-muted)] leading-normal">
