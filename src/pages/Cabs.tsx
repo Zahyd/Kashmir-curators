@@ -531,9 +531,9 @@ export default function Cabs() {
   };
 
   // Hero section settings loaded dynamically
-  const [heroTitle, setHeroTitle] = useState('Premium Transport');
-  const [heroSubtitle, setHeroSubtitle] = useState('Reliable cab services for airport transfers, local sightseeing, and outstation trips.');
-  const [heroImage, setHeroImage] = useState('https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1600');
+  const [heroTitle, setHeroTitle] = useState('Kashmir Fleet & Private Chauffeurs');
+  const [heroSubtitle, setHeroSubtitle] = useState('Airport pickups, Mughal garden sightseeing, mountain passes, and North Kashmir routes with verified local drivers.');
+  const [heroImage, setHeroImage] = useState('/images/kashmir/riverside-1280.webp');
 
   // Load Google Maps script dynamically
   useEffect(() => {
@@ -681,9 +681,14 @@ export default function Cabs() {
         if (res.ok) {
           const data = await res.json();
           if (data.fleetHero) {
-            setHeroTitle(data.fleetHero.title || 'Premium Transport');
-            setHeroSubtitle(data.fleetHero.subtitle || 'Reliable cab services for airport transfers, local sightseeing, and outstation trips.');
-            setHeroImage(data.fleetHero.image_url || 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=1600');
+            setHeroTitle(data.fleetHero.title || 'Kashmir Fleet & Private Chauffeurs');
+            setHeroSubtitle(data.fleetHero.subtitle || 'Airport pickups, Mughal garden sightseeing, mountain passes, and North Kashmir routes.');
+            const rawFleetImg = String(data.fleetHero.image_url || '');
+            setHeroImage(
+              !rawFleetImg || rawFleetImg.includes('photo-1549317661-bd32c8ce0db2')
+                ? '/images/kashmir/riverside-1280.webp'
+                : rawFleetImg
+            );
           }
         }
       } catch (err) {
@@ -1044,32 +1049,41 @@ export default function Cabs() {
 
       {!isTracking ? (
         <>
-          {/* Destination OS Asymmetric Fleet Dispatch Hero */}
-          <section className="bg-[#090F0D] text-[#FAF9F6] border-b border-white/10 dds-os-grid-bg">
-            <div className="max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-              {/* Primary Full-Bleed Fleet Stage (8 Cols) */}
-              <div className="lg:col-span-8 relative rounded-2xl overflow-hidden border border-white/15 bg-[#0D1613] flex flex-col justify-between min-h-[390px] sm:min-h-[430px]">
+          {/* Unified Editorial Fleet Dispatch Hero */}
+          <section className="bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] border-b dds-hairline">
+            <div className="max-w-[1512px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 sm:pt-8 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+              {/* Primary Editorial Fleet Card (8 Cols) */}
+              <div className="lg:col-span-8 relative rounded-3xl overflow-hidden border dds-hairline bg-[#0B3028] flex flex-col justify-between min-h-[380px] sm:min-h-[420px] shadow-[var(--dds-shadow-raised)]">
                 <img
                   src={heroImage}
-                  alt="Kashmir 4x4 & Luxury Cabs"
+                  alt="Kashmir Mountain Transport & Chauffeurs"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallback) {
+                      img.dataset.fallback = '1';
+                      img.src = '/images/kashmir/riverside-1280.webp';
+                    }
+                  }}
                   className="absolute inset-0 w-full h-full object-cover object-center"
                 />
-                <div aria-hidden="true" className="absolute inset-0 dds-hero-scrim pointer-events-none" />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#08201B]/95 via-[#08201B]/45 to-[#08201B]/30 pointer-events-none"
+                />
 
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-7 pt-5">
-                  <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7]">
                     Kashmir transport
                   </span>
-                  <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.16em] text-white/80">
+                  <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] text-[#FAF9F6]">
                     Pickup times in IST
                   </span>
                 </div>
 
-                <div className="relative z-10 px-5 sm:px-7 pt-10 pb-6 space-y-3">
+                <div className="relative z-10 px-5 sm:px-7 pt-10 pb-5 space-y-2.5">
                   <h1
-                    className="dds-os-display text-[#FAF9F6] uppercase leading-[0.92] tracking-[-0.04em] drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)]"
-                    style={{ fontSize: 'clamp(2.3rem, 4.4vw + 0.5rem, 4.5rem)' }}
+                    className="text-[#FAF9F6] font-semibold leading-[1.02] tracking-[-0.035em]"
+                    style={{ fontFamily: "'Bricolage Grotesque Variable', 'Geist Variable', sans-serif", fontSize: 'clamp(2rem, 3.8vw + 0.5rem, 3.75rem)' }}
                   >
                     {heroTitle}
                   </h1>
@@ -1078,16 +1092,17 @@ export default function Cabs() {
                   </p>
                 </div>
 
-                {/* Integrated Dark OS Instant Route Corridor Strip */}
-                <div className="relative z-10 dds-search-os border-t border-white/15 px-3 sm:px-5 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
-                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-white/60 shrink-0 mr-1">
+                {/* Integrated Route Corridor Strip */}
+                <div className="relative z-10 bg-[#08201B]/80 backdrop-blur-md border-t border-white/15 px-3.5 sm:px-5 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] shrink-0 mr-1">
                     Quick Routes
                   </span>
                   {[
                     { label: 'SXR → Dal Lake', type: 'airport', pickup: 'Srinagar Airport (SXR)', drop: 'Dal Lake / Boulevard' },
                     { label: 'Srinagar → Gulmarg 4x4', type: 'outstation', pickup: 'Srinagar', drop: 'Gulmarg' },
                     { label: 'Srinagar → Pahalgam', type: 'outstation', pickup: 'Srinagar', drop: 'Pahalgam' },
-                    { label: 'Srinagar → Sonamarg', type: 'outstation', pickup: 'Srinagar', drop: 'Sonamarg' },
+                    { label: 'Srinagar → Sopore / Wular', type: 'outstation', pickup: 'Srinagar', drop: 'Wular Lake' },
+                    { label: 'Srinagar → Gurez 4x4', type: 'outstation', pickup: 'Srinagar', drop: 'Gurez' },
                   ].map((rt) => (
                     <button
                       key={rt.label}
@@ -1097,7 +1112,7 @@ export default function Cabs() {
                         setPickupInput(rt.pickup);
                         setDropInput(rt.drop);
                       }}
-                      className="h-9 px-3 rounded-lg border border-white/15 bg-white/10 hover:bg-[#C68B3C] hover:text-[#090F0D] hover:border-[#C68B3C] text-[#FAF9F6] text-xs font-semibold whitespace-nowrap transition-colors shrink-0"
+                      className="h-9 px-3 rounded-xl border border-white/20 bg-white/10 hover:bg-[#f3d8a7] hover:text-[#0B3028] hover:border-[#f3d8a7] text-[#FAF9F6] text-xs font-semibold whitespace-nowrap transition-colors shrink-0"
                     >
                       {rt.label}
                     </button>
@@ -1105,19 +1120,19 @@ export default function Cabs() {
                 </div>
               </div>
 
-              {/* Right Live OS Dispatch Rail (4 Cols) */}
-              <div className="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
-                <div className="flex-1 rounded-2xl border border-white/15 bg-[#101916] p-5 flex flex-col justify-between gap-4">
+              {/* Right Journey Selector & Advisory Card (4 Cols) */}
+              <div className="lg:col-span-4 flex flex-col gap-4">
+                <div className="flex-1 rounded-3xl border dds-hairline bg-[var(--dds-bg-surface)] p-5 flex flex-col justify-between gap-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--dds-accent-saffron-ink)] font-semibold">
                       Choose your journey
                     </span>
                   </div>
                   <div className="grid grid-cols-1 gap-2">
                     {[
-                      { id: 'airport', label: 'Airport Transfer (SXR)', sub: 'Meet-and-greet arrival or departure drop', icon: Plane },
-                      { id: 'local', label: 'Local Sightseeing', sub: 'Mughal gardens, Nigeen & heritage circuit', icon: MapIcon },
-                      { id: 'outstation', label: 'Outstation ride', sub: 'Gulmarg, Pahalgam, Sonamarg & passes', icon: Navigation },
+                      { id: 'airport', label: 'Airport Transfer (SXR)', sub: 'Arrival pickup or departure drop', icon: Plane },
+                      { id: 'local', label: 'Local Sightseeing', sub: 'Mughal gardens, Nigeen & heritage', icon: MapIcon },
+                      { id: 'outstation', label: 'Outstation ride', sub: 'Gulmarg, Pahalgam, Sopore & Gurez', icon: Navigation },
                     ].map((m) => {
                       const Icon = m.icon;
                       const active = tripType === m.id;
@@ -1131,16 +1146,16 @@ export default function Cabs() {
                             setDropInput('');
                           }}
                           className={cn(
-                            'p-3 rounded-xl border text-left flex items-center gap-3 transition-colors',
+                            'p-3 rounded-2xl border text-left flex items-center gap-3 transition-colors',
                             active
-                              ? 'bg-[#C68B3C] border-[#C68B3C] text-[#090F0D]'
-                              : 'bg-[#090F0D] border-white/15 text-[#FAF9F6] hover:border-[#C68B3C]/60'
+                              ? 'bg-[var(--dds-brand-primary)] border-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
+                              : 'bg-[var(--dds-bg-canvas)] border-[var(--dds-border-subtle)] text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
                           )}
                         >
-                          <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-[#090F0D]' : 'text-[#E4B169]')} aria-hidden="true" />
+                          <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-[#f3d8a7]' : 'text-[var(--dds-brand-primary)]')} aria-hidden="true" />
                           <div className="min-w-0">
-                            <p className="dds-os-display text-sm leading-tight">{m.label}</p>
-                            <p className={cn('text-[11px] truncate', active ? 'text-[#090F0D]/80' : 'text-white/60')}>{m.sub}</p>
+                            <p className="font-semibold text-sm leading-tight">{m.label}</p>
+                            <p className={cn('text-[11px] truncate', active ? 'text-white/80' : 'text-[var(--dds-ink-muted)]')}>{m.sub}</p>
                           </div>
                         </button>
                       );
@@ -1148,18 +1163,18 @@ export default function Cabs() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#2A6B57]/60 bg-[#163D32] p-5 flex items-center justify-between gap-3">
+                <div className="rounded-3xl bg-[#0B3028] text-[#FAF9F6] p-5 flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
-                      Pass &amp; Chain Guidance
+                    <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] font-semibold">
+                      Pass &amp; Road Advisories
                     </p>
-                    <p className="text-xs text-[#FAF9F6]/85 mt-1 leading-relaxed">
-                      Check NH44 &amp; Tangmarg snow-chain clearance before departure.
+                    <p className="text-xs text-white/85 mt-1 leading-relaxed">
+                      Verify live route status and pass advisories before departure.
                     </p>
                   </div>
                   <Link
                     to="/travel-status"
-                    className="h-10 px-3.5 rounded-lg bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] text-xs font-bold whitespace-nowrap inline-flex items-center shrink-0"
+                    className="h-10 px-3.5 rounded-xl bg-[#f8f7f4] hover:bg-[#efe0c5] text-[#0B3028] text-xs font-semibold whitespace-nowrap inline-flex items-center shrink-0 transition-colors"
                   >
                     Road Radar →
                   </Link>

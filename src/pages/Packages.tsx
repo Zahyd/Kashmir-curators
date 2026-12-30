@@ -44,7 +44,7 @@ export default function Packages() {
   // Dynamic Packages Hero states
   const [heroTitle, setHeroTitle] = useState('PRIVATE EXPEDITION REGISTRY');
   const [heroSubtitle, setHeroSubtitle] = useState('A meticulously curated collection of luxury itineraries across Gulmarg alpine slopes, Dal Lake heritage houseboats, and Pahalgam pine valleys.');
-  const [heroImage, setHeroImage] = useState('https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=1600');
+  const [heroImage, setHeroImage] = useState('/images/kashmir/meadow-1280.webp');
 
   useEffect(() => {
     const fetchHero = async () => {
@@ -142,46 +142,49 @@ export default function Packages() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <Navbar />
       
-      {/* Destination OS Catalog Hero */}
-      <div className="relative pt-24 pb-12 md:pt-28 md:pb-14 overflow-hidden border-b border-white/10 bg-[#090F0D] text-[#FAF9F6] dds-os-grid-bg">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      {/* Unified Editorial Packages Hero */}
+      <section className="relative pt-10 pb-10 md:pt-12 md:pb-12 overflow-hidden border-b dds-hairline bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)]">
+        <div className="max-w-[1512px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4 text-left">
-            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-[#E4B169] font-semibold">
+            <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>01 / Itinerary Registry · All-Inclusive</span>
+              <span>Curated Itineraries · Verified Operators</span>
             </p>
-            <h1 className="dds-os-display text-4xl sm:text-5xl lg:text-6xl text-[#FAF9F6] uppercase leading-[0.95]">
+            <h1
+              className="text-3xl sm:text-5xl lg:text-6xl text-[var(--dds-ink-primary)] font-semibold leading-[1.02] tracking-[-0.035em]"
+              style={{ fontFamily: "'Bricolage Grotesque Variable', 'Geist Variable', sans-serif" }}
+            >
               {heroTitle}
             </h1>
-            <p className="text-white/75 text-sm sm:text-base max-w-2xl leading-relaxed">
+            <p className="text-[var(--dds-ink-muted)] text-sm sm:text-base max-w-2xl leading-relaxed">
               {heroSubtitle}
             </p>
-            <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono text-white/70">
+            <div className="pt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-mono text-[var(--dds-ink-secondary)]">
               <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                Dedicated 4x4 Chauffeur
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                Heated Stays &amp; Dining
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Star className="w-4 h-4 text-[#E4B169]" aria-hidden="true" />
+                <ShieldCheck className="w-4 h-4 text-[var(--dds-status-success)]" aria-hidden="true" />
                 Verified Local Operators
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-[var(--dds-status-success)]" aria-hidden="true" />
+                Transparent Inclusions
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Star className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" aria-hidden="true" />
+                Continuity Advisory Support
               </span>
             </div>
           </div>
           <div className="lg:col-span-5">
-            <div className="rounded-xl overflow-hidden border border-white/15 aspect-[16/10] bg-[#101916]">
+            <div className="rounded-3xl overflow-hidden border dds-hairline aspect-[16/10] bg-[var(--dds-bg-subtle)] shadow-[var(--dds-shadow-raised)]">
               <img
                 src={heroImage}
-                alt="Kashmir Expeditions"
+                alt="Kashmir curated journeys"
                 className="w-full h-full object-cover"
               />
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1">
         {/* Mobile Filter Toggle Header */}
@@ -348,7 +351,7 @@ export default function Packages() {
                   <div className="pt-1 flex flex-col gap-2">
                     <Button 
                       onClick={() => openCallbackModal({ sourceCta: 'PACKAGES_SIDEBAR_EXPERT' })}
-                      className="w-full h-10 rounded-xl bg-[#090F0D] dark:bg-[#C68B3C] text-[#FAF9F6] dark:text-[#090F0D] hover:bg-[#163D32] dark:hover:bg-[#D59A49] font-bold text-xs uppercase tracking-wider"
+                      className="w-full h-10 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs uppercase tracking-wider"
                     >
                       Request Curator Call
                     </Button>

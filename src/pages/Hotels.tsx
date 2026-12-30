@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { 
   Star, MapPin, Search, Wifi, UtensilsCrossed, Dumbbell, Sparkles, 
   Calendar as CalendarIcon, Users, Filter, X, ArrowRight, ShieldCheck, 
@@ -159,9 +159,9 @@ export default function Hotels() {
   };
 
   // Dynamic Hotels Hero states
-  const [heroTitle, setHeroTitle] = useState('HERITAGE RETREATS & PRIVATE ESTATES');
-  const [heroSubtitle, setHeroSubtitle] = useState('Handcrafted cedar houseboats on Nigeen Lake, high-altitude alpine ski chalets in Gulmarg, and pine-scented luxury villas in Pahalgam.');
-  const [heroImage, setHeroImage] = useState('https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=1600');
+  const [heroTitle, setHeroTitle] = useState('Heritage retreats & private estates');
+  const [heroSubtitle, setHeroSubtitle] = useState('Cedar houseboats on Nigeen Lake, alpine chalets in Gulmarg, riverside cottages in Pahalgam, and verified village stays across North Kashmir.');
+  const [heroImage, setHeroImage] = useState('/images/kashmir/houseboats-1280.webp');
 
   useEffect(() => {
     const fetchHeroContent = async () => {
@@ -270,32 +270,41 @@ export default function Hotels() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <Navbar />
 
-      {/* Destination OS Asymmetric Stays Atlas Hero */}
-      <section className="bg-[#090F0D] text-[#FAF9F6] border-b border-white/10 dds-os-grid-bg">
-        <div className="max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-          {/* Primary Full-Bleed Stays Viewport (8 Cols) */}
-          <div className="lg:col-span-8 relative rounded-2xl overflow-hidden border border-white/15 bg-[#0D1613] flex flex-col justify-between min-h-[390px] sm:min-h-[430px]">
+      {/* Unified Editorial Stays Hero */}
+      <section className="bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] border-b dds-hairline">
+        <div className="max-w-[1512px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8 sm:pt-8 sm:pb-10 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+          {/* Primary Editorial Photo Card (8 Cols) */}
+          <div className="lg:col-span-8 relative rounded-3xl overflow-hidden border dds-hairline bg-[#0B3028] flex flex-col justify-between min-h-[380px] sm:min-h-[420px] shadow-[var(--dds-shadow-raised)]">
             <img
               src={heroImage}
-              alt="Kashmir Luxury Stays & Houseboats"
+              alt="Kashmir Stays and Houseboats"
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (!img.dataset.fallback) {
+                  img.dataset.fallback = '1';
+                  img.src = '/images/kashmir/houseboats-1280.webp';
+                }
+              }}
               className="absolute inset-0 w-full h-full object-cover object-center"
             />
-            <div aria-hidden="true" className="absolute inset-0 dds-hero-scrim pointer-events-none" />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#08201B]/95 via-[#08201B]/45 to-[#08201B]/30 pointer-events-none"
+            />
 
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-7 pt-5">
-              <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169]">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                02 / Sanctuary Registry · Valley Stays
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7]">
+                Sanctuary Registry · Valley Stays
               </span>
-              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-[#090F0D]/80 border border-white/15 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.16em] text-white/80 tabular-nums">
-                {isLoading ? 'SYNCING' : `${filteredHotels.length} LISTED PROPERTIES`}
+              <span className="hidden sm:inline-flex items-center px-3 py-1 rounded-full bg-[#0B3028]/75 border border-white/20 backdrop-blur-md text-[11px] font-mono uppercase tracking-[0.14em] text-[#FAF9F6] tabular-nums">
+                {isLoading ? 'Syncing…' : `${filteredHotels.length} listed properties`}
               </span>
             </div>
 
-            <div className="relative z-10 px-5 sm:px-7 pt-10 pb-6 space-y-3">
+            <div className="relative z-10 px-5 sm:px-7 pt-10 pb-5 space-y-2.5">
               <h1
-                className="dds-os-display text-[#FAF9F6] uppercase leading-[0.92] tracking-[-0.04em] drop-shadow-[0_6px_28px_rgba(0,0,0,0.45)]"
-                style={{ fontSize: 'clamp(2.3rem, 4.4vw + 0.5rem, 4.5rem)' }}
+                className="text-[#FAF9F6] font-semibold leading-[1.02] tracking-[-0.035em]"
+                style={{ fontFamily: "'Bricolage Grotesque Variable', 'Geist Variable', sans-serif", fontSize: 'clamp(2rem, 3.8vw + 0.5rem, 3.75rem)' }}
               >
                 {heroTitle}
               </h1>
@@ -304,17 +313,17 @@ export default function Hotels() {
               </p>
             </div>
 
-            {/* Integrated Dark OS Quick Stay Bar */}
-            <div className="relative z-10 dds-search-os border-t border-white/15 px-3 sm:px-5 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            {/* Integrated Search & Category Strip */}
+            <div className="relative z-10 bg-[#08201B]/80 backdrop-blur-md border-t border-white/15 px-3.5 sm:px-5 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <div className="flex-1 relative">
-                <Search className="w-4 h-4 text-[#E4B169] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                <Search className="w-4 h-4 text-[#f3d8a7] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
                   type="text"
                   aria-label="Search stays in hero"
                   placeholder="Search Dal houseboat, Gulmarg chalet, Pahalgam villa…"
                   value={filters.search}
                   onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-                  className="w-full h-10 pl-9 pr-3 rounded-lg bg-white/10 border border-white/15 text-xs sm:text-sm text-[#FAF9F6] placeholder:text-white/55 focus:outline-none focus:border-[#E4B169]"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white/10 border border-white/20 text-xs sm:text-sm text-[#FAF9F6] placeholder:text-white/65 focus:outline-none focus:border-[#f3d8a7]"
                 />
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
@@ -330,10 +339,10 @@ export default function Hotels() {
                     type="button"
                     onClick={() => setSelectedCategory(cat.id)}
                     className={cn(
-                      'h-10 px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
+                      'h-10 px-3 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors',
                       selectedCategory === cat.id
-                        ? 'bg-[#C68B3C] text-[#090F0D]'
-                        : 'bg-white/10 text-white/85 hover:bg-white/20 border border-white/15'
+                        ? 'bg-[#f3d8a7] text-[#0B3028]'
+                        : 'bg-white/10 text-white/90 hover:bg-white/20 border border-white/15'
                     )}
                   >
                     {cat.label}
@@ -343,14 +352,16 @@ export default function Hotels() {
             </div>
           </div>
 
-          {/* Right Live OS Stay Stack (4 Cols) */}
-          <div className="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
-            <div className="flex-1 rounded-2xl border border-white/15 bg-[#101916] p-5 flex flex-col justify-between gap-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
+          {/* Right Corridor Jump & Community Stack (4 Cols) */}
+          <div className="lg:col-span-4 flex flex-col gap-4">
+            <div className="flex-1 rounded-3xl border dds-hairline bg-[var(--dds-bg-surface)] p-5 flex flex-col justify-between gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[var(--dds-accent-saffron-ink)] font-semibold">
                   Corridor Jump Rail
                 </span>
-                <span className="text-[10px] font-mono text-emerald-300 uppercase">KYC Checked</span>
+                <Link to="/community" className="text-[11px] font-semibold text-[var(--dds-brand-primary)] hover:underline">
+                  North Kashmir →
+                </Link>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {['Srinagar', 'Gulmarg', 'Pahalgam', 'Sonamarg'].map((valley) => {
@@ -366,35 +377,35 @@ export default function Hotels() {
                         }))
                       }
                       className={cn(
-                        'p-3 rounded-xl border text-left transition-colors',
+                        'p-3 rounded-2xl border text-left transition-colors',
                         active
-                          ? 'bg-[#C68B3C] border-[#C68B3C] text-[#090F0D]'
-                          : 'bg-[#090F0D] border-white/15 text-[#FAF9F6] hover:border-[#C68B3C]/60'
+                          ? 'bg-[var(--dds-brand-primary)] border-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)]'
+                          : 'bg-[var(--dds-bg-canvas)] border-[var(--dds-border-subtle)] text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
                       )}
                     >
-                      <p className="dds-os-display text-sm">{valley}</p>
-                      <p className={cn('text-[10px] font-mono mt-0.5', active ? 'text-[#090F0D]/80' : 'text-white/60')}>
-                        {active ? 'Selected' : 'Filter →'}
+                      <p className="font-semibold text-sm">{valley}</p>
+                      <p className={cn('text-[11px] mt-0.5', active ? 'text-[#f3d8a7]' : 'text-[var(--dds-ink-muted)]')}>
+                        {active ? 'Selected' : 'Filter stays →'}
                       </p>
                     </button>
                   );
                 })}
               </div>
-              <div className="flex items-center justify-between pt-3 border-t border-white/10 text-[11px] font-mono text-white/70">
+              <div className="flex items-center justify-between pt-3 border-t dds-hairline text-xs font-mono text-[var(--dds-ink-muted)]">
                 <span>Active Matches</span>
-                <span className="text-[#E4B169] font-bold tabular-nums">
-                  {isLoading ? '…' : `${filteredHotels.length} Properties`}
+                <span className="text-[var(--dds-brand-primary)] font-bold tabular-nums">
+                  {isLoading ? '…' : `${filteredHotels.length} properties`}
                 </span>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#2A6B57]/60 bg-[#163D32] p-5 flex flex-col justify-between gap-3">
+            <div className="rounded-3xl bg-[#0B3028] text-[#FAF9F6] p-5 flex flex-col justify-between gap-3">
               <div>
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#E4B169] font-semibold">
+                <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#f3d8a7] font-semibold">
                   Private Estate Desk
                 </p>
-                <p className="dds-os-display text-xl text-[#FAF9F6] mt-1">
-                  Need a Full Houseboat Wing or Heated Chalet?
+                <p className="text-lg font-semibold leading-snug mt-1">
+                  Need a full houseboat wing or heated chalet?
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -583,7 +594,7 @@ export default function Hotels() {
                   <div className="pt-1 flex flex-col gap-2">
                     <Button 
                       onClick={() => openCallbackModal({ destination: filters.location || 'Kashmir', sourceCta: 'Hotels Sidebar' })}
-                      className="w-full h-10 rounded-xl bg-[#090F0D] dark:bg-[#C68B3C] text-[#FAF9F6] dark:text-[#090F0D] hover:bg-[#163D32] dark:hover:bg-[#D59A49] font-bold text-xs uppercase tracking-wider"
+                      className="w-full h-10 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] font-semibold text-xs uppercase tracking-wider"
                     >
                       Request Callback
                     </Button>
