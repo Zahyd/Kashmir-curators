@@ -463,20 +463,20 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         />
       )}
 
-      {/* Workspace Heading & Quick Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="ws-display text-xl font-semibold tracking-tight text-[var(--ws-ink)]">
+      {/* Workspace Heading & Quick Controls (locked single-row layout >= xl to prevent CLS on sync/font swap) */}
+      <div className="flex flex-col xl:flex-row xl:flex-nowrap xl:items-center xl:justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="ws-display text-xl leading-7 font-semibold tracking-tight text-[var(--ws-ink)] truncate">
             Operations Dashboard &amp; Daily Front Office
           </h2>
-          <div className="flex flex-wrap items-center gap-3 mt-0.5">
-            <p className="text-xs sm:text-sm text-[var(--ws-ink-muted)]">
+          <div className="flex items-center gap-2.5 mt-0.5 min-w-0">
+            <p className="text-xs sm:text-sm leading-5 text-[var(--ws-ink-muted)] truncate">
               Live occupancy, arrivals, departures, priority actions, and CRS dispatch orchestration.
             </p>
-            <SectionFreshness syncedAt={syncedAt} isSyncing={isLoading} />
+            <SectionFreshness syncedAt={syncedAt} isSyncing={isLoading} className="shrink-0" />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           {onNavigateTab && (
             <>
               <Button variant="outline" size="sm" onClick={() => onNavigateTab('reservations')} className="h-9 rounded-xl text-xs">
