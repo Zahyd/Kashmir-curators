@@ -53,28 +53,44 @@ const LISTEN_EVENTS: HospitalityRealtimeEventName[] = [
   'allotment-updated',
 ];
 
+const SECURITY_EVENTS = new Set<HospitalityRealtimeEventName>([
+  'portal-key-status-updated',
+  'permissions-updated',
+]);
+
 export interface UseHospitalityRealtimeOptions {
   enabled: boolean;
   hotelId?: string;
   onEvent?: (eventName: HospitalityRealtimeEventName, payload: Record<string, unknown>) => void;
+  onReconnect?: () => void;
 }
 
 export function useHospitalityRealtime({
   enabled,
   hotelId,
   onEvent,
+  onReconnect,
 }: UseHospitalityRealtimeOptions) {
   const [connectionStatus, setConnectionStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected');
+  const [transport, setTransport] = useState<'websocket' | 'sse' | 'none'>('none');
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
+  const [reconnectCount, setReconnectCount] = useState(0);
+
   const socketRef = useRef<Socket | null>(null);
   const onEventRef = useRef(onEvent);
+  const onReconnectRef = useRef(onReconnect);
   const hotelIdRef = useRef(hotelId);
   const lastJoinedHotelRef = useRef<string | undefined>(undefined);
+  const hadConnectedOnceRef = useRef(false);
 
   useEffect(() => {
     onEventRef.current = onEvent;
   }, [onEvent]);
+
+  useEffect(() => {
+    onReconnectRef.current = onReconnect;
+  }, [onReconnect]);
 
   useEffect(() => {
     hotelIdRef.current = hotelId;
@@ -86,11 +102,36 @@ export function useHospitalityRealtime({
   useEffect(() => {
     if (!enabled || isSearchBot || (!token && !portalKey)) {
       setConnectionStatus('disconnected');
+      setTransport('none');
       setLatencyMs(null);
+      hadConnectedOnceRef.current = false;
       return;
     }
 
     setConnectionStatus('reconnecting');
+
+    const dispatchScopedEvent = (ev: HospitalityRealtimeEventName, rawPayload: Record<string, unknown>) => {
+      const activeHotelId = hotelIdRef.current;
+      // Always deliver security/permission/revocation events and portfolio-wide events
+      if (!SECURITY_EVENTS.has(ev) && activeHotelId && activeHotelId !== 'ALL') {
+        const eventHotelId =
+          (typeof rawPayload?.hotelId === 'string' && rawPayload.hotelId) ||
+          (typeof (rawPayload?.booking as { hotelId?: unknown } | undefined)?.hotelId === 'string'
+            ? String((rawPayload.booking as { hotelId: string }).hotelId)
+            : '') ||
+          (typeof (rawPayload?.task as { hotelId?: unknown } | undefined)?.hotelId === 'string'
+            ? String((rawPayload.task as { hotelId: string }).hotelId)
+            : '') ||
+          (typeof (rawPayload?.room as { hotelId?: unknown } | undefined)?.hotelId === 'string'
+            ? String((rawPayload.room as { hotelId: string }).hotelId)
+            : '');
+        if (eventHotelId && eventHotelId !== activeHotelId) {
+          return;
+        }
+      }
+      setLastEventAt(new Date().toISOString());
+      onEventRef.current?.(ev, rawPayload);
+    };
 
     const socket = io(SOCKET_URL, {
       ...DEFAULT_SOCKET_OPTIONS,
@@ -137,25 +178,38 @@ export function useHospitalityRealtime({
     const startSseFallback = async () => {
       if (isDisposed || sse || socket.connected || typeof EventSource === 'undefined') return;
       try {
+        const latestToken = getHospitalityToken();
+        const latestKey = getHospitalityPortalKey();
         const streamUrl = await requestSseStreamUrl(API_BASE_URL, '/hospitality/stream', {
-          token,
-          portalKey,
+          token: latestToken,
+          portalKey: latestKey,
         });
         if (!streamUrl || isDisposed || sse || socket.connected) return;
         sse = new EventSource(streamUrl);
         sse.onopen = () => {
-          if (!socket.connected) setConnectionStatus('connected');
+          if (!socket.connected) {
+            setConnectionStatus('connected');
+            setTransport('sse');
+            if (hadConnectedOnceRef.current) {
+              setReconnectCount((c) => c + 1);
+              onReconnectRef.current?.();
+            }
+            hadConnectedOnceRef.current = true;
+          }
+        };
+        sse.onerror = () => {
+          if (!socket.connected) {
+            setConnectionStatus('reconnecting');
+          }
         };
         for (const ev of LISTEN_EVENTS) {
           sse.addEventListener(ev, (msg: MessageEvent) => {
             if (socket.connected) return;
             try {
               const parsed = msg.data ? JSON.parse(msg.data) : {};
-              setLastEventAt(new Date().toISOString());
-              onEventRef.current?.(ev, parsed);
+              dispatchScopedEvent(ev, parsed);
             } catch {
-              setLastEventAt(new Date().toISOString());
-              onEventRef.current?.(ev, {});
+              dispatchScopedEvent(ev, {});
             }
           });
         }
@@ -170,6 +224,12 @@ export function useHospitalityRealtime({
       socket.emit('join-hospitality', (res?: { ok?: boolean }) => {
         if (res?.ok) {
           setConnectionStatus('connected');
+          setTransport('websocket');
+          if (hadConnectedOnceRef.current) {
+            setReconnectCount((c) => c + 1);
+            onReconnectRef.current?.();
+          }
+          hadConnectedOnceRef.current = true;
           sendHeartbeat();
         }
       });
@@ -181,29 +241,38 @@ export function useHospitalityRealtime({
       }
     };
 
-    socket.on('connect', joinRooms);
-    socket.io.on('reconnect_attempt', () => setConnectionStatus('reconnecting'));
-    socket.on('disconnect', () => {
+    const onDisconnect = () => {
       setConnectionStatus('disconnected');
-      sseFallbackTimer = window.setTimeout(startSseFallback, 2500);
-    });
-    socket.on('connect_error', () => {
+      setTransport('none');
+      if (sseFallbackTimer === null && !sse) {
+        sseFallbackTimer = window.setTimeout(startSseFallback, 2500);
+      }
+    };
+
+    const onConnectError = () => {
       setConnectionStatus('reconnecting');
       if (sseFallbackTimer === null && !sse) {
         sseFallbackTimer = window.setTimeout(startSseFallback, 2500);
       }
-    });
-    socket.on('heartbeat:pong', (res?: { clientTs?: number }) => {
+    };
+
+    const onReconnectAttempt = () => setConnectionStatus('reconnecting');
+    const onPong = (res?: { clientTs?: number }) => {
       if (res && typeof res.clientTs === 'number') {
         setLatencyMs(Math.max(1, Date.now() - res.clientTs));
       }
-    });
+    };
+
+    socket.on('connect', joinRooms);
+    socket.io.on('reconnect_attempt', onReconnectAttempt);
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onConnectError);
+    socket.on('heartbeat:pong', onPong);
 
     const handlers = new Map<string, (payload: Record<string, unknown>) => void>();
     for (const ev of LISTEN_EVENTS) {
       const fn = (payload: Record<string, unknown>) => {
-        setLastEventAt(new Date().toISOString());
-        onEventRef.current?.(ev, payload);
+        dispatchScopedEvent(ev, payload || {});
       };
       handlers.set(ev, fn);
       socket.on(ev, fn);
@@ -220,6 +289,10 @@ export function useHospitalityRealtime({
         socket.off(ev, fn);
       }
       socket.off('connect', joinRooms);
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect_error', onConnectError);
+      socket.off('heartbeat:pong', onPong);
+      socket.io.off('reconnect_attempt', onReconnectAttempt);
       socket.disconnect();
       if (socketRef.current === socket) {
         socketRef.current = null;
@@ -252,7 +325,9 @@ export function useHospitalityRealtime({
 
   return {
     connectionStatus,
+    transport,
     latencyMs,
     lastEventAt,
+    reconnectCount,
   };
 }

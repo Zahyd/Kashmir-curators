@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 
 import { hospitalityApi } from '@/lib/hospitalityApi';
+import { ExplicitPropertyNotice } from './shared/OperationalPrimitives';
 import type { HotelRecord } from '../types/hospitality';
 
 interface HospitalityPayoutModalProps {
@@ -49,11 +50,12 @@ export const HospitalityPayoutModal: React.FC<HospitalityPayoutModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    // Strictly avoid silently preselecting hotels[0] when "All Properties" is active!
     const resolvedHotel =
-      (selectedHotelId && selectedHotelId !== 'ALL' ? selectedHotelId : initialBank?.hotelId || hotels[0]?.id || '');
+      selectedHotelId && selectedHotelId !== 'ALL' ? selectedHotelId : initialBank?.hotelId || '';
     setTargetHotelId(resolvedHotel);
 
-    const matchedHotel = hotels.find((h) => h.id === resolvedHotel);
+    const matchedHotel = resolvedHotel ? hotels.find((h) => h.id === resolvedHotel) : undefined;
     setBank({
       bankAccountName: initialBank?.bankAccountName || matchedHotel?.bankAccountName || '',
       bankName: initialBank?.bankName || matchedHotel?.bankName || '',
@@ -101,8 +103,8 @@ export const HospitalityPayoutModal: React.FC<HospitalityPayoutModalProps> = ({
       toast.success('Partner bank details saved to database.');
       onSaved?.();
       onClose();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to save partner bank coordinates.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save partner bank coordinates.');
     } finally {
       setIsSaving(false);
     }
@@ -126,6 +128,7 @@ export const HospitalityPayoutModal: React.FC<HospitalityPayoutModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSave} className="space-y-4 my-2">
+          {!targetHotelId && <ExplicitPropertyNotice context="before updating bank coordinates" />}
           {hotels.length > 0 && (
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold">Partner Property *</Label>
@@ -219,7 +222,7 @@ export const HospitalityPayoutModal: React.FC<HospitalityPayoutModalProps> = ({
             <Button type="button" variant="outline" onClick={onClose} className="rounded-xl text-xs">
               Cancel
             </Button>
-            <Button type="submit" disabled={isSaving} className="rounded-xl text-xs font-bold gap-2">
+            <Button type="submit" disabled={isSaving || !targetHotelId} className="rounded-xl text-xs font-bold gap-2">
               <Save className="w-3.5 h-3.5" />
               <span>{isSaving ? 'Saving...' : 'Save Bank Details'}</span>
             </Button>

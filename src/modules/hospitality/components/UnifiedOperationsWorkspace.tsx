@@ -1,24 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   CalendarCheck,
   Clock,
   CheckCircle2,
-  AlertTriangle,
   IndianRupee,
   BedDouble,
   Plus,
   Search,
-  RefreshCw,
   LogIn,
   LogOut as LogOutIcon,
   DoorOpen,
-  Send,
   Trash2,
   ShieldAlert,
   Pencil,
   MailCheck,
   Sparkles,
   ExternalLink,
+  Wrench,
+  Lock,
+  ArrowUpRight,
+  ArrowDownLeft,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,40 +34,59 @@ import {
   canOverrideReservationStatus,
   canViewHospitalityFinance,
 } from '@/lib/rbac';
+import { cn } from '@/lib/utils';
+import {
+  HospStatusPill,
+  SectionErrorBanner,
+  SectionFreshness,
+} from './shared/OperationalPrimitives';
+import { OperationalPriorityQueue } from './dashboard/OperationalPriorityQueue';
+import { GuestArrivalReadinessPanel } from './winter/GuestArrivalReadinessPanel';
+import { MultiStepBookingModal } from './reservations/MultiStepBookingModal';
+import { ReservationDetailDrawer } from './reservations/ReservationDetailDrawer';
+import {
+  buildPriorityQueue,
+  formatInr,
+  getConfirmationStageLabel,
+  getEligibleRoomsForStay,
+  getReservationStatusTone,
+  isMarketplaceReservation,
+  type PriorityQueueItem,
+} from '../utils/hospitalityFormatters';
+import { formatIstDate, getIstTodayIso, toIstDateKey } from '../utils/istDate';
 import type {
   HospitalityKpiSummary,
   HotelRecord,
   HotelRoomRecord,
+  MaintenanceRequestRecord,
   OperationsDashboardSummary,
   ReservationRecord,
-  RoomCategoryRecord,
 } from '../types/hospitality';
 
 interface UnifiedOperationsWorkspaceProps {
   selectedHotelId: string;
   hotels: HotelRecord[];
   activeRole?: string | null;
+  operationalDate?: string;
   refreshSignal?: number;
   onRefreshParent?: () => void;
   onNavigateTab?: (tab: string) => void;
+  externalCreateTrigger?: number;
+  externalInspectId?: string | null;
+  onClearExternalInspect?: () => void;
 }
-
-const formatInr = (val: number | undefined | null) =>
-  `₹${Number(val || 0).toLocaleString('en-IN')}`;
-
-const formatDateShort = (iso?: string | null) => {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-};
 
 export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProps> = ({
   selectedHotelId,
   hotels,
   activeRole,
+  operationalDate,
   refreshSignal = 0,
   onRefreshParent,
   onNavigateTab,
+  externalCreateTrigger = 0,
+  externalInspectId = null,
+  onClearExternalInspect,
 }) => {
   const canMutateOps = canManageHospitalityOperations(activeRole);
   const canDelete = canDeleteHospitalityReservations(activeRole);
@@ -77,23 +97,27 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
   const [opsDash, setOpsDash] = useState<OperationsDashboardSummary | null>(null);
   const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [rooms, setRooms] = useState<HotelRoomRecord[]>([]);
-  const [categories, setCategories] = useState<RoomCategoryRecord[]>([]);
+  const [maintenance, setMaintenance] = useState<MaintenanceRequestRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [stageFilter, setStageFilter] = useState('ALL');
-  const hasLoadedOnceRef = React.useRef(false);
+  const hasLoadedOnceRef = useRef(false);
+  const reqSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(searchTerm.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [searchTerm]);
 
-  // Modals State
+  // Modals / Drawers State
   const [createOpen, setCreateOpen] = useState(false);
+  const [detailTarget, setDetailTarget] = useState<ReservationRecord | null>(null);
   const [editingRes, setEditingRes] = useState<ReservationRecord | null>(null);
   const [checkInTarget, setCheckInTarget] = useState<ReservationRecord | null>(null);
   const [assignRoomTarget, setAssignRoomTarget] = useState<ReservationRecord | null>(null);
@@ -101,24 +125,12 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
   const [deleteTarget, setDeleteTarget] = useState<ReservationRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Create Reservation Form
-  const [newForm, setNewForm] = useState({
-    hotelId: '',
-    guestName: '',
-    guestEmail: '',
-    guestPhone: '',
-    checkIn: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
-    checkOut: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10),
-    roomType: '',
-    roomsCount: '1',
-    adults: '2',
-    children: '0',
-    mealPlan: 'MAP',
-    contractRate: '',
-    totalAmount: '',
-    specialRequests: '',
-    dispatchEmailImmediately: true,
-  });
+  // Trigger create wizard from top nav quick action
+  useEffect(() => {
+    if (externalCreateTrigger > 0 && canMutateOps) {
+      setCreateOpen(true);
+    }
+  }, [externalCreateTrigger, canMutateOps]);
 
   // Check-In Form
   const [checkInForm, setCheckInForm] = useState({
@@ -153,103 +165,102 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
   });
 
   const loadWorkspaceData = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeqRef.current;
+
     if (!hasLoadedOnceRef.current) setIsLoading(true);
     setError(null);
     try {
-      const [kpiData, dashData, resList, roomList] = await Promise.all([
-        hospitalityApi.getKpiSummary(selectedHotelId),
-        hospitalityApi.getOperationsDashboard(selectedHotelId),
-        hospitalityApi.getReservations({
-          hotelId: selectedHotelId,
-          status: statusFilter,
-          confirmationStage: stageFilter,
-          search: debouncedSearch || undefined,
-        }),
-        hospitalityApi.getRooms(selectedHotelId),
+      const [kpiData, dashData, resList, roomList, maintList] = await Promise.all([
+        hospitalityApi.getKpiSummary(selectedHotelId, controller.signal),
+        hospitalityApi.getOperationsDashboard(selectedHotelId, controller.signal),
+        hospitalityApi.getReservations(
+          {
+            hotelId: selectedHotelId,
+            status: statusFilter,
+            confirmationStage: stageFilter,
+            search: debouncedSearch || undefined,
+          },
+          controller.signal
+        ),
+        hospitalityApi.getRooms(selectedHotelId, controller.signal),
+        hospitalityApi.getMaintenanceRequests(selectedHotelId, controller.signal).catch(() => []),
       ]);
+      if (seq !== reqSeqRef.current) return;
       setKpis(kpiData);
       setOpsDash(dashData);
       setReservations(Array.isArray(resList) ? resList : []);
       setRooms(Array.isArray(roomList) ? roomList : []);
+      setMaintenance(Array.isArray(maintList) ? maintList : []);
+      setSyncedAt(new Date().toISOString());
       hasLoadedOnceRef.current = true;
     } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'AbortError' || seq !== reqSeqRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to load live hospitality operations data.');
     } finally {
-      setIsLoading(false);
+      if (seq === reqSeqRef.current) setIsLoading(false);
     }
   }, [selectedHotelId, statusFilter, stageFilter, debouncedSearch]);
 
   useEffect(() => {
     loadWorkspaceData();
+    return () => abortRef.current?.abort();
   }, [loadWorkspaceData, refreshSignal]);
 
-  // Load room categories for the hotel currently selected in New Reservation modal
-  const targetHotel = newForm.hotelId || (selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '');
+  // Open detail drawer if global search triggered an inspection
   useEffect(() => {
-    if (!targetHotel) return;
-    let current = true;
-    setCategories([]);
-    hospitalityApi
-      .getCategories(targetHotel)
-      .then((cats) => {
-        const list = Array.isArray(cats) ? cats : [];
-        if (current) setCategories(list);
-      })
-      .catch(() => { /* The free-text field remains available. */ });
-    return () => { current = false; };
-  }, [targetHotel]);
+    if (!externalInspectId) return;
+    const found = reservations.find((r) => r.id === externalInspectId);
+    if (found) {
+      setDetailTarget(found);
+      onClearExternalInspect?.();
+    }
+  }, [externalInspectId, reservations, onClearExternalInspect]);
 
-  const openCreateModal = () => {
-    const defaultHotelId = selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '';
-    setNewForm((prev) => ({
-      ...prev,
-      hotelId: defaultHotelId,
-      guestName: '',
-      guestEmail: '',
-      guestPhone: '',
-      roomType: '',
-      contractRate: '',
-      totalAmount: '',
-      specialRequests: '',
-    }));
-    setCreateOpen(true);
+  const activeDateIso = operationalDate || getIstTodayIso();
+  const activeHoldsCount = useMemo(
+    () => reservations.filter((r) => r.status === 'Hold').length,
+    [reservations]
+  );
+  const arrivalsOnDate = useMemo(
+    () =>
+      reservations.filter(
+        (r) => toIstDateKey(r.checkIn) === activeDateIso && !['Cancelled', 'Rejected'].includes(r.status)
+      ).length,
+    [reservations, activeDateIso]
+  );
+  const departuresOnDate = useMemo(
+    () =>
+      reservations.filter(
+        (r) => toIstDateKey(r.checkOut) === activeDateIso && !['Cancelled', 'Rejected'].includes(r.status)
+      ).length,
+    [reservations, activeDateIso]
+  );
+
+  const priorityQueue = useMemo(
+    () => buildPriorityQueue({ reservations, rooms, maintenance }),
+    [reservations, rooms, maintenance]
+  );
+
+  const openCheckInDialog = (res: ReservationRecord) => {
+    const available = getEligibleRoomsForStay(rooms, res, true);
+    const primary = available.find((room) => room.roomNumber === res.assignedRoomNumber) || available[0];
+    setCheckInTarget(res);
+    setCheckInForm({
+      assignedRoomNumber: primary?.roomNumber || '',
+      additionalRooms: rooms.some((room) => room.hotelId === res.hotelId)
+        ? Array.from({ length: Math.max(0, res.roomsCount - 1) }, () => '')
+        : [],
+      guestIdType: res.guestIdType || 'Passport / Aadhaar',
+      guestIdNumber: res.guestIdNumber || '',
+    });
   };
 
-  const handleCreateReservation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newForm.hotelId || !newForm.guestName.trim()) {
-      toast.error('Please select a property and enter guest name.');
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const created = await hospitalityApi.createReservation({
-        hotelId: newForm.hotelId,
-        guestName: newForm.guestName.trim(),
-        guestEmail: newForm.guestEmail.trim() || undefined,
-        guestPhone: newForm.guestPhone.trim() || undefined,
-        checkIn: newForm.checkIn,
-        checkOut: newForm.checkOut,
-        roomType: newForm.roomType.trim() || 'Standard',
-        roomsCount: Number(newForm.roomsCount) || 1,
-        adults: Number(newForm.adults) || 2,
-        children: Number(newForm.children) || 0,
-        mealPlan: newForm.mealPlan,
-        contractRate: Number(newForm.contractRate) || 0,
-        totalAmount: Number(newForm.totalAmount) || 0,
-        specialRequests: newForm.specialRequests.trim() || undefined,
-        dispatchEmailImmediately: newForm.dispatchEmailImmediately,
-      });
-      const notify = created.deliveryMessage && !created.receptionEmailSent ? toast.warning : toast.success;
-      notify('Reservation created.', { description: created.deliveryMessage });
-      setCreateOpen(false);
-      await loadWorkspaceData();
-      onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to create reservation.');
-    } finally {
-      setSubmitting(false);
-    }
+  const openAssignDialog = (res: ReservationRecord) => {
+    setAssignRoomTarget(res);
+    setAssignRoomNumber(res.status === 'Checked-In' ? '' : res.assignedRoomNumber || '');
   };
 
   const openEditModal = (res: ReservationRecord) => {
@@ -266,6 +277,25 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       totalAmount: String(res.totalAmount ?? 0),
       specialRequests: res.specialRequests || '',
     });
+  };
+
+  const handlePriorityAction = (item: PriorityQueueItem) => {
+    if (item.reservationId) {
+      const target = reservations.find((r) => r.id === item.reservationId);
+      if (target) {
+        if (item.category === 'MISSING_ROOM' && canMutateOps) {
+          openAssignDialog(target);
+          return;
+        }
+        if (item.category === 'APPROACHING_ARRIVAL' && target.status === 'Confirmed' && canMutateOps) {
+          openCheckInDialog(target);
+          return;
+        }
+        setDetailTarget(target);
+        return;
+      }
+    }
+    onNavigateTab?.(item.targetTab);
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -289,8 +319,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       setEditingRes(null);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to update reservation.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update reservation.');
     } finally {
       setSubmitting(false);
     }
@@ -304,7 +334,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       await hospitalityApi.checkInGuest(checkInTarget.id, {
         assignedRoomNumber: checkInForm.assignedRoomNumber.trim() || undefined,
         assignedRoomNumbers: checkInForm.additionalRooms.length
-          ? [checkInForm.assignedRoomNumber, ...checkInForm.additionalRooms] : undefined,
+          ? [checkInForm.assignedRoomNumber, ...checkInForm.additionalRooms]
+          : undefined,
         guestIdType: checkInForm.guestIdType.trim() || undefined,
         guestIdNumber: checkInForm.guestIdNumber.trim() || undefined,
       });
@@ -312,8 +343,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       setCheckInTarget(null);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Check-in failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Check-in failed.');
     } finally {
       setSubmitting(false);
     }
@@ -325,8 +356,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       toast.success(`${res.guestName} checked out & housekeeping turnover task created.`);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Check-out failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Check-out failed.');
     }
   };
 
@@ -340,8 +371,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       setAssignRoomTarget(null);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Room assignment failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Room assignment failed.');
     } finally {
       setSubmitting(false);
     }
@@ -349,7 +380,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
   const handleConfirm = async (res: ReservationRecord) => {
     try {
-      if (res.idempotencyKey?.startsWith('marketplace:')) {
+      if (isMarketplaceReservation(res)) {
         onNavigateTab?.('reception');
         toast.info(`Enter the hotel reference and room details for ${res.guestName} in reception.`);
         return;
@@ -358,8 +389,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       if (result.status === 'Confirmed') toast.success(`Confirmed ${res.guestName}'s reservation.`);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to confirm reservation.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to confirm reservation.');
     }
   };
 
@@ -374,8 +405,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       notify(delivery.message);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Voucher dispatch failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Voucher dispatch failed.');
     }
   };
 
@@ -392,8 +423,8 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       setOverrideTarget(null);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Override failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Override failed.');
     } finally {
       setSubmitting(false);
     }
@@ -408,196 +439,237 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       setDeleteTarget(null);
       await loadWorkspaceData();
       onRefreshParent?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to delete reservation.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete reservation.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const statusBadgeClass = (status?: string) => {
-    const s = (status || '').toLowerCase();
-    if (s === 'confirmed' || s === 'checked-in') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
-    if (s === 'checked-out') return 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30';
-    if (s === 'cancelled' || s === 'rejected') return 'bg-destructive/15 text-destructive border-destructive/30';
-    return 'bg-[#C68B3C]/15 text-amber-800 dark:text-amber-300 border-[#C68B3C]/30';
-  };
-
-  const targetHotelRooms = (stay: ReservationRecord, checkIn = false) => {
-    const category = (name?: string) => name?.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'STANDARD';
-    const needed = category(stay.roomType);
-    return rooms.filter(room =>
-      room.hotelId === stay.hotelId && room.status === 'AVAILABLE' &&
-      !['UNDER_MAINTENANCE', 'OUT_OF_SERVICE', 'OCCUPIED'].includes(room.operationalStatus || '') &&
-      (room.currentReservationId === stay.id || (!room.currentReservationId && room.operationalStatus !== 'RESERVED')) &&
-      (!(checkIn || stay.status === 'Checked-In') || (['CLEAN', 'INSPECTED'].includes(room.housekeeping) && room.operationalStatus !== 'AVAILABLE_DIRTY')) &&
-      (!stay.idempotencyKey?.startsWith('marketplace:') || needed === 'STANDARD' || category(room.category?.name) === needed)
-    );
-  };
-  const cleanRooms = checkInTarget ? targetHotelRooms(checkInTarget, true) : [];
-  const assignableRooms = assignRoomTarget ? targetHotelRooms(assignRoomTarget) : [];
-  const trackingRooms = checkInTarget && rooms.some(room => room.hotelId === checkInTarget.hotelId);
+  const cleanRooms = checkInTarget ? getEligibleRoomsForStay(rooms, checkInTarget, true) : [];
+  const assignableRooms = assignRoomTarget ? getEligibleRoomsForStay(rooms, assignRoomTarget) : [];
+  const trackingRooms = Boolean(checkInTarget && rooms.some((room) => room.hotelId === checkInTarget.hotelId));
+  const selectedHotel = hotels.find((h) => h.id === selectedHotelId) || null;
+  const dirtyRoomsCount = opsDash?.housekeeping?.dirty ?? rooms.filter((r) => r.housekeeping === 'DIRTY').length;
+  const maintenanceCount = opsDash?.maintenanceRooms ?? maintenance.filter((m) => m.status !== 'RESOLVED').length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/40 bg-destructive/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-destructive"
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-5 w-5 shrink-0" />
-            <span>{error}</span>
-          </div>
-          <Button size="sm" variant="outline" onClick={loadWorkspaceData} className="gap-1.5">
-            <RefreshCw className="h-3.5 w-3.5" /> Retry Live Fetch
-          </Button>
-        </div>
+        <SectionErrorBanner
+          message={error}
+          onRetry={loadWorkspaceData}
+          preservedData={hasLoadedOnceRef.current}
+        />
       )}
 
-      {/* Top Action Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 min-h-[56px]">
+      {/* Workspace Heading & Quick Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold tracking-tight">Operations Dashboard &amp; Live Reservations</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Real-time database KPIs, front-desk check-in/out orchestration, and CRS dispatch monitoring.
-          </p>
+          <h2 className="ws-display text-xl font-semibold tracking-tight text-[var(--ws-ink)]">
+            Operations Dashboard &amp; Daily Front Office
+          </h2>
+          <div className="flex flex-wrap items-center gap-3 mt-0.5">
+            <p className="text-xs sm:text-sm text-[var(--ws-ink-muted)]">
+              Live occupancy, arrivals, departures, priority actions, and CRS dispatch orchestration.
+            </p>
+            <SectionFreshness syncedAt={syncedAt} isSyncing={isLoading} />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {onNavigateTab && (
-            <Button variant="outline" size="sm" onClick={() => onNavigateTab('reception')}>
-              Open Reception Queue
-            </Button>
+            <>
+              <Button variant="outline" size="sm" onClick={() => onNavigateTab('reservations')} className="h-9 rounded-xl text-xs">
+                Room Calendar
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => onNavigateTab('reception')} className="h-9 rounded-xl text-xs">
+                Open Reception Queue
+              </Button>
+            </>
           )}
           {canMutateOps && (
-            <Button size="sm" onClick={openCreateModal} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white">
-              <Plus className="h-4 w-4" /> New Reservation
+            <Button
+              size="sm"
+              onClick={() => setCreateOpen(true)}
+              className="h-9 rounded-xl text-xs gap-1.5 bg-[var(--ws-pine)] hover:bg-[var(--ws-pine-hover)] text-[var(--ws-on-pine)] font-semibold"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" /> New Reservation
             </Button>
           )}
         </div>
       </div>
 
-      {/* Live DB KPI Grid — Matched skeletons eliminate misleading 0s during initial fetch */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
-        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
-          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Total Stays</span>
-            <CalendarCheck className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-accent-ink)' }} aria-hidden="true" />
-          </div>
-          {isLoading && !kpis ? (
-            <div className="ws-skeleton h-8 w-16 my-0.5" aria-hidden="true" />
-          ) : (
-            <p className="ws-display text-2xl font-semibold ws-num">{kpis?.totalReservations ?? 0}</p>
-          )}
-          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
-            {isLoading && !kpis ? 'Loading…' : `${kpis?.upcomingCheckIns ?? 0} arrivals in 48h`}
-          </p>
-        </div>
-
-        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
-          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Pending Hotel</span>
-            <Clock className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-gold-ink)' }} aria-hidden="true" />
-          </div>
-          {isLoading && !kpis ? (
-            <div className="ws-skeleton h-8 w-16 my-0.5" aria-hidden="true" />
-          ) : (
-            <p className="ws-display text-2xl font-semibold ws-num">{kpis?.pendingHotelResponses ?? 0}</p>
-          )}
-          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
-            {isLoading && !kpis ? 'Loading…' : `${kpis?.alternativeOffered ?? 0} alternatives`}
-          </p>
-        </div>
-
-        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
-          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Confirmed / In</span>
-            <CheckCircle2 className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-ok-ink)' }} aria-hidden="true" />
-          </div>
-          {isLoading && !kpis ? (
-            <div className="ws-skeleton h-8 w-20 my-0.5" aria-hidden="true" />
-          ) : (
-            <p className="ws-display text-2xl font-semibold ws-num">
-              {(kpis?.hotelConfirmed ?? 0)} / {(kpis?.guestCheckedIn ?? 0)}
-            </p>
-          )}
-          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
-            {isLoading && !kpis ? 'Loading…' : `${kpis?.todayCheckOuts ?? 0} check-outs today`}
-          </p>
-        </div>
-
-        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
-          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
+      {/* Compact Actionable KPI Strip — Only server-supported metrics */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.('accommodations')}
+          className="hosp-kpi hosp-kpi-btn p-3.5 text-left space-y-1"
+        >
+          <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)]">
             <span>Occupancy</span>
-            <BedDouble className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-info-ink)' }} aria-hidden="true" />
+            <BedDouble className="h-3.5 w-3.5 text-[var(--ws-accent-ink)]" aria-hidden="true" />
           </div>
           {isLoading && !opsDash ? (
-            <div className="ws-skeleton h-8 w-16 my-0.5" aria-hidden="true" />
+            <div className="ws-skeleton h-7 w-14" />
           ) : (
-            <p className="ws-display text-2xl font-semibold ws-num">{opsDash?.occupancyRate ?? 0}%</p>
+            <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">{opsDash?.occupancyRate ?? 0}%</p>
           )}
-          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
-            {isLoading && !opsDash ? 'Loading…' : `${opsDash?.occupiedRooms ?? 0} / ${opsDash?.totalRooms ?? 0} occupied`}
+          <p className="text-[11px] ws-num text-[var(--ws-ink-muted)]">
+            {opsDash ? `${opsDash.occupiedRooms} occ · ${opsDash.availableRooms} avail` : 'Loading…'}
           </p>
-        </div>
+        </button>
 
-        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
-          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Gross Volume</span>
-            <IndianRupee className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-ok-ink)' }} aria-hidden="true" />
+        <div className="hosp-kpi p-3.5 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)]">
+            <span>Arrivals / Dep.</span>
+            <span className="inline-flex items-center gap-0.5 text-[var(--ws-ok-ink)]">
+              <ArrowDownLeft className="h-3 w-3" aria-hidden="true" />
+              <ArrowUpRight className="h-3 w-3 text-[var(--ws-gold-ink)]" aria-hidden="true" />
+            </span>
           </div>
           {isLoading && !kpis ? (
-            <div className="ws-skeleton h-8 w-24 my-0.5" aria-hidden="true" />
+            <div className="ws-skeleton h-7 w-16" />
           ) : (
-            <p className="ws-display text-xl sm:text-2xl font-semibold truncate ws-num">{formatInr(kpis?.totalRevenue)}</p>
-          )}
-          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
-            {isLoading && !kpis ? 'Loading…' : `${kpis?.guestVoucherDispatched ?? 0} vouchers sent`}
-          </p>
-        </div>
-
-        <div className="ws-card p-4 space-y-1.5 min-h-[112px]">
-          <div className="flex items-center justify-between gap-2 text-xs" style={{ color: 'var(--ws-ink-muted)' }}>
-            <span>Hotel Dues</span>
-            <Sparkles className="h-4 w-4 shrink-0" style={{ color: 'var(--ws-gold-ink)' }} aria-hidden="true" />
-          </div>
-          {isLoading && !kpis ? (
-            <div className="ws-skeleton h-8 w-24 my-0.5" aria-hidden="true" />
-          ) : (
-            <p className="ws-display text-xl sm:text-2xl font-semibold truncate ws-num">
-              {formatInr(kpis?.outstandingHotelPayments)}
+            <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">
+              {arrivalsOnDate} / {departuresOnDate}
             </p>
           )}
-          <p className="text-[11px] ws-num" style={{ color: 'var(--ws-ink-muted)' }}>
-            {isLoading && !kpis
-              ? 'Loading…'
-              : canSeeFinance
-                ? 'Ledger synced'
-                : `${opsDash?.housekeeping?.dirty ?? 0} dirty rooms`}
+          <p className="text-[11px] ws-num text-[var(--ws-ink-muted)]">
+            {formatIstDate(activeDateIso, { day: '2-digit', month: 'short' })} IST
           </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.('reception')}
+          className="hosp-kpi hosp-kpi-btn p-3.5 text-left space-y-1"
+        >
+          <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)]">
+            <span>Pending CRS</span>
+            <Clock className="h-3.5 w-3.5 text-[var(--ws-gold-ink)]" aria-hidden="true" />
+          </div>
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-7 w-12" />
+          ) : (
+            <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">
+              {kpis?.pendingHotelResponses ?? 0}
+            </p>
+          )}
+          <p className="text-[11px] ws-num text-[var(--ws-ink-muted)]">
+            {kpis ? `${kpis.alternativeOffered ?? 0} alternatives · ${activeHoldsCount} holds` : 'Loading…'}
+          </p>
+        </button>
+
+        <div className="hosp-kpi p-3.5 space-y-1">
+          <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)]">
+            <span>Confirmed / In</span>
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ws-ok-ink)]" aria-hidden="true" />
+          </div>
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-7 w-16" />
+          ) : (
+            <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">
+              {kpis?.hotelConfirmed ?? 0} / {kpis?.guestCheckedIn ?? 0}
+            </p>
+          )}
+          <p className="text-[11px] ws-num text-[var(--ws-ink-muted)]">
+            {kpis ? `${kpis.totalReservations} total stays` : 'Loading…'}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.('housekeeping')}
+          className="hosp-kpi hosp-kpi-btn p-3.5 text-left space-y-1"
+        >
+          <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)]">
+            <span>Dirty / Maint.</span>
+            <span className="inline-flex items-center gap-1">
+              <Sparkles className="h-3 w-3 text-[var(--ws-gold-ink)]" aria-hidden="true" />
+              <Wrench className="h-3 w-3 text-[var(--ws-err-ink)]" aria-hidden="true" />
+            </span>
+          </div>
+          {isLoading && !opsDash ? (
+            <div className="ws-skeleton h-7 w-14" />
+          ) : (
+            <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">
+              {dirtyRoomsCount} / {maintenanceCount}
+            </p>
+          )}
+          <p className="text-[11px] text-[var(--ws-ink-muted)]">Rooms needing action</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab?.(canSeeFinance ? 'settlement' : 'revenue')}
+          className="hosp-kpi hosp-kpi-btn p-3.5 text-left space-y-1"
+        >
+          <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)]">
+            <span>{canSeeFinance ? 'Hotel Dues' : 'Gross Volume'}</span>
+            {canSeeFinance ? (
+              <IndianRupee className="h-3.5 w-3.5 text-[var(--ws-gold-ink)]" aria-hidden="true" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 text-[var(--ws-ink-muted)]" aria-hidden="true" />
+            )}
+          </div>
+          {isLoading && !kpis ? (
+            <div className="ws-skeleton h-7 w-20" />
+          ) : (
+            <p className="ws-display text-xl sm:text-2xl font-semibold truncate ws-num text-[var(--ws-ink)]">
+              {canSeeFinance ? formatInr(kpis?.outstandingHotelPayments) : formatInr(kpis?.totalRevenue)}
+            </p>
+          )}
+          <p className="text-[11px] ws-num text-[var(--ws-ink-muted)] truncate">
+            {canSeeFinance
+              ? `Gross ${formatInr(kpis?.totalRevenue)}`
+              : `${kpis?.guestVoucherDispatched ?? 0} vouchers sent`}
+          </p>
+        </button>
+      </div>
+
+      {/* Priority Queue + Kashmir Arrival Readiness Side-by-Side */}
+      <div className="grid xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-7">
+          <OperationalPriorityQueue
+            items={priorityQueue}
+            loading={isLoading && !hasLoadedOnceRef.current}
+            onAction={handlePriorityAction}
+          />
+        </div>
+        <div className="xl:col-span-5">
+          <GuestArrivalReadinessPanel
+            latestLog={opsDash?.winterOps || null}
+            rooms={rooms}
+            propertyName={selectedHotel?.name}
+            compact
+            onOpenWinterOps={() => onNavigateTab?.('winter-ops')}
+            className="h-full flex flex-col justify-between"
+          />
         </div>
       </div>
 
       {/* Filters & Search */}
-      <div className="rounded-2xl border border-border bg-card p-4 flex flex-wrap items-center gap-3">
+      <div className="hosp-panel p-3.5 flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-[var(--ws-ink-muted)] absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <Input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search guest, CRS ref, phone, room type..."
-            className="pl-9 h-9"
+            placeholder="Search guest, CRS ref, phone, room type…"
+            className="pl-9 h-9 rounded-xl bg-[var(--ws-bg)] border-[var(--ws-border-strong)]"
           />
         </div>
         <select
           aria-label="Filter by reservation status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
+          className="h-9 rounded-xl border border-[var(--ws-border-strong)] bg-[var(--ws-bg)] px-3 text-xs sm:text-sm"
         >
           <option value="ALL">All Statuses</option>
           <option value="Pending">Pending</option>
           <option value="Sent">Sent</option>
+          <option value="Hold">Hold</option>
           <option value="Confirmed">Confirmed</option>
           <option value="Checked-In">Checked-In</option>
           <option value="Checked-Out">Checked-Out</option>
@@ -608,7 +680,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
           aria-label="Filter by confirmation stage"
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
-          className="h-9 rounded-lg border border-input bg-background px-3 text-sm"
+          className="h-9 rounded-xl border border-[var(--ws-border-strong)] bg-[var(--ws-bg)] px-3 text-xs sm:text-sm"
         >
           <option value="ALL">All CRS Stages</option>
           <option value="PENDING_RESPONSE">Pending Response</option>
@@ -619,101 +691,104 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         </select>
       </div>
 
-      {/* Reservations List */}
-      <div className="rounded-2xl border border-border bg-card overflow-hidden min-h-[540px]">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left lg:table-fixed">
-            <thead className="bg-muted/60 text-xs uppercase text-muted-foreground border-b border-border">
+      {/* Reservations Table (Preserves exact E2E row semantics & buttons) */}
+      <div className="hosp-panel overflow-hidden">
+        <div className="overflow-x-auto hosp-scroll-thin max-h-[680px]">
+          <table className="w-full text-sm text-left lg:table-fixed hosp-table">
+            <thead>
               <tr>
                 <th className="py-3 px-4 lg:w-[19%]">Guest &amp; Reference</th>
-                <th className="py-3 px-4 lg:w-[20%]">Property &amp; Room</th>
+                <th className="py-3 px-4 lg:w-[19%]">Property &amp; Room</th>
                 <th className="py-3 px-4 lg:w-[13%]">Dates &amp; Pax</th>
                 <th className="py-3 px-4 lg:w-[13%]">Commercials</th>
                 <th className="py-3 px-4 lg:w-[15%]">CRS &amp; Status</th>
-                <th className="py-3 px-4 text-right lg:w-[20%]">Actions</th>
+                <th className="py-3 px-4 text-right lg:w-[21%]">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
-              {isLoading ? (
+            <tbody className="divide-y divide-[var(--ws-border)]">
+              {isLoading && !hasLoadedOnceRef.current ? (
                 Array.from({ length: 4 }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`} className="animate-pulse">
+                  <tr key={`skeleton-${idx}`}>
                     {Array.from({ length: 6 }).map((__, cellIdx) => (
                       <td key={`cell-${idx}-${cellIdx}`} className="py-3.5 px-4 align-top">
-                        <div className="h-[68px] rounded-lg bg-muted/60 w-full" />
+                        <div className="ws-skeleton h-[58px] w-full" />
                       </td>
                     ))}
                   </tr>
                 ))
               ) : reservations.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-24 text-center text-muted-foreground">
+                  <td colSpan={6} className="py-16 text-center text-[var(--ws-ink-muted)] text-sm">
+                    <CalendarCheck className="h-7 w-7 mx-auto mb-2 opacity-40" aria-hidden="true" />
                     No reservations match the current filter.
                   </td>
                 </tr>
               ) : (
                 reservations.map((res) => (
-                  <tr key={res.id} className="hover:bg-muted/30 transition-colors">
+                  <tr key={res.id}>
                     <td className="py-3.5 px-4 align-top">
-                      <div className="font-semibold text-foreground flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setDetailTarget(res)}
+                        className="font-semibold text-[var(--ws-ink)] hover:text-[var(--ws-accent-ink)] text-left flex items-center gap-1.5 flex-wrap"
+                      >
                         <span>{res.guestName}</span>
                         {res.hasConflict && (
                           <Badge variant="destructive" className="text-[10px]">
                             Overlap
                           </Badge>
                         )}
-                      </div>
-                      <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                      </button>
+                      <p className="text-xs font-mono text-[var(--ws-ink-muted)] mt-0.5">
                         {res.bookingReference || res.id.slice(0, 8)}
                       </p>
                       {res.guestPhone && (
-                        <p className="text-xs text-muted-foreground">{res.guestPhone}</p>
+                        <p className="text-xs text-[var(--ws-ink-muted)]">{res.guestPhone}</p>
                       )}
-                      {(res.agentName || res.travelAgent || (res as { inquiry?: { agent?: { name?: string } } }).inquiry?.agent?.name) && (
+                      {(res.travelAgent || res.agentName) && (
                         <Badge variant="outline" className="mt-1 text-[10px] font-medium">
-                          Agent: {res.travelAgent || res.agentName || (res as { inquiry?: { agent?: { name?: string } } }).inquiry?.agent?.name}
+                          Agent: {res.travelAgent || res.agentName}
                         </Badge>
                       )}
                     </td>
 
                     <td className="py-3.5 px-4 align-top">
-                      <p className="font-medium text-foreground">{res.hotel?.name || 'Property'}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="font-medium text-[var(--ws-ink)]">{res.hotel?.name || 'Property'}</p>
+                      <p className="text-xs text-[var(--ws-ink-muted)]">
                         {res.roomType} • {res.roomsCount || 1} rm ({res.mealPlan || 'EP'})
                       </p>
                       {res.assignedRoomNumber && (
-                        <Badge variant="outline" className="mt-1 text-[10px]">
+                        <Badge variant="outline" className="mt-1 text-[10px] font-mono">
                           {res.status === 'Checked-In' && res.roomsCount > 1
-                            ? `Rooms ${rooms.filter(room => room.currentReservationId === res.id).map(room => room.roomNumber).join(', ') || res.assignedRoomNumber}`
+                            ? `Rooms ${rooms.filter((room) => room.currentReservationId === res.id).map((room) => room.roomNumber).join(', ') || res.assignedRoomNumber}`
                             : `Room ${res.assignedRoomNumber}`}
                         </Badge>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-4 align-top text-xs">
-                      <p className="font-medium">{formatDateShort(res.checkIn)}</p>
-                      <p className="text-muted-foreground">to {formatDateShort(res.checkOut)}</p>
-                      <p className="text-muted-foreground mt-0.5">
+                    <td className="py-3.5 px-4 align-top text-xs ws-num">
+                      <p className="font-medium text-[var(--ws-ink)]">{formatIstDate(res.checkIn)}</p>
+                      <p className="text-[var(--ws-ink-muted)]">to {formatIstDate(res.checkOut)}</p>
+                      <p className="text-[var(--ws-ink-muted)] mt-0.5">
                         {res.adults || 2}A {res.children ? `+ ${res.children}C` : ''}
                       </p>
                     </td>
 
-                    <td className="py-3.5 px-4 align-top text-xs">
-                      <p className="font-semibold text-foreground">{formatInr(res.totalAmount)}</p>
-                      <p className="text-muted-foreground">Dues: {formatInr(res.hotelDues)}</p>
+                    <td className="py-3.5 px-4 align-top text-xs ws-num">
+                      <p className="font-semibold text-[var(--ws-ink)]">{formatInr(res.totalAmount)}</p>
+                      <p className="text-[var(--ws-ink-muted)]">Dues: {formatInr(res.hotelDues)}</p>
                       <Badge variant="outline" className="mt-1 text-[10px]">
                         {res.paymentStatus || 'Unpaid'}
                       </Badge>
                     </td>
 
                     <td className="py-3.5 px-4 align-top space-y-1">
-                      <Badge className={`border text-[11px] ${statusBadgeClass(res.status)}`}>
-                        {res.status}
-                      </Badge>
-                      <p className="text-[11px] text-muted-foreground">
-                        {res.confirmationStage || 'PENDING_RESPONSE'}
+                      <HospStatusPill label={res.status} tone={getReservationStatusTone(res.status)} />
+                      <p className="text-[11px] text-[var(--ws-ink-muted)]">
+                        {getConfirmationStageLabel(res.confirmationStage)}
                       </p>
                       {res.hotelConfirmationNumber && (
-                        <p className="text-[11px] font-mono text-[var(--dds-status-success)]">
+                        <p className="text-[11px] font-mono text-[var(--ws-ok-ink)]">
                           CRS: {res.hotelConfirmationNumber}
                         </p>
                       )}
@@ -728,7 +803,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                               variant="outline"
                               onClick={() => openEditModal(res)}
                               title="Edit Reservation"
-                              className="h-7 px-2 text-xs gap-1"
+                              className="h-7 px-2 text-xs gap-1 rounded-lg"
                             >
                               <Pencil className="h-3 w-3" /> Edit
                             </Button>
@@ -738,7 +813,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleConfirm(res)}
-                                className="h-7 px-2 text-xs gap-1 text-emerald-600"
+                                className="h-7 px-2 text-xs gap-1 rounded-lg text-[var(--ws-ok-ink)]"
                               >
                                 <CheckCircle2 className="h-3 w-3" /> Confirm
                               </Button>
@@ -747,34 +822,22 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                             <Button
                               size="sm"
                               variant="outline"
-                              disabled={!['Pending', 'Sent', 'Hold', 'Confirmed', 'Checked-In'].includes(res.status) ||
-                                (res.idempotencyKey?.startsWith('marketplace:') && !['Confirmed', 'Checked-In'].includes(res.status))}
-                              onClick={() => {
-                                setAssignRoomTarget(res);
-                                setAssignRoomNumber(res.status === 'Checked-In' ? '' : res.assignedRoomNumber || '');
-                              }}
-                              className="h-7 px-2 text-xs gap-1"
+                              disabled={
+                                !['Pending', 'Sent', 'Hold', 'Confirmed', 'Checked-In'].includes(res.status) ||
+                                (isMarketplaceReservation(res) && !['Confirmed', 'Checked-In'].includes(res.status))
+                              }
+                              onClick={() => openAssignDialog(res)}
+                              className="h-7 px-2 text-xs gap-1 rounded-lg"
                             >
                               <DoorOpen className="h-3 w-3" /> Room
                             </Button>
 
-                            {(res.status === 'Confirmed' || (!res.idempotencyKey?.startsWith('marketplace:') && ['Pending', 'Sent', 'Hold'].includes(res.status))) && (
+                            {(res.status === 'Confirmed' || (!isMarketplaceReservation(res) && ['Pending', 'Sent', 'Hold'].includes(res.status))) && (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => {
-                                  const available = targetHotelRooms(res, true);
-                                  const primary = available.find(room => room.roomNumber === res.assignedRoomNumber) || available[0];
-                                  setCheckInTarget(res);
-                                  setCheckInForm({
-                                    assignedRoomNumber: primary?.roomNumber || '',
-                                    additionalRooms: rooms.some(room => room.hotelId === res.hotelId)
-                                      ? Array.from({ length: Math.max(0, res.roomsCount - 1) }, () => '') : [],
-                                    guestIdType: res.guestIdType || 'Passport / Aadhaar',
-                                    guestIdNumber: res.guestIdNumber || '',
-                                  });
-                                }}
-                                className="h-7 px-2 text-xs gap-1 text-blue-600 dark:text-blue-400"
+                                onClick={() => openCheckInDialog(res)}
+                                className="h-7 px-2 text-xs gap-1 rounded-lg text-[var(--ws-info-ink)]"
                               >
                                 <LogIn className="h-3 w-3" /> Check-In
                               </Button>
@@ -785,7 +848,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleCheckOut(res)}
-                                className="h-7 px-2 text-xs gap-1 text-[var(--dds-accent-saffron-ink)]"
+                                className="h-7 px-2 text-xs gap-1 rounded-lg text-[var(--ws-gold-ink)]"
                               >
                                 <LogOutIcon className="h-3 w-3" /> Check-Out
                               </Button>
@@ -795,9 +858,9 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                               size="sm"
                               variant="outline"
                               onClick={() => handleDispatchVoucher(res)}
-                              disabled={res.idempotencyKey?.startsWith('marketplace:') && !['Confirmed', 'Checked-In', 'Checked-Out'].includes(res.status)}
+                              disabled={isMarketplaceReservation(res) && !['Confirmed', 'Checked-In', 'Checked-Out'].includes(res.status)}
                               title="Dispatch Guest Voucher"
-                              className="h-7 px-2 text-xs gap-1"
+                              className="h-7 px-2 text-xs gap-1 rounded-lg"
                             >
                               <MailCheck className="h-3 w-3" /> Voucher
                             </Button>
@@ -809,7 +872,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                             href={`/hospitality?tab=reception&token=${encodeURIComponent(res.secureToken)}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-input text-xs hover:bg-muted"
+                            className="inline-flex items-center gap-1 h-7 px-2 rounded-lg border border-input text-xs hover:bg-muted"
                             title="Open Hotel Reception Portal Link"
                           >
                             <ExternalLink className="h-3 w-3" /> Portal
@@ -823,25 +886,27 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                             onClick={() => {
                               setOverrideTarget(res);
                               setOverrideForm({
-                                newStatus: res.idempotencyKey?.startsWith('marketplace:') ? 'Cancelled' : res.status,
-                                newConfirmationStage: res.idempotencyKey?.startsWith('marketplace:') ? 'CANCELLED' : res.confirmationStage || 'PENDING_RESPONSE',
+                                newStatus: isMarketplaceReservation(res) ? 'Cancelled' : res.status,
+                                newConfirmationStage: isMarketplaceReservation(res)
+                                  ? 'CANCELLED'
+                                  : res.confirmationStage || 'PENDING_RESPONSE',
                                 reason: '',
                               });
                             }}
                             title="Managerial Override"
-                            className="h-7 px-2 text-xs gap-1 text-purple-600 dark:text-purple-400"
+                            className="h-7 px-2 text-xs gap-1 rounded-lg"
                           >
                             <ShieldAlert className="h-3 w-3" /> Override
                           </Button>
                         )}
 
-                        {canDelete && res.status !== 'Checked-In' && !res.idempotencyKey?.startsWith('marketplace:') && (
+                        {canDelete && res.status !== 'Checked-In' && !isMarketplaceReservation(res) && (
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => setDeleteTarget(res)}
                             title="Delete Reservation"
-                            className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10"
+                            className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 rounded-lg"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -856,190 +921,47 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         </div>
       </div>
 
-      {/* Create Reservation Modal */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Create Reservation &amp; Dispatch CRS Request</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreateReservation} className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Property *</label>
-                <select
-                  required
-                  value={newForm.hotelId}
-                  onChange={(e) => setNewForm((f) => ({ ...f, hotelId: e.target.value, roomType: '', contractRate: '', totalAmount: '' }))}
-                  className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-                >
-                  <option value="">Select Hotel / Houseboat</option>
-                  {hotels.map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.name} ({h.location})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Room Category</label>
-                {categories.length > 0 ? (
-                  <select
-                    value={newForm.roomType}
-                    onChange={(e) => {
-                      const chosen = categories.find((c) => c.name === e.target.value);
-                      setNewForm((f) => ({
-                        ...f,
-                        roomType: e.target.value,
-                        contractRate: chosen ? String(chosen.basePrice) : '',
-                      }));
-                    }}
-                    className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-                  >
-                    <option value="">Standard (no preference)</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name}>
-                        {c.name} ({formatInr(c.basePrice)}/night)
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <Input
-                    value={newForm.roomType}
-                    onChange={(e) => setNewForm((f) => ({ ...f, roomType: e.target.value }))}
-                    placeholder="e.g. Deluxe Room"
-                  />
-                )}
-              </div>
-            </div>
+      {/* Multi-Step Booking Modal */}
+      <MultiStepBookingModal
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        hotels={hotels}
+        initialHotelId={selectedHotelId}
+        onCreated={async () => {
+          await loadWorkspaceData();
+          onRefreshParent?.();
+        }}
+      />
 
-            <div className="grid sm:grid-cols-3 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Guest Name *</label>
-                <Input
-                  required
-                  value={newForm.guestName}
-                  onChange={(e) => setNewForm((f) => ({ ...f, guestName: e.target.value }))}
-                  placeholder="Lead guest full name"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Guest Email</label>
-                <Input
-                  type="email"
-                  value={newForm.guestEmail}
-                  onChange={(e) => setNewForm((f) => ({ ...f, guestEmail: e.target.value }))}
-                  placeholder="guest@example.com"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Guest Phone</label>
-                <Input
-                  value={newForm.guestPhone}
-                  onChange={(e) => setNewForm((f) => ({ ...f, guestPhone: e.target.value }))}
-                  placeholder="+91..."
-                />
-              </div>
-            </div>
-
-            <div className="grid sm:grid-cols-4 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Check-In *</label>
-                <Input
-                  type="date"
-                  required
-                  value={newForm.checkIn}
-                  onChange={(e) => setNewForm((f) => ({ ...f, checkIn: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Check-Out *</label>
-                <Input
-                  type="date"
-                  required
-                  value={newForm.checkOut}
-                  onChange={(e) => setNewForm((f) => ({ ...f, checkOut: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Rooms</label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={newForm.roomsCount}
-                  onChange={(e) => setNewForm((f) => ({ ...f, roomsCount: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Meal Plan</label>
-                <select
-                  value={newForm.mealPlan}
-                  onChange={(e) => setNewForm((f) => ({ ...f, mealPlan: e.target.value }))}
-                  className="w-full h-9 rounded-md border border-input bg-background px-2 text-sm"
-                >
-                  <option value="EP">EP (Room Only)</option>
-                  <option value="CP">CP (Breakfast)</option>
-                  <option value="MAP">MAP (Half Board)</option>
-                  <option value="AP">AP (Full Board)</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Wholesale Contract Rate / Night (₹)</label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={newForm.contractRate}
-                  onChange={(e) => setNewForm((f) => ({ ...f, contractRate: e.target.value }))}
-                  placeholder="0"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Client Gross Total (₹)</label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={newForm.totalAmount}
-                  onChange={(e) => setNewForm((f) => ({ ...f, totalAmount: e.target.value }))}
-                  placeholder="0"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium">Special Requests</label>
-              <Input
-                value={newForm.specialRequests}
-                onChange={(e) => setNewForm((f) => ({ ...f, specialRequests: e.target.value }))}
-                placeholder="Heating, honeymoon setup, late check-in..."
-              />
-            </div>
-
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={newForm.dispatchEmailImmediately}
-                onChange={(e) => setNewForm((f) => ({ ...f, dispatchEmailImmediately: e.target.checked }))}
-              />
-              Dispatch confirmation request email to hotel reception immediately
-            </label>
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={submitting} className="gap-1.5">
-                <Send className="h-4 w-4" /> Create Reservation
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {/* Detail Drawer */}
+      <ReservationDetailDrawer
+        reservation={detailTarget}
+        rooms={rooms}
+        open={Boolean(detailTarget)}
+        onOpenChange={(o) => !o && setDetailTarget(null)}
+        canMutate={canMutateOps}
+        onNavigateTab={onNavigateTab}
+        onEdit={(res) => {
+          setDetailTarget(null);
+          openEditModal(res);
+        }}
+        onAssignRoom={(res) => {
+          setDetailTarget(null);
+          openAssignDialog(res);
+        }}
+        onCheckIn={(res) => {
+          setDetailTarget(null);
+          openCheckInDialog(res);
+        }}
+        onCheckOut={(res) => {
+          setDetailTarget(null);
+          void handleCheckOut(res);
+        }}
+      />
 
       {/* Edit Reservation Dialog */}
       <Dialog open={Boolean(editingRes)} onOpenChange={(o) => !o && setEditingRes(null)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg rounded-2xl">
           <DialogHeader>
             <DialogTitle>Edit Reservation</DialogTitle>
           </DialogHeader>
@@ -1131,33 +1053,42 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
         </DialogContent>
       </Dialog>
 
-      {/* Check-In Dialog */}
+      {/* Check-In Dialog (Exact E2E labels preserved: Room 1 of N, Complete Check-In) */}
       <Dialog open={Boolean(checkInTarget)} onOpenChange={(o) => !o && setCheckInTarget(null)}>
-        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto rounded-2xl">
           <DialogHeader>
             <DialogTitle>Check-In Guest: {checkInTarget?.guestName}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCheckInSubmit} className="space-y-3">
-            <div className="space-y-1">
+            <div className="space-y-2">
               <p className="text-xs font-medium">Assign Physical Rooms · {checkInTarget?.roomType}</p>
               {trackingRooms ? (
                 [checkInForm.assignedRoomNumber, ...checkInForm.additionalRooms].map((number, index, selection) => (
-                  <label className="block text-xs" key={index}>
-                    Room {index + 1} of {selection.length}
+                  <label className="block text-xs space-y-1" key={index}>
+                    <span>Room {index + 1} of {selection.length}</span>
                     <select
                       required
                       value={number}
-                      onChange={e => {
+                      onChange={(e) => {
                         const chosen = e.target.value;
-                        setCheckInForm(f => index === 0 ? { ...f, assignedRoomNumber: chosen } : {
-                          ...f, additionalRooms: f.additionalRooms.map((n, i) => i === index - 1 ? chosen : n),
-                        });
+                        setCheckInForm((f) =>
+                          index === 0
+                            ? { ...f, assignedRoomNumber: chosen }
+                            : {
+                                ...f,
+                                additionalRooms: f.additionalRooms.map((n, i) => (i === index - 1 ? chosen : n)),
+                              }
+                        );
                       }}
                       className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
                     >
                       <option value="">Choose a clean room</option>
-                      {cleanRooms.map(room => (
-                        <option key={room.id} value={room.roomNumber} disabled={number !== room.roomNumber && selection.includes(room.roomNumber)}>
+                      {cleanRooms.map((room) => (
+                        <option
+                          key={room.id}
+                          value={room.roomNumber}
+                          disabled={number !== room.roomNumber && selection.includes(room.roomNumber)}
+                        >
                           Room {room.roomNumber} ({room.category?.name || room.housekeeping})
                         </option>
                       ))}
@@ -1171,8 +1102,10 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                   placeholder="Room number (e.g. 101)"
                 />
               )}
-              {trackingRooms && cleanRooms.length < checkInTarget.roomsCount && (
-                <p role="alert" className="text-sm text-destructive">Only {cleanRooms.length} of {checkInTarget.roomsCount} rooms ready. Check housekeeping and assignments.</p>
+              {trackingRooms && checkInTarget && cleanRooms.length < checkInTarget.roomsCount && (
+                <p role="alert" className="text-sm text-destructive">
+                  Only {cleanRooms.length} of {checkInTarget.roomsCount} rooms ready. Check housekeeping and assignments.
+                </p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -1196,7 +1129,10 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
               <Button type="button" variant="outline" onClick={() => setCheckInTarget(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting || Boolean(trackingRooms && cleanRooms.length < checkInTarget.roomsCount)}>
+              <Button
+                type="submit"
+                disabled={submitting || Boolean(trackingRooms && checkInTarget && cleanRooms.length < checkInTarget.roomsCount)}
+              >
                 Complete Check-In
               </Button>
             </DialogFooter>
@@ -1206,9 +1142,11 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
       {/* Assign Room Dialog */}
       <Dialog open={Boolean(assignRoomTarget)} onOpenChange={(o) => !o && setAssignRoomTarget(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Assign {assignRoomTarget && assignRoomTarget.roomsCount > 1 ? 'Primary ' : ''}Room for {assignRoomTarget?.guestName}</DialogTitle>
+            <DialogTitle>
+              Assign {assignRoomTarget && assignRoomTarget.roomsCount > 1 ? 'Primary ' : ''}Room for {assignRoomTarget?.guestName}
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAssignRoomSubmit} className="space-y-3">
             {assignableRooms.length > 0 ? (
@@ -1218,7 +1156,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 onChange={(e) => setAssignRoomNumber(e.target.value)}
                 className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
               >
-                <option value="">Choose Room...</option>
+                <option value="">Choose Room…</option>
                 {assignableRooms.map((r) => (
                   <option key={r.id} value={r.roomNumber}>
                     Room {r.roomNumber} ({r.status} • {r.housekeeping})
@@ -1226,13 +1164,18 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 ))}
               </select>
             ) : (
-              <p role="status" className="text-sm">No eligible rooms are available. Check housekeeping and property inventory.</p>
+              <p role="status" className="text-sm text-[var(--ws-ink-muted)]">
+                No eligible rooms are available. Check housekeeping and property inventory.
+              </p>
             )}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setAssignRoomTarget(null)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={submitting || !assignableRooms.some(room => room.roomNumber === assignRoomNumber)}>
+              <Button
+                type="submit"
+                disabled={submitting || !assignableRooms.some((room) => room.roomNumber === assignRoomNumber)}
+              >
                 Assign Room
               </Button>
             </DialogFooter>
@@ -1242,43 +1185,45 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
       {/* Managerial Override Dialog */}
       <Dialog open={Boolean(overrideTarget)} onOpenChange={(o) => !o && setOverrideTarget(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md rounded-2xl">
           <DialogHeader>
             <DialogTitle>Managerial Status Override</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleOverrideSubmit} className="space-y-3">
-            {overrideTarget?.idempotencyKey?.startsWith('marketplace:') ? (
-              <p className="text-sm">Cancel the hotel reservation and release its rooms. The traveller’s payment and booking will remain with operations for review.</p>
+            {overrideTarget && isMarketplaceReservation(overrideTarget) ? (
+              <p className="text-sm">
+                Cancel the hotel reservation and release its rooms. The traveller’s payment and booking will remain with operations for review.
+              </p>
             ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-medium">New Status</label>
-                <select
-                  value={overrideForm.newStatus}
-                  onChange={(e) => setOverrideForm((f) => ({ ...f, newStatus: e.target.value }))}
-                  className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-                >
-                  <option value="Pending">Pending</option>
-                  <option value="Sent">Sent</option>
-                  <option value="Hold">Hold</option>
-                  <option value="Confirmed">Confirmed</option>
-                  <option value="Cancelled">Cancelled</option>
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">New Status</label>
+                  <select
+                    value={overrideForm.newStatus}
+                    onChange={(e) => setOverrideForm((f) => ({ ...f, newStatus: e.target.value }))}
+                    className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Sent">Sent</option>
+                    <option value="Hold">Hold</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">CRS Stage</label>
+                  <select
+                    value={overrideForm.newConfirmationStage}
+                    onChange={(e) => setOverrideForm((f) => ({ ...f, newConfirmationStage: e.target.value }))}
+                    className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
+                  >
+                    <option value="PENDING_RESPONSE">PENDING_RESPONSE</option>
+                    <option value="AVAILABILITY_CONFIRMED">AVAILABILITY_CONFIRMED</option>
+                    <option value="ALTERNATIVE_OFFERED">ALTERNATIVE_OFFERED</option>
+                    <option value="HOTEL_CONFIRMED">HOTEL_CONFIRMED</option>
+                  </select>
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">CRS Stage</label>
-                <select
-                  value={overrideForm.newConfirmationStage}
-                  onChange={(e) => setOverrideForm((f) => ({ ...f, newConfirmationStage: e.target.value }))}
-                  className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-sm"
-                >
-                  <option value="PENDING_RESPONSE">PENDING_RESPONSE</option>
-                  <option value="AVAILABILITY_CONFIRMED">AVAILABILITY_CONFIRMED</option>
-                  <option value="ALTERNATIVE_OFFERED">ALTERNATIVE_OFFERED</option>
-                  <option value="HOTEL_CONFIRMED">HOTEL_CONFIRMED</option>
-                </select>
-              </div>
-            </div>
             )}
             <div className="space-y-1">
               <label className="text-xs font-medium">Mandatory Justification Reason *</label>
@@ -1286,7 +1231,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 required
                 value={overrideForm.reason}
                 onChange={(e) => setOverrideForm((f) => ({ ...f, reason: e.target.value }))}
-                placeholder="Reason for overriding workflow state..."
+                placeholder="Reason for overriding workflow state…"
               />
             </div>
             <DialogFooter>
@@ -1294,7 +1239,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
                 Cancel
               </Button>
               <Button type="submit" disabled={submitting}>
-                {overrideTarget?.idempotencyKey?.startsWith('marketplace:') ? 'Cancel hotel reservation' : 'Apply Override'}
+                {overrideTarget && isMarketplaceReservation(overrideTarget) ? 'Cancel hotel reservation' : 'Apply Override'}
               </Button>
             </DialogFooter>
           </form>
@@ -1303,12 +1248,14 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle>Delete Reservation?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Permanently remove reservation for <span className="font-semibold text-foreground">{deleteTarget?.guestName}</span> ({deleteTarget?.bookingReference || deleteTarget?.id.slice(0, 8)})? Assigned rooms will be freed.
+            Permanently remove reservation for{' '}
+            <span className="font-semibold text-foreground">{deleteTarget?.guestName}</span> (
+            {deleteTarget?.bookingReference || deleteTarget?.id.slice(0, 8)})? Assigned rooms will be freed.
           </p>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>
