@@ -17,6 +17,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { ResilientImage } from '@/components/dds/ResilientImage';
 
 export interface LiveCabMatch {
   cabId: string;
@@ -157,7 +158,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
         type="button"
         onClick={onReopen}
         data-testid="reopen-cab-popup-btn"
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-24 sm:right-6 z-40 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] border border-[#c6a66b]/50 text-[var(--dds-brand-on-primary)] shadow-[0_12px_32px_rgba(11,48,40,0.28)] transition-all active:scale-95"
+        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-3 sm:bottom-6 sm:left-6 z-40 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-[#0B332B] hover:bg-[#12483D] border border-[#C99A54]/55 text-[#FAF9F6] shadow-[0_12px_32px_rgba(11,51,43,0.32)] transition-all duration-200 active:scale-95"
       >
         <span className="relative flex h-2.5 w-2.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -174,10 +175,10 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
   return (
     <div
       data-testid="auto-cab-popup-cards"
-      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:left-6 sm:bottom-6 z-40 sm:w-[410px] max-h-[60dvh] lg:max-h-[460px] flex flex-col rounded-xl bg-[#090F0D] backdrop-blur-2xl border border-[#C68B3C]/50 shadow-[0_24px_70px_rgba(0,0,0,0.65)] text-[#FAF9F6] overflow-hidden animate-in slide-in-from-bottom-6 duration-300"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:inset-x-auto sm:left-6 sm:bottom-6 z-40 sm:w-[410px] max-h-[60dvh] lg:max-h-[460px] flex flex-col rounded-2xl bg-[#0B332B] backdrop-blur-2xl border border-[#C99A54]/45 shadow-[0_24px_70px_rgba(11,51,43,0.45)] text-[#FAF9F6] overflow-hidden animate-in slide-in-from-bottom-6 duration-300"
     >
       {/* Header */}
-      <div className="p-3.5 sm:p-4 bg-[#0F1915] border-b border-white/15 flex items-start justify-between gap-3">
+      <div className="p-3.5 sm:p-4 bg-[#08241E] border-b border-white/15 flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Badge className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-bold uppercase tracking-wider gap-1">
@@ -362,11 +363,16 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <img
-                        src={cab.image || '/images/tourist_innova.png'}
-                        alt={cab.name}
-                        className="w-16 h-12 rounded-xl object-cover bg-black/40 border border-white/10 shrink-0"
-                      />
+                      <div className="w-16 h-12 rounded-xl overflow-hidden bg-white/5 border border-white/10 shrink-0">
+                        <ResilientImage
+                          src={cab.image}
+                          alt={cab.name}
+                          category={`cab ${cab.type}`}
+                          objectFit="contain"
+                          optimizeWidth={240}
+                          imgClassName="p-1"
+                        />
+                      </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <h4 className="font-extrabold text-xs text-white truncate">{cab.name}</h4>

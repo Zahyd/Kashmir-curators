@@ -10,9 +10,9 @@
   --dds-bg-surface: #FFFFFF;
   --dds-bg-subtle: #F3F0E9;
   --dds-bg-elevated: #FFFFFF;
-  --dds-bg-dark-band: #101714;
+  --dds-bg-dark-band: #151A17;
 
-  --dds-ink-primary: #101714;
+  --dds-ink-primary: #151A17;
   --dds-ink-secondary: #34403A;
   --dds-ink-muted: #5B635E;
   --dds-ink-stone: #737B76;
@@ -22,15 +22,15 @@
   --dds-text-secondary: var(--dds-ink-secondary);
   --dds-text-muted: var(--dds-ink-muted);
 
-  --dds-brand-primary: #163D32;
-  --dds-brand-primary-hover: #0F2B23;
-  --dds-brand-primary-soft: rgba(22, 61, 50, 0.08);
+  --dds-brand-primary: #0B332B;
+  --dds-brand-primary-hover: #12483D;
+  --dds-brand-primary-soft: rgba(11, 51, 43, 0.08);
   --dds-brand-on-primary: #FAF9F6;
 
-  --dds-accent-saffron: #C68B3C;
-  --dds-accent-saffron-ink: #8F5D1B;
-  --dds-accent-saffron-soft: rgba(198, 139, 60, 0.12);
-  --dds-accent-on-saffron: #101714;
+  --dds-accent-saffron: #C99A54;
+  --dds-accent-saffron-ink: #8C6223;
+  --dds-accent-saffron-soft: rgba(201, 154, 84, 0.14);
+  --dds-accent-on-saffron: #151A17;
 
   --dds-border-subtle: rgba(16, 23, 20, 0.09);
   --dds-border-strong: rgba(16, 23, 20, 0.18);
@@ -297,4 +297,47 @@
   background-color: rgba(9, 15, 13, 0.90);
   backdrop-filter: blur(24px) saturate(160%);
   -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+@keyframes dds-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.dds-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--dds-bg-subtle);
+}
+
+.dds-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  animation: dds-shimmer 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.dark .dds-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(250, 249, 246, 0.08) 50%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dds-shimmer::after {
+    animation: none;
+  }
 }

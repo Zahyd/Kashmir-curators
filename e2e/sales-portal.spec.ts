@@ -222,7 +222,13 @@ test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
 
     await expect(claimA).toBeEnabled({ timeout: 10_000 });
     await expect(claimB).toBeEnabled({ timeout: 10_000 });
-    await Promise.all([claimA.click({ timeout: 15_000 }), claimB.click({ timeout: 15_000 })]);
+    // Real-time Socket.IO removes Zoya Khan from the losing tab as soon as the winner claims,
+    // which can legitimately detach the losing button mid-click in CI.
+    const clicks = await Promise.allSettled([
+      claimA.click({ timeout: 10_000 }),
+      claimB.click({ timeout: 10_000 }),
+    ]);
+    expect(clicks.some((r) => r.status === 'fulfilled')).toBe(true);
 
     await expect(async () => {
       const urlA = pageA.url();
