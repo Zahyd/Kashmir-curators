@@ -157,7 +157,7 @@ export const AutoCabPopupCards: React.FC<AutoCabPopupCardsProps> = ({
         type="button"
         onClick={onReopen}
         data-testid="reopen-cab-popup-btn"
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-6 sm:left-6 sm:right-auto z-40 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#090F0D] hover:bg-[#101916] border border-[#C68B3C]/60 text-white shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-xl transition-all active:scale-95"
+        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] right-3 sm:bottom-24 sm:right-6 z-40 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] border border-[#c6a66b]/50 text-[var(--dds-brand-on-primary)] shadow-[0_12px_32px_rgba(11,48,40,0.28)] transition-all active:scale-95"
       >
         <span className="relative flex h-2.5 w-2.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />

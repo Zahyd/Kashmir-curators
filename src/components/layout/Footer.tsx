@@ -56,7 +56,7 @@ export default function Footer() {
   const { footer: footerInfo, socialMedia: socialLinks } = useLandingPageContent();
 
   return (
-    <footer className="kc-footer bg-[#0B3028] text-[#F8F7F4]">
+    <footer className="kc-footer bg-[#0B3028] text-[#F8F7F4] border-t border-[#163D32]">
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
           {/* Col 1: Brand Atelier Identity */}
