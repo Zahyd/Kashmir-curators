@@ -303,9 +303,13 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)] pt-0.5">
-                        <span>{item.unit}</span>
+                      <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)] pt-0.5 gap-2">
                         <span>
+                          {item.pricingSource === 'RETAIL_FALLBACK'
+                            ? 'Retail ref (no net tariff)'
+                            : item.unit}
+                        </span>
+                        <span className="shrink-0">
                           {item.lastVerifiedAt ? `Verified ${formatIstTime(item.lastVerifiedAt)}` : 'Unverified rate'}
                         </span>
                       </div>

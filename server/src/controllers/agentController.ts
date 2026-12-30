@@ -15,6 +15,11 @@ import { lookupAvailability, travelDates } from '../services/marketplace/availab
 import { inventoryScope } from '../lib/inventoryAccess';
 import { parsePermittedHotelIds } from '../lib/propertyScope';
 import {
+  computeAgentFinancialSummary,
+  getInquiryValueINR,
+  parseFirstImageUrl,
+} from '../lib/agentFinancials';
+import {
   inventoryConflict,
   InventoryForbiddenError,
   acquireSupplyHold,
@@ -100,14 +105,6 @@ function escapeXml(value: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-}
-
-function getInquiryValueINR(inq: { netPrice?: number | null; budget?: string | number | null }): number {
-  if (inq.netPrice && Number(inq.netPrice) > 0) return Number(inq.netPrice);
-  const digits = String(inq.budget || '').replace(/[^0-9]/g, '');
-  if (!digits) return 0;
-  const parsed = parseInt(digits, 10);
-  return isNaN(parsed) || parsed < 500 ? 0 : parsed;
 }
 
 async function resolveAgentWorkspace(userId: string, createOrgIfMissing = false) {
@@ -949,16 +946,30 @@ export const getAgentStats = async (req: AuthRequest, res: Response) => {
       prisma.booking.findMany({ where: { userId } })
     ]);
 
+    const refIds = Array.from(new Set([...bookings.map((b) => b.id), ...inquiries.map((i) => i.id)]));
+    const inquiryIds = inquiries.map((i) => i.id);
+    const [ledgerRows, hotelReservations] = await Promise.all([
+      refIds.length > 0
+        ? prisma.transactionLedger.findMany({ where: { bookingId: { in: refIds } } })
+        : Promise.resolve([]),
+      inquiryIds.length > 0
+        ? prisma.hotelReservation.findMany({
+            where: { inquiryId: { in: inquiryIds }, status: { notIn: ['Cancelled', 'Rejected'] } },
+            select: { id: true, status: true, hotelDues: true, contractRate: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
     const monthlyLeadsUsed = inquiries.filter((inq) => new Date(inq.createdAt) >= monthStart).length;
     const confirmedInquiries = inquiries.filter((i) => i.leadStage === 'CONFIRMED' || i.leadStage === 'COMPLETED');
-    const inquiryRevenue = confirmedInquiries.reduce((sum, i) => sum + getInquiryValueINR(i), 0);
-    const bookingRevenue = bookings
-      .filter((b) => ['confirmed', 'completed'].includes(String(b.status).toLowerCase()))
-      .reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
-
-    const totalRevenue = bookingRevenue + inquiryRevenue;
     const commissionPct = Number(profile?.commissionPct || 10.0);
-    const commissionEarned = Math.round((totalRevenue * commissionPct) / 100);
+    const financials = computeAgentFinancialSummary({
+      inquiries,
+      bookings,
+      ledgerRows,
+      hotelReservations,
+      commissionPct,
+    });
     const settings = parseOrgSettings(org?.settings);
 
     const defaultBranding: AgencyBrandingConfig = {
@@ -976,10 +987,7 @@ export const getAgentStats = async (req: AuthRequest, res: Response) => {
       leadsLimit: getLeadLimitForPlan(plan),
       bookingsCount: bookings.length,
       confirmedCount: confirmedInquiries.length,
-      totalRevenue,
-      confirmedRevenue: totalRevenue,
-      commissionPct,
-      commissionEarned,
+      ...financials,
       profile,
       organization: org,
       plan,
@@ -1289,25 +1297,25 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
     const [hotels, cabs, packages, vendorListings] = await Promise.all([
       prisma.hotel.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, moderationStatus: 'VERIFIED' }),
-        select:{id:true,name:true,organizationId:true,location:true,pricePerNight:true,amenities:true,starRating:true,
+        select:{id:true,name:true,organizationId:true,location:true,image:true,pricePerNight:true,amenities:true,starRating:true,
           rating:true,cancellationPolicy:true,visibilityScope:true,moderationStatus:true},
         take: 50,
       }),
       prisma.cab.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, verificationStatus: 'APPROVED' }),
-        select:{id:true,name:true,type:true,organizationId:true,basePrice:true,features:true,capacity:true,visibilityScope:true},
+        select:{id:true,name:true,type:true,organizationId:true,image:true,basePrice:true,features:true,capacity:true,visibilityScope:true},
         take: 50,
       }),
       prisma.package.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, moderationStatus: 'VERIFIED' }),
-        select:{id:true,name:true,organizationId:true,price:true,highlights:true,destination:true,duration:true,
+        select:{id:true,name:true,organizationId:true,image:true,price:true,highlights:true,destination:true,duration:true,
           rating:true,cancellationPolicy:true,visibilityScope:true,moderationStatus:true},
         take: 50,
       }),
       prisma.vendorListing.findMany({
         where: buildMarketplaceOrOwnWhere({ isActive: true, verificationStatus: 'VERIFIED' }),
         select:{id:true,hotelId:true,cabId:true,packageId:true,organizationId:true,category:true,title:true,location:true,
-          basePrice:true,amenitiesOrFeatures:true,rating:true,visibilityScope:true,verificationStatus:true,blackoutDates:true,inventoryCount:true},
+          images:true,basePrice:true,amenitiesOrFeatures:true,rating:true,visibilityScope:true,verificationStatus:true,blackoutDates:true,inventoryCount:true},
         take: 50,
       }),
     ]);
@@ -1333,6 +1341,7 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
         category: isHouseboat ? 'HOUSEBOAT' : 'HOTEL',
         title: h.name,
         location: h.location,
+        image: parseFirstImageUrl(h.image),
         netRate,
         retailRate,
         unit: 'night / contracted room',
@@ -1362,6 +1371,7 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
         category: 'CAB',
         title: `${c.name} (${c.type})`,
         location: `All-Kashmir Fleet • ${c.capacity} Seats`,
+        image: parseFirstImageUrl(c.image),
         netRate,
         retailRate,
         unit: 'day transfer tariff',
@@ -1390,6 +1400,7 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
         category: 'PACKAGE',
         title: pkg.name,
         location: `${pkg.destination} • ${pkg.duration}`,
+        image: parseFirstImageUrl(pkg.image),
         netRate,
         retailRate,
         unit: 'per package departure',
@@ -1421,6 +1432,7 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
         category: vl.category || 'ACTIVITY',
         title: vl.title,
         location: vl.location,
+        image: parseFirstImageUrl(vl.images),
         netRate,
         retailRate,
         unit: 'partner service unit',
@@ -1469,12 +1481,24 @@ export const getAgentSupply = async (req: AuthRequest, res: Response) => {
           dates.some(d=>blackouts.includes(d.toISOString().slice(0,10))) ? 'BLOCKED' :
           units===null ? 'ON_REQUEST' : units<quantity ? 'SOLD_OUT' : units<=2 ? 'LIMITED' : 'AVAILABLE';
         item.lastVerifiedAt = availability.verifiedAt(item.sourceType,item.id,room);
-        item.netRate = availability.tariff(item.sourceType,item.id,item.retailRate,quantity,room);
-        item.retailRate = availability.tariff(item.sourceType,item.id,item.retailRate,quantity,room,true);
+        const baseRate = item.retailRate;
+        const resolvedRetail = availability.tariff(item.sourceType,item.id,baseRate,quantity,room,true);
+        const resolvedNet = availability.tariff(item.sourceType,item.id,baseRate,quantity,room);
+        item.retailRate = resolvedRetail;
+        item.netRate = resolvedNet;
+        item.hasNegotiatedRate = resolvedNet < resolvedRetail;
+        item.pricingSource = item.hasNegotiatedRate ? 'NEGOTIATED_NET' : 'RETAIL_FALLBACK';
         if (listing) item.slots = slots;
       }
     } else {
-      for (const item of filtered) Object.assign(item,{availableUnits:null,lastVerifiedAt:null,canHold:false,availabilityStatus:'ON_REQUEST'});
+      for (const item of filtered) Object.assign(item,{
+        availableUnits:null,
+        lastVerifiedAt:null,
+        canHold:false,
+        availabilityStatus:'ON_REQUEST',
+        hasNegotiatedRate:false,
+        pricingSource:'BASE_RATE',
+      });
     }
     const activeHolds = await liveAgencyHolds(buyerOrgId);
 
@@ -1886,33 +1910,39 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
     ]);
 
     // Exclude SaaS subscription payments (stored under profile.id) from supplier/commission credit ledger
-    const refIds = [
+    const refIds = Array.from(new Set([
       ...bookings.map((b) => b.id),
       ...inquiries.map((i) => i.id),
-    ];
+    ]));
+    const inquiryIds = inquiries.map((i) => i.id);
 
-    const ledgerRows = refIds.length > 0
-      ? await (prisma as any).transactionLedger.findMany({
-          where: { bookingId: { in: refIds } },
-          orderBy: { createdAt: 'desc' }
-        })
-      : [];
+    const [ledgerRows, hotelReservations] = await Promise.all([
+      refIds.length > 0
+        ? prisma.transactionLedger.findMany({
+            where: { bookingId: { in: refIds } },
+            orderBy: { createdAt: 'desc' }
+          })
+        : Promise.resolve([]),
+      inquiryIds.length > 0
+        ? prisma.hotelReservation.findMany({
+            where: { inquiryId: { in: inquiryIds }, status: { notIn: ['Cancelled', 'Rejected'] } },
+            select: { id: true, status: true, hotelDues: true, contractRate: true },
+          })
+        : Promise.resolve([]),
+    ]);
 
     const activeExposure = inquiries
       .filter((i) => i.leadStage === 'PAYMENT_PENDING' || i.leadStage === 'NEGOTIATION')
       .reduce((sum, i) => sum + getInquiryValueINR(i), 0);
 
-    const settledAmount = ledgerRows
-      .filter((tx: any) => String(tx.type).toUpperCase() === 'CREDIT')
-      .reduce((sum: number, tx: any) => sum + Number(tx.amount || 0), 0);
-
     const commissionPct = Number(profile?.commissionPct || 10.0);
-    const confirmedInquiries = inquiries.filter((i) => i.leadStage === 'CONFIRMED' || i.leadStage === 'COMPLETED');
-    const confirmedRevenue =
-      bookings
-        .filter((b) => ['confirmed', 'completed'].includes(String(b.status).toLowerCase()))
-        .reduce((s, b) => s + Number(b.totalAmount || 0), 0) +
-      confirmedInquiries.reduce((s, i) => s + getInquiryValueINR(i), 0);
+    const financials = computeAgentFinancialSummary({
+      inquiries,
+      bookings,
+      ledgerRows,
+      hotelReservations,
+      commissionPct,
+    });
 
     const inquiryById = new Map(inquiries.map((i) => [i.id, i]));
     const bookingById = new Map(bookings.map((b) => [b.id, b]));
@@ -1920,6 +1950,7 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
     const entries = ledgerRows.map((tx: any) => {
       const inq = inquiryById.get(tx.bookingId);
       const bk = bookingById.get(tx.bookingId);
+      const isPending = String(tx.type).toUpperCase() === 'CREDIT' && /^pending/i.test(String(tx.description || '').trim());
       return {
         id: tx.paymentId || tx.id,
         date: tx.createdAt,
@@ -1927,7 +1958,7 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
         guestName: inq?.customerName || user.name,
         amount: Number(tx.amount || 0),
         type: tx.type,
-        status: String(tx.type).toUpperCase() === 'CREDIT' ? 'SETTLED' : 'ACTIVE_CREDIT'
+        status: isPending ? 'PENDING' : String(tx.type).toUpperCase() === 'CREDIT' ? 'SETTLED' : 'DEBIT'
       };
     });
 
@@ -1936,10 +1967,7 @@ export const getAgentCreditLedger = async (req: AuthRequest, res: Response) => {
       creditLimit,
       utilizedCredit: Math.min(creditLimit, activeExposure),
       availableCredit: Math.max(0, creditLimit - activeExposure),
-      settledAmount,
-      confirmedRevenue,
-      commissionPct,
-      commissionEarned: Math.round((confirmedRevenue * commissionPct) / 100),
+      ...financials,
       entries
     });
   } catch (error) {

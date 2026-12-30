@@ -72,6 +72,14 @@ export interface LeadItem {
   proposalUrl?: string;
   netPrice?: number;
   createdAt: string;
+  travelStartDate?: string | null;
+  travelEndDate?: string | null;
+  nextFollowUpDate?: string | null;
+  nextReminderDueAt?: string | null;
+  nextFollowUpDueAt?: string | null;
+  overdueRemindersCount?: number;
+  isFollowUpOverdue?: boolean;
+  hasStructuredTravelDates?: boolean;
   _count?: {
     internalNotes?: number;
     reminders?: number;

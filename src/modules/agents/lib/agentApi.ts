@@ -48,6 +48,8 @@ export interface AgentSupplyItem {
   availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'SOLD_OUT' | 'BLOCKED' | 'ON_REQUEST' | string;
   canHold?: boolean;
   lastVerifiedAt?: string | null;
+  hasNegotiatedRate?: boolean;
+  pricingSource?: 'NEGOTIATED_NET' | 'RETAIL_FALLBACK' | 'BASE_RATE' | string;
   slots?: Array<{ slotStart: string; slotEnd?: string; availableUnits?: number }>;
   supplierOrgId?: string | null;
   visibilityScope?: string;
@@ -88,7 +90,24 @@ export interface AgentOrganizationDTO {
   tier?: string;
 }
 
-export interface AgentStatsResponse {
+export interface AgentFinancialFields {
+  bookingRevenueInr?: number;
+  unlinkedConfirmedInquiryRevenueInr?: number;
+  deduplicatedInquiryCount?: number;
+  linkedBookingCount?: number;
+  pipelineValueInr?: number;
+  fulfilledRevenueInr?: number;
+  collectedPaymentsInr?: number | null;
+  refundedAmountInr?: number;
+  pendingSettlementsInr?: number;
+  supplierLiabilitiesInr?: number;
+  settledAmount?: number;
+  estimatedCommissionInr?: number;
+  recognizedRevenueInr?: number | null;
+  revenueRecognitionBasis?: string;
+}
+
+export interface AgentStatsResponse extends AgentFinancialFields {
   inquiriesCount: number;
   monthlyLeadsUsed: number;
   leadsLimit: number | null;
@@ -107,7 +126,7 @@ export interface AgentStatsResponse {
   teamSeatsCount?: number;
 }
 
-export interface AgentCreditLedgerData {
+export interface AgentCreditLedgerData extends AgentFinancialFields {
   plan: string;
   creditLimit: number;
   utilizedCredit: number;

@@ -46,7 +46,8 @@ interface AgentTodayDeskProps {
 
 function urgencyRank(lead: LeadItem): { score: number; nextAction: string } {
   const stage = normalizeLeadStage(lead.leadStage);
-  if ((lead._count?.reminders || 0) > 0) return { score: 0, nextAction: 'Follow up due' };
+  if (lead.isFollowUpOverdue || (lead.overdueRemindersCount || 0) > 0) return { score: -1, nextAction: 'Overdue follow-up' };
+  if ((lead._count?.reminders || 0) > 0 || lead.nextFollowUpDueAt) return { score: 0, nextAction: 'Follow up due' };
   if (stage === 'PAYMENT_PENDING') return { score: 1, nextAction: 'Payment reminder' };
   if (stage === 'FOLLOW_UP') return { score: 2, nextAction: 'Call back' };
   if (stage === 'NEW_LEAD') return { score: 3, nextAction: 'Send first quote' };
@@ -107,7 +108,14 @@ export const AgentTodayDesk: React.FC<AgentTodayDeskProps> = ({
 
   const followUpsDue = openLeads.filter((l) => {
     const s = normalizeLeadStage(l.leadStage);
-    return (l._count?.reminders || 0) > 0 || s === 'FOLLOW_UP' || s === 'NEW_LEAD';
+    return (
+      Boolean(l.isFollowUpOverdue) ||
+      (l.overdueRemindersCount || 0) > 0 ||
+      Boolean(l.nextFollowUpDueAt) ||
+      (l._count?.reminders || 0) > 0 ||
+      s === 'FOLLOW_UP' ||
+      s === 'NEW_LEAD'
+    );
   }).length;
 
   const pendingQuotes = openLeads.filter((l) => {
@@ -314,7 +322,7 @@ export const AgentTodayDesk: React.FC<AgentTodayDeskProps> = ({
                   <th className="py-2.5 px-4 sm:px-5">Trip / Reference</th>
                   <th className="py-2.5 px-3">Owner</th>
                   <th className="py-2.5 px-3">Status &amp; Next Action</th>
-                  <th className="py-2.5 px-3">Created (IST)</th>
+                  <th className="py-2.5 px-3">Schedule (IST)</th>
                   <th className="py-2.5 px-4 sm:px-5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -380,9 +388,27 @@ export const AgentTodayDesk: React.FC<AgentTodayDeskProps> = ({
                         </div>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap ws-num">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--ws-surface-soft)] text-[11px] font-mono text-[var(--ws-ink-soft)]">
-                          {formatIstDateShort(lead.createdAt)} · {formatIstTime(lead.createdAt).replace(' IST', '')}
-                        </span>
+                        {lead.nextFollowUpDueAt ? (
+                          <span
+                            className={cn(
+                              'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono',
+                              lead.isFollowUpOverdue
+                                ? 'bg-[#FAE8E8] text-[#8A1C1C] dark:bg-rose-500/15 dark:text-[#FDB4B4]'
+                                : 'bg-[#FBF1DE] text-[#73440A]'
+                            )}
+                          >
+                            {lead.isFollowUpOverdue ? 'Overdue ' : 'Due '}
+                            {formatIstDateShort(lead.nextFollowUpDueAt)}
+                          </span>
+                        ) : lead.travelStartDate ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--ws-surface-soft)] text-[11px] font-mono text-[var(--ws-ink-soft)]">
+                            Travel {formatIstDateShort(lead.travelStartDate)}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[var(--ws-surface-soft)] text-[11px] font-mono text-[var(--ws-ink-soft)]">
+                            {formatIstDateShort(lead.createdAt)} · {formatIstTime(lead.createdAt).replace(' IST', '')}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 sm:px-5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-2">

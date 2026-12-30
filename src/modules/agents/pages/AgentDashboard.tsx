@@ -392,14 +392,23 @@ export const AgentDashboard: React.FC = () => {
 
   const confirmedBookingValue = creditLedger?.confirmedRevenue ?? agentStats?.confirmedRevenue ?? null;
   const commissionPct = creditLedger?.commissionPct ?? agentStats?.commissionPct ?? null;
-  const estimatedCommission = creditLedger?.commissionEarned ?? agentStats?.commissionEarned ?? null;
-  const settledAmount = creditLedger?.settledAmount ?? null;
+  const estimatedCommission = creditLedger?.estimatedCommissionInr ?? agentStats?.estimatedCommissionInr ?? null;
+  const earnedCommission = creditLedger?.commissionEarned ?? agentStats?.commissionEarned ?? null;
+  const collectedPayments = creditLedger?.collectedPaymentsInr ?? agentStats?.collectedPaymentsInr ?? null;
+  const refundedAmount = creditLedger?.refundedAmountInr ?? agentStats?.refundedAmountInr ?? 0;
+  const pendingSettlements = creditLedger?.pendingSettlementsInr ?? agentStats?.pendingSettlementsInr ?? 0;
+  const supplierLiabilities = creditLedger?.supplierLiabilitiesInr ?? agentStats?.supplierLiabilitiesInr ?? null;
+  const settledAmount = creditLedger?.settledAmount ?? agentStats?.settledAmount ?? null;
+  const recognizedRevenue = creditLedger?.recognizedRevenueInr ?? agentStats?.recognizedRevenueInr ?? null;
+  const deduplicatedInquiryCount = creditLedger?.deduplicatedInquiryCount ?? agentStats?.deduplicatedInquiryCount ?? 0;
   const activePipelineEstimate =
-    leads.length > 0
+    creditLedger?.pipelineValueInr ??
+    agentStats?.pipelineValueInr ??
+    (leads.length > 0
       ? leads
           .filter((l) => !['CONFIRMED', 'COMPLETED', 'LOST', 'CANCELLED'].includes(String(l.leadStage).toUpperCase()))
           .reduce((sum, l) => sum + (Number(l.netPrice) > 0 ? Number(l.netPrice) : 0), 0)
-      : null;
+      : null);
 
   const todayIstLabel = new Date().toLocaleDateString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -679,17 +688,21 @@ export const AgentDashboard: React.FC = () => {
                       {formatInr(confirmedBookingValue)}
                     </p>
                     <p className="text-[11px] text-[var(--ws-ink-muted)] mt-1">
-                      Combined inquiry &amp; booking total
+                      {deduplicatedInquiryCount > 0
+                        ? `Deduplicated ${deduplicatedInquiryCount} linked ${deduplicatedInquiryCount === 1 ? 'inquiry' : 'inquiries'}`
+                        : 'Deduplicated bookings & unlinked inquiries'}
                     </p>
                   </Card>
 
                   <Card className="rounded-xl border-[var(--ws-border)] p-4 bg-[var(--ws-surface)]">
                     <span className="text-xs font-medium text-[var(--ws-ink-muted)]">Collected customer payments</span>
-                    <p className="text-2xl font-semibold font-mono ws-num text-[var(--ws-ink-muted)] mt-1">
-                      —
+                    <p className="text-2xl font-semibold font-mono ws-num text-[var(--ws-ok-ink)] mt-1">
+                      {formatInr(collectedPayments)}
                     </p>
                     <p className="text-[11px] text-[var(--ws-ink-muted)] mt-1">
-                      Awaiting captured-receipts ledger endpoint
+                      {refundedAmount > 0
+                        ? `Net of ${formatInr(refundedAmount)} refunded`
+                        : 'Captured TransactionLedger credits net of refunds'}
                     </p>
                   </Card>
 
@@ -701,7 +714,7 @@ export const AgentDashboard: React.FC = () => {
                       {formatInr(estimatedCommission)}
                     </p>
                     <p className="text-[11px] text-[var(--ws-ink-muted)] mt-1">
-                      Estimate only — not earned revenue
+                      Earned on fulfilled trips: {formatInr(earnedCommission)}
                     </p>
                   </Card>
 
@@ -711,17 +724,21 @@ export const AgentDashboard: React.FC = () => {
                       {formatInr(settledAmount)}
                     </p>
                     <p className="text-[11px] text-[var(--ws-ink-muted)] mt-1">
-                      Verified TransactionLedger credits
+                      {pendingSettlements > 0
+                        ? `Pending credits: ${formatInr(pendingSettlements)}`
+                        : supplierLiabilities !== null && supplierLiabilities > 0
+                          ? `Supplier dues: ${formatInr(supplierLiabilities)}`
+                          : 'Verified captured ledger credits'}
                     </p>
                   </Card>
 
                   <Card className="rounded-xl border-[var(--ws-border)] p-4 bg-[var(--ws-surface)]">
                     <span className="text-xs font-medium text-[var(--ws-ink-muted)]">Recognized revenue</span>
-                    <p className="text-2xl font-semibold font-mono ws-num text-[var(--ws-ink-muted)] mt-1">
-                      —
+                    <p className="text-2xl font-semibold font-mono ws-num text-[var(--ws-ink)] mt-1">
+                      {formatInr(recognizedRevenue)}
                     </p>
                     <p className="text-[11px] text-[var(--ws-ink-muted)] mt-1">
-                      Unavailable until fulfilment reconciliation
+                      Fulfilled &amp; net-collected trips only
                     </p>
                   </Card>
                 </div>
@@ -729,7 +746,7 @@ export const AgentDashboard: React.FC = () => {
                 <div className="rounded-xl border border-[var(--ws-border)] bg-[var(--ws-surface-soft)] px-4 py-3 text-xs text-[var(--ws-ink-soft)] flex items-start gap-2.5">
                   <Info className="w-4 h-4 text-[var(--ws-gold-ink)] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>
-                    Booking value, estimated commission, captured customer payments, settlements, and recognized revenue are kept separate. Backend deduplication between linked inquiries and bookings is documented for reconciliation.
+                    Booking value is deduplicated across linked inquiries and bookings. Estimated commission applies to confirmed value, earned commission applies to completed trips net of refunds, and recognized revenue counts only completed, net-collected trips.
                   </span>
                 </div>
 
