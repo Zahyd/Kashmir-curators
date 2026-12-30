@@ -66,6 +66,20 @@ const popularLocations = [
   { name: "Lolab Valley, Kupwara", type: "sightseeing" },
 ];
 
+function isBlockedFleetHeroUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return true;
+  if (trimmed.includes('photo-1549317661-bd32c8ce0db2')) return true;
+  try {
+    const parsed = new URL(trimmed, window.location.origin);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return true;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'unsplash.com' || host.endsWith('.unsplash.com');
+  } catch {
+    return true;
+  }
+}
+
 const RECENT_PLACES_KEY = 'kc_recent_cab_places';
 const LUGGAGE_OPTIONS = [
   { id: 'cabin', label: 'Light / Cabin bags' },
@@ -752,11 +766,9 @@ export default function Cabs() {
             const rawFleetImg = String(data.fleetHero.image_url || '');
             // Ignore known promotional/stock poster assets so hero stays authentic text-free Kashmir photography
             setHeroImage(
-              !rawFleetImg ||
-                rawFleetImg.includes('photo-1549317661-bd32c8ce0db2') ||
-                rawFleetImg.includes('unsplash.com')
+              isBlockedFleetHeroUrl(rawFleetImg)
                 ? '/images/kashmir/riverside-1280.webp'
-                : rawFleetImg
+                : rawFleetImg.trim()
             );
           }
         }
