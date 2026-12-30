@@ -54,8 +54,10 @@ export const QuoteBuilderModal: React.FC<QuoteBuilderModalProps> = ({
   const [includeHouseboat, setIncludeHouseboat] = useState(true);
   const [includeGondola, setIncludeGondola] = useState(true);
   const [markupPct, setMarkupPct] = useState(15); // 15% markup
+  const [previewMode, setPreviewMode] = useState<'agent' | 'customer'>('agent');
+  const [validDays, setValidDays] = useState(3);
 
-  // Calculate pricing
+  // Indicative planning estimates only — verify live net rates in B2B Marketplace before confirming
   const baseWholesaleCosts: Record<string, number> = {
     '3_STAR': 24000,
     '4_STAR': 39000,
@@ -75,6 +77,13 @@ export const QuoteBuilderModal: React.FC<QuoteBuilderModalProps> = ({
 
   const markupAmount = Math.round((netCost * markupPct) / 100);
   const finalClientPrice = netCost + markupAmount;
+  const marginPct = finalClientPrice > 0 ? Math.round((markupAmount / finalClientPrice) * 100) : 0;
+  const validUntilLabel = new Date(Date.now() + validDays * 86400000).toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
 
   const handleSendWhatsAppQuote = () => {
     const cleanPhone = phone.replace(/[^0-9]/g, '');
@@ -203,49 +212,95 @@ export const QuoteBuilderModal: React.FC<QuoteBuilderModalProps> = ({
             </div>
           </div>
 
-          {/* Pricing & Markup Engine */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent border border-primary/20 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="text-xs text-muted-foreground">Net Wholesale Cost:</span>
-                <p className="font-bold text-foreground text-sm">₹{netCost.toLocaleString('en-IN')}</p>
+          {/* Pricing & Markup Engine — strictly hides net cost & margins in Customer Preview */}
+          <div className="p-4 rounded-2xl bg-[var(--ws-surface-soft,#f3f0e9)] border border-[var(--ws-border,rgba(0,0,0,0.1))] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg border bg-[var(--ws-surface,#fff)] p-0.5 text-xs" role="group" aria-label="Pricing view mode">
+                <button
+                  type="button"
+                  aria-pressed={previewMode === 'agent'}
+                  onClick={() => setPreviewMode('agent')}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${previewMode === 'agent' ? 'bg-[#0B332B] text-[#FAF9F6]' : 'text-muted-foreground'}`}
+                >
+                  Agent view (internal)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={previewMode === 'customer'}
+                  onClick={() => setPreviewMode('customer')}
+                  className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${previewMode === 'customer' ? 'bg-[#0B332B] text-[#FAF9F6]' : 'text-muted-foreground'}`}
+                >
+                  Customer preview
+                </button>
               </div>
-
-              <div className="text-right">
-                <span className="text-xs text-muted-foreground">Your Markup ({markupPct}%):</span>
-                <p className="font-bold text-[var(--dds-status-success)] text-sm">
-                  + ₹{markupAmount.toLocaleString('en-IN')}
-                </p>
-              </div>
+              <Badge variant="outline" className="text-[10px] font-semibold">
+                Estimate only · verify supplier rates
+              </Badge>
             </div>
 
-            <div className="pt-2 border-t border-primary/20 flex items-center justify-between">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                  Final Client Quotation
-                </span>
-                <p className="text-2xl font-bold text-primary">₹{finalClientPrice.toLocaleString('en-IN')}</p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Markup:</span>
-                <div className="flex items-center gap-1">
-                  {[10, 15, 20, 25].map((pct) => (
-                    <button
-                      key={pct}
-                      type="button"
-                      onClick={() => setMarkupPct(pct)}
-                      className={`px-2 py-1 rounded-lg text-xs font-bold transition-all ${
-                        markupPct === pct 
-                          ? 'bg-primary text-primary-foreground' 
-                          : 'bg-background border hover:bg-muted text-muted-foreground'
-                      }`}
-                    >
-                      {pct}%
-                    </button>
-                  ))}
+            {previewMode === 'agent' ? (
+              <div className="flex items-center justify-between text-xs pt-1">
+                <div>
+                  <span className="text-muted-foreground">Supplier estimate (internal):</span>
+                  <p className="font-semibold text-foreground text-sm font-mono tabular-nums">₹{netCost.toLocaleString('en-IN')}</p>
+                </div>
+                <div className="text-right">
+                  <span className="text-muted-foreground">Gross profit ({marginPct}% margin / {markupPct}% markup):</span>
+                  <p className="font-semibold text-[var(--dds-status-success)] text-sm font-mono tabular-nums">
+                    + ₹{markupAmount.toLocaleString('en-IN')}
+                  </p>
                 </div>
               </div>
+            ) : (
+              <p className="text-xs text-muted-foreground pt-1">
+                Customer-facing summary excludes supplier net costs, markups, and internal margins.
+              </p>
+            )}
+
+            <div className="pt-2 border-t border-border/40 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
+                  Proposed Client Price · Valid until {validUntilLabel} (IST)
+                </span>
+                <p className="text-2xl font-semibold font-mono tabular-nums text-[#0B332B] dark:text-[#7EE0B4]">
+                  ₹{finalClientPrice.toLocaleString('en-IN')}
+                </p>
+              </div>
+
+              {previewMode === 'agent' && (
+                <div className="flex items-center gap-3 flex-wrap">
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-muted-foreground mr-1">Markup:</span>
+                    {[10, 15, 20, 25].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => setMarkupPct(pct)}
+                        className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                          markupPct === pct
+                            ? 'bg-[#0B332B] text-[#FAF9F6]'
+                            : 'bg-background border hover:bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        {pct}%
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-muted-foreground mr-1">Validity:</span>
+                    <select
+                      aria-label="Quote validity days"
+                      value={validDays}
+                      onChange={(e) => setValidDays(Number(e.target.value))}
+                      className="h-7 rounded-md border bg-background px-1.5 text-xs"
+                    >
+                      <option value={2}>2d</option>
+                      <option value={3}>3d</option>
+                      <option value={7}>7d</option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

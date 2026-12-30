@@ -19,7 +19,7 @@ import { API_BASE_URL } from '@/lib/api';
 import { useCurrency } from '@/contexts/CurrencyContext';
 
 const CRM_WORKBENCH_TABS = [
-  { id: 'kanban', label: '8-Stage Sales Kanban', icon: Layers },
+  { id: 'kanban', label: 'Sales Pipeline Preview', icon: Layers },
   { id: 'copilot', label: 'Live AI Copilot Demo', icon: Sparkles },
   { id: 'quotes', label: 'White-Label Quote Builder', icon: FileSpreadsheet },
   { id: 'radar', label: 'Live Road & Weather Radar', icon: Compass },
@@ -223,7 +223,7 @@ export function AgentWorkbench({
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--pt-border)] pb-4">
                   <div className="grid gap-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="pt-h3">8-Stage Sales Pipeline Preview</h3>
+                      <h3 className="pt-h3">11-Stage Sales Pipeline (Simplified Preview)</h3>
                       <span className="pt-badge pt-badge-ok">Catalog valuations</span>
                     </div>
                     <p className="pt-muted">

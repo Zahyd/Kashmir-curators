@@ -6,23 +6,28 @@
    ========================================================================== */
 
 .ws-shell {
-  --ws-bg: #f8f7f3;
+  --ws-bg: #faf9f6;
   --ws-surface: #ffffff;
-  --ws-surface-soft: #f2efe8;
+  --ws-surface-soft: #f3f0e9;
   --ws-surface-tint: #ebe6da;
-  --ws-border: rgba(21, 25, 23, 0.1);
-  --ws-border-strong: rgba(21, 25, 23, 0.18);
-  --ws-ink: #151917;
-  --ws-ink-soft: #334039;
-  --ws-ink-muted: #4f5c55;
-  --ws-pine: #103d32;
-  --ws-pine-hover: #175243;
-  --ws-pine-soft: rgba(16, 61, 50, 0.08);
-  --ws-accent-ink: #103d32;
+  --ws-border: rgba(21, 26, 23, 0.09);
+  --ws-border-strong: rgba(21, 26, 23, 0.16);
+  --ws-ink: #151a17;
+  --ws-ink-soft: #34403a;
+  --ws-ink-muted: #526058;
+  --ws-pine: #0b332b;
+  --ws-pine-hover: #12483d;
+  --ws-pine-soft: rgba(11, 51, 43, 0.08);
+  --ws-accent-ink: #0b332b;
   --ws-on-pine: #faf9f6;
-  --ws-gold: #c6a354;
-  --ws-gold-ink: #724d18;
-  --ws-gold-soft: rgba(198, 163, 84, 0.16);
+  --ws-gold: #c99a54;
+  --ws-gold-ink: #73440a;
+  --ws-gold-soft: #fbf1de;
+  --ws-sidebar-bg: #0b332b;
+  --ws-sidebar-ink: rgba(250, 249, 246, 0.84);
+  --ws-sidebar-muted: rgba(250, 249, 246, 0.62);
+  --ws-sidebar-active: rgba(250, 249, 246, 0.14);
+  --ws-sidebar-border: rgba(250, 249, 246, 0.12);
   --ws-ok-bg: #e5f3eb;
   --ws-ok-ink: #14532d;
   --ws-warn-bg: #fbf1de;
@@ -81,6 +86,11 @@
   --ws-gold: #dfc07a;
   --ws-gold-ink: #efd59f;
   --ws-gold-soft: rgba(223, 192, 122, 0.16);
+  --ws-sidebar-bg: #0b1411;
+  --ws-sidebar-ink: rgba(248, 247, 243, 0.88);
+  --ws-sidebar-muted: rgba(248, 247, 243, 0.56);
+  --ws-sidebar-active: rgba(42, 110, 89, 0.34);
+  --ws-sidebar-border: rgba(250, 249, 246, 0.09);
   --ws-ok-bg: rgba(22, 101, 52, 0.3);
   --ws-ok-ink: #96f2b5;
   --ws-warn-bg: rgba(146, 86, 14, 0.32);
@@ -126,8 +136,27 @@
 .ws-card {
   background-color: var(--ws-surface);
   border: 1px solid var(--ws-border);
-  border-radius: 18px;
+  border-radius: 14px;
   box-shadow: var(--ws-shadow-card);
+  transition: border-color 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1), transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ws-sidebar-dark {
+  background-color: var(--ws-sidebar-bg);
+  color: var(--ws-sidebar-ink);
+  border-color: var(--ws-sidebar-border);
+}
+
+.ws-badge-amber {
+  background-color: #fbf1de;
+  color: #73440a;
+  border: 1px solid rgba(201, 154, 84, 0.4);
+}
+
+.dark .ws-badge-amber {
+  background-color: rgba(201, 154, 84, 0.2);
+  color: #f5dfaf;
+  border-color: rgba(223, 192, 122, 0.35);
 }
 
 .ws-input {

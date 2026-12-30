@@ -1,40 +1,62 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  LayoutDashboard,
+  LayoutGrid,
   Users,
   FileSpreadsheet,
-  ShieldCheck,
   Building2,
-  Receipt,
+  Clock,
+  Route,
+  IndianRupee,
+  BarChart3,
+  Settings,
+  ShieldCheck,
   Sparkles,
-  PhoneCall,
-  Menu,
-  ExternalLink,
+  UserPlus,
   Code2,
   Globe,
   CreditCard,
-  UserPlus,
-  ArrowLeft,
+  Receipt,
+  Menu,
+  ChevronDown,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PhoneCall,
+  ExternalLink,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { BRAND_CONFIG } from '@/config/brand';
+import { cn } from '@/lib/utils';
 
 export type AgentTab =
   | 'overview'
   | 'crm'
   | 'quotes'
+  | 'b2b-supply'
+  | 'holds'
+  | 'continuity'
+  | 'commission'
+  | 'analytics'
   | 'branding'
   | 'team'
   | 'enterprise-api'
   | 'custom-domain'
   | 'credit'
   | 'subscription'
-  | 'licensing'
-  | 'b2b-supply'
-  | 'commission';
+  | 'licensing';
+
+export const SETTINGS_TABS: readonly AgentTab[] = [
+  'subscription',
+  'licensing',
+  'branding',
+  'team',
+  'enterprise-api',
+  'custom-domain',
+  'credit',
+];
 
 interface AgentSidebarProps {
   activeTab: AgentTab;
@@ -44,13 +66,36 @@ interface AgentSidebarProps {
   agentCode?: string;
   companyName?: string;
   teamSeatsCount?: number;
+  leadsCount?: number;
+  activeHoldsCount?: number;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-interface SidebarInnerProps extends AgentSidebarProps {
-  onSelectTab: (tab: AgentTab) => void;
+interface NavItem {
+  id: AgentTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  count?: number;
+  tag?: string;
+  alert?: boolean;
 }
 
-const AgentSidebarInner: React.FC<SidebarInnerProps> = ({
+function getInitials(name?: string): string {
+  const parts = String(name || 'TP').trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('') || 'TP';
+}
+
+function formatPlanLabel(plan?: string): string {
+  const p = String(plan || 'STARTER').toUpperCase();
+  if (p === 'ENTERPRISE') return 'Enterprise';
+  if (p === 'PRO_DMC' || p === 'PROFESSIONAL') return 'Pro DMC';
+  return 'Starter';
+}
+
+const AgentSidebarInner: React.FC<
+  AgentSidebarProps & { onSelectTab: (tab: AgentTab) => void; compact?: boolean }
+> = ({
   activeTab,
   onSelectTab,
   verificationStatus,
@@ -58,162 +103,297 @@ const AgentSidebarInner: React.FC<SidebarInnerProps> = ({
   agentCode,
   companyName,
   teamSeatsCount,
+  leadsCount,
+  activeHoldsCount,
+  compact = false,
+  onToggleCollapse,
 }) => {
   const isEnterprise = plan === 'ENTERPRISE';
   const isPro = plan === 'PRO_DMC' || plan === 'PROFESSIONAL' || isEnterprise;
+  const isSettingsActive = SETTINGS_TABS.includes(activeTab);
+  const [settingsOpen, setSettingsOpen] = useState(isSettingsActive);
   const whatsappDigits = BRAND_CONFIG.supportPhoneE164.replace(/\D/g, '');
 
-  const navItems: Array<{
-    id: AgentTab;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: string;
-    alert?: boolean;
-  }> = [
-    { id: 'overview', label: 'Control Desk', icon: LayoutDashboard },
-    { id: 'crm', label: 'Travel CRM Leads', icon: Users, badge: 'Live' },
-    { id: 'quotes', label: 'Quotes & Itineraries', icon: FileSpreadsheet },
-    { id: 'branding', label: 'White-Label Branding', icon: Sparkles, badge: !isPro ? 'Pro' : undefined },
-    {
-      id: 'team',
-      label: 'Agency Team Seats',
-      icon: UserPlus,
-      badge: teamSeatsCount && teamSeatsCount > 0 ? `${teamSeatsCount}` : !isPro ? 'Pro' : undefined,
-    },
-    { id: 'enterprise-api', label: 'XML / REST Feed', icon: Code2, badge: !isEnterprise ? 'Enterprise' : undefined },
-    { id: 'custom-domain', label: 'Custom Domain', icon: Globe, badge: !isEnterprise ? 'Enterprise' : undefined },
-    { id: 'credit', label: 'Net-15 Credit', icon: CreditCard, badge: !isEnterprise ? 'Enterprise' : undefined },
-    { id: 'subscription', label: 'Plan & Billing', icon: Receipt },
-    { id: 'licensing', label: 'Tourism License', icon: ShieldCheck, alert: verificationStatus !== 'APPROVED' },
-    { id: 'b2b-supply', label: 'Wholesale Supply', icon: Building2 },
-    { id: 'commission', label: 'Earnings & Ledger', icon: Receipt },
+  const primaryItems: NavItem[] = [
+    { id: 'overview', label: 'Today', icon: LayoutGrid },
+    { id: 'crm', label: 'CRM Leads', icon: Users, count: leadsCount && leadsCount > 0 ? leadsCount : undefined },
+    { id: 'quotes', label: 'Quotes & Trips', icon: FileSpreadsheet },
+    { id: 'b2b-supply', label: 'B2B Marketplace', icon: Building2 },
+    { id: 'holds', label: 'Inventory Holds', icon: Clock, count: activeHoldsCount && activeHoldsCount > 0 ? activeHoldsCount : undefined },
+    { id: 'continuity', label: 'Trip Operations', icon: Route },
+    { id: 'commission', label: 'Financials', icon: IndianRupee },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   ];
 
-  const statusBadge =
-    verificationStatus === 'APPROVED' ? (
-      <Badge className="bg-[var(--ws-ok-bg)] text-[var(--ws-ok-ink)] border-transparent flex items-center gap-1 rounded-full">
-        <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-        Verified Partner
-      </Badge>
-    ) : verificationStatus === 'PENDING' ? (
-      <Badge className="bg-[var(--ws-warn-bg)] text-[var(--ws-warn-ink)] border-transparent rounded-full">
-        Verification Pending
-      </Badge>
-    ) : verificationStatus === 'REJECTED' ? (
-      <Badge className="bg-[var(--ws-err-bg)] text-[var(--ws-err-ink)] border-transparent rounded-full">
-        Action Required
-      </Badge>
-    ) : (
-      <Badge variant="outline" style={{ color: 'var(--ws-ink-muted)' }}>
-        Pending onboarding
-      </Badge>
+  const settingsItems: NavItem[] = [
+    { id: 'subscription', label: 'Plan & Billing', icon: Receipt, tag: formatPlanLabel(plan) },
+    { id: 'licensing', label: 'Tourism License', icon: ShieldCheck, alert: verificationStatus !== 'APPROVED' },
+    { id: 'branding', label: 'White-Label Brand', icon: Sparkles, tag: !isPro ? 'Pro' : undefined },
+    {
+      id: 'team',
+      label: 'Team Seats',
+      icon: UserPlus,
+      count: teamSeatsCount && teamSeatsCount > 0 ? teamSeatsCount : undefined,
+      tag: !isPro ? 'Pro' : undefined,
+    },
+    { id: 'enterprise-api', label: 'XML / REST Feed', icon: Code2, tag: !isEnterprise ? 'Ent.' : undefined },
+    { id: 'custom-domain', label: 'Custom Domain', icon: Globe, tag: !isEnterprise ? 'Ent.' : undefined },
+    { id: 'credit', label: 'Net-15 Credit', icon: CreditCard, tag: !isEnterprise ? 'Ent.' : undefined },
+  ];
+
+  const renderNavButton = (item: NavItem, nested = false) => {
+    const Icon = item.icon;
+    const isActive = activeTab === item.id;
+    const btn = (
+      <button
+        key={item.id}
+        type="button"
+        aria-current={isActive ? 'page' : undefined}
+        onClick={() => onSelectTab(item.id)}
+        className={cn(
+          'w-full flex items-center rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A54]',
+          compact
+            ? 'h-10 w-10 mx-auto justify-center px-0'
+            : cn('min-h-[38px] justify-between px-3 text-[13px]', nested && 'min-h-[36px] text-[12.5px] pl-3.5'),
+          isActive
+            ? 'bg-white/15 text-[#FAF9F6]'
+            : 'text-[#FAF9F6]/78 hover:bg-white/[0.08] hover:text-[#FAF9F6]'
+        )}
+      >
+        <span className="flex items-center gap-2.5 min-w-0">
+          <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+          {!compact && <span className="truncate">{item.label}</span>}
+        </span>
+
+        {!compact && (
+          <span className="flex items-center gap-1.5 shrink-0">
+            {typeof item.count === 'number' && (
+              <span
+                className={cn(
+                  'min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold inline-flex items-center justify-center ws-num',
+                  isActive ? 'bg-[#FBF1DE] text-[#73440A]' : 'bg-[#FBF1DE] text-[#73440A]'
+                )}
+              >
+                {item.count}
+              </span>
+            )}
+            {item.tag && !item.count && (
+              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/10 text-[#F5DFAF]">
+                {item.tag}
+              </span>
+            )}
+            {item.alert && (
+              <span
+                className="w-2 h-2 rounded-full bg-[#C99A54]"
+                aria-label="Action needed"
+              />
+            )}
+          </span>
+        )}
+      </button>
     );
 
+    if (compact) {
+      return (
+        <Tooltip key={item.id} delayDuration={120}>
+          <TooltipTrigger asChild>{btn}</TooltipTrigger>
+          <TooltipContent side="right" className="text-xs font-medium">
+            {item.label}
+            {typeof item.count === 'number' ? ` (${item.count})` : ''}
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+    return btn;
+  };
+
   return (
-    <div className="flex flex-col h-full" style={{ backgroundColor: 'var(--ws-surface)' }}>
-      {/* Brand & Partner Profile */}
-      <div className="p-4 sm:p-5 border-b" style={{ borderColor: 'var(--ws-border)' }}>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium mb-3 hover:underline"
-          style={{ color: 'var(--ws-ink-muted)' }}
+    <TooltipProvider>
+      <div className="flex flex-col h-full ws-sidebar-dark select-none">
+        {/* Brand Row */}
+        <div
+          className={cn(
+            'h-[60px] shrink-0 flex items-center border-b px-4',
+            compact ? 'justify-center px-2' : 'justify-between'
+          )}
+          style={{ borderColor: 'var(--ws-sidebar-border)' }}
         >
-          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Kashmir Curators</span>
-        </Link>
-        <h2 className="ws-display font-semibold text-base tracking-tight truncate" style={{ color: 'var(--ws-ink)' }}>
-          {companyName || 'Travel Partner Portal'}
-        </h2>
-        {agentCode && (
-          <p className="text-xs font-mono mt-0.5" style={{ color: 'var(--ws-ink-muted)' }}>
-            Code:{' '}
-            <span className="font-semibold" style={{ color: 'var(--ws-gold-ink)' }}>
-              {agentCode}
-            </span>
-          </p>
-        )}
-        <div className="mt-2.5">{statusBadge}</div>
-      </div>
-
-      {/* Navigation Links */}
-      <nav className="flex-1 p-3 space-y-1 overflow-y-auto min-h-0" aria-label="B2B Partner Navigation">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const isActive = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-current={isActive ? 'page' : undefined}
-              onClick={() => onSelectTab(item.id)}
-              className="w-full min-h-[42px] flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-colors text-left"
-              style={
-                isActive
-                  ? { backgroundColor: 'var(--ws-pine)', color: 'var(--ws-on-pine)' }
-                  : { color: 'var(--ws-ink-muted)' }
-              }
+          <Link
+            to="/"
+            className={cn(
+              'flex items-center gap-2 text-[#FAF9F6] min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A54] rounded-md',
+              compact && 'justify-center'
+            )}
+            title="Back to Kashmir Curators"
+          >
+            <svg
+              viewBox="0 0 36 24"
+              aria-hidden="true"
+              className="w-7 h-5 shrink-0 text-[#FAF9F6]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {item.badge && (
-                  <span
-                    className="text-[11px] px-1.5 py-0.5 rounded-md font-semibold"
-                    style={
-                      isActive
-                        ? { backgroundColor: 'rgba(255,255,255,0.18)', color: 'var(--ws-on-pine)' }
-                        : { backgroundColor: 'var(--ws-gold-soft)', color: 'var(--ws-gold-ink)' }
-                    }
-                  >
-                    {item.badge}
-                  </span>
-                )}
-                {item.alert && (
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: 'var(--ws-gold)' }}
-                    aria-label="Action needed"
-                  />
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </nav>
+              <path d="M2 18L11 6l7 9 5-6 11 9" />
+              <path d="M4 21c5-2 9-2 14 0s9 2 14 0" stroke="#C99A54" />
+            </svg>
+            {!compact && (
+              <span className="ws-display font-semibold text-[15px] tracking-tight truncate">
+                Kashmir Curators
+              </span>
+            )}
+          </Link>
 
-      {/* Footer Support Desk — flows cleanly inside flex column with zero overlap */}
-      <div
-        className="shrink-0 p-3.5 m-3 rounded-xl border"
-        style={{ backgroundColor: 'var(--ws-surface-soft)', borderColor: 'var(--ws-border)' }}
-      >
-        <div className="flex items-center gap-2 mb-1">
-          <PhoneCall className="w-3.5 h-3.5" style={{ color: 'var(--ws-accent-ink)' }} aria-hidden="true" />
-          <span className="text-xs font-semibold" style={{ color: 'var(--ws-ink)' }}>
-            Kashmir Agent Desk
-          </span>
+          {onToggleCollapse && !compact && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Collapse sidebar"
+              className="hidden lg:inline-flex w-7 h-7 items-center justify-center rounded-md text-[#FAF9F6]/65 hover:text-[#FAF9F6] hover:bg-white/10 transition-colors"
+            >
+              <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
-        <p className="text-xs leading-relaxed" style={{ color: 'var(--ws-ink-muted)' }}>
-          Need allotment help or urgent corridor clearance?
-        </p>
-        <a
-          href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent('Hi Kashmir Curators B2B Desk, I need agent assistance.')}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline mt-2"
-          style={{ color: 'var(--ws-accent-ink)' }}
+
+        {/* Navigation Groups */}
+        <nav
+          className="flex-1 min-h-0 overflow-y-auto px-2.5 py-3 space-y-4"
+          aria-label="B2B Partner Navigation"
         >
-          <span>Chat with operations</span>
-          <ExternalLink className="w-3 h-3" aria-hidden="true" />
-        </a>
+          <div className="space-y-1">
+            {!compact && (
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FAF9F6]/50">
+                Workspace
+              </p>
+            )}
+            {primaryItems.map((item) => renderNavButton(item))}
+          </div>
+
+          <div className="pt-2 border-t" style={{ borderColor: 'var(--ws-sidebar-border)' }}>
+            {compact ? (
+              <div className="space-y-1">
+                {renderNavButton({ id: 'subscription', label: 'Agency Settings', icon: Settings, alert: verificationStatus !== 'APPROVED' })}
+              </div>
+            ) : (
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={settingsOpen || isSettingsActive}
+                  onClick={() => setSettingsOpen((prev) => !prev)}
+                  className={cn(
+                    'w-full min-h-[36px] flex items-center justify-between px-3 rounded-lg text-[12px] font-semibold transition-colors',
+                    isSettingsActive ? 'text-[#F5DFAF]' : 'text-[#FAF9F6]/70 hover:text-[#FAF9F6] hover:bg-white/[0.06]'
+                  )}
+                >
+                  <span className="flex items-center gap-2">
+                    <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Agency Settings</span>
+                  </span>
+                  {settingsOpen || isSettingsActive ? (
+                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  ) : (
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                </button>
+                {(settingsOpen || isSettingsActive) && (
+                  <div className="mt-1 space-y-0.5">
+                    {settingsItems.map((item) => renderNavButton(item, true))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </nav>
+
+        {/* Expand Button when collapsed */}
+        {compact && onToggleCollapse && (
+          <div className="hidden lg:flex justify-center py-2 border-t" style={{ borderColor: 'var(--ws-sidebar-border)' }}>
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label="Expand sidebar"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-[#FAF9F6]/70 hover:text-[#FAF9F6] hover:bg-white/10 transition-colors"
+            >
+              <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* Bottom Compact Agency Profile + Operations Desk Link */}
+        <div
+          className={cn('shrink-0 border-t p-3', compact && 'p-2')}
+          style={{ borderColor: 'var(--ws-sidebar-border)' }}
+        >
+          {compact ? (
+            <Tooltip delayDuration={120}>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('subscription')}
+                  aria-label={`${companyName || 'Agency'} — ${formatPlanLabel(plan)}`}
+                  className="w-10 h-10 mx-auto rounded-full bg-white/12 text-[#F5DFAF] font-semibold text-xs flex items-center justify-center hover:bg-white/20 transition-colors"
+                >
+                  {getInitials(companyName)}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="text-xs">
+                <p className="font-semibold">{companyName || 'Travel Partner'}</p>
+                <p className="text-muted-foreground">
+                  {formatPlanLabel(plan)} · {agentCode || 'Pending'}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => onSelectTab('subscription')}
+                className="w-full flex items-center gap-2.5 p-1.5 -m-1.5 rounded-xl hover:bg-white/[0.08] transition-colors text-left"
+              >
+                <span className="w-9 h-9 rounded-full bg-white/14 border border-[#C99A54]/35 text-[#F5DFAF] text-xs font-semibold flex items-center justify-center shrink-0">
+                  {getInitials(companyName)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold text-[#FAF9F6] truncate">
+                    {companyName || 'Travel Partner'}
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[11px] text-[#FAF9F6]/65 truncate">
+                    <span>{formatPlanLabel(plan)}</span>
+                    {agentCode && (
+                      <>
+                        <span>·</span>
+                        <span className="font-mono text-[#F5DFAF]">{agentCode}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+              </button>
+
+              <a
+                href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent('Hi Kashmir Curators B2B Desk, I need agent assistance.')}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between text-[11px] text-[#FAF9F6]/70 hover:text-[#F5DFAF] px-1 pt-1 transition-colors"
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <PhoneCall className="w-3 h-3" aria-hidden="true" />
+                  <span>Agent Desk Support</span>
+                </span>
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </a>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </TooltipProvider>
   );
 };
 
 export const AgentSidebar: React.FC<AgentSidebarProps> = (props) => {
-  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleSelectTab = (tab: AgentTab) => {
     props.onTabChange(tab);
@@ -224,35 +404,50 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = (props) => {
     <>
       {/* Mobile Top Workspace Header */}
       <div
-        className="lg:hidden flex items-center justify-between px-4 border-b sticky top-0 z-30 h-[68px]"
-        style={{ backgroundColor: 'var(--ws-surface)', borderColor: 'var(--ws-border)' }}
+        className="lg:hidden flex items-center justify-between px-4 border-b sticky top-0 z-30 h-[58px]"
+        style={{ backgroundColor: 'var(--ws-sidebar-bg)', borderColor: 'var(--ws-sidebar-border)' }}
       >
-        <div className="min-w-0 pr-2">
-          <span className="text-[11px] uppercase tracking-wider font-semibold" style={{ color: 'var(--ws-gold-ink)' }}>
-            Agent CRM
-          </span>
-          <h3 className="ws-display font-semibold text-sm truncate" style={{ color: 'var(--ws-ink)' }}>
-            {props.companyName || 'Travel Partner'}
-          </h3>
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-lg h-11 w-11 shrink-0 text-[#FAF9F6] hover:bg-white/10 hover:text-[#FAF9F6]"
+                aria-label="Open B2B menu"
+              >
+                <Menu className="w-5 h-5" aria-hidden="true" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-[276px] border-0 ws-sidebar-dark">
+              <AgentSidebarInner {...props} compact={false} onSelectTab={handleSelectTab} />
+            </SheetContent>
+          </Sheet>
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#F5DFAF]">
+              Kashmir Curators
+            </p>
+            <h3 className="ws-display font-semibold text-sm text-[#FAF9F6] truncate">
+              {props.companyName || 'Travel Partner'}
+            </h3>
+          </div>
         </div>
-        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="rounded-xl h-11 w-11 shrink-0" aria-label="Open B2B menu">
-              <Menu className="w-5 h-5" aria-hidden="true" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-[88vw] sm:w-80 ws-shell">
-            <AgentSidebarInner {...props} onSelectTab={handleSelectTab} />
-          </SheetContent>
-        </Sheet>
+        {props.agentCode && (
+          <span className="text-[10px] font-mono px-2 py-1 rounded bg-white/10 text-[#F5DFAF] shrink-0">
+            {props.agentCode}
+          </span>
+        )}
       </div>
 
-      {/* Desktop Persistent Sidebar (full viewport height, zero blank gap) */}
+      {/* Desktop Persistent Collapsible Sidebar (248px / 68px) */}
       <aside
-        className="hidden lg:block w-72 shrink-0 border-r h-[100dvh] sticky top-0 overflow-hidden"
-        style={{ backgroundColor: 'var(--ws-surface)', borderColor: 'var(--ws-border)' }}
+        className={cn(
+          'hidden lg:block shrink-0 border-r h-[100dvh] sticky top-0 overflow-hidden transition-[width] duration-200 ease-out',
+          props.collapsed ? 'w-[68px]' : 'w-[248px]'
+        )}
+        style={{ backgroundColor: 'var(--ws-sidebar-bg)', borderColor: 'var(--ws-sidebar-border)' }}
       >
-        <AgentSidebarInner {...props} onSelectTab={handleSelectTab} />
+        <AgentSidebarInner {...props} compact={props.collapsed} onSelectTab={handleSelectTab} />
       </aside>
     </>
   );
