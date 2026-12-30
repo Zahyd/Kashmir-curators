@@ -1,5 +1,27 @@
 import { API_BASE_URL } from './api';
 import { getHospitalityHeaders } from '../modules/hospitality/utils/hospitalityAuth';
+import type {
+  AiAgentActionLogRecord,
+  AttendanceRecord,
+  AttendanceStatusResponse,
+  EmailDispatchRecord,
+  HospitalityAnalyticsResponse,
+  HospitalityKpiSummary,
+  HospitalitySession,
+  HotelOperationsDashboardSummary,
+  HotelRecord,
+  HotelRoomRecord,
+  HousekeepingTaskRecord,
+  LivePresenceResponse,
+  MaintenanceRequestRecord,
+  PublicReservationRecord,
+  ReservationRecord,
+  RoomCategoryRecord,
+  SeasonalTariffRecord,
+  SettlementLedgerResponse,
+  SettlementRecord,
+  WinterOpsLogRecord,
+} from '../modules/hospitality/types/hospitality';
 
 export class HospitalityApiError extends Error {
   status: number;
@@ -12,6 +34,8 @@ export class HospitalityApiError extends Error {
     this.details = details;
   }
 }
+
+type Payload = Record<string, unknown>;
 
 function resolveHospitalityUrl(path: string): string {
   const base = API_BASE_URL.replace(/\/+$/, '');
@@ -39,6 +63,27 @@ async function fetchWithTimeout(url: string, options: RequestInit): Promise<Resp
   }
 }
 
+function extractErrorMessage(data: unknown, status: number): string {
+  if (data && typeof data === 'object') {
+    const obj = data as { error?: unknown; detail?: unknown; message?: unknown };
+    if (typeof obj.error === 'string' && obj.error) return obj.error;
+    if (typeof obj.detail === 'string' && obj.detail) return obj.detail;
+    if (typeof obj.message === 'string' && obj.message) return obj.message;
+  }
+  if (typeof data === 'string' && data) return data;
+  return `Request failed (${status})`;
+}
+
+async function parseJsonSafe(res: Response): Promise<unknown> {
+  const text = await res.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = {
     ...getHospitalityHeaders(),
@@ -58,22 +103,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     return undefined as T;
   }
 
-  const text = await res.text();
-  let data: any = null;
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
-    }
-  }
-
+  const data = await parseJsonSafe(res);
   if (!res.ok) {
-    const errMsg =
-      (data && typeof data === 'object' && (data.error || data.detail || data.message)) ||
-      (typeof data === 'string' && data) ||
-      `Request failed (${res.status})`;
-    throw new HospitalityApiError(errMsg, res.status, data);
+    throw new HospitalityApiError(extractErrorMessage(data, res.status), res.status, data);
   }
 
   return data as T;
@@ -97,22 +129,9 @@ async function requestPublic<T>(path: string, options: RequestInit = {}): Promis
     return undefined as T;
   }
 
-  const text = await res.text();
-  let data: any = null;
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
-    }
-  }
-
+  const data = await parseJsonSafe(res);
   if (!res.ok) {
-    const errMsg =
-      (data && typeof data === 'object' && (data.error || data.detail || data.message)) ||
-      (typeof data === 'string' && data) ||
-      `Request failed (${res.status})`;
-    throw new HospitalityApiError(errMsg, res.status, data);
+    throw new HospitalityApiError(extractErrorMessage(data, res.status), res.status, data);
   }
 
   return data as T;
@@ -132,39 +151,64 @@ const buildHotelQuery = (hotelId?: string, extra: Record<string, string | number
   return qs ? `?${qs}` : '';
 };
 
+export interface ReservationCreateResponse extends ReservationRecord {
+  deliveryMessage?: string;
+  receptionEmailSent?: boolean;
+}
+
+export interface EmailDispatchOutcome {
+  success: boolean;
+  message: string;
+  simulated?: boolean;
+  alreadySent?: boolean;
+  publicUrl?: string;
+  reservation?: ReservationRecord;
+  result?: { alreadySent?: boolean; [key: string]: unknown };
+  dispatchResult?: { alreadySent?: boolean; [key: string]: unknown };
+}
+
 export const hospitalityApi = {
   // Portal Access Auth
   verifyAccess: (accessKey: string, portalType = 'HOSPITALITY') =>
-    request<{ success: boolean; token: string; session: any; message?: string }>('/api/hospitality/verify-access', {
-      method: 'POST',
-      body: JSON.stringify({ accessKey, portalType }),
-    }),
+    request<{ success: boolean; token: string; session: HospitalitySession; message?: string }>(
+      '/api/hospitality/verify-access',
+      {
+        method: 'POST',
+        body: JSON.stringify({ accessKey, portalType }),
+      }
+    ),
 
   // Dashboard & KPIs
-  getKpiSummary: (hotelId?: string) =>
-    request<any>(`/api/hospitality/operations/kpi-summary${buildHotelQuery(hotelId)}`),
+  getKpiSummary: (hotelId?: string, signal?: AbortSignal) =>
+    request<HospitalityKpiSummary>(`/api/hospitality/operations/kpi-summary${buildHotelQuery(hotelId)}`, { signal }),
 
-  getOperationsDashboard: (hotelId?: string) =>
-    request<any>(`/api/hotels/operations/dashboard${buildHotelQuery(hotelId)}`),
+  getOperationsDashboard: (hotelId?: string, signal?: AbortSignal) =>
+    request<HotelOperationsDashboardSummary>(`/api/hotels/operations/dashboard${buildHotelQuery(hotelId)}`, { signal }),
+
+  getHospitalityAnalytics: (hotelId?: string, days: 7 | 14 | 30 = 14, signal?: AbortSignal) =>
+    request<HospitalityAnalyticsResponse>(
+      `/api/hotels/operations/analytics${buildHotelQuery(hotelId, { days: String(days) })}`,
+      { signal }
+    ),
 
   // Hotels Directory CRUD
-  getHotels: (includeInactive = true) =>
-    request<any[]>(`/api/hotels${includeInactive ? '?all=true' : ''}`),
+  getHotels: (includeInactive = true, signal?: AbortSignal) =>
+    request<HotelRecord[]>(`/api/hotels${includeInactive ? '?all=true' : ''}`, { signal }),
 
   getHotelById: (id: string) =>
-    request<any>(`/api/hotels/${encodeURIComponent(id)}`),
+    request<HotelRecord>(`/api/hotels/${encodeURIComponent(id)}`),
 
-  createHotel: (payload: Record<string, any>) =>
-    request<any>('/api/hotels', { method: 'POST', body: JSON.stringify(payload) }),
+  createHotel: (payload: Payload) =>
+    request<HotelRecord>('/api/hotels', { method: 'POST', body: JSON.stringify(payload) }),
 
-  updateHotel: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/${encodeURIComponent(id)}`, {
+  updateHotel: (id: string, payload: Payload) =>
+    request<HotelRecord>(`/api/hotels/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
 
-  updateHotelBankDetails: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/${encodeURIComponent(id)}/bank-details`, {
+  updateHotelBankDetails: (id: string, payload: Payload) =>
+    request<{ success: boolean; hotel: HotelRecord }>(`/api/hotels/${encodeURIComponent(id)}/bank-details`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -173,17 +217,17 @@ export const hospitalityApi = {
     request<void>(`/api/hotels/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   // Room Categories CRUD
-  getCategories: (hotelId?: string) =>
-    request<any[]>(`/api/hotels/operations/categories${buildHotelQuery(hotelId)}`),
+  getCategories: (hotelId?: string, signal?: AbortSignal) =>
+    request<RoomCategoryRecord[]>(`/api/hotels/operations/categories${buildHotelQuery(hotelId)}`, { signal }),
 
-  createCategory: (payload: Record<string, any>) =>
-    request<any>('/api/hotels/operations/categories', {
+  createCategory: (payload: Payload) =>
+    request<RoomCategoryRecord>('/api/hotels/operations/categories', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateCategory: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/operations/categories/${encodeURIComponent(id)}`, {
+  updateCategory: (id: string, payload: Payload) =>
+    request<RoomCategoryRecord>(`/api/hotels/operations/categories/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -194,17 +238,17 @@ export const hospitalityApi = {
     }),
 
   // Physical Hotel Rooms CRUD
-  getRooms: (hotelId?: string) =>
-    request<any[]>(`/api/hotels/operations/rooms${buildHotelQuery(hotelId)}`),
+  getRooms: (hotelId?: string, signal?: AbortSignal) =>
+    request<HotelRoomRecord[]>(`/api/hotels/operations/rooms${buildHotelQuery(hotelId)}`, { signal }),
 
-  createRoom: (payload: Record<string, any>) =>
-    request<any>('/api/hotels/operations/rooms', {
+  createRoom: (payload: Payload) =>
+    request<HotelRoomRecord>('/api/hotels/operations/rooms', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateRoom: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/operations/rooms/${encodeURIComponent(id)}`, {
+  updateRoom: (id: string, payload: Payload) =>
+    request<HotelRoomRecord>(`/api/hotels/operations/rooms/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -215,17 +259,17 @@ export const hospitalityApi = {
     }),
 
   // Seasonal Tariffs CRUD
-  getSeasonalTariffs: (hotelId?: string, categoryId?: string) =>
-    request<any[]>(`/api/hotels/operations/tariffs${buildHotelQuery(hotelId, { categoryId })}`),
+  getSeasonalTariffs: (hotelId?: string, categoryId?: string, signal?: AbortSignal) =>
+    request<SeasonalTariffRecord[]>(`/api/hotels/operations/tariffs${buildHotelQuery(hotelId, { categoryId })}`, { signal }),
 
-  createSeasonalTariff: (payload: Record<string, any>) =>
-    request<any>('/api/hotels/operations/tariffs', {
+  createSeasonalTariff: (payload: Payload) =>
+    request<SeasonalTariffRecord>('/api/hotels/operations/tariffs', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateSeasonalTariff: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/operations/tariffs/${encodeURIComponent(id)}`, {
+  updateSeasonalTariff: (id: string, payload: Payload) =>
+    request<SeasonalTariffRecord>(`/api/hotels/operations/tariffs/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -236,17 +280,17 @@ export const hospitalityApi = {
     }),
 
   // Housekeeping CRUD
-  getHousekeepingTasks: (hotelId?: string, filters: Record<string, string> = {}) =>
-    request<any[]>(`/api/hotels/operations/housekeeping${buildHotelQuery(hotelId, filters)}`),
+  getHousekeepingTasks: (hotelId?: string, filters: Record<string, string> = {}, signal?: AbortSignal) =>
+    request<HousekeepingTaskRecord[]>(`/api/hotels/operations/housekeeping${buildHotelQuery(hotelId, filters)}`, { signal }),
 
-  createHousekeepingTask: (payload: Record<string, any>) =>
-    request<any>('/api/hotels/operations/housekeeping', {
+  createHousekeepingTask: (payload: Payload) =>
+    request<HousekeepingTaskRecord>('/api/hotels/operations/housekeeping', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateHousekeepingTask: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/operations/housekeeping/${encodeURIComponent(id)}`, {
+  updateHousekeepingTask: (id: string, payload: Payload) =>
+    request<HousekeepingTaskRecord>(`/api/hotels/operations/housekeeping/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -257,17 +301,17 @@ export const hospitalityApi = {
     }),
 
   // Maintenance CRUD
-  getMaintenanceRequests: (hotelId?: string) =>
-    request<any[]>(`/api/hotels/operations/maintenance${buildHotelQuery(hotelId)}`),
+  getMaintenanceRequests: (hotelId?: string, signal?: AbortSignal) =>
+    request<MaintenanceRequestRecord[]>(`/api/hotels/operations/maintenance${buildHotelQuery(hotelId)}`, { signal }),
 
-  createMaintenanceRequest: (payload: Record<string, any>) =>
-    request<any>('/api/hotels/operations/maintenance', {
+  createMaintenanceRequest: (payload: Payload) =>
+    request<MaintenanceRequestRecord>('/api/hotels/operations/maintenance', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateMaintenanceRequest: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/operations/maintenance/${encodeURIComponent(id)}`, {
+  updateMaintenanceRequest: (id: string, payload: Payload) =>
+    request<MaintenanceRequestRecord>(`/api/hotels/operations/maintenance/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -278,20 +322,20 @@ export const hospitalityApi = {
     }),
 
   // Winter Operations CRUD
-  getWinterOpsStatus: (hotelId?: string) =>
-    request<any | null>(`/api/hotels/operations/winter-ops${buildHotelQuery(hotelId)}`),
+  getWinterOpsStatus: (hotelId?: string, signal?: AbortSignal) =>
+    request<WinterOpsLogRecord | null>(`/api/hotels/operations/winter-ops${buildHotelQuery(hotelId)}`, { signal }),
 
-  getWinterOpsLogs: (hotelId?: string) =>
-    request<any[]>(`/api/hotels/operations/winter-ops/logs${buildHotelQuery(hotelId)}`),
+  getWinterOpsLogs: (hotelId?: string, signal?: AbortSignal) =>
+    request<WinterOpsLogRecord[]>(`/api/hotels/operations/winter-ops/logs${buildHotelQuery(hotelId)}`, { signal }),
 
-  logWinterOpsStatus: (payload: Record<string, any>) =>
-    request<any>('/api/hotels/operations/winter-ops', {
+  logWinterOpsStatus: (payload: Payload) =>
+    request<WinterOpsLogRecord>('/api/hotels/operations/winter-ops', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateWinterOpsLog: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/operations/winter-ops/${encodeURIComponent(id)}`, {
+  updateWinterOpsLog: (id: string, payload: Payload) =>
+    request<WinterOpsLogRecord>(`/api/hotels/operations/winter-ops/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -302,20 +346,20 @@ export const hospitalityApi = {
     }),
 
   // Settlements & Commissions CRUD
-  getSettlementLedger: (hotelId?: string) =>
-    request<any>(`/api/hotels/operations/settlements/ledger${buildHotelQuery(hotelId)}`),
+  getSettlementLedger: (hotelId?: string, signal?: AbortSignal) =>
+    request<SettlementLedgerResponse>(`/api/hotels/operations/settlements/ledger${buildHotelQuery(hotelId)}`, { signal }),
 
-  getSettlements: (hotelId?: string) =>
-    request<any[]>(`/api/hotels/operations/settlements${buildHotelQuery(hotelId)}`),
+  getSettlements: (hotelId?: string, signal?: AbortSignal) =>
+    request<SettlementRecord[]>(`/api/hotels/operations/settlements${buildHotelQuery(hotelId)}`, { signal }),
 
-  createSettlement: (payload: Record<string, any>) =>
-    request<any>('/api/hotels/operations/settlements', {
+  createSettlement: (payload: Payload) =>
+    request<SettlementRecord>('/api/hotels/operations/settlements', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateSettlement: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hotels/operations/settlements/${encodeURIComponent(id)}`, {
+  updateSettlement: (id: string, payload: Payload) =>
+    request<SettlementRecord>(`/api/hotels/operations/settlements/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -326,26 +370,26 @@ export const hospitalityApi = {
     }),
 
   // Reservations & Reception Lifecycle
-  getReservations: (filters: Record<string, string | undefined> = {}) => {
+  getReservations: (filters: Record<string, string | undefined> = {}, signal?: AbortSignal) => {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries(filters)) {
       if (v && v !== 'ALL') params.set(k, v);
     }
     const qs = params.toString();
-    return request<any[]>(`/api/hospitality/reservations${qs ? `?${qs}` : ''}`);
+    return request<ReservationRecord[]>(`/api/hospitality/reservations${qs ? `?${qs}` : ''}`, { signal });
   },
 
   getReservationById: (id: string) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}`),
+    request<ReservationRecord>(`/api/hospitality/reservations/${encodeURIComponent(id)}`),
 
-  createReservation: (payload: Record<string, any>) =>
-    request<any>('/api/hospitality/reservations', {
+  createReservation: (payload: Payload) =>
+    request<ReservationCreateResponse>('/api/hospitality/reservations', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
-  updateReservation: (id: string, payload: Record<string, any>) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}`, {
+  updateReservation: (id: string, payload: Payload) =>
+    request<ReservationRecord>(`/api/hospitality/reservations/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
@@ -364,19 +408,19 @@ export const hospitalityApi = {
           receptionNotes?: string;
         }
   ) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/confirm`, {
+    request<ReservationRecord>(`/api/hospitality/reservations/${encodeURIComponent(id)}/confirm`, {
       method: 'POST',
       body: JSON.stringify(typeof payload === 'string' ? { bookingReference: payload } : payload || {}),
     }),
 
   sendReservationQuote: (id: string, channel: 'email' | 'whatsapp' = 'email') =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/send`, {
+    request<EmailDispatchOutcome>(`/api/hospitality/reservations/${encodeURIComponent(id)}/send`, {
       method: 'POST',
       body: JSON.stringify({ channel }),
     }),
 
   sendReceptionEmail: (id: string, recipientEmail?: string) =>
-    request<{ success: boolean; message: string; simulated?: boolean; alreadySent?: boolean; reservation?: any; publicUrl?: string }>(
+    request<EmailDispatchOutcome>(
       `/api/hospitality/reservations/${encodeURIComponent(id)}/send-reception-email`,
       {
         method: 'POST',
@@ -385,7 +429,7 @@ export const hospitalityApi = {
     ),
 
   resendReservationEmail: (id: string, emailType: string, recipientEmail?: string) =>
-    request<{ success: boolean; message: string; simulated?: boolean; result?: { alreadySent?: boolean } }>(
+    request<EmailDispatchOutcome>(
       `/api/hospitality/reservations/${encodeURIComponent(id)}/resend-email`,
       {
         method: 'POST',
@@ -394,16 +438,19 @@ export const hospitalityApi = {
     ),
 
   getReservationEmailLogs: (id: string) =>
-    request<any[]>(`/api/hospitality/reservations/${encodeURIComponent(id)}/email-logs`),
+    request<EmailDispatchRecord[]>(`/api/hospitality/reservations/${encodeURIComponent(id)}/email-logs`),
 
   releaseInterruptedEmail: (id: string, dispatchId: string, attempts: number) =>
-    request<{ success: boolean }>(`/api/hospitality/reservations/${encodeURIComponent(id)}/email-logs/${encodeURIComponent(dispatchId)}/release`, {
-      method: 'POST',
-      body: JSON.stringify({ attempts, confirmedNotSent: true }),
-    }),
+    request<{ success: boolean }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/email-logs/${encodeURIComponent(dispatchId)}/release`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ attempts, confirmedNotSent: true }),
+      }
+    ),
 
   dispatchGuestVoucher: (id: string, payload: { recipientEmail?: string; customNotes?: string }) =>
-    request<{ success: boolean; message: string; simulated?: boolean; dispatchResult?: { alreadySent?: boolean }; reservation?: any }>(
+    request<EmailDispatchOutcome>(
       `/api/hospitality/reservations/${encodeURIComponent(id)}/dispatch-guest-voucher`,
       {
         method: 'POST',
@@ -411,59 +458,83 @@ export const hospitalityApi = {
       }
     ),
 
-  checkInGuest: (id: string, payload: { assignedRoomNumber?: string; assignedRoomNumbers?: string[]; guestIdType?: string; guestIdNumber?: string }) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/check-in`, {
+  checkInGuest: (
+    id: string,
+    payload: { assignedRoomNumber?: string; assignedRoomNumbers?: string[]; guestIdType?: string; guestIdNumber?: string }
+  ) =>
+    request<ReservationRecord>(`/api/hospitality/reservations/${encodeURIComponent(id)}/check-in`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
   checkOutGuest: (id: string) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/check-out`, {
+    request<ReservationRecord>(`/api/hospitality/reservations/${encodeURIComponent(id)}/check-out`, {
       method: 'POST',
       body: JSON.stringify({}),
     }),
 
   assignRoom: (id: string, roomNumber: string) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/assign-room`, {
+    request<ReservationRecord>(`/api/hospitality/reservations/${encodeURIComponent(id)}/assign-room`, {
       method: 'POST',
       body: JSON.stringify({ roomNumber }),
     }),
 
+  reassignRooms: (
+    id: string,
+    payload: { roomIds?: string[]; roomNumbers?: string[]; expectedUpdatedAt?: string }
+  ) =>
+    request<{ reservation: ReservationRecord; assignedRooms: Array<{ id: string; roomNumber: string }> }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/reassign-rooms`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
   acceptAlternative: (id: string) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/accept-alternative`, {
-      method: 'POST',
-      body: JSON.stringify({}),
-    }),
+    request<{ success: boolean; reservation: ReservationRecord }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/accept-alternative`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    ),
 
   regenerateToken: (id: string, extendHours = 48) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/regenerate-token`, {
-      method: 'POST',
-      body: JSON.stringify({ extendHours }),
-    }),
+    request<{ success: boolean; reservation: ReservationRecord }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/regenerate-token`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ extendHours }),
+      }
+    ),
 
   overrideReservationStatus: (
     id: string,
     payload: { newStatus?: string; newLifecycleStatus?: string; newConfirmationStage?: string; reason: string }
   ) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}/override-status`, {
+    request<ReservationRecord>(`/api/hospitality/reservations/${encodeURIComponent(id)}/override-status`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
 
   deleteReservation: (id: string) =>
-    request<any>(`/api/hospitality/reservations/${encodeURIComponent(id)}`, {
+    request<{ success: boolean; id: string }>(`/api/hospitality/reservations/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
 
   // Public Reception Portal (Unauthenticated Partner Link via Secure Token)
   getPublicReservation: (tokenOrId: string) =>
-    requestPublic<any>(`/api/hospitality/public/${encodeURIComponent(tokenOrId)}`),
+    requestPublic<PublicReservationRecord>(`/api/hospitality/public/${encodeURIComponent(tokenOrId)}`),
 
   publicConfirmAvailability: (tokenOrId: string, payload: { receptionistName?: string; notes?: string } = {}) =>
-    requestPublic<any>(`/api/hospitality/public/${encodeURIComponent(tokenOrId)}/confirm-availability`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    requestPublic<{ success: boolean; reservation: PublicReservationRecord }>(
+      `/api/hospitality/public/${encodeURIComponent(tokenOrId)}/confirm-availability`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   publicConfirmBooking: (
     tokenOrId: string,
@@ -477,10 +548,13 @@ export const hospitalityApi = {
       respondedBy?: string;
     }
   ) =>
-    requestPublic<any>(`/api/hospitality/public/${encodeURIComponent(tokenOrId)}/confirm-booking`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    requestPublic<{ success: boolean; message: string; reservation: PublicReservationRecord }>(
+      `/api/hospitality/public/${encodeURIComponent(tokenOrId)}/confirm-booking`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   publicOfferAlternative: (
     tokenOrId: string,
@@ -492,67 +566,81 @@ export const hospitalityApi = {
       respondedBy?: string;
     }
   ) =>
-    requestPublic<any>(`/api/hospitality/public/${encodeURIComponent(tokenOrId)}/propose-alternative`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    requestPublic<{ success: boolean; reservation: PublicReservationRecord }>(
+      `/api/hospitality/public/${encodeURIComponent(tokenOrId)}/propose-alternative`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   publicRejectReservation: (tokenOrId: string, payload: { reason?: string; respondedBy?: string } = {}) =>
-    requestPublic<any>(`/api/hospitality/public/${encodeURIComponent(tokenOrId)}/reject`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    requestPublic<{ success: boolean; reservation: PublicReservationRecord }>(
+      `/api/hospitality/public/${encodeURIComponent(tokenOrId)}/reject`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   publicRequestClarification: (tokenOrId: string, payload: { question: string; respondedBy?: string }) =>
-    requestPublic<any>(`/api/hospitality/public/${encodeURIComponent(tokenOrId)}/clarification`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
+    requestPublic<{ success: boolean; reservation: PublicReservationRecord }>(
+      `/api/hospitality/public/${encodeURIComponent(tokenOrId)}/clarification`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   // AI Agent & Reply Parsing
   getAiAgentLogs: (reservationId?: string) =>
-    request<any[]>(`/api/hospitality/ai/agent-logs${reservationId ? `?reservationId=${encodeURIComponent(reservationId)}` : ''}`),
+    request<AiAgentActionLogRecord[]>(
+      `/api/hospitality/ai/agent-logs${reservationId ? `?reservationId=${encodeURIComponent(reservationId)}` : ''}`
+    ),
 
   parseInboundAiReply: (payload: { reservationId?: string; fromEmail?: string; subject?: string; rawBody: string }) =>
-    request<any>('/api/hospitality/ai/parse-reply', {
+    request<{ success?: boolean; message?: string; [key: string]: unknown }>('/api/hospitality/ai/parse-reply', {
       method: 'POST',
       body: JSON.stringify({ reservationId: payload.reservationId, fromEmail: payload.fromEmail, rawText: payload.rawBody }),
     }),
 
   triggerSmartFollowUp: (reservationId: string) =>
-    request<any>(`/api/hospitality/ai/smart-followup/${encodeURIComponent(reservationId)}`, {
-      method: 'POST',
-      body: JSON.stringify({}),
-    }),
+    request<{ success?: boolean; message?: string; [key: string]: unknown }>(
+      `/api/hospitality/ai/smart-followup/${encodeURIComponent(reservationId)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({}),
+      }
+    ),
 
   // Employee Attendance & Live Presence
-  getMyAttendance: () => request<any>('/api/attendance/my'),
+  getMyAttendance: () => request<AttendanceStatusResponse>('/api/attendance/my'),
 
   clockIn: (assignedDesk?: string) =>
-    request<any>('/api/attendance/clock-in', {
+    request<{ success: boolean; attendance: AttendanceRecord }>('/api/attendance/clock-in', {
       method: 'POST',
       body: JSON.stringify({ assignedDesk }),
     }),
 
   recordAttendancePulse: () =>
-    request<any>('/api/attendance/pulse', {
+    request<{ success?: boolean }>('/api/attendance/pulse', {
       method: 'POST',
       body: JSON.stringify({}),
     }),
 
   toggleAttendanceBreak: () =>
-    request<any>('/api/attendance/break', {
+    request<{ success?: boolean; isOnBreak?: boolean }>('/api/attendance/break', {
       method: 'POST',
       body: JSON.stringify({}),
     }),
 
   clockOut: () =>
-    request<any>('/api/attendance/clock-out', {
+    request<{ success?: boolean }>('/api/attendance/clock-out', {
       method: 'POST',
       body: JSON.stringify({}),
     }),
 
-  getLivePresence: () => request<any>('/api/attendance/live-presence'),
+  getLivePresence: (signal?: AbortSignal) => request<LivePresenceResponse>('/api/attendance/live-presence', { signal }),
 
   getAttendanceReports: (params: { startDate?: string; endDate?: string; role?: string } = {}) => {
     const qs = new URLSearchParams();
@@ -560,7 +648,7 @@ export const hospitalityApi = {
     if (params.endDate) qs.set('endDate', params.endDate);
     if (params.role && params.role !== 'ALL') qs.set('role', params.role);
     const query = qs.toString();
-    return request<any[]>(`/api/attendance/reports${query ? `?${query}` : ''}`);
+    return request<AttendanceRecord[]>(`/api/attendance/reports${query ? `?${query}` : ''}`);
   },
 };
 

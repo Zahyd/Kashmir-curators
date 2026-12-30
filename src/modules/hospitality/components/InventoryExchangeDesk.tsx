@@ -140,7 +140,7 @@ export const InventoryExchangeDesk: React.FC<InventoryExchangeDeskProps> = ({
             Inventory Exchange &amp; Availability Matrix
           </h2>
           <p className="text-xs text-[var(--dds-ink-muted)] mt-0.5">
-            Date-based room capacity, rate overrides, blockouts, and active holds.{' '}
+            <strong>Date-scoped allotment inventory</strong> (independent of physical room status) — editable allotments, net/retail rates, occupancy limits, blockouts &amp; 409 conflict recovery.{' '}
             {connectionStatus === 'connected'
               ? 'Realtime updates active.'
               : connectionStatus === 'reconnecting'

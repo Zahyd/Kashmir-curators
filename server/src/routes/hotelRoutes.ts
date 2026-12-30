@@ -8,6 +8,7 @@ import {
   updateHotelBankDetails,
   deleteHotel,
   getHotelsDashboard,
+  getHospitalityAnalytics,
   getRoomCategories,
   createRoomCategory,
   updateRoomCategory,
@@ -152,6 +153,7 @@ const updateSettlementSchema = z
 
 // Dashboard Operations & KPIs
 router.get('/operations/dashboard', authenticateToken, hospReadRoles, getHotelsDashboard);
+router.get('/operations/analytics', authenticateToken, hospReadRoles, getHospitalityAnalytics);
 
 // Room Categories
 router.get('/operations/categories', authenticateToken, hospReadRoles, getRoomCategories);

@@ -8,6 +8,8 @@ import prisma from '../lib/prisma';
 import { getRawWebhookPayload, timingSafeStringEqual } from '../lib/webhookSecurity';
 import { canAccessTenantRecord, withStrictTenantScope } from '../lib/tenant';
 import { canAccessScopedHotel, resolveScopedHotelWhere } from '../lib/propertyScope';
+import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
+import { canTransitionEmailStatus, normalizeEmailStatusWebhook } from '../lib/hospitalityAnalytics';
 import type { AuthRequest } from '../middleware/authMiddleware';
 
 function verifyInboundEmailWebhookAuth(req: Request): { valid: boolean; statusCode?: number; error?: string } {
@@ -93,6 +95,92 @@ export const receiveInboundWebhook = async (req: Request, res: Response) => {
   } catch (err: any) {
     console.error('[InboundWebhook] Error processing incoming email:', err.message);
     return res.status(500).json({ error: 'Failed to process inbound email', details: err.message });
+  }
+};
+
+/**
+ * Handle provider delivery status webhooks (sent / delivered / bounced / delayed / failed).
+ * Uses the same HMAC / shared-secret verification as inbound emails and enforces monotonic transitions.
+ */
+export const receiveEmailStatusWebhook = async (req: Request, res: Response) => {
+  const authCheck = verifyInboundEmailWebhookAuth(req);
+  if (!authCheck.valid) {
+    return res.status(authCheck.statusCode || 401).json({ error: authCheck.error || 'Webhook verification failed' });
+  }
+
+  const normalized = normalizeEmailStatusWebhook(req.body);
+  if (!normalized) {
+    return res.status(400).json({ error: 'Invalid or unsupported email status webhook payload.' });
+  }
+
+  try {
+    const record = await prisma.emailDispatchRecord.findFirst({
+      where: { messageId: normalized.messageId },
+      include: { reservation: { select: { id: true, hotelId: true, organizationId: true } } },
+    });
+
+    if (!record) {
+      return res.status(202).json({ accepted: true, matched: false, messageId: normalized.messageId });
+    }
+
+    if (!canTransitionEmailStatus(record.status, normalized.status)) {
+      return res.status(200).json({
+        accepted: true,
+        matched: true,
+        updated: false,
+        status: record.status,
+        reason: 'Ignored out-of-order status transition',
+      });
+    }
+
+    let meta: Record<string, any> = {};
+    try {
+      const parsed = record.deliveryMetadata ? JSON.parse(record.deliveryMetadata) : {};
+      if (parsed && typeof parsed === 'object') meta = parsed;
+    } catch {
+      meta = {};
+    }
+
+    const updated = await prisma.emailDispatchRecord.update({
+      where: { id: record.id },
+      data: {
+        status: normalized.status,
+        errorMessage: normalized.reason || record.errorMessage,
+        deliveryMetadata: JSON.stringify({
+          ...meta,
+          lastProviderEvent: normalized.providerEvent,
+          lastProviderEventAt: normalized.eventTimestamp,
+          bounceReason: normalized.reason,
+        }),
+      },
+    });
+
+    publishHospitalityEvent(
+      'email-status-updated',
+      {
+        type: 'EMAIL_STATUS',
+        reservationId: record.reservationId,
+        dispatchId: record.id,
+        status: updated.status,
+        messageId: normalized.messageId,
+      },
+      {
+        io: req.app.get('io'),
+        tenantId: record.reservation?.organizationId || record.organizationId,
+        hotelId: record.reservation?.hotelId,
+      }
+    );
+
+    return res.status(200).json({
+      accepted: true,
+      matched: true,
+      updated: true,
+      dispatchId: updated.id,
+      status: updated.status,
+    });
+  } catch (err: any) {
+    console.error('[EmailStatusWebhook] Error:', err.message);
+    return res.status(500).json({ error: 'Failed to update email delivery status' });
   }
 };
 

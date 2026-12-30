@@ -362,7 +362,15 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
 
     const bookingScope = (await page.getByRole('dialog').isVisible().catch(() => false))
       ? page.getByRole('dialog')
-      : page.locator('body');
+      : page.locator('form').filter({ hasText: /Quick Booking Request Dispatch/i }).first();
+
+    // Verify explicit property selection is required when All Properties is active
+    const submitDispatchBtn = bookingScope
+      .getByRole('button', { name: /Confirm Dispatch & Email/i })
+      .first();
+    await expect(submitDispatchBtn).toBeDisabled();
+    await bookingScope.getByRole('combobox', { name: /Dispatch target property/i }).click();
+    await page.getByRole('option', { name: /Nigeen Royal Cedar Houseboat/i }).first().click();
 
     await bookingScope.getByPlaceholder(/Guest.*Name|e\.g\. Aarav/i).first().fill('Tariq Lone');
     await bookingScope.getByPlaceholder(/Phone|WhatsApp|\+91/i).first().fill('+919876543210');
@@ -1168,5 +1176,44 @@ test.describe('Kashmir Connect /hospitality Production E2E Suite (4-Tier)', () =
 
     errors.assertZeroErrors();
     await mobileCtx.close();
+  });
+
+  test('T4.3: renders all grouped hospitality workspaces across 375px, 390px, 768px, 1366px, 1440px, and 1920px without horizontal overflow', async ({
+    browser,
+    request,
+  }) => {
+    test.setTimeout(180_000);
+    const viewports = [
+      { width: 375, height: 812 },
+      { width: 390, height: 844 },
+      { width: 768, height: 1024 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+      { width: 1920, height: 1080 },
+    ];
+    const newTabs = ['reservations', 'housekeeping', 'maintenance', 'winter-ops', 'revenue'];
+
+    const ctx = await browser.newContext({ viewport: viewports[4] });
+    await seedTeamHospitalitySession(ctx, request, 'ADMIN001');
+    const page = await ctx.newPage();
+    const errors = attachErrorListeners(page);
+
+    for (const vp of viewports) {
+      await page.setViewportSize(vp);
+      const tabsToCheck = vp.width === 1440 ? ['overview', ...newTabs, 'inventory', 'settlement'] : ['overview', 'reservations'];
+      for (const tab of tabsToCheck) {
+        await page.goto(`${PORTAL_URL}?tab=${tab}`);
+        await expect(page.getByRole('heading', { name: /Unified Hotel Operations/i })).toBeVisible({ timeout: 15_000 });
+        await page.waitForTimeout(120);
+        const overflow = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(overflow.scrollWidth, `Horizontal overflow on ${tab} @ ${vp.width}px`).toBeLessThanOrEqual(overflow.clientWidth);
+      }
+    }
+
+    errors.assertZeroErrors();
+    await ctx.close();
   });
 });

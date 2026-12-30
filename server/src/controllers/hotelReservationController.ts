@@ -2232,6 +2232,142 @@ export const assignRoom = async (req: AuthRequest, res: Response) => {
   }
 };
 
+// Atomic Multi-Room Reassignment with overlap & optimistic concurrency validation
+export const reassignRooms = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { roomIds, roomNumbers, expectedUpdatedAt } = req.body || {};
+    const p = prisma as any;
+
+    const reservation = await p.hotelReservation.findUnique({ where: { id } });
+    if (!reservation) return res.status(404).json({ error: 'Reservation not found' });
+    if (!canAccessTenantRecord(req, reservation.organizationId) || !canAccessScopedHotel(req.user, reservation.hotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant room reassignment denied' });
+    }
+    if (!['Confirmed', 'Pending', 'Sent', 'Hold', 'Checked-In'].includes(reservation.status)) {
+      return res.status(409).json({ error: 'The stay is closed and rooms cannot be reassigned.', code: 'RESERVATION_CLOSED' });
+    }
+    if (expectedUpdatedAt && new Date(expectedUpdatedAt).getTime() !== new Date(reservation.updatedAt).getTime()) {
+      return res.status(409).json({
+        error: 'The reservation changed since you opened it. Refresh and retry.',
+        code: 'RESERVATION_CONFLICT',
+      });
+    }
+
+    const cleanIds: string[] = Array.isArray(roomIds)
+      ? Array.from(new Set(roomIds.map((v) => String(v || '').trim()).filter(Boolean)))
+      : [];
+    const cleanNums: string[] = Array.isArray(roomNumbers)
+      ? Array.from(new Set(roomNumbers.map((v) => String(v || '').trim()).filter(Boolean)))
+      : [];
+
+    if (!cleanIds.length && !cleanNums.length) {
+      return res.status(400).json({ error: 'Provide at least one roomId or roomNumber.' });
+    }
+    if (cleanIds.length > 0 && cleanNums.length > 0) {
+      return res.status(400).json({ error: 'Specify either roomIds or roomNumbers, not both.' });
+    }
+
+    const rooms: DeskRoom[] = await p.hotelRoom.findMany({
+      where: {
+        hotelId: reservation.hotelId,
+        ...(cleanIds.length ? { id: { in: cleanIds } } : { roomNumber: { in: cleanNums } }),
+      },
+      include: { category: { select: { name: true } } },
+    });
+
+    const requestedCount = cleanIds.length || cleanNums.length;
+    if (rooms.length !== requestedCount) {
+      return res.status(404).json({ error: 'One or more requested rooms do not exist at this property (or duplicate room numbers exist).' });
+    }
+    if (reservation.roomsCount > 0 && requestedCount !== reservation.roomsCount && reservation.status === 'Checked-In') {
+      return res.status(409).json({
+        error: `Checked-in stay requires all ${reservation.roomsCount} rooms to be assigned atomically.`,
+        code: 'ROOM_COUNT_MISMATCH',
+      });
+    }
+
+    for (const room of rooms) {
+      if (room.status === 'MAINTENANCE' || ['UNDER_MAINTENANCE', 'OUT_OF_SERVICE'].includes(room.operationalStatus)) {
+        return res.status(409).json({ error: `Room ${room.roomNumber} is currently out of service or under maintenance.`, code: 'ROOM_CONFLICT' });
+      }
+      if (reservation.status === 'Checked-In' && (!['CLEAN', 'INSPECTED'].includes(room.housekeeping) || room.operationalStatus === 'AVAILABLE_DIRTY')) {
+        return res.status(409).json({ error: `Room ${room.roomNumber} is not clean/inspected for an in-house move.`, code: 'ROOM_NOT_READY' });
+      }
+    }
+
+    // Check overlapping stays across the same property & target rooms
+    const targetRoomIds = new Set(rooms.map((r) => r.id));
+    const targetRoomNumbers = new Set(rooms.map((r) => r.roomNumber));
+    const overlapping = await p.hotelReservation.findMany({
+      where: {
+        hotelId: reservation.hotelId,
+        id: { not: reservation.id },
+        status: { in: ['Pending', 'Sent', 'Hold', 'Confirmed', 'Checked-In'] },
+        checkIn: { lt: reservation.checkOut },
+        checkOut: { gt: reservation.checkIn },
+      },
+      select: { id: true, guestName: true, assignedRoomId: true, assignedRoomNumber: true },
+    });
+
+    for (const other of overlapping) {
+      const assignedTokens = String(other.assignedRoomNumber || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const idConflict = other.assignedRoomId && targetRoomIds.has(other.assignedRoomId);
+      const numConflict = assignedTokens.some((tok) => targetRoomNumbers.has(tok));
+      if (idConflict || numConflict) {
+        return res.status(409).json({
+          error: `Selected room overlaps with ${other.guestName}'s active stay on those dates.`,
+          code: 'ROOM_CONFLICT',
+          conflictingReservationId: other.id,
+        });
+      }
+    }
+
+    const assignedLabel = rooms.map((r) => r.roomNumber).sort().join(', ');
+    let history = [];
+    try { history = JSON.parse(reservation.auditLogs || '[]'); } catch { history = []; }
+    history.push({
+      timestamp: new Date().toISOString(),
+      action: 'Rooms Reassigned Atomically',
+      user: req.user?.name || req.user?.email || 'Front Desk',
+      details: `Reassigned rooms to ${assignedLabel}`,
+    });
+
+    const updated = await updateFrontDeskStay(
+      reservation,
+      {
+        assignedRoomId: rooms[0].id,
+        assignedRoomNumber: assignedLabel,
+        auditLogs: JSON.stringify(history),
+      },
+      rooms
+    );
+
+    publishHospitalityEvent(
+      'room-updated',
+      { type: 'REASSIGN', hotelId: reservation.hotelId, roomIds: rooms.map((r) => r.id) },
+      { io: req.io, tenantId: reservation.organizationId, hotelId: reservation.hotelId }
+    );
+    emitReservationRealtime(
+      req,
+      {
+        type: 'UPDATE',
+        message: `Rooms ${assignedLabel} assigned to ${reservation.guestName}`,
+        booking: { ...updated, entityType: 'reservation' },
+      },
+      updated.hotelId,
+      updated.organizationId
+    );
+
+    res.json({ reservation: updated, assignedRooms: rooms.map((r) => ({ id: r.id, roomNumber: r.roomNumber })) });
+  } catch (error: any) {
+    res.status(error instanceof MarketplaceBookingConflict ? 409 : 500).json({ error: error.message || 'Failed to reassign rooms' });
+  }
+};
+
 // Dispatch final guest booking voucher with approval
 export const dispatchGuestVoucher = async (req: AuthRequest, res: Response) => {
   try {

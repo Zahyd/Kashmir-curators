@@ -21,6 +21,7 @@ import {
   checkInGuest,
   checkOutGuest,
   assignRoom,
+  reassignRooms,
   getHospitalityKpis,
   dispatchGuestVoucher,
   resendReservationEmail,
@@ -30,6 +31,7 @@ import {
 } from '../controllers/hotelReservationController';
 import {
   receiveInboundWebhook,
+  receiveEmailStatusWebhook,
   parseRawHotelReply,
   getAiAgentLogs,
   triggerSmartFollowUp,
@@ -99,6 +101,16 @@ const checkInSchema = z
   })
   .passthrough();
 
+const reassignRoomsSchema = z
+  .object({
+    roomIds: z.array(z.string().trim().min(1).max(120)).min(1).max(100).optional(),
+    roomNumbers: z.array(z.string().trim().min(1).max(40)).min(1).max(100).optional(),
+    expectedUpdatedAt: z.string().min(1).max(40).optional(),
+  })
+  .refine((data) => Boolean(data.roomIds?.length || data.roomNumbers?.length), {
+    message: 'Provide roomIds or roomNumbers.',
+  });
+
 // Tenant-Scoped Real-Time Hospitality SSE Stream
 router.get(
   '/stream',
@@ -149,6 +161,7 @@ router.get(
 
 // Inbound Email Webhook (Publicly accessible for Resend / Cloudflare webhooks)
 router.post('/webhooks/inbound-email', receiveInboundWebhook);
+router.post('/webhooks/email-status', receiveEmailStatusWebhook);
 
 // AI Agent Manual Parsing & Smart Actions (Authenticated for Staff)
 router.post('/ai/parse-reply', authenticateToken, hospMutate, parseRawHotelReply);
@@ -181,6 +194,7 @@ router.post(['/:id/confirm', '/reservations/:id/confirm'], authenticateToken, ho
 router.post(['/:id/check-in', '/reservations/:id/check-in'], authenticateToken, hospMutate, validateRequest({ body: checkInSchema }), checkInGuest);
 router.post(['/:id/check-out', '/reservations/:id/check-out'], authenticateToken, hospMutate, checkOutGuest);
 router.post(['/:id/assign-room', '/reservations/:id/assign-room'], authenticateToken, hospMutate, assignRoom);
+router.post(['/:id/reassign-rooms', '/reservations/:id/reassign-rooms'], authenticateToken, hospMutate, validateRequest({ body: reassignRoomsSchema }), reassignRooms);
 router.post(['/:id/send', '/reservations/:id/send'], authenticateToken, hospMutate, simulateSendQuote);
 router.post(['/:id/send-reception-email', '/reservations/:id/send-reception-email'], authenticateToken, hospMutate, sendReceptionEmail);
 router.post(['/:id/resend-email', '/reservations/:id/resend-email'], authenticateToken, hospMutate, resendReservationEmail);

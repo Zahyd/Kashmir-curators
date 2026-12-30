@@ -31,7 +31,7 @@ interface HotelDirectoryManagerProps {
   onHotelsUpdated?: () => void;
 }
 
-const parseList = (val: any): string[] => {
+const parseList = (val: unknown): string[] => {
   if (Array.isArray(val)) return val.map(String);
   if (typeof val === 'string') {
     try {
@@ -96,8 +96,8 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
     try {
       const list = await hospitalityApi.getHotels(true);
       setHotels(Array.isArray(list) ? list : []);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load partner hotel directory.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load partner hotel directory.');
     } finally {
       setIsLoading(false);
     }
@@ -190,8 +190,8 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
       setModalOpen(false);
       await loadHotels();
       onHotelsUpdated?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to save hotel.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save hotel.');
     } finally {
       setSubmitting(false);
     }
@@ -206,8 +206,8 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
       setDeleteTarget(null);
       await loadHotels();
       onHotelsUpdated?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to delete hotel.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete hotel.');
     } finally {
       setSubmitting(false);
     }
@@ -239,21 +239,21 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold tracking-tight flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-emerald-500" />
+          <h2 className="ws-display text-xl font-semibold tracking-tight flex items-center gap-2 text-[var(--ws-ink)]">
+            <Building2 className="h-5 w-5 text-[var(--ws-accent-ink)]" aria-hidden="true" />
             Partner Hotels &amp; Houseboats Directory
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-[var(--ws-ink-muted)]">
             Manage verified Kashmir properties, reception emails, WhatsApp lines, and contract terms.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <Button size="sm" variant="outline" onClick={loadHotels} className="gap-1.5">
+          <Button size="sm" variant="outline" onClick={loadHotels} className="gap-1.5 h-9 rounded-xl text-xs">
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
           {canEditDirectory && (
-            <Button size="sm" onClick={openCreateModal} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white">
+            <Button size="sm" onClick={openCreateModal} className="gap-1.5 h-9 rounded-xl text-xs bg-[var(--ws-pine)] hover:bg-[var(--ws-pine-hover)] text-[var(--ws-on-pine)]">
               <Plus className="h-4 w-4" /> Add Hotel / New Property
             </Button>
           )}
@@ -284,8 +284,8 @@ export const HotelDirectoryManager: React.FC<HotelDirectoryManagerProps> = ({
             return (
               <div
                 key={hotel.id}
-                className={`rounded-2xl border bg-card p-5 space-y-4 transition-all ${
-                  isSelected ? 'border-emerald-500 ring-1 ring-emerald-500/40' : 'border-border'
+                className={`hosp-panel hosp-panel-interactive p-5 space-y-4 ${
+                  isSelected ? 'border-[var(--ws-pine)] ring-1 ring-[var(--ws-gold)]/50' : ''
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">

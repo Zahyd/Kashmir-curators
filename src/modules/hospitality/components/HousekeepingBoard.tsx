@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Sparkles, Plus, CheckCircle2, Trash2, RefreshCw, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Sparkles, Plus, CheckCircle2, Trash2, RefreshCw, Play, ClipboardCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +7,15 @@ import { toast } from 'sonner';
 
 import { hospitalityApi } from '@/lib/hospitalityApi';
 import { canManageHospitalityOperations } from '@/lib/rbac';
+import { cn } from '@/lib/utils';
+import {
+  ExplicitPropertyNotice,
+  HospStatusPill,
+  SectionErrorBanner,
+  SectionFreshness,
+} from './shared/OperationalPrimitives';
+import { PropertySwitcher } from './shared/PropertySwitcher';
+import { formatIstDateTime } from '../utils/istDate';
 import type { HotelRecord, HousekeepingTaskRecord } from '../types/hospitality';
 
 interface HousekeepingBoardProps {
@@ -16,6 +25,8 @@ interface HousekeepingBoardProps {
   refreshSignal?: number;
   onDataChange?: () => void;
 }
+
+const STATUS_COLUMNS = ['DIRTY', 'IN_PROGRESS', 'CLEAN', 'INSPECTED'] as const;
 
 export const HousekeepingBoard: React.FC<HousekeepingBoardProps> = ({
   selectedHotelId,
@@ -28,10 +39,16 @@ export const HousekeepingBoard: React.FC<HousekeepingBoardProps> = ({
   const [tasks, setTasks] = useState<HousekeepingTaskRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [priorityFilter, setPriorityFilter] = useState('ALL');
+  const [assigneeDrafts, setAssigneeDrafts] = useState<Record<string, string>>({});
+  const reqSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   const [form, setForm] = useState({
-    hotelId: '',
+    // Strictly require explicit property selection when "All Properties" is active
+    hotelId: selectedHotelId !== 'ALL' ? selectedHotelId : '',
     roomNumber: '',
     taskType: 'TURNOVER',
     priority: 'NORMAL',
@@ -40,40 +57,53 @@ export const HousekeepingBoard: React.FC<HousekeepingBoardProps> = ({
   });
 
   useEffect(() => {
-    const fallbackHotel = selectedHotelId !== 'ALL' ? selectedHotelId : hotels[0]?.id || '';
-    if (fallbackHotel && (!form.hotelId || selectedHotelId !== 'ALL')) {
-      setForm((f) => ({ ...f, hotelId: fallbackHotel }));
+    if (selectedHotelId && selectedHotelId !== 'ALL') {
+      setForm((f) => ({ ...f, hotelId: selectedHotelId }));
+    } else {
+      setForm((f) => (hotels.some((h) => h.id === f.hotelId) ? f : { ...f, hotelId: '' }));
     }
   }, [selectedHotelId, hotels]);
 
   const loadTasks = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeqRef.current;
+
     setIsLoading(true);
     setError(null);
     try {
-      const list = await hospitalityApi.getHousekeepingTasks(selectedHotelId);
+      const list = await hospitalityApi.getHousekeepingTasks(selectedHotelId, {}, controller.signal);
+      if (seq !== reqSeqRef.current) return;
       setTasks(Array.isArray(list) ? list : []);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load housekeeping queue.');
+      setSyncedAt(new Date().toISOString());
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'AbortError' || seq !== reqSeqRef.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load housekeeping queue.');
     } finally {
-      setIsLoading(false);
+      if (seq === reqSeqRef.current) setIsLoading(false);
     }
   }, [selectedHotelId]);
 
   useEffect(() => {
     loadTasks();
+    return () => abortRef.current?.abort();
   }, [loadTasks, refreshSignal]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetHotel = form.hotelId || (selectedHotelId !== 'ALL' ? selectedHotelId : '');
-    if (!targetHotel || !form.roomNumber.trim()) {
-      toast.error('Please select a property and enter room number.');
+    if (!form.hotelId) {
+      toast.error('Please explicitly select a property first.');
+      return;
+    }
+    if (!form.roomNumber.trim()) {
+      toast.error('Enter a room number.');
       return;
     }
     setSubmitting(true);
     try {
       await hospitalityApi.createHousekeepingTask({
-        hotelId: targetHotel,
+        hotelId: form.hotelId,
         roomNumber: form.roomNumber.trim(),
         taskType: form.taskType,
         priority: form.priority,
@@ -84,21 +114,21 @@ export const HousekeepingBoard: React.FC<HousekeepingBoardProps> = ({
       setForm((f) => ({ ...f, roomNumber: '', assignedTo: '', notes: '' }));
       await loadTasks();
       onDataChange?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to log task.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to log task.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleStatusChange = async (task: HousekeepingTaskRecord, status: string) => {
+  const handleUpdate = async (task: HousekeepingTaskRecord, patch: Record<string, unknown>, successMsg: string) => {
     try {
-      await hospitalityApi.updateHousekeepingTask(task.id, { status });
-      toast.success(`Room ${task.roomNumber} marked ${status}.`);
+      await hospitalityApi.updateHousekeepingTask(task.id, patch);
+      toast.success(successMsg);
       await loadTasks();
       onDataChange?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Status update failed.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Update failed.');
     }
   };
 
@@ -108,145 +138,248 @@ export const HousekeepingBoard: React.FC<HousekeepingBoardProps> = ({
       toast.success('Housekeeping task removed.');
       await loadTasks();
       onDataChange?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to remove task.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to remove task.');
     }
   };
+
+  const visibleTasks = useMemo(
+    () => tasks.filter((t) => priorityFilter === 'ALL' || t.priority === priorityFilter),
+    [tasks, priorityFilter]
+  );
+
+  const grouped = useMemo(() => {
+    const map: Record<string, HousekeepingTaskRecord[]> = {
+      DIRTY: [],
+      IN_PROGRESS: [],
+      CLEAN: [],
+      INSPECTED: [],
+    };
+    for (const task of visibleTasks) {
+      const key = STATUS_COLUMNS.includes(task.status as (typeof STATUS_COLUMNS)[number])
+        ? task.status
+        : 'DIRTY';
+      map[key].push(task);
+    }
+    return map;
+  }, [visibleTasks]);
 
   return (
     <div className="space-y-4">
       {error && (
-        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 flex items-center justify-between text-xs text-destructive">
-          <span className="flex items-center gap-1.5">
-            <AlertCircle className="h-4 w-4" /> {error}
-          </span>
-          <Button size="sm" variant="outline" onClick={loadTasks}>Retry</Button>
-        </div>
+        <SectionErrorBanner message={error} onRetry={loadTasks} preservedData={tasks.length > 0} />
       )}
 
-      {canMutate && (
-        <form onSubmit={handleCreate} className="rounded-xl border border-border bg-card p-4 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-          <div className="space-y-1">
-            <label className="text-xs font-medium">Property *</label>
-            <select
-              required
-              value={form.hotelId}
-              onChange={(e) => setForm((f) => ({ ...f, hotelId: e.target.value }))}
-              className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
-            >
-              <option value="">Select Property</option>
-              {hotels.map((h) => (
-                <option key={h.id} value={h.id}>{h.name}</option>
-              ))}
-            </select>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="ws-display text-xl font-semibold tracking-tight flex items-center gap-2 text-[var(--ws-ink)]">
+            <Sparkles className="h-5 w-5 text-[var(--ws-accent-ink)]" aria-hidden="true" />
+            Housekeeping Board
+          </h2>
+          <div className="flex flex-wrap items-center gap-3 mt-0.5">
+            <p className="text-xs sm:text-sm text-[var(--ws-ink-muted)]">
+              Checked-out rooms return to Dirty automatically via server turnover rules.
+            </p>
+            <SectionFreshness syncedAt={syncedAt} isSyncing={isLoading} />
           </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium">Room # *</label>
-            <Input
-              required
-              value={form.roomNumber}
-              onChange={(e) => setForm((f) => ({ ...f, roomNumber: e.target.value }))}
-              placeholder="e.g. 101"
-              className="h-9"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium">Task Type</label>
-            <select
-              value={form.taskType}
-              onChange={(e) => setForm((f) => ({ ...f, taskType: e.target.value }))}
-              className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
-            >
-              <option value="TURNOVER">Turnover Clean</option>
-              <option value="DAILY_CLEAN">Daily Clean</option>
-              <option value="DEEP_CLEAN">Deep Clean</option>
-              <option value="INSPECTION">Inspection</option>
-              <option value="LINEN_CHANGE">Linen Change</option>
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium">Priority</label>
-            <select
-              value={form.priority}
-              onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
-              className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
-            >
-              <option value="NORMAL">Normal</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
-              <option value="LOW">Low</option>
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="text-xs font-medium">Housekeeper</label>
-            <Input
-              value={form.assignedTo}
-              onChange={(e) => setForm((f) => ({ ...f, assignedTo: e.target.value }))}
-              placeholder="Assignee name"
-              className="h-9"
-            />
-          </div>
-          <Button type="submit" disabled={submitting} className="h-9 gap-1.5">
-            <Plus className="h-4 w-4" /> Log Cleaning
+        </div>
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Filter housekeeping priority"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="h-9 rounded-xl border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] px-3 text-xs"
+          >
+            <option value="ALL">All Priorities</option>
+            <option value="URGENT">Urgent</option>
+            <option value="HIGH">High</option>
+            <option value="NORMAL">Normal</option>
+            <option value="LOW">Low</option>
+          </select>
+          <Button size="sm" variant="outline" onClick={loadTasks} className="gap-1.5 h-9 rounded-xl text-xs">
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
           </Button>
+        </div>
+      </div>
+
+      {canMutate && (
+        <form onSubmit={handleCreate} className="hosp-panel p-4 space-y-3">
+          {!form.hotelId && <ExplicitPropertyNotice context="before logging a housekeeping task" />}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Property *</label>
+              <PropertySwitcher
+                hotels={hotels}
+                value={form.hotelId}
+                onChange={(id) => setForm((f) => ({ ...f, hotelId: id }))}
+                allowAll={false}
+                placeholder="Select Property"
+                className="w-full"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Room # *</label>
+              <Input required value={form.roomNumber} onChange={(e) => setForm((f) => ({ ...f, roomNumber: e.target.value }))} placeholder="e.g. 101" className="h-9 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Task Type</label>
+              <select value={form.taskType} onChange={(e) => setForm((f) => ({ ...f, taskType: e.target.value }))} className="w-full h-9 rounded-xl border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] px-2 text-xs">
+                <option value="TURNOVER">Turnover Clean</option>
+                <option value="DAILY_CLEAN">Daily Clean</option>
+                <option value="DEEP_CLEAN">Deep Clean</option>
+                <option value="INSPECTION">Inspection</option>
+                <option value="LINEN_CHANGE">Linen Change</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Priority</label>
+              <select value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))} className="w-full h-9 rounded-xl border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] px-2 text-xs">
+                <option value="NORMAL">Normal</option>
+                <option value="HIGH">High</option>
+                <option value="URGENT">Urgent</option>
+                <option value="LOW">Low</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Housekeeper</label>
+              <Input value={form.assignedTo} onChange={(e) => setForm((f) => ({ ...f, assignedTo: e.target.value }))} placeholder="Assignee name" className="h-9 rounded-xl" />
+            </div>
+            <Button type="submit" disabled={submitting || !form.hotelId} className="h-9 rounded-xl gap-1.5 bg-[var(--ws-pine)] text-[var(--ws-on-pine)]">
+              <Plus className="h-4 w-4" /> Log Cleaning
+            </Button>
+          </div>
         </form>
       )}
 
-      <div className="flex justify-end">
-        <Button size="sm" variant="outline" onClick={loadTasks} className="gap-1.5 h-8 text-xs">
-          <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Refresh Housekeeping
-        </Button>
-      </div>
+      {/* Status Board Columns */}
+      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        {STATUS_COLUMNS.map((statusKey) => {
+          const columnTasks = grouped[statusKey];
+          const tone =
+            statusKey === 'INSPECTED'
+              ? 'success'
+              : statusKey === 'CLEAN'
+                ? 'info'
+                : statusKey === 'IN_PROGRESS'
+                  ? 'warning'
+                  : 'danger';
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {tasks.length === 0 ? (
-          <div className="col-span-full rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-            All rooms clear — zero active housekeeping tasks.
-          </div>
-        ) : (
-          tasks.map((task) => (
-            <div key={task.id} className="rounded-xl border border-border bg-card p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-bold text-sm flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-emerald-500" /> Room {task.roomNumber}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {task.hotel?.name || ''} • {task.taskType}
-                  </p>
-                </div>
-                <Badge variant={task.status === 'INSPECTED' || task.status === 'CLEAN' ? 'default' : 'secondary'} className="text-[10px]">
-                  {task.status}
-                </Badge>
+          return (
+            <section key={statusKey} className="hosp-panel flex flex-col min-h-[220px]">
+              <div className="px-3.5 py-2.5 border-b border-[var(--ws-border)] bg-[var(--ws-surface-soft)]/55 flex items-center justify-between gap-2">
+                <HospStatusPill label={statusKey.replace('_', ' ')} tone={tone} />
+                <span className="text-xs font-semibold ws-num text-[var(--ws-ink-muted)]">
+                  {columnTasks.length}
+                </span>
               </div>
-              {task.assignedTo && <p className="text-xs text-muted-foreground">Staff: {task.assignedTo}</p>}
-              {task.notes && <p className="text-xs text-muted-foreground">{task.notes}</p>}
 
-              {canMutate && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border">
-                  {task.status !== 'CLEAN' && task.status !== 'INSPECTED' && (
-                    <Button size="sm" variant="outline" onClick={() => handleStatusChange(task, 'CLEAN')} className="h-7 px-2 text-xs gap-1">
-                      <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Clean
-                    </Button>
-                  )}
-                  {task.status !== 'INSPECTED' && (
-                    <Button size="sm" variant="outline" onClick={() => handleStatusChange(task, 'INSPECTED')} className="h-7 px-2 text-xs">
-                      Inspect
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleDelete(task.id)}
-                    className="h-7 px-2 text-xs text-destructive ml-auto"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              )}
-            </div>
-          ))
-        )}
+              <div className="p-2.5 space-y-2.5 flex-1">
+                {columnTasks.length === 0 ? (
+                  <p className="text-xs text-[var(--ws-ink-muted)] text-center py-8">No rooms</p>
+                ) : (
+                  columnTasks.map((task) => {
+                    const draftStaff = assigneeDrafts[task.id] ?? task.assignedTo ?? '';
+                    return (
+                      <div key={task.id} className="rounded-xl border border-[var(--ws-border)] bg-[var(--ws-bg)] p-3 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-mono font-bold text-sm text-[var(--ws-ink)]">
+                              Room #{task.roomNumber}
+                            </p>
+                            <p className="text-[11px] text-[var(--ws-ink-muted)]">
+                              {task.hotel?.name || ''} · {task.taskType}
+                            </p>
+                          </div>
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              'text-[9px]',
+                              ['URGENT', 'HIGH'].includes(task.priority) && 'border-[var(--ws-err-ink)]/35 text-[var(--ws-err-ink)]'
+                            )}
+                          >
+                            {task.priority}
+                          </Badge>
+                        </div>
+
+                        {task.notes && <p className="text-[11px] text-[var(--ws-ink-soft)]">{task.notes}</p>}
+                        {task.completedAt && (
+                          <p className="text-[10px] text-[var(--ws-ink-muted)] ws-num">
+                            Updated {formatIstDateTime(task.completedAt)}
+                          </p>
+                        )}
+
+                        {canMutate && (
+                          <>
+                            <div className="flex gap-1.5">
+                              <Input
+                                value={draftStaff}
+                                onChange={(e) => setAssigneeDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
+                                placeholder="Assign staff…"
+                                className="h-7 text-[11px] rounded-lg bg-[var(--ws-surface)]"
+                              />
+                              {draftStaff !== (task.assignedTo || '') && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleUpdate(task, { assignedTo: draftStaff.trim() || null }, `Assigned ${draftStaff || 'unassigned'} to Room ${task.roomNumber}.`)}
+                                  className="h-7 px-2 text-[10px] rounded-lg shrink-0"
+                                >
+                                  Save
+                                </Button>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1 pt-1.5 border-t border-[var(--ws-border)]">
+                              {task.status === 'DIRTY' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleUpdate(task, { status: 'IN_PROGRESS' }, `Started cleaning Room ${task.roomNumber}.`)}
+                                  className="h-7 px-2 text-[10px] gap-1 rounded-lg"
+                                >
+                                  <Play className="h-2.5 w-2.5" /> Start
+                                </Button>
+                              )}
+                              {task.status !== 'CLEAN' && task.status !== 'INSPECTED' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleUpdate(task, { status: 'CLEAN' }, `Room ${task.roomNumber} marked CLEAN.`)}
+                                  className="h-7 px-2 text-[10px] gap-1 rounded-lg text-[var(--ws-ok-ink)]"
+                                >
+                                  <CheckCircle2 className="h-2.5 w-2.5" /> Clean
+                                </Button>
+                              )}
+                              {task.status !== 'INSPECTED' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleUpdate(task, { status: 'INSPECTED' }, `Room ${task.roomNumber} inspected & ready.`)}
+                                  className="h-7 px-2 text-[10px] gap-1 rounded-lg"
+                                >
+                                  <ClipboardCheck className="h-2.5 w-2.5" /> Inspect
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleDelete(task.id)}
+                                className="h-7 px-1.5 text-destructive ml-auto rounded-lg"
+                                aria-label={`Remove task for room ${task.roomNumber}`}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+          );
+        })}
       </div>
     </div>
   );

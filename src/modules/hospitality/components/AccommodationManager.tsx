@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   BedDouble,
   Plus,
@@ -10,9 +10,10 @@ import {
   RefreshCw,
   Building2,
   CalendarCheck2,
-  AlertCircle,
   Wrench,
   Snowflake,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,16 @@ import { toast } from 'sonner';
 
 import { hospitalityApi } from '@/lib/hospitalityApi';
 import { canManageHospitalityOperations, isHospitalityReadOnly } from '@/lib/rbac';
-import type { RoomCategoryRecord, HotelRoomRecord, HotelRecord } from '../types/hospitality';
+import { cn } from '@/lib/utils';
+import {
+  ExplicitPropertyNotice,
+  SectionErrorBanner,
+  SectionFreshness,
+} from './shared/OperationalPrimitives';
+import { PropertySwitcher } from './shared/PropertySwitcher';
+import { getIstTodayIso, toIstDateKey } from '../utils/istDate';
+import { formatInr } from '../utils/hospitalityFormatters';
+import type { RoomCategoryRecord, HotelRoomRecord, HotelRecord, ReservationRecord } from '../types/hospitality';
 import { HousekeepingBoard } from './HousekeepingBoard';
 import { MaintenanceDesk } from './MaintenanceDesk';
 import { WinterOpsCockpit } from './WinterOpsCockpit';
@@ -35,6 +45,7 @@ interface AccommodationManagerProps {
   onSelectHotel?: (hotelId: string) => void;
   activeRole?: string | null;
   refreshSignal?: number;
+  initialSubTab?: InventorySubTab;
   onSendBooking?: (hotelId: string, categoryName?: string) => void;
 }
 
@@ -46,17 +57,22 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
   onSelectHotel,
   activeRole,
   refreshSignal = 0,
+  initialSubTab = 'inventory',
   onSendBooking,
 }) => {
   const canEdit = canManageHospitalityOperations(activeRole);
   const readOnly = isHospitalityReadOnly(activeRole);
 
-  const [subTab, setSubTab] = useState<InventorySubTab>('inventory');
+  const [subTab, setSubTab] = useState<InventorySubTab>(initialSubTab);
   const [currentHotelId, setCurrentHotelId] = useState<string>(selectedHotelId || 'ALL');
   const [categories, setCategories] = useState<RoomCategoryRecord[]>([]);
   const [rooms, setRooms] = useState<HotelRoomRecord[]>([]);
+  const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
+  const reqSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
   // Category Modal State
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
@@ -82,30 +98,42 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
     setCurrentHotelId(selectedHotelId || 'ALL');
   }, [selectedHotelId]);
 
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
   const fetchData = useCallback(async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++reqSeqRef.current;
+
     setIsLoading(true);
     setError(null);
     try {
       const scope = currentHotelId || 'ALL';
-      const [catList, roomList] = await Promise.all([
-        hospitalityApi.getCategories(scope),
-        hospitalityApi.getRooms(scope),
+      const [catList, roomList, resList] = await Promise.all([
+        hospitalityApi.getCategories(scope, controller.signal),
+        hospitalityApi.getRooms(scope, controller.signal),
+        hospitalityApi.getReservations({ hotelId: scope }, controller.signal).catch(() => []),
       ]);
+      if (seq !== reqSeqRef.current) return;
       const cats = Array.isArray(catList) ? catList : [];
       setCategories(cats);
       setRooms(Array.isArray(roomList) ? roomList : []);
-      if (cats.length > 0 && (!newRoomCategory || !cats.some((c) => c.id === newRoomCategory))) {
-        setNewRoomCategory(cats[0].id);
-      }
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load accommodations.');
+      setReservations(Array.isArray(resList) ? resList : []);
+      setSyncedAt(new Date().toISOString());
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'AbortError' || seq !== reqSeqRef.current) return;
+      setError(err instanceof Error ? err.message : 'Failed to load accommodations.');
     } finally {
-      setIsLoading(false);
+      if (seq === reqSeqRef.current) setIsLoading(false);
     }
-  }, [currentHotelId, newRoomCategory]);
+  }, [currentHotelId]);
 
   useEffect(() => {
     fetchData();
+    return () => abortRef.current?.abort();
   }, [fetchData, refreshSignal]);
 
   const handleHotelSelect = (hotelId: string) => {
@@ -113,17 +141,43 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
     onSelectHotel?.(hotelId);
   };
 
-  const resolveWritableHotelId = () => {
-    if (modalHotelId && modalHotelId !== 'ALL') return modalHotelId;
-    if (currentHotelId && currentHotelId !== 'ALL') return currentHotelId;
-    return hotels[0]?.id || '';
-  };
+  // Floor-wise grouping of physical rooms + arrival/departure indicators
+  const todayIso = getIstTodayIso();
+  const roomMovementMap = useMemo(() => {
+    const map = new Map<string, { arriving?: ReservationRecord; departing?: ReservationRecord }>();
+    for (const res of reservations) {
+      if (['Cancelled', 'Rejected'].includes(res.status) || !res.assignedRoomNumber) continue;
+      const key = `${res.hotelId}:${res.assignedRoomNumber}`;
+      const existing = map.get(key) || {};
+      if (toIstDateKey(res.checkIn) === todayIso) existing.arriving = res;
+      if (toIstDateKey(res.checkOut) === todayIso) existing.departing = res;
+      map.set(key, existing);
+    }
+    return map;
+  }, [reservations, todayIso]);
+
+  const floorGroups = useMemo(() => {
+    const groups = new Map<string, HotelRoomRecord[]>();
+    for (const room of rooms) {
+      const floorLabel = (room.floor || 'Unassigned Floor').trim();
+      const list = groups.get(floorLabel) || [];
+      list.push(room);
+      groups.set(floorLabel, list);
+    }
+    return Array.from(groups.entries()).sort(([a], [b]) => a.localeCompare(b));
+  }, [rooms]);
+
+  const modalCategories = useMemo(
+    () => (modalHotelId ? categories.filter((c) => c.hotelId === modalHotelId) : []),
+    [categories, modalHotelId]
+  );
 
   // --- Category CRUD ---
   const handleOpenAddCategory = () => {
     setIsEditingCategory(false);
     setEditingCategoryId(null);
-    setModalHotelId(currentHotelId !== 'ALL' ? currentHotelId : hotels[0]?.id || '');
+    // Strictly never preselect hotels[0] when "All Properties" is active!
+    setModalHotelId(currentHotelId !== 'ALL' ? currentHotelId : '');
     setCategoryName('');
     setCategoryPrice('14500');
     setCategoryCapacity('2');
@@ -151,9 +205,8 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetHotelId = resolveWritableHotelId();
-    if (!targetHotelId) {
-      toast.error('Select a partner property first.');
+    if (!modalHotelId) {
+      toast.error('Please explicitly select a partner property first.');
       return;
     }
     if (!categoryName.trim()) {
@@ -164,7 +217,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
     try {
       const amenitiesArray = categoryAmenities.split(',').map((s) => s.trim()).filter(Boolean);
       const payload = {
-        hotelId: targetHotelId,
+        hotelId: modalHotelId,
         name: categoryName.trim(),
         basePrice: Number(categoryPrice) || 12000,
         capacity: Number(categoryCapacity) || 2,
@@ -182,8 +235,8 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
       setCategoryModalOpen(false);
       await fetchData();
-    } catch (err: any) {
-      toast.error(err?.message || 'Error saving category');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Error saving category');
     }
   };
 
@@ -194,37 +247,49 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
       toast.success(`Category "${deleteCategoryTarget.name}" deleted`);
       setDeleteCategoryTarget(null);
       await fetchData();
-    } catch (err: any) {
-      toast.error(err?.message || 'Error deleting category');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Error deleting category');
     }
   };
 
   // --- Physical Room CRUD ---
   const openCreateRoomModal = () => {
-    setModalHotelId(currentHotelId !== 'ALL' ? currentHotelId : hotels[0]?.id || '');
+    const initialHotel = currentHotelId !== 'ALL' ? currentHotelId : '';
+    setModalHotelId(initialHotel);
     setNewRoomNumber('');
     setNewRoomFloor('1st Floor Heritage Wing');
+    const firstCat = initialHotel ? categories.find((c) => c.hotelId === initialHotel) : undefined;
+    setNewRoomCategory(firstCat?.id || '');
     setRoomModalOpen(true);
+  };
+
+  const handleRoomModalPropertyChange = (nextHotelId: string) => {
+    setModalHotelId(nextHotelId);
+    // Clear incompatible category when property changes
+    const firstMatching = categories.find((c) => c.hotelId === nextHotelId);
+    setNewRoomCategory(firstMatching?.id || '');
   };
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetHotelId = resolveWritableHotelId();
-    if (!targetHotelId) {
-      toast.error('Select a partner property first.');
+    if (!modalHotelId) {
+      toast.error('Please explicitly select a partner property first.');
       return;
     }
     if (!newRoomNumber.trim()) {
       toast.error('Please enter room number');
       return;
     }
-
-    const matchingCat = categories.find((c) => c.id === newRoomCategory) || categories.find((c) => c.hotelId === targetHotelId);
+    const matchingCat = categories.find((c) => c.id === newRoomCategory && c.hotelId === modalHotelId);
+    if (!matchingCat) {
+      toast.error('Please create or select a room category belonging to this property first.');
+      return;
+    }
 
     try {
       await hospitalityApi.createRoom({
-        hotelId: matchingCat?.hotelId || targetHotelId,
-        categoryId: matchingCat?.id || categories[0]?.id,
+        hotelId: modalHotelId,
+        categoryId: matchingCat.id,
         roomNumber: newRoomNumber.trim(),
         floor: newRoomFloor,
         status: 'AVAILABLE',
@@ -236,8 +301,8 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
       setRoomModalOpen(false);
       setNewRoomNumber('');
       await fetchData();
-    } catch (err: any) {
-      toast.error(err?.message || 'Error creating room');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Error creating room');
     }
   };
 
@@ -248,8 +313,8 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
       toast.success(`Suite #${deleteRoomTarget.roomNumber} removed.`);
       setDeleteRoomTarget(null);
       await fetchData();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to delete room.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to delete room.');
     }
   };
 
@@ -271,13 +336,16 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
     try {
       await hospitalityApi.updateRoom(room.id, {
         status: nextStatus,
-        operationalStatus: nextStatus === 'AVAILABLE'
-          ? (['CLEAN', 'INSPECTED'].includes(room.housekeeping) ? 'AVAILABLE_CLEAN' : 'AVAILABLE_DIRTY')
-          : 'UNDER_MAINTENANCE',
+        operationalStatus:
+          nextStatus === 'AVAILABLE'
+            ? ['CLEAN', 'INSPECTED'].includes(room.housekeeping)
+              ? 'AVAILABLE_CLEAN'
+              : 'AVAILABLE_DIRTY'
+            : 'UNDER_MAINTENANCE',
       });
-      toast.success(`Room ${room.roomNumber} marked ${nextStatus === 'AVAILABLE' ? 'Available' : 'Blocked / Sold Out'}`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update status');
+      toast.success(`Room ${room.roomNumber} marked ${nextStatus === 'AVAILABLE' ? 'Available' : 'Blocked / Maintenance'}`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update status');
       await fetchData();
     }
   };
@@ -286,65 +354,43 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
   const hotelNameMap = new Map(hotels.map((h) => [h.id, h.name]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {error && (
-        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 flex items-center justify-between text-sm text-destructive">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4" /> {error}
-          </span>
-          <Button size="sm" variant="outline" onClick={fetchData}>
-            Retry
-          </Button>
-        </div>
+        <SectionErrorBanner message={error} onRetry={fetchData} preservedData={rooms.length > 0 || categories.length > 0} />
       )}
 
       {/* Property Selector Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card p-4 sm:p-5 rounded-3xl border border-border/80 shadow-sm">
-        <div>
+      <div className="hosp-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <span className="w-2 h-2 rounded-full bg-[var(--ws-ok-ink)]" aria-hidden="true" />
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ws-ink-muted)] truncate">
               {selectedHotel?.name || 'All Partner Properties'}
             </span>
+            <SectionFreshness syncedAt={syncedAt} isSyncing={isLoading} />
           </div>
-          <h2 className="font-bold text-lg sm:text-xl text-foreground mt-0.5 flex items-center gap-2">
-            <BedDouble className="w-5 h-5 text-emerald-500" />
+          <h2 className="ws-display font-semibold text-lg sm:text-xl text-[var(--ws-ink)] mt-0.5 flex items-center gap-2">
+            <BedDouble className="w-5 h-5 text-[var(--ws-accent-ink)]" aria-hidden="true" />
             Accommodations &amp; Live Inventory Matrix
           </h2>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-[var(--ws-ink-muted)]">
             {selectedHotel?.location || 'All Kashmir Zones'} • {categories.length} Room Categories • {rooms.length} Physical Suites
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {hotels.length > 0 && (
-            <div className="flex items-center gap-1.5 bg-muted/40 border border-border/80 rounded-2xl px-2.5 py-1">
-              <Building2 className="w-4 h-4 text-[var(--dds-accent-saffron-ink)] shrink-0" />
-              <Select value={currentHotelId || 'ALL'} onValueChange={handleHotelSelect}>
-                <SelectTrigger className="h-8 border-0 bg-transparent text-xs font-bold w-48 sm:w-56 focus:ring-0">
-                  <SelectValue placeholder="All Properties" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL" className="text-xs font-semibold">
-                    All Properties
-                  </SelectItem>
-                  {hotels.map((h) => (
-                    <SelectItem key={h.id} value={h.id} className="text-xs font-semibold">
-                      {h.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <PropertySwitcher
+              hotels={hotels}
+              value={currentHotelId || 'ALL'}
+              onChange={handleHotelSelect}
+              allowAll
+              allLabel="All Properties"
+              className="w-48 sm:w-56"
+            />
           )}
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchData}
-            disabled={isLoading}
-            className="rounded-xl text-xs gap-1.5 h-10"
-          >
+          <Button variant="outline" size="sm" onClick={fetchData} disabled={isLoading} className="rounded-xl text-xs gap-1.5 h-9">
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Sync</span>
           </Button>
@@ -353,7 +399,7 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
             <Button
               size="sm"
               onClick={() => onSendBooking(currentHotelId)}
-              className="rounded-xl text-xs font-bold gap-1.5 h-10 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-md "
+              className="rounded-xl text-xs font-semibold gap-1.5 h-9 bg-[var(--ws-gold)] hover:opacity-90 text-[#0B4137]"
             >
               <CalendarCheck2 className="w-4 h-4" />
               <span>Send Booking Here</span>
@@ -377,9 +423,12 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
             size="sm"
             variant={subTab === id ? 'default' : 'outline'}
             onClick={() => setSubTab(id)}
-            className="gap-1.5 text-xs h-9 rounded-xl"
+            className={cn(
+              'gap-1.5 text-xs h-9 rounded-xl',
+              subTab === id && 'bg-[var(--ws-pine)] text-[var(--ws-on-pine)] hover:bg-[var(--ws-pine-hover)]'
+            )}
           >
-            <Icon className="w-3.5 h-3.5" />
+            <Icon className="w-3.5 h-3.5" aria-hidden="true" />
             {label}
           </Button>
         ))}
@@ -417,16 +466,16 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
       {subTab === 'inventory' && (
         <>
-          {/* SECTION 1: ROOM CATEGORIES (ACCOMMODATIONS CRUD) */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
+          {/* SECTION 1: ROOM CATEGORIES */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
-                  <BedDouble className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
+                <h3 className="font-semibold text-sm text-[var(--ws-ink)] flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[var(--ws-gold-ink)]" aria-hidden="true" />
                   <span>Room Categories &amp; Wholesale Tariffs</span>
-                </h4>
-                <p className="text-xs text-muted-foreground">
-                  Define the room tiers travel agents book across partner properties.
+                </h3>
+                <p className="text-xs text-[var(--ws-ink-muted)]">
+                  Define base contract tiers and occupancy across partner properties.
                 </p>
               </div>
 
@@ -434,35 +483,30 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                 <Button
                   size="sm"
                   onClick={handleOpenAddCategory}
-                  className="rounded-xl text-xs font-bold gap-1.5 h-9 bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20"
+                  className="rounded-xl text-xs font-semibold gap-1.5 h-9 bg-[var(--ws-pine-soft)] text-[var(--ws-accent-ink)] hover:bg-[var(--ws-pine)] hover:text-[var(--ws-on-pine)] border border-[var(--ws-border-strong)]"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add Room Type</span>
+                  <span>Add Room Type</span>
                 </Button>
               )}
             </div>
 
-            {isLoading ? (
+            {isLoading && categories.length === 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[1, 2, 3].map((i) => (
-                  <Card key={i} className="h-36 rounded-3xl bg-card border border-border/60 animate-pulse" />
+                  <div key={i} className="ws-skeleton h-36 rounded-2xl" />
                 ))}
               </div>
             ) : categories.length === 0 ? (
-              <Card className="rounded-3xl border border-dashed border-border p-8 text-center bg-card/50">
-                <BedDouble className="w-10 h-10 mx-auto text-muted-foreground/40 mb-2" />
-                <h5 className="font-bold text-sm text-foreground">No Room Categories Defined</h5>
-                <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 mb-4">
+              <Card className="rounded-2xl border border-dashed border-[var(--ws-border-strong)] p-8 text-center bg-[var(--ws-surface)]">
+                <BedDouble className="w-9 h-9 mx-auto text-[var(--ws-ink-muted)]/40 mb-2" />
+                <h4 className="font-semibold text-sm text-[var(--ws-ink)]">No Room Categories Defined</h4>
+                <p className="text-xs text-[var(--ws-ink-muted)] max-w-sm mx-auto mt-1 mb-4">
                   Create room tiers like Deluxe Suite, Royal Cedar Suite, or Presidential Chalet.
                 </p>
                 {canEdit && !readOnly && (
-                  <Button
-                    size="sm"
-                    onClick={handleOpenAddCategory}
-                    className="rounded-xl text-xs font-bold gap-1.5 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D]"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Create First Category</span>
+                  <Button size="sm" onClick={handleOpenAddCategory} className="rounded-xl text-xs font-semibold gap-1.5 bg-[var(--ws-pine)] text-[var(--ws-on-pine)]">
+                    <Plus className="w-3.5 h-3.5" /> Create First Category
                   </Button>
                 )}
               </Card>
@@ -478,14 +522,14 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
                   }
 
                   return (
-                    <Card key={cat.id} className="rounded-3xl border border-border/80 bg-card p-5 space-y-3 shadow-sm hover:border-[#C68B3C]/60 transition-colors">
-                      <div className="flex items-center justify-between gap-2">
+                    <div key={cat.id} className="hosp-panel hosp-panel-interactive p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h5 className="font-bold text-sm text-foreground truncate">{cat.name}</h5>
-                          <p className="text-[11px] text-muted-foreground truncate">
+                          <h4 className="font-semibold text-sm text-[var(--ws-ink)] truncate">{cat.name}</h4>
+                          <p className="text-[11px] text-[var(--ws-ink-muted)] truncate">
                             {hotelNameMap.get(cat.hotelId) || cat.hotel?.name || ''}
                           </p>
-                          <span className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5">
+                          <span className="text-[11px] text-[var(--ws-ink-muted)] flex items-center gap-1 mt-0.5">
                             <Users className="w-3 h-3" />
                             <span>Up to {cat.capacity || 2} Adults ({cat.maxOccupancy || 3} Max)</span>
                           </span>
@@ -493,183 +537,216 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
                         {canEdit && !readOnly && (
                           <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditCategory(cat)}
-                              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                              title="Edit Category"
-                            >
+                            <button type="button" onClick={() => handleOpenEditCategory(cat)} className="p-1.5 rounded-lg text-[var(--ws-ink-muted)] hover:text-[var(--ws-ink)] hover:bg-[var(--ws-surface-soft)]" title="Edit Category">
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteCategoryTarget(cat)}
-                              className="p-1.5 rounded-lg text-rose-500 hover:text-rose-400 hover:bg-rose-500/10"
-                              title="Delete Category"
-                            >
+                            <button type="button" onClick={() => setDeleteCategoryTarget(cat)} className="p-1.5 rounded-lg text-[var(--ws-err-ink)] hover:bg-[var(--ws-err-bg)]" title="Delete Category">
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         )}
                       </div>
 
-                      <div className="p-3 bg-muted/40 rounded-2xl flex items-center justify-between">
-                        <span className="text-xs text-muted-foreground font-semibold">Contract Rate</span>
-                        <span className="font-mono text-base font-bold text-foreground">
-                          ₹{cat.basePrice.toLocaleString('en-IN')}
-                          <span className="text-[10px] text-muted-foreground font-normal"> / night (EP)</span>
+                      <div className="p-3 bg-[var(--ws-surface-soft)] rounded-xl flex items-center justify-between">
+                        <span className="text-xs text-[var(--ws-ink-muted)] font-medium">Contract Rate</span>
+                        <span className="font-mono text-base font-bold text-[var(--ws-ink)] ws-num">
+                          {formatInr(cat.basePrice)}
+                          <span className="text-[10px] text-[var(--ws-ink-muted)] font-normal"> / night (EP)</span>
                         </span>
                       </div>
 
                       {ams.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {ams.slice(0, 3).map((a, idx) => (
-                            <span key={idx} className="text-[10px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground">
+                            <span key={idx} className="text-[10px] px-2 py-0.5 rounded-md bg-[var(--ws-surface-soft)] text-[var(--ws-ink-muted)]">
                               {a}
                             </span>
                           ))}
                           {ams.length > 3 && (
-                            <span className="text-[10px] text-muted-foreground px-1 self-center">
+                            <span className="text-[10px] text-[var(--ws-ink-muted)] px-1 self-center">
                               +{ams.length - 3}
                             </span>
                           )}
                         </div>
                       )}
-                    </Card>
+                    </div>
                   );
                 })}
               </div>
             )}
           </div>
 
-          {/* SECTION 2: PHYSICAL ROOMS & LIVE AVAILABILITY */}
-          <div className="space-y-4 pt-4 border-t border-border/60">
+          {/* SECTION 2: FLOOR-WISE PHYSICAL ROOM MATRIX */}
+          <div className="space-y-4 pt-4 border-t border-[var(--ws-border)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-emerald-500" />
-                  <span>Physical Suite Numbers &amp; Live Availability Status</span>
-                </h4>
-                <p className="text-xs text-muted-foreground">
-                  Monitor in-house occupancy, toggle Bukhari heating, or block rooms temporarily.
+                <h3 className="font-semibold text-sm text-[var(--ws-ink)] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[var(--ws-accent-ink)]" aria-hidden="true" />
+                  <span>Physical Suite Matrix (Grouped by Floor / Wing)</span>
+                </h3>
+                <p className="text-xs text-[var(--ws-ink-muted)]">
+                  Live housekeeping, occupancy, today’s arrivals/departures, Bukhari heating, and maintenance blocks.
                 </p>
               </div>
 
               {canEdit && !readOnly && (
-                <Button
-                  size="sm"
-                  onClick={openCreateRoomModal}
-                  className="rounded-xl text-xs font-bold gap-1.5 h-9 bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-sm"
-                >
+                <Button size="sm" onClick={openCreateRoomModal} className="rounded-xl text-xs font-semibold gap-1.5 h-9 bg-[var(--ws-gold)] hover:opacity-90 text-[#0B4137]">
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ Add Suite Number</span>
+                  <span>Add Suite Number</span>
                 </Button>
               )}
             </div>
 
-            {isLoading ? (
+            {isLoading && rooms.length === 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[1, 2, 3, 4].map((i) => (
-                  <Card key={i} className="h-28 rounded-2xl bg-card border border-border/60 animate-pulse" />
+                  <div key={i} className="ws-skeleton h-28 rounded-2xl" />
                 ))}
               </div>
-            ) : rooms.length === 0 ? (
-              <Card className="rounded-3xl border border-dashed border-border p-8 text-center bg-card/50">
-                <p className="text-xs text-muted-foreground">No physical suites registered for this selection yet.</p>
+            ) : floorGroups.length === 0 ? (
+              <Card className="rounded-2xl border border-dashed border-[var(--ws-border-strong)] p-8 text-center bg-[var(--ws-surface)]">
+                <p className="text-xs text-[var(--ws-ink-muted)]">No physical suites registered for this selection yet.</p>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {rooms.map((room) => {
-                  const isAvail = room.status === 'AVAILABLE';
-                  const isOcc = room.status === 'OCCUPIED';
+              <div className="space-y-5">
+                {floorGroups.map(([floorLabel, floorRooms]) => (
+                  <section key={floorLabel} className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--ws-ink-muted)]">
+                        {floorLabel} · {floorRooms.length} {floorRooms.length === 1 ? 'suite' : 'suites'}
+                      </h4>
+                      <span className="text-[11px] text-[var(--ws-ink-muted)] ws-num">
+                        {floorRooms.filter((r) => r.status === 'AVAILABLE' && ['CLEAN', 'INSPECTED'].includes(r.housekeeping)).length} ready ·{' '}
+                        {floorRooms.filter((r) => r.housekeeping === 'DIRTY').length} dirty ·{' '}
+                        {floorRooms.filter((r) => r.status === 'MAINTENANCE').length} blocked
+                      </span>
+                    </div>
 
-                  return (
-                    <Card
-                      key={room.id}
-                      className={`rounded-2xl border p-4 space-y-3 transition-colors ${
-                        isAvail
-                          ? 'border-emerald-500/40 bg-card'
-                          : isOcc
-                          ? 'border-blue-500/40 bg-blue-500/5'
-                          : 'border-rose-500/40 bg-rose-500/5'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-baseline gap-1.5 min-w-0">
-                          <span className="font-mono text-lg font-bold text-foreground">
-                            #{room.roomNumber}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground truncate">
-                            {room.floor || 'Floor'}
-                          </span>
-                        </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {floorRooms.map((room) => {
+                        const isAvail = room.status === 'AVAILABLE';
+                        const isOcc = room.status === 'OCCUPIED';
+                        const move = roomMovementMap.get(`${room.hotelId}:${room.roomNumber}`);
 
-                        <div className="flex items-center gap-1 shrink-0">
-                          {canEdit && !readOnly ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => toggleRoomAvailability(room)}
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
-                                  isAvail
-                                    ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                                    : isOcc
-                                    ? 'bg-blue-600 text-white border-transparent'
-                                    : 'bg-rose-500/10 text-rose-600 border-rose-500/30'
-                                }`}
-                                title="Click to toggle availability"
-                              >
-                                {isAvail ? 'Available' : isOcc ? 'Occupied' : 'Blocked / Maint'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeleteRoomTarget(room)}
-                                className="p-1 rounded-md text-rose-500 hover:bg-rose-500/10"
-                                title="Delete Suite"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </>
-                          ) : (
-                            <Badge variant="outline" className="text-[10px]">
-                              {isAvail ? 'Available' : isOcc ? 'Occupied' : 'Blocked'}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-
-                      <p className="text-xs font-semibold text-foreground truncate">
-                        {room.category?.name || 'Deluxe Suite'}
-                      </p>
-
-                      <div className="pt-2 border-t border-border/50 flex items-center justify-between">
-                        {canEdit && !readOnly ? (
-                          <button
-                            type="button"
-                            onClick={() => toggleBukhari(room)}
-                            className={`flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg transition-colors ${
-                              room.bukhariActive
-                                ? 'bg-[#C68B3C]/20 text-[var(--dds-accent-saffron-ink)] border border-[#C68B3C]/30'
-                                : 'bg-muted text-muted-foreground'
-                            }`}
+                        return (
+                          <div
+                            key={room.id}
+                            className={cn(
+                              'rounded-2xl border p-4 space-y-2.5 transition-colors bg-[var(--ws-surface)]',
+                              isAvail
+                                ? room.housekeeping === 'DIRTY'
+                                  ? 'border-[var(--ws-gold)]/45 bg-[var(--ws-gold-soft)]/30'
+                                  : 'border-[var(--ws-ok-ink)]/30'
+                                : isOcc
+                                  ? 'border-[var(--ws-info-ink)]/35 bg-[var(--ws-info-bg)]/35'
+                                  : 'border-[var(--ws-err-ink)]/35 bg-[var(--ws-err-bg)]/35'
+                            )}
                           >
-                            <Flame className="w-3 h-3" />
-                            <span>{room.bukhariActive ? 'Bukhari Hot' : 'Heating Off'}</span>
-                          </button>
-                        ) : (
-                          <span className={`text-[11px] font-bold ${room.bukhariActive ? 'text-[var(--dds-accent-saffron-ink)]' : 'text-muted-foreground'}`}>
-                            <Flame className="w-3 h-3 inline mr-1" />
-                            {room.bukhariActive ? 'Bukhari Hot' : 'Heating Off'}
-                          </span>
-                        )}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono text-lg font-bold text-[var(--ws-ink)]">
+                                #{room.roomNumber}
+                              </span>
 
-                        <span className={`text-[10px] font-bold ${room.housekeeping === 'CLEAN' || room.housekeeping === 'INSPECTED' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                          {room.housekeeping}
-                        </span>
-                      </div>
-                    </Card>
-                  );
-                })}
+                              <div className="flex items-center gap-1 shrink-0">
+                                {canEdit && !readOnly ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleRoomAvailability(room)}
+                                      className={cn(
+                                        'text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors',
+                                        isAvail
+                                          ? 'bg-[var(--ws-ok-bg)] text-[var(--ws-ok-ink)] border-[var(--ws-ok-ink)]/25'
+                                          : isOcc
+                                            ? 'bg-[var(--ws-info-ink)] text-white border-transparent'
+                                            : 'bg-[var(--ws-err-bg)] text-[var(--ws-err-ink)] border-[var(--ws-err-ink)]/25'
+                                      )}
+                                      title="Click to toggle maintenance block"
+                                    >
+                                      {isAvail ? 'Available' : isOcc ? 'Occupied' : 'Blocked'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeleteRoomTarget(room)}
+                                      className="p-1 rounded-md text-[var(--ws-err-ink)] hover:bg-[var(--ws-err-bg)]"
+                                      title="Delete Suite"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <Badge variant="outline" className="text-[10px]">
+                                    {isAvail ? 'Available' : isOcc ? 'Occupied' : 'Blocked'}
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[var(--ws-ink)] truncate">
+                                {room.category?.name || 'Suite'}
+                              </p>
+                              {currentHotelId === 'ALL' && (
+                                <p className="text-[10px] text-[var(--ws-ink-muted)] truncate">
+                                  {hotelNameMap.get(room.hotelId) || room.hotel?.name || ''}
+                                </p>
+                              )}
+                            </div>
+
+                            {(move?.arriving || move?.departing) && (
+                              <div className="flex flex-wrap gap-1">
+                                {move.arriving && (
+                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--ws-ok-bg)] text-[var(--ws-ok-ink)]">
+                                    <ArrowDownLeft className="h-2.5 w-2.5" aria-hidden="true" /> Arr: {move.arriving.guestName.split(' ')[0]}
+                                  </span>
+                                )}
+                                {move.departing && (
+                                  <span className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-[var(--ws-warn-bg)] text-[var(--ws-warn-ink)]">
+                                    <ArrowUpRight className="h-2.5 w-2.5" aria-hidden="true" /> Dep: {move.departing.guestName.split(' ')[0]}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            <div className="pt-2 border-t border-[var(--ws-border)] flex items-center justify-between gap-2">
+                              {canEdit && !readOnly ? (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleBukhari(room)}
+                                  className={cn(
+                                    'flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg transition-colors',
+                                    room.bukhariActive
+                                      ? 'bg-[var(--ws-gold-soft)] text-[var(--ws-gold-ink)] border border-[var(--ws-gold)]/35'
+                                      : 'bg-[var(--ws-surface-soft)] text-[var(--ws-ink-muted)]'
+                                  )}
+                                >
+                                  <Flame className="w-3 h-3" aria-hidden="true" />
+                                  <span>{room.bukhariActive ? 'Bukhari On' : 'Heating Off'}</span>
+                                </button>
+                              ) : (
+                                <span className={cn('text-[10px] font-semibold inline-flex items-center gap-1', room.bukhariActive ? 'text-[var(--ws-gold-ink)]' : 'text-[var(--ws-ink-muted)]')}>
+                                  <Flame className="w-3 h-3" aria-hidden="true" />
+                                  {room.bukhariActive ? 'Bukhari On' : 'Heating Off'}
+                                </span>
+                              )}
+
+                              <span
+                                className={cn(
+                                  'text-[10px] font-bold uppercase',
+                                  room.housekeeping === 'CLEAN' || room.housekeeping === 'INSPECTED'
+                                    ? 'text-[var(--ws-ok-ink)]'
+                                    : 'text-[var(--ws-err-ink)]'
+                                )}
+                              >
+                                {room.housekeeping}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
               </div>
             )}
           </div>
@@ -678,102 +755,64 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
       {/* Add / Edit Category Modal */}
       <Dialog open={categoryModalOpen} onOpenChange={setCategoryModalOpen}>
-        <DialogContent className="rounded-3xl max-w-md">
+        <DialogContent className="rounded-2xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <BedDouble className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
+            <DialogTitle className="text-base font-semibold flex items-center gap-2">
+              <BedDouble className="w-5 h-5 text-[var(--ws-gold-ink)]" />
               <span>{isEditingCategory ? 'Edit Room Category' : 'Add Room Category / Tier'}</span>
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleSaveCategory} className="space-y-4 py-2 text-xs">
-            {currentHotelId === 'ALL' && hotels.length > 0 && !isEditingCategory && (
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+            {!isEditingCategory && (
+              <div className="space-y-1.5">
+                {!modalHotelId && <ExplicitPropertyNotice context="for this room category" />}
+                <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block">
                   Property *
                 </label>
-                <Select value={resolveWritableHotelId()} onValueChange={setModalHotelId}>
-                  <SelectTrigger className="rounded-xl h-10 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {hotels.map((h) => (
-                      <SelectItem key={h.id} value={h.id} className="text-xs">
-                        {h.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <PropertySwitcher
+                  hotels={hotels}
+                  value={modalHotelId}
+                  onChange={setModalHotelId}
+                  allowAll={false}
+                  placeholder="Select property…"
+                  className="w-full"
+                />
               </div>
             )}
 
             <div>
-              <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+              <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block mb-1">
                 Category Name *
               </label>
-              <Input
-                placeholder="e.g. Maharaja Heritage Suite or Lakeview Chalet"
-                value={categoryName}
-                onChange={(e) => setCategoryName(e.target.value)}
-                className="rounded-xl h-10 font-bold"
-                required
-              />
+              <Input placeholder="e.g. Maharaja Heritage Suite" value={categoryName} onChange={(e) => setCategoryName(e.target.value)} className="rounded-xl h-10" required />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  B2B Base Tariff (₹ / night)
+                <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block mb-1">
+                  B2B Base Tariff (₹)
                 </label>
-                <Input
-                  type="number"
-                  value={categoryPrice}
-                  onChange={(e) => setCategoryPrice(e.target.value)}
-                  className="rounded-xl h-10 font-mono font-bold"
-                  required
-                />
+                <Input type="number" min={0} value={categoryPrice} onChange={(e) => setCategoryPrice(e.target.value)} className="rounded-xl h-10 font-mono" required />
               </div>
-
               <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Standard Capacity (Adults)
+                <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block mb-1">
+                  Standard Capacity
                 </label>
-                <Input
-                  type="number"
-                  min="1"
-                  max="6"
-                  value={categoryCapacity}
-                  onChange={(e) => setCategoryCapacity(e.target.value)}
-                  className="rounded-xl h-10 font-mono font-bold"
-                />
+                <Input type="number" min="1" max="10" value={categoryCapacity} onChange={(e) => setCategoryCapacity(e.target.value)} className="rounded-xl h-10 font-mono" />
               </div>
             </div>
 
             <div>
-              <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                Inclusions / Amenities (Comma-separated)
+              <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block mb-1">
+                Amenities (comma-separated)
               </label>
-              <Input
-                placeholder="e.g. Bukhari Heating, Dal Lake View, High-Speed Wi-Fi"
-                value={categoryAmenities}
-                onChange={(e) => setCategoryAmenities(e.target.value)}
-                className="rounded-xl h-10"
-              />
+              <Input value={categoryAmenities} onChange={(e) => setCategoryAmenities(e.target.value)} className="rounded-xl h-10" />
             </div>
 
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setCategoryModalOpen(false)}
-                className="rounded-xl text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-md"
-              >
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCategoryModalOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={!modalHotelId} className="bg-[var(--ws-pine)] text-[var(--ws-on-pine)]">
                 Save Category
               </Button>
             </DialogFooter>
@@ -783,93 +822,65 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
       {/* Add Physical Room Modal */}
       <Dialog open={roomModalOpen} onOpenChange={setRoomModalOpen}>
-        <DialogContent className="rounded-3xl max-w-md">
+        <DialogContent className="rounded-2xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Plus className="w-5 h-5 text-[var(--dds-accent-saffron-ink)]" />
+            <DialogTitle className="text-base font-semibold flex items-center gap-2">
+              <Plus className="w-5 h-5 text-[var(--ws-gold-ink)]" />
               <span>Register Physical Suite Number</span>
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleCreateRoom} className="space-y-4 py-2 text-xs">
-            {currentHotelId === 'ALL' && hotels.length > 0 && (
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Property *
-                </label>
-                <Select value={resolveWritableHotelId()} onValueChange={setModalHotelId}>
-                  <SelectTrigger className="rounded-xl h-10 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {hotels.map((h) => (
-                      <SelectItem key={h.id} value={h.id} className="text-xs">
-                        {h.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <div className="space-y-1.5">
+              {!modalHotelId && <ExplicitPropertyNotice context="before adding a physical suite" />}
+              <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block">
+                Property *
+              </label>
+              <PropertySwitcher
+                hotels={hotels}
+                value={modalHotelId}
+                onChange={handleRoomModalPropertyChange}
+                allowAll={false}
+                placeholder="Select property…"
+                className="w-full"
+              />
+            </div>
 
             <div>
-              <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+              <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block mb-1">
                 Room Number / Identifier *
               </label>
-              <Input
-                placeholder="e.g. 101, 204, or Suite HB-01"
-                value={newRoomNumber}
-                onChange={(e) => setNewRoomNumber(e.target.value)}
-                className="rounded-xl h-10 font-mono font-bold"
-                required
-              />
+              <Input placeholder="e.g. 101, 204, or HB-01" value={newRoomNumber} onChange={(e) => setNewRoomNumber(e.target.value)} className="rounded-xl h-10 font-mono" required />
             </div>
 
             <div>
-              <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+              <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block mb-1">
                 Floor / Wing Location
               </label>
-              <Input
-                placeholder="e.g. 1st Floor Heritage Wing / Lake Deck"
-                value={newRoomFloor}
-                onChange={(e) => setNewRoomFloor(e.target.value)}
-                className="rounded-xl h-10"
-              />
+              <Input placeholder="e.g. 1st Floor Heritage Wing" value={newRoomFloor} onChange={(e) => setNewRoomFloor(e.target.value)} className="rounded-xl h-10" />
             </div>
 
-            {categories.length > 0 && (
-              <div>
-                <label className="font-bold text-muted-foreground uppercase tracking-wider block mb-1">
-                  Assign Category Tier
-                </label>
-                <Select value={newRoomCategory} onValueChange={setNewRoomCategory}>
-                  <SelectTrigger className="rounded-xl h-10 text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id} className="text-xs">
-                        {c.name} — ₹{c.basePrice.toLocaleString('en-IN')}/night
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <div>
+              <label className="font-semibold text-[var(--ws-ink-muted)] uppercase tracking-wider block mb-1">
+                Category Tier *
+              </label>
+              <Select value={newRoomCategory} onValueChange={setNewRoomCategory} disabled={!modalHotelId || modalCategories.length === 0}>
+                <SelectTrigger className="rounded-xl h-10 text-xs">
+                  <SelectValue placeholder={!modalHotelId ? 'Select a property first' : modalCategories.length === 0 ? 'No categories for this property' : 'Select category'} />
+                </SelectTrigger>
+                <SelectContent>
+                  {modalCategories.map((c) => (
+                    <SelectItem key={c.id} value={c.id} className="text-xs">
+                      {c.name} — {formatInr(c.basePrice)}/night
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setRoomModalOpen(false)}
-                className="rounded-xl text-xs"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="rounded-xl text-xs font-bold bg-[#C68B3C] hover:bg-[#D59A49] text-[#090F0D] shadow-md"
-              >
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setRoomModalOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={!modalHotelId || !newRoomCategory} className="bg-[var(--ws-pine)] text-[var(--ws-on-pine)]">
                 Register Suite
               </Button>
             </DialogFooter>
@@ -879,27 +890,23 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
 
       {/* Delete Category Dialog */}
       <Dialog open={Boolean(deleteCategoryTarget)} onOpenChange={(o) => !o && setDeleteCategoryTarget(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle>Delete Room Category?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Remove <span className="font-semibold text-foreground">{deleteCategoryTarget?.name}</span> and associated suites?
+            Remove <span className="font-semibold text-foreground">{deleteCategoryTarget?.name}</span>? Rooms in this category must be moved or removed first.
           </p>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDeleteCategoryTarget(null)}>
-              Cancel
-            </Button>
-            <Button type="button" variant="destructive" onClick={confirmDeleteCategory}>
-              Delete Category
-            </Button>
+            <Button type="button" variant="outline" onClick={() => setDeleteCategoryTarget(null)}>Cancel</Button>
+            <Button type="button" variant="destructive" onClick={confirmDeleteCategory}>Delete Category</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Delete Room Dialog */}
       <Dialog open={Boolean(deleteRoomTarget)} onOpenChange={(o) => !o && setDeleteRoomTarget(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle>Remove Suite #{deleteRoomTarget?.roomNumber}?</DialogTitle>
           </DialogHeader>
@@ -907,12 +914,8 @@ export const AccommodationManager: React.FC<AccommodationManagerProps> = ({
             Remove physical suite #{deleteRoomTarget?.roomNumber} from the room rack?
           </p>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDeleteRoomTarget(null)}>
-              Cancel
-            </Button>
-            <Button type="button" variant="destructive" onClick={confirmDeleteRoom}>
-              Delete Suite
-            </Button>
+            <Button type="button" variant="outline" onClick={() => setDeleteRoomTarget(null)}>Cancel</Button>
+            <Button type="button" variant="destructive" onClick={confirmDeleteRoom}>Delete Suite</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
