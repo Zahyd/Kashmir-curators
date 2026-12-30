@@ -5,6 +5,7 @@ import type {
   AttendanceRecord,
   AttendanceStatusResponse,
   EmailDispatchRecord,
+  HospitalityAnalyticsResponse,
   HospitalityKpiSummary,
   HospitalitySession,
   HotelOperationsDashboardSummary,
@@ -183,6 +184,12 @@ export const hospitalityApi = {
 
   getOperationsDashboard: (hotelId?: string, signal?: AbortSignal) =>
     request<HotelOperationsDashboardSummary>(`/api/hotels/operations/dashboard${buildHotelQuery(hotelId)}`, { signal }),
+
+  getHospitalityAnalytics: (hotelId?: string, days: 7 | 14 | 30 = 14, signal?: AbortSignal) =>
+    request<HospitalityAnalyticsResponse>(
+      `/api/hotels/operations/analytics${buildHotelQuery(hotelId, { days: String(days) })}`,
+      { signal }
+    ),
 
   // Hotels Directory CRUD
   getHotels: (includeInactive = true, signal?: AbortSignal) =>
@@ -471,6 +478,18 @@ export const hospitalityApi = {
       method: 'POST',
       body: JSON.stringify({ roomNumber }),
     }),
+
+  reassignRooms: (
+    id: string,
+    payload: { roomIds?: string[]; roomNumbers?: string[]; expectedUpdatedAt?: string }
+  ) =>
+    request<{ reservation: ReservationRecord; assignedRooms: Array<{ id: string; roomNumber: string }> }>(
+      `/api/hospitality/reservations/${encodeURIComponent(id)}/reassign-rooms`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
 
   acceptAlternative: (id: string) =>
     request<{ success: boolean; reservation: ReservationRecord }>(

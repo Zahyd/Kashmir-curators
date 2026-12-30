@@ -228,8 +228,40 @@ export interface WinterOpsLogRecord {
   loggedBy?: string | null;
   createdAt: string;
   updatedAt?: string;
+  verifiedAt?: string | null;
+  expiresAt?: string | null;
+  isStale?: boolean;
+  verificationTtlHours?: number;
   hotel?: { id: string; name: string };
   room?: { roomNumber?: string };
+}
+
+export interface HospitalityAnalyticsResponse {
+  hotelId: string;
+  period: {
+    startDate: string;
+    endDate: string;
+    days: number;
+    timezone: 'Asia/Kolkata';
+  };
+  sellableRooms: number;
+  totalAvailableRoomNights: number;
+  totalSoldRoomNights: number;
+  occupancyRatePct: number | null;
+  authoritativeRoomRevenueInr: number | null;
+  totalAllocatedRevenueInr: number | null;
+  adrInr: number | null;
+  revParInr: number | null;
+  adrBasis: 'EXPLICIT_ROOM_TARIFF' | 'MIXED_TARIFF_DATA' | 'INSUFFICIENT_ROOM_TARIFF_DATA';
+  hasCompleteRoomRevenue: boolean;
+  mealPlanNote: string;
+  dailySeries: Array<{
+    date: string;
+    availableRoomNights: number;
+    soldRoomNights: number;
+    occupancyPct: number | null;
+    allocatedRevenueInr: number | null;
+  }>;
 }
 
 export interface SettlementRecord {

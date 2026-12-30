@@ -84,13 +84,13 @@ export const OperationalPriorityQueue: React.FC<OperationalPriorityQueueProps> =
       </div>
 
       {loading ? (
-        <div className="p-4 space-y-2.5">
-          {[0, 1, 2].map((i) => (
+        <div className="p-4 space-y-2.5 h-[288px] overflow-hidden">
+          {[0, 1, 2, 3].map((i) => (
             <div key={i} className="ws-skeleton h-14 w-full" />
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <div className="px-5 py-8 text-center space-y-1.5">
+        <div className="px-5 h-[288px] flex flex-col items-center justify-center text-center space-y-1.5">
           <CheckCircle2 className="h-6 w-6 mx-auto text-[var(--ws-ok-ink)]" aria-hidden="true" />
           <p className="text-sm font-medium text-[var(--ws-ink)]">All priority queues clear</p>
           <p className="text-xs text-[var(--ws-ink-muted)]">
@@ -98,7 +98,7 @@ export const OperationalPriorityQueue: React.FC<OperationalPriorityQueueProps> =
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[var(--ws-border)] max-h-[360px] overflow-y-auto hosp-scroll-thin">
+        <div className="divide-y divide-[var(--ws-border)] h-[288px] overflow-y-auto hosp-scroll-thin">
           {visible.map((item) => {
             const Icon = CATEGORY_ICON[item.category] || AlertCircle;
             const expiry =

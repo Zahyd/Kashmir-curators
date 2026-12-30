@@ -7,6 +7,10 @@ import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
 import { canAccessScopedHotel, parsePermittedHotelIds, publicHotelSelect, resolveScopedHotelWhere } from '../lib/propertyScope';
 import { conflictBody, InventoryConflictError, normalizeUtcDate } from '../lib/inventoryExchange';
 import { lockSource } from '../lib/inventoryCapacity';
+import {
+  attachWinterVerificationMeta,
+  computeHospitalityAnalytics,
+} from '../lib/hospitalityAnalytics';
 
 const safeParse = (str: any) => {
   if (!str || typeof str !== 'string') return Array.isArray(str) ? str : [];
@@ -1927,7 +1931,7 @@ export const getWinterOpsStatus = async (req: any, res: Response) => {
     if (!log) {
       return res.json(null);
     }
-    res.json(log);
+    res.json(attachWinterVerificationMeta(log));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -1951,9 +1955,106 @@ export const getWinterOpsLogs = async (req: any, res: Response) => {
       orderBy: { createdAt: 'desc' },
       take: 25,
     });
-    res.json(logs);
+    res.json(logs.map((entry) => attachWinterVerificationMeta(entry)));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+};
+
+/**
+ * GET /api/hotels/operations/analytics
+ * Period-aligned IST occupancy trends, ADR, and RevPAR calculated from real DB records.
+ */
+export const getHospitalityAnalytics = async (req: any, res: Response) => {
+  try {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const requestedHotelId = normalizeHotelId(req.query.hotelId);
+    const permittedHotelIds = parsePermittedHotelIds(req.user?.propertyScope);
+    if (requestedHotelId && !canAccessScopedHotel(req.user, requestedHotelId)) {
+      return res.status(403).json({ error: 'Forbidden: Portal key propertyScope excludes this hotel' });
+    }
+
+    const rawDays = parseInt(String(req.query.days || '14'), 10);
+    const days = Number.isFinite(rawDays) ? Math.max(1, Math.min(90, rawDays)) : 14;
+    const rawEndDate = typeof req.query.endDate === 'string' ? req.query.endDate.trim() : undefined;
+    if (rawEndDate && !/^\d{4}-\d{2}-\d{2}$/.test(rawEndDate)) {
+      return res.status(400).json({ error: 'endDate must use YYYY-MM-DD format.' });
+    }
+
+    const baseHotelScope = withStrictTenantScope({}, req.tenantId);
+    const tenantHotelScope = permittedHotelIds
+      ? {
+          ...baseHotelScope,
+          id: permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds },
+        }
+      : baseHotelScope;
+
+    if (requestedHotelId) {
+      const targetHotel = await prisma.hotel.findUnique({ where: { id: requestedHotelId }, select: { id: true, organizationId: true } });
+      if (!targetHotel) return res.status(404).json({ error: 'Hotel not found' });
+      if (!canAccessTenantRecord(req, targetHotel.organizationId)) {
+        return res.status(403).json({ error: 'Forbidden: Cross-tenant hotel analytics access denied' });
+      }
+    }
+
+    const roomWhere: any = {
+      hotel: tenantHotelScope,
+      status: { not: 'MAINTENANCE' },
+      ...(requestedHotelId ? { hotelId: requestedHotelId } : {}),
+      ...(!requestedHotelId && permittedHotelIds
+        ? { hotelId: permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds } }
+        : {}),
+    };
+
+    const resWhere: any = withStrictTenantScope(
+      {
+        status: { in: ['Confirmed', 'Checked-In', 'Checked-Out'] },
+        ...(requestedHotelId
+          ? { hotelId: requestedHotelId }
+          : permittedHotelIds
+            ? { hotelId: permittedHotelIds.length === 1 ? permittedHotelIds[0] : { in: permittedHotelIds } }
+            : {}),
+      },
+      req.tenantId
+    );
+
+    const [sellableRooms, reservations] = await Promise.all([
+      prisma.hotelRoom.count({ where: roomWhere }),
+      prisma.hotelReservation.findMany({
+        where: resWhere,
+        select: {
+          id: true,
+          checkIn: true,
+          checkOut: true,
+          status: true,
+          roomsCount: true,
+          confirmedTariff: true,
+          contractRate: true,
+          confirmedTaxes: true,
+          totalAmount: true,
+          mealPlan: true,
+        },
+      }),
+    ]);
+
+    const role = String(req.user?.role || '').toLowerCase();
+    const includeFinancials = ['admin', 'director', 'finance', 'operations', 'hospitality'].includes(role);
+
+    const analytics = computeHospitalityAnalytics({
+      reservations,
+      sellableRooms,
+      days,
+      endDate: rawEndDate,
+      includeFinancials,
+    });
+
+    res.json({
+      hotelId: requestedHotelId || 'ALL',
+      ...analytics,
+    });
+  } catch (error: any) {
+    console.error('[getHospitalityAnalytics] Error:', error.message);
+    res.status(500).json({ error: error.message || 'Failed to compute hospitality analytics' });
   }
 };
 

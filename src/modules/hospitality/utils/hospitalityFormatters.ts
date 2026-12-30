@@ -118,8 +118,13 @@ export function getEmailStatusMeta(log: Pick<EmailDispatchRecord, 'status' | 'pr
         tone: 'danger',
         description: 'Provider outcome unconfirmed. Verify sent mail before retrying.',
       };
-    case 'FAILED':
     case 'BOUNCED':
+      return {
+        label: 'Bounced',
+        tone: 'danger',
+        description: 'Recipient mail server rejected delivery — verify address before retrying.',
+      };
+    case 'FAILED':
       return { label: 'Failed', tone: 'danger', description: 'Delivery failed — review recipient or provider.' };
     default:
       return { label: log.status || 'Unknown', tone: 'neutral', description: 'Dispatch state recorded by server.' };

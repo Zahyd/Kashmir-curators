@@ -267,12 +267,17 @@ export const GuestArrivalReadinessPanel: React.FC<GuestArrivalReadinessPanelProp
           </div>
           <p className="text-[11px] text-[#F8F9F6]/70 mt-0.5 ws-num">
             {latestLog?.createdAt
-              ? `Verified log: ${formatIstDateTime(latestLog.createdAt)} IST · By ${latestLog.updatedBy || latestLog.loggedBy || 'Duty Manager'}`
+              ? `Verified log: ${formatIstDateTime(latestLog.verifiedAt || latestLog.createdAt)} IST · By ${latestLog.updatedBy || latestLog.loggedBy || 'Duty Manager'}${latestLog.expiresAt ? ` · Valid until ${formatIstDateTime(latestLog.expiresAt)} IST` : ''}`
               : 'No winter operations shift log recorded for this scope yet.'}
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {latestLog?.isStale && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/30 text-amber-100 border border-amber-300/40">
+              <AlertTriangle className="h-3 w-3" aria-hidden="true" /> Stale — re-verify
+            </span>
+          )}
           {riskCount > 0 && (
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/25 text-red-100 border border-red-300/30 ws-num">
               <AlertTriangle className="h-3 w-3" aria-hidden="true" /> {riskCount} risk

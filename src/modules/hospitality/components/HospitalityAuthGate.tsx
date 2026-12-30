@@ -47,9 +47,9 @@ export const HospitalityAuthGate: React.FC<HospitalityAuthGateProps> = ({
   };
 
   return (
-    <div className="ws-shell hosp-os min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div className="ws-shell hosp-os min-h-[100dvh] flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md rounded-2xl border border-[var(--ws-border-strong)] bg-[var(--ws-surface)] shadow-[var(--ws-shadow-hover)] overflow-hidden">
-        <div className="hosp-hero-band p-6 sm:p-8 relative">
+        <div className="hosp-hero-band p-6 sm:p-8 relative min-h-[196px]">
           <div className="hosp-gold-rule h-[2px] absolute inset-x-0 bottom-0" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 mb-5">
             <div className="h-11 w-11 rounded-xl bg-[#D4A052]/20 border border-[#D4A052]/45 flex items-center justify-center">

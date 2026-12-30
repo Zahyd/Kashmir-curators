@@ -26,6 +26,7 @@ import { SectionErrorBanner, SectionFreshness } from './shared/OperationalPrimit
 import { formatInr } from '../utils/hospitalityFormatters';
 import { calculateStayNights } from '../utils/istDate';
 import type {
+  HospitalityAnalyticsResponse,
   HospitalityKpiSummary,
   HotelOperationsDashboardSummary,
   ReservationRecord,
@@ -52,6 +53,8 @@ export const RevenueAnalyticsView: React.FC<RevenueAnalyticsViewProps> = ({
   const canSeeFinance = canViewHospitalityFinance(activeRole);
   const [opsDash, setOpsDash] = useState<HotelOperationsDashboardSummary | null>(null);
   const [kpis, setKpis] = useState<HospitalityKpiSummary | null>(null);
+  const [analytics, setAnalytics] = useState<HospitalityAnalyticsResponse | null>(null);
+  const [periodDays, setPeriodDays] = useState<7 | 14 | 30>(14);
   const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,14 +71,16 @@ export const RevenueAnalyticsView: React.FC<RevenueAnalyticsViewProps> = ({
     setIsLoading(true);
     setError(null);
     try {
-      const [dash, kpiRes, resList] = await Promise.all([
+      const [dash, kpiRes, resList, analyticsRes] = await Promise.all([
         hospitalityApi.getOperationsDashboard(selectedHotelId, controller.signal),
         hospitalityApi.getKpiSummary(selectedHotelId, controller.signal),
         hospitalityApi.getReservations({ hotelId: selectedHotelId }, controller.signal),
+        hospitalityApi.getHospitalityAnalytics(selectedHotelId, periodDays, controller.signal),
       ]);
       if (seq !== reqSeqRef.current) return;
       setOpsDash(dash);
       setKpis(kpiRes);
+      setAnalytics(analyticsRes);
       setReservations(Array.isArray(resList) ? resList : []);
       setSyncedAt(new Date().toISOString());
     } catch (err: unknown) {
@@ -84,7 +89,7 @@ export const RevenueAnalyticsView: React.FC<RevenueAnalyticsViewProps> = ({
     } finally {
       if (seq === reqSeqRef.current) setIsLoading(false);
     }
-  }, [selectedHotelId]);
+  }, [selectedHotelId, periodDays]);
 
   useEffect(() => {
     loadAnalytics();
@@ -133,6 +138,23 @@ export const RevenueAnalyticsView: React.FC<RevenueAnalyticsViewProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-xl border border-[var(--ws-border)] p-0.5 bg-[var(--ws-surface-soft)]" role="group" aria-label="Analytics period">
+            {([7, 14, 30] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={periodDays === d}
+                onClick={() => setPeriodDays(d)}
+                className={`h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors ${
+                  periodDays === d
+                    ? 'bg-[var(--ws-pine)] text-[var(--ws-on-pine)]'
+                    : 'text-[var(--ws-ink-muted)] hover:text-[var(--ws-ink)]'
+                }`}
+              >
+                {d}d
+              </button>
+            ))}
+          </div>
           <Button size="sm" variant="outline" onClick={loadAnalytics} className="h-9 rounded-xl text-xs gap-1.5">
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" /> Refresh
           </Button>
@@ -184,27 +206,41 @@ export const RevenueAnalyticsView: React.FC<RevenueAnalyticsViewProps> = ({
           </p>
         </div>
 
-        {/* Explicit Unavailable ADR */}
-        <div className="hosp-kpi p-4 space-y-1.5 border-dashed border-[var(--ws-border-strong)] bg-[var(--ws-surface-soft)]/40">
+        {/* Period-Aligned ADR */}
+        <div className={`hosp-kpi p-4 space-y-1.5 ${analytics?.adrInr == null ? 'border-dashed border-[var(--ws-border-strong)] bg-[var(--ws-surface-soft)]/40' : ''}`}>
           <span className="text-xs text-[var(--ws-ink-muted)] flex items-center justify-between">
-            ADR (Avg Daily Rate)
-            <Badge variant="outline" className="text-[10px]">Unavailable</Badge>
+            ADR ({periodDays}d IST)
+            <Badge variant="outline" className="text-[10px]">
+              {analytics?.adrInr != null ? (analytics.adrBasis === 'EXPLICIT_ROOM_TARIFF' ? 'Verified' : 'Partial') : 'Unavailable'}
+            </Badge>
           </span>
-          <p className="ws-display text-2xl font-semibold text-[var(--ws-ink-muted)]">—</p>
+          <p className={`ws-display text-2xl font-semibold ws-num ${analytics?.adrInr != null ? 'text-[var(--ws-ink)]' : 'text-[var(--ws-ink-muted)]'}`}>
+            {analytics?.adrInr != null ? formatInr(analytics.adrInr) : '—'}
+          </p>
           <p className="text-[11px] text-[var(--ws-ink-muted)] leading-snug">
-            Requires net room-only revenue separated from meal plans &amp; GST for a fixed period.
+            {analytics?.adrInr != null
+              ? `${analytics.totalSoldRoomNights} sold room-nights · ${analytics.period.startDate} to ${analytics.period.endDate}`
+              : 'No stays with explicit room-only contract/confirmed tariff in this period.'}
           </p>
         </div>
 
-        {/* Explicit Unavailable RevPAR */}
-        <div className="hosp-kpi p-4 space-y-1.5 border-dashed border-[var(--ws-border-strong)] bg-[var(--ws-surface-soft)]/40">
+        {/* Period-Aligned RevPAR */}
+        <div className={`hosp-kpi p-4 space-y-1.5 ${analytics?.revParInr == null ? 'border-dashed border-[var(--ws-border-strong)] bg-[var(--ws-surface-soft)]/40' : ''}`}>
           <span className="text-xs text-[var(--ws-ink-muted)] flex items-center justify-between">
-            RevPAR
-            <Badge variant="outline" className="text-[10px]">Unavailable</Badge>
+            RevPAR ({periodDays}d IST)
+            <Badge variant="outline" className="text-[10px]">
+              {analytics?.revParInr != null ? 'Verified' : 'Unavailable'}
+            </Badge>
           </span>
-          <p className="ws-display text-2xl font-semibold text-[var(--ws-ink-muted)]">—</p>
+          <p className={`ws-display text-2xl font-semibold ws-num ${analytics?.revParInr != null ? 'text-[var(--ws-ink)]' : 'text-[var(--ws-ink-muted)]'}`}>
+            {analytics?.revParInr != null ? formatInr(analytics.revParInr) : '—'}
+          </p>
           <p className="text-[11px] text-[var(--ws-ink-muted)] leading-snug">
-            Requires historical available room-nights and period-matched room revenue from backend.
+            {analytics?.revParInr != null
+              ? `Across ${analytics.totalAvailableRoomNights} sellable room-nights`
+              : analytics && analytics.sellableRooms === 0
+                ? 'Zero sellable physical rooms registered for this scope.'
+                : 'Requires complete explicit room-tariff coverage across the period.'}
           </p>
         </div>
       </div>
@@ -250,23 +286,64 @@ export const RevenueAnalyticsView: React.FC<RevenueAnalyticsViewProps> = ({
         </div>
 
         <div className="lg:col-span-7 hosp-panel p-5 flex flex-col justify-between gap-4">
-          <div className="space-y-2">
+          <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-[var(--ws-ink)] flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-[var(--ws-gold-ink)]" aria-hidden="true" />
-                Occupancy Trends, ADR &amp; RevPAR Time Series
+                Occupancy Trend ({periodDays}d · Asia/Kolkata)
               </h3>
-              <Badge variant="outline" className="text-[10px]">Backend Pending</Badge>
+              <Badge variant="outline" className="text-[10px]">
+                {analytics?.occupancyRatePct != null ? `${analytics.occupancyRatePct}% avg` : 'No capacity'}
+              </Badge>
             </div>
-            <div className="rounded-xl border border-dashed border-[var(--ws-border-strong)] bg-[var(--ws-surface-soft)]/50 p-6 text-center space-y-2">
-              <Info className="h-6 w-6 mx-auto text-[var(--ws-ink-muted)]" aria-hidden="true" />
-              <p className="text-sm font-medium text-[var(--ws-ink)]">
-                Historical daily series not yet exposed by API
-              </p>
-              <p className="text-xs text-[var(--ws-ink-muted)] max-w-lg mx-auto leading-relaxed">
-                To compute accurate Occupancy Trends, ADR, and RevPAR without skewing metrics, the backend must provide a date-bucketed endpoint returning net room-only revenue (excluding GST &amp; meal supplements), sold room-nights, and sellable capacity per day in Asia/Kolkata.
-              </p>
-            </div>
+            {analytics && analytics.sellableRooms > 0 && analytics.dailySeries.length > 0 ? (
+              <>
+                <div className="h-[190px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analytics.dailySeries} margin={{ top: 8, right: 8, left: -18, bottom: 4 }}>
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={(d: string) => d.slice(5)}
+                        tick={{ fontSize: 10, fill: 'var(--ws-ink-muted)' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        domain={[0, 100]}
+                        tickFormatter={(v: number) => `${v}%`}
+                        tick={{ fontSize: 10, fill: 'var(--ws-ink-muted)' }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        formatter={(value) => [`${value ?? 0}%`, 'Occupancy']}
+                        contentStyle={{
+                          backgroundColor: 'var(--ws-surface)',
+                          border: '1px solid var(--ws-border-strong)',
+                          borderRadius: '10px',
+                          fontSize: '12px',
+                          color: 'var(--ws-ink)',
+                        }}
+                      />
+                      <Bar dataKey="occupancyPct" radius={[4, 4, 0, 0]} maxBarSize={24} fill="#0B4137" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-[11px] text-[var(--ws-ink-muted)] leading-snug">
+                  {analytics.mealPlanNote}
+                </p>
+              </>
+            ) : (
+              <div className="rounded-xl border border-dashed border-[var(--ws-border-strong)] bg-[var(--ws-surface-soft)]/50 p-6 text-center space-y-2">
+                <Info className="h-6 w-6 mx-auto text-[var(--ws-ink-muted)]" aria-hidden="true" />
+                <p className="text-sm font-medium text-[var(--ws-ink)]">
+                  Sellable room capacity not registered for this period
+                </p>
+                <p className="text-xs text-[var(--ws-ink-muted)] max-w-lg mx-auto leading-relaxed">
+                  Register active physical rooms to enable daily occupancy percentages and RevPAR calculations across Asia/Kolkata windows.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="grid sm:grid-cols-3 gap-3 pt-2 border-t border-[var(--ws-border)] text-xs ws-num">

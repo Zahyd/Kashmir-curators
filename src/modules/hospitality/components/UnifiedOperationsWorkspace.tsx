@@ -511,7 +511,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
             <BedDouble className="h-3.5 w-3.5 text-[var(--ws-accent-ink)]" aria-hidden="true" />
           </div>
           {isLoading && !opsDash ? (
-            <div className="ws-skeleton h-7 w-14" />
+            <div className="ws-skeleton h-8 w-14" />
           ) : (
             <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">{opsDash?.occupancyRate ?? 0}%</p>
           )}
@@ -529,7 +529,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
             </span>
           </div>
           {isLoading && !kpis ? (
-            <div className="ws-skeleton h-7 w-16" />
+            <div className="ws-skeleton h-8 w-16" />
           ) : (
             <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">
               {arrivalsOnDate} / {departuresOnDate}
@@ -567,7 +567,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
             <CheckCircle2 className="h-3.5 w-3.5 text-[var(--ws-ok-ink)]" aria-hidden="true" />
           </div>
           {isLoading && !kpis ? (
-            <div className="ws-skeleton h-7 w-16" />
+            <div className="ws-skeleton h-8 w-16" />
           ) : (
             <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">
               {kpis?.hotelConfirmed ?? 0} / {kpis?.guestCheckedIn ?? 0}
@@ -591,7 +591,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
             </span>
           </div>
           {isLoading && !opsDash ? (
-            <div className="ws-skeleton h-7 w-14" />
+            <div className="ws-skeleton h-8 w-14" />
           ) : (
             <p className="ws-display text-2xl font-semibold ws-num text-[var(--ws-ink)]">
               {dirtyRoomsCount} / {maintenanceCount}
@@ -614,7 +614,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
             )}
           </div>
           {isLoading && !kpis ? (
-            <div className="ws-skeleton h-7 w-20" />
+            <div className="ws-skeleton h-8 w-20" />
           ) : (
             <p className="ws-display text-xl sm:text-2xl font-semibold truncate ws-num text-[var(--ws-ink)]">
               {canSeeFinance ? formatInr(kpis?.outstandingHotelPayments) : formatInr(kpis?.totalRevenue)}
@@ -629,7 +629,7 @@ export const UnifiedOperationsWorkspace: React.FC<UnifiedOperationsWorkspaceProp
       </div>
 
       {/* Priority Queue + Kashmir Arrival Readiness Side-by-Side */}
-      <div className="grid xl:grid-cols-12 gap-4">
+      <div className="grid xl:grid-cols-12 gap-4 xl:min-h-[344px]">
         <div className="xl:col-span-7">
           <OperationalPriorityQueue
             items={priorityQueue}

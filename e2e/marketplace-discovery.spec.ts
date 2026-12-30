@@ -105,7 +105,7 @@ test.describe('Phase 4 Consumer Marketplace Discovery, Storefronts & Quote Compa
       await reception.getByLabel('Confirmed rooms').fill('1');
       await reception.getByPlaceholder('Hotel CRS Confirmation # *').fill('CEDAR-PARTIAL');
       await reception.getByRole('button', { name: 'Submit Reception Update' }).click();
-      await expect(reception.getByText('ALTERNATIVE_OFFERED', { exact: true })).toBeVisible();
+      await expect(reception.getByText('Alternative Offered', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Check status' }).click();
       await expect(page.getByText(/Payment received\. Booking confirmation is pending/)).toBeVisible();
       await reception.getByLabel('Confirmed rooms').fill('2');
