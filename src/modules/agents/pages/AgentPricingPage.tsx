@@ -226,10 +226,10 @@ export const AgentPricingPage: React.FC = () => {
                   <td className="p-4 text-center font-bold text-foreground">Unlimited</td>
                 </tr>
                 <tr>
-                  <td className="p-4 font-semibold text-foreground">8-Stage Kanban Pipeline & Drag-and-Drop</td>
-                  <td className="p-4 text-center text-muted-foreground">Basic 3-Stage</td>
-                  <td className="p-4 text-center text-emerald-500 font-bold bg-amber-500/5">Full 8-Stage</td>
-                  <td className="p-4 text-center text-emerald-500 font-bold">Full 8-Stage + Custom</td>
+                  <td className="p-4 font-semibold text-foreground">11-Stage Kanban Pipeline & Drag-and-Drop</td>
+                  <td className="p-4 text-center text-muted-foreground">Basic Pipeline</td>
+                  <td className="p-4 text-center text-emerald-500 font-bold bg-amber-500/5">Full 11-Stage</td>
+                  <td className="p-4 text-center text-emerald-500 font-bold">Full 11-Stage + Custom</td>
                 </tr>
                 <tr>
                   <td className="p-4 font-semibold text-foreground">Team Agent Seats</td>

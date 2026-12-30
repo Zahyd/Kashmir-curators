@@ -166,6 +166,56 @@ export const getCRMLeads = async (req: AuthRequest, res: Response) => {
       }
     };
 
+    const closedStages = new Set(['CONFIRMED', 'COMPLETED', 'CANCELLED', 'LOST']);
+
+    const enrichLeadsWithSchedule = async <T extends { id: string; nextFollowUpDate?: Date | string | null; travelStartDate?: Date | string | null; leadStage?: string | null }>(rows: T[]) => {
+      if (rows.length === 0) return rows;
+      const ids = rows.map((r) => r.id);
+      const pendingReminders = await prisma.followUpReminder.findMany({
+        where: { inquiryId: { in: ids }, status: 'PENDING' },
+        select: { inquiryId: true, dueDate: true }
+      });
+
+      const now = Date.now();
+      const earliestByInquiry = new Map<string, number>();
+      const overdueCountByInquiry = new Map<string, number>();
+
+      for (const rem of pendingReminders) {
+        const dueMs = rem.dueDate instanceof Date ? rem.dueDate.getTime() : Date.parse(String(rem.dueDate));
+        if (!Number.isFinite(dueMs)) continue;
+        const prev = earliestByInquiry.get(rem.inquiryId);
+        if (prev === undefined || dueMs < prev) {
+          earliestByInquiry.set(rem.inquiryId, dueMs);
+        }
+        if (dueMs < now) {
+          overdueCountByInquiry.set(rem.inquiryId, (overdueCountByInquiry.get(rem.inquiryId) || 0) + 1);
+        }
+      }
+
+      return rows.map((row) => {
+        const reminderMs = earliestByInquiry.get(row.id);
+        const followUpFieldMs = row.nextFollowUpDate
+          ? (row.nextFollowUpDate instanceof Date ? row.nextFollowUpDate.getTime() : Date.parse(String(row.nextFollowUpDate)))
+          : NaN;
+        const validFollowUpFieldMs = Number.isFinite(followUpFieldMs) ? followUpFieldMs : undefined;
+        const combinedMs =
+          reminderMs !== undefined && validFollowUpFieldMs !== undefined
+            ? Math.min(reminderMs, validFollowUpFieldMs)
+            : reminderMs !== undefined
+              ? reminderMs
+              : validFollowUpFieldMs;
+        const stage = String(row.leadStage || '').toUpperCase();
+        return {
+          ...row,
+          nextReminderDueAt: reminderMs !== undefined ? new Date(reminderMs).toISOString() : null,
+          nextFollowUpDueAt: combinedMs !== undefined ? new Date(combinedMs).toISOString() : null,
+          overdueRemindersCount: overdueCountByInquiry.get(row.id) || 0,
+          isFollowUpOverdue: Boolean(combinedMs !== undefined && combinedMs < now && !closedStages.has(stage)),
+          hasStructuredTravelDates: Boolean(row.travelStartDate),
+        };
+      });
+    };
+
     if (String(paginated || '').toLowerCase() === 'true') {
       const parsedPage = Math.max(1, parseInt(String(page || '1'), 10) || 1);
       const parsedLimit = Math.min(100, Math.max(1, parseInt(String(limit || '25'), 10) || 25));
@@ -179,8 +229,9 @@ export const getCRMLeads = async (req: AuthRequest, res: Response) => {
           take: parsedLimit
         })
       ]);
+      const enriched = await enrichLeadsWithSchedule(inquiries);
       return res.json({
-        items: inquiries,
+        items: enriched,
         total,
         page: parsedPage,
         limit: parsedLimit,
@@ -194,7 +245,7 @@ export const getCRMLeads = async (req: AuthRequest, res: Response) => {
       orderBy: { updatedAt: 'desc' }
     });
 
-    res.json(inquiries);
+    res.json(await enrichLeadsWithSchedule(inquiries));
   } catch (error) {
     console.error('getCRMLeads error:', error);
     res.status(500).json({ error: 'Internal server error' });

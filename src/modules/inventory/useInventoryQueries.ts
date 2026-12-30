@@ -15,8 +15,16 @@ export const inventoryKeys = {
       scope?.startDate || 'ANY',
       scope?.endDate || 'ANY',
     ] as const,
-  agentSupply: (filters: { category?: string; search?: string }) =>
-    ['inventory', 'agent-supply', filters.category || 'ALL', filters.search || ''] as const,
+  agentSupply: (filters: { category?: string; search?: string; startDate?: string; endDate?: string; quantityHeld?: number }) =>
+    [
+      'inventory',
+      'agent-supply',
+      filters.category || 'ALL',
+      filters.search || '',
+      filters.startDate || 'ANY',
+      filters.endDate || 'ANY',
+      filters.quantityHeld || 1,
+    ] as const,
   agentHolds: () => ['inventory', 'agent-holds'] as const,
 };
 
@@ -78,7 +86,7 @@ export function useSaveAllotmentMutation(
 }
 
 export function useAgentSupplyQuery(
-  filters: { category: string; search: string },
+  filters: { category: string; search: string; startDate?: string; endDate?: string; quantityHeld?: number },
   token?: string | null,
   enabled = true
 ) {
@@ -106,6 +114,7 @@ export function useHoldRateMutation(token?: string | null) {
       quantityHeld?: number;
       roomCategory?: string;
       ttlMinutes?: number;
+      requestKey?: string;
     }) => agentApi.holdSupplyRate(payload, token),
     onSuccess: (res) => {
       if (Array.isArray(res?.activeHolds)) {

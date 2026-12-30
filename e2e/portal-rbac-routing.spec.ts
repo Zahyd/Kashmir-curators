@@ -196,7 +196,7 @@ test.describe('Portal RBAC Routing, Profile Dropdown, Security & Accessibility E
 
     await page.getByTestId('dropdown-portal-agent').click();
     await expect(page).toHaveURL(/\/agent$/, { timeout: 10_000 });
-    await expect(page.getByText('Agent Command Desk')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible({ timeout: 15_000 });
 
     // Admin revokes agent -> page automatically syncs via Socket.IO permissions-updated & leaves dashboard!
     const agentsListRes = await request.get(`${API_ORIGIN}/api/agents`, {

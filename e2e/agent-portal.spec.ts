@@ -57,13 +57,11 @@ test.describe('Kashmir Curators Agent Command Desk Real-Time E2E', () => {
 
     await page.goto('/agent');
 
-    await expect(page.getByText('Agent Command Desk')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/AGT-PARTNER-8647/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/LIVE \(WS/i)).toBeVisible({ timeout: 15000 });
-
-    // Screenshot defect check: seeded 1 CLAIMED inquiry must appear accurately in Pipeline Stage Distribution
-    await expect(page.getByText('Claimed & Active')).toBeVisible();
-    await expect(page.getByText('1 (100%)')).toBeVisible();
+    // Today Desk puts actionable leads & readiness above the fold at 1440px & 1366px
+    await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('aside').getByText(/AGT-PARTNER-8647/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('agent-sync-status')).toContainText(/Synced/i, { timeout: 15_000 });
+    await expect(page.getByTestId('today-task-row').first()).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('Faisal Lone').first()).toBeVisible();
 
     // Real-time live WebSocket sync WITHOUT page reload when a new lead is created via backend
@@ -79,37 +77,111 @@ test.describe('Kashmir Curators Agent Command Desk Real-Time E2E', () => {
     });
     expect(createdLeadRes.ok()).toBe(true);
 
-    // Without reloading, Agent Command Desk receives WebSocket/SSE push and displays Aarav Realtime Push
+    // Without reloading, Today Desk receives WebSocket/SSE push and displays Aarav Realtime Push
     await expect(page.getByText('Aarav Realtime Push').first()).toBeVisible({ timeout: 10000 });
+
+    // Navigate to Analytics & confirm canonical 11-stage funnel shows Claimed & Active = 1 (50%)
+    await page.getByRole('button', { name: 'Analytics' }).click();
+    await expect(page.getByText('Claimed & Active')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText('50%').first()).toBeVisible();
 
-    // Navigate to White-Label Branding & persist to DB
-    await page.getByRole('button', { name: 'White-Label Branding' }).click();
+    // Expand Agency Settings group for White-Label Branding & Team Seats
+    await page.getByRole('button', { name: 'Agency Settings' }).click();
+    await page.getByRole('button', { name: 'White-Label Brand' }).click();
     await page.getByPlaceholder('e.g. Zahid Travels').fill('Zahid Luxury Couture');
     await page.getByRole('button', { name: 'Save Agency Branding' }).click();
     await expect(page.getByText(/Saved to Database/i)).toBeVisible({ timeout: 15_000 });
 
-    // Navigate to Agency Team Seats & add persisted Pro seat
-    await page.getByRole('button', { name: 'Agency Team Seats' }).click();
+    await page.getByRole('button', { name: 'Team Seats' }).click();
     await page.getByRole('button', { name: 'Add Team Seat' }).click();
     await page.getByPlaceholder('e.g. Asif Mir').fill('Bilal Sofi');
     await page.getByPlaceholder('asif@youragency.com').fill('bilal@zahidtravels.test');
     await page.getByRole('button', { name: 'Save Team Seat' }).click();
     await expect(page.getByText('Bilal Sofi', { exact: true })).toBeVisible();
 
-    // Navigate to Wholesale Supply -> verify live DB hotel & cab render + rate hold
-    await page.getByRole('button', { name: 'Wholesale Supply' }).click();
+    // Navigate to B2B Marketplace -> verify live DB hotel & cab render + rate hold
+    await page.getByRole('button', { name: 'B2B Marketplace' }).click();
     await expect(page.getByRole('heading', { name: 'Nigeen Royal Cedar Houseboat' })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: /Toyota Innova Crysta/ })).toBeVisible({ timeout: 15_000 });
     await page.getByRole('button', { name: 'Lock B2B Rate' }).first().click();
     await expect(page.getByText(/Held \(HOLD-/).first()).toBeVisible();
 
-    // Navigate to Earnings & Ledger -> verify zero mock TXN-9041 placeholder rows
-    await page.getByRole('button', { name: 'Earnings & Ledger' }).click();
+    // Navigate to Inventory Holds -> verify active hold persists cleanly
+    await page.getByRole('button', { name: /Inventory Holds/ }).click();
+    await expect(page.getByRole('heading', { name: 'Active Inventory Holds' })).toBeVisible();
+    await expect(page.getByText(/HOLD-/).first()).toBeVisible();
+
+    // Navigate to Financials -> verify honest separation and zero mock TXN-9041 placeholder rows
+    await page.getByRole('button', { name: 'Financials' }).click();
     await expect(page.getByText('Commission & Settlement Ledger')).toBeVisible();
+    await expect(page.getByText('Collected customer payments')).toBeVisible();
+    await expect(page.getByText('Recognized revenue', { exact: true })).toBeVisible();
     await expect(page.getByText('TXN-9041')).toHaveCount(0);
 
     await context.close();
     expect(consoleErrors).toEqual([]);
+  });
+
+  test('keeps first actionable task above the fold at 1366x768 with zero overflow across 390px-1920px', async ({
+    browser,
+    request
+  }) => {
+    const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    await seedAgentSession(context, request);
+    const page = await context.newPage();
+
+    await page.goto('/agent');
+    await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible({ timeout: 15_000 });
+    const firstRow = page.getByTestId('today-task-row').first();
+    await expect(firstRow).toBeVisible({ timeout: 15_000 });
+
+    const auditDir = process.env.AGENT_AUDIT_DIR;
+    const viewports: Array<[number, number]> = [
+      [1366, 768],
+      [1440, 900],
+      [1920, 1080],
+      [768, 1024],
+      [390, 844],
+    ];
+
+    for (const [width, height] of viewports) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, `Unexpected horizontal overflow at ${width}x${height}`).toBe(false);
+
+      if (width === 1366) {
+        const box = await firstRow.boundingBox();
+        expect(box, 'First task row must have bounding box at 1366x768').not.toBeNull();
+        expect(box!.y + box!.height).toBeLessThanOrEqual(768);
+        const sidebar = await page.locator('aside').boundingBox();
+        expect(sidebar?.width).toBe(248);
+      }
+
+      if (auditDir) {
+        await page.screenshot({ path: `${auditDir}/after-${width}x${height}.png`, fullPage: width === 1366 });
+      }
+    }
+
+    // Two-action lead -> prefilled quotation path
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.getByTestId('today-task-row').first().getByRole('button', { name: 'Quote' }).click();
+    await expect(page.getByRole('heading', { name: 'Quotes & Itineraries', level: 1 })).toBeVisible({ timeout: 15_000 });
+
+    if (auditDir) {
+      await page.getByRole('button', { name: 'Financials' }).click();
+      await expect(page.getByText('Commission & Settlement Ledger')).toBeVisible();
+      await page.screenshot({ path: `${auditDir}/after-financials-1366x768.png`, fullPage: true });
+      await page.getByRole('button', { name: 'B2B Marketplace' }).click();
+      await expect(page.getByRole('heading', { name: 'Nigeen Royal Cedar Houseboat' })).toBeVisible({ timeout: 15_000 });
+      await page.screenshot({ path: `${auditDir}/after-supply-1366x768.png`, fullPage: false });
+      await page.getByRole('button', { name: 'CRM Leads' }).click();
+      await expect(page.getByRole('heading', { name: 'CRM Leads', level: 1 })).toBeVisible();
+      await page.waitForTimeout(300);
+      await expect(page.locator('aside').getByRole('button', { name: /CRM Leads/ })).toHaveAttribute('aria-current', 'page');
+      await page.screenshot({ path: `${auditDir}/after-crm-1366x768.png`, fullPage: false });
+    }
+
+    await context.close();
   });
 });

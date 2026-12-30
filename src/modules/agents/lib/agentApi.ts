@@ -33,16 +33,27 @@ export interface AgentDomainStatus {
 
 export interface AgentSupplyItem {
   id: string;
-  sourceType: 'HOTEL' | 'CAB' | 'PACKAGE';
-  category: 'HOTEL' | 'HOUSEBOAT' | 'CAB' | 'PACKAGE';
+  sourceType: 'HOTEL' | 'CAB' | 'PACKAGE' | 'LISTING';
+  category: 'HOTEL' | 'HOUSEBOAT' | 'CAB' | 'PACKAGE' | string;
   title: string;
   location: string;
+  image?: string | null;
   netRate: number;
   retailRate: number;
   unit: string;
   rating: number;
   features: string[];
   cancellationPolicy: string;
+  availableUnits?: number | null;
+  availabilityStatus?: 'AVAILABLE' | 'LIMITED' | 'SOLD_OUT' | 'BLOCKED' | 'ON_REQUEST' | string;
+  canHold?: boolean;
+  lastVerifiedAt?: string | null;
+  hasNegotiatedRate?: boolean;
+  pricingSource?: 'NEGOTIATED_NET' | 'RETAIL_FALLBACK' | 'BASE_RATE' | string;
+  slots?: Array<{ slotStart: string; slotEnd?: string; availableUnits?: number }>;
+  supplierOrgId?: string | null;
+  visibilityScope?: string;
+  moderationStatus?: string;
 }
 
 export interface AgentSupplyHold {
@@ -51,6 +62,11 @@ export interface AgentSupplyHold {
   title: string;
   netRate: number;
   expiresAt: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  quantityHeld?: number;
+  category?: string | null;
+  roomCategory?: string | null;
 }
 
 export interface AgentProfileDTO {
@@ -74,7 +90,24 @@ export interface AgentOrganizationDTO {
   tier?: string;
 }
 
-export interface AgentStatsResponse {
+export interface AgentFinancialFields {
+  bookingRevenueInr?: number;
+  unlinkedConfirmedInquiryRevenueInr?: number;
+  deduplicatedInquiryCount?: number;
+  linkedBookingCount?: number;
+  pipelineValueInr?: number;
+  fulfilledRevenueInr?: number;
+  collectedPaymentsInr?: number | null;
+  refundedAmountInr?: number;
+  pendingSettlementsInr?: number;
+  supplierLiabilitiesInr?: number;
+  settledAmount?: number;
+  estimatedCommissionInr?: number;
+  recognizedRevenueInr?: number | null;
+  revenueRecognitionBasis?: string;
+}
+
+export interface AgentStatsResponse extends AgentFinancialFields {
   inquiriesCount: number;
   monthlyLeadsUsed: number;
   leadsLimit: number | null;
@@ -93,7 +126,7 @@ export interface AgentStatsResponse {
   teamSeatsCount?: number;
 }
 
-export interface AgentCreditLedgerData {
+export interface AgentCreditLedgerData extends AgentFinancialFields {
   plan: string;
   creditLimit: number;
   utilizedCredit: number;
@@ -279,12 +312,27 @@ export const agentApi = {
       token
     ),
 
-  getSupply: (params: { category?: string; search?: string } = {}, token?: string | null) => {
+  getSupply: (
+    params: {
+      category?: string;
+      search?: string;
+      startDate?: string;
+      endDate?: string;
+      quantityHeld?: number;
+      roomCategory?: string;
+    } = {},
+    token?: string | null
+  ) => {
     const qs = new URLSearchParams();
     if (params.category) qs.set('category', params.category);
     if (params.search) qs.set('search', params.search);
+    if (params.startDate) qs.set('startDate', params.startDate);
+    if (params.endDate) qs.set('endDate', params.endDate);
+    if (params.quantityHeld && params.quantityHeld > 0) qs.set('quantityHeld', String(params.quantityHeld));
+    if (params.roomCategory) qs.set('roomCategory', params.roomCategory);
     return agentRequest<{
       items: AgentSupplyItem[];
+      checkedAt?: string;
       commissionPct: number;
       activeHolds: AgentSupplyHold[];
       total: number;
@@ -292,12 +340,29 @@ export const agentApi = {
   },
 
   holdSupplyRate: (
-    payload: { itemId: string; category: string; title: string; netRate: number; inquiryId?: string; ttlMinutes?: number },
+    payload: {
+      itemId: string;
+      category: string;
+      sourceType?: string;
+      title: string;
+      netRate: number;
+      inquiryId?: string;
+      startDate?: string;
+      endDate?: string;
+      quantityHeld?: number;
+      roomCategory?: string;
+      ttlMinutes?: number;
+      requestKey?: string;
+    },
     token?: string | null
   ) =>
     agentRequest<{ success: boolean; hold: AgentSupplyHold; activeHolds: AgentSupplyHold[] }>(
       '/agents/supply/hold',
-      { method: 'POST', body: JSON.stringify(payload) },
+      {
+        method: 'POST',
+        headers: payload.requestKey ? { 'Idempotency-Key': payload.requestKey } : undefined,
+        body: JSON.stringify(payload),
+      },
       token
     ),
 

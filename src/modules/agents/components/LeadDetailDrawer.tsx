@@ -39,6 +39,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { API_BASE_URL } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { STAGE_CONFIG_BY_ID, getStageConfig } from '../lib/crmStages';
 
 interface LeadDetailDrawerProps {
   leadId: string | null;
@@ -49,19 +50,9 @@ interface LeadDetailDrawerProps {
   realtimeVersion?: number;
 }
 
-export const STAGE_CONFIG: Record<string, { label: string; color: string }> = {
-  NEW_LEAD: { label: 'Fresh Inquiry', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20' },
-  CLAIMED: { label: 'Claimed', color: 'bg-sky-500/10 text-sky-800 dark:text-sky-300 border-sky-500/20' },
-  FOLLOW_UP: { label: 'Follow Up', color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20' },
-  QUOTE_SENT: { label: 'Quote Dispatched', color: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20' },
-  NEGOTIATION: { label: 'Negotiation', color: 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20' },
-  PAYMENT_PENDING: { label: 'Payment Pending', color: 'bg-[var(--dds-accent-saffron-soft)] text-[var(--dds-accent-saffron-ink)] border-[#C68B3C]/25' },
-  PAYMENT_RECEIVED: { label: 'Payment Received', color: 'bg-lime-500/10 text-lime-700 dark:text-lime-400 border-lime-500/20' },
-  CONFIRMED: { label: 'Booked & Confirmed', color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-  COMPLETED: { label: 'Trip Executed', color: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20' },
-  LOST: { label: 'Lost', color: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' },
-  CANCELLED: { label: 'Cancelled', color: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20' }
-};
+export const STAGE_CONFIG: Record<string, { label: string; color: string }> = Object.fromEntries(
+  Object.entries(STAGE_CONFIG_BY_ID).map(([id, cfg]) => [id, { label: cfg.label, color: cfg.badge }])
+);
 
 export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
   leadId,
@@ -429,7 +420,10 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
   if (!lead) return null;
 
-  const currentStage = STAGE_CONFIG[lead.leadStage] || STAGE_CONFIG.NEW_LEAD;
+  const currentStage = {
+    label: getStageConfig(lead.leadStage).label,
+    color: getStageConfig(lead.leadStage).badge,
+  };
   const leadScore = lead.leadScore || 50;
 
   return (

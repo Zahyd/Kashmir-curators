@@ -17,7 +17,8 @@ import { DateRangePicker } from '@/components/dds/DateRangePicker';
 import { LoadingSkeleton } from '@/components/dds/LoadingSkeleton';
 import { ErrorState } from '@/components/dds/ErrorState';
 import { EmptyState } from '@/components/dds/EmptyState';
-import { HoldCountdown } from '@/components/inventory/AvailabilityBadge';
+import { ResilientImage } from '@/components/dds/ResilientImage';
+import { AvailabilityBadge, HoldCountdown } from '@/components/inventory/AvailabilityBadge';
 import { TripCostCalculator } from '@/modules/calculator/TripCostCalculator';
 import {
   getIstTodayIso,
@@ -28,12 +29,17 @@ import {
   type InventoryEntityType,
 } from '@/modules/inventory';
 import { type AgentSupplyItem, type AgentSupplyHold, getErrMsg } from '../lib/agentApi';
+import { formatInr, formatIstTime } from '../lib/crmStages';
 
 interface B2BInventoryBrowserProps {
   refreshTrigger?: number;
+  onHoldsChanged?: (holds: AgentSupplyHold[]) => void;
 }
 
-export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refreshTrigger = 0 }) => {
+export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({
+  refreshTrigger = 0,
+  onHoldsChanged,
+}) => {
   const { token } = useAuth();
   const [filter, setFilter] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -48,8 +54,16 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
     return () => window.clearTimeout(t);
   }, [search]);
 
+  const validDateRange = Boolean(holdStartDate && holdEndDate && holdEndDate > holdStartDate);
+
   const supplyQuery = useAgentSupplyQuery(
-    { category: filter, search: debouncedSearch },
+    {
+      category: filter,
+      search: debouncedSearch,
+      startDate: validDateRange ? holdStartDate : undefined,
+      endDate: validDateRange ? holdEndDate : undefined,
+      quantityHeld: 1,
+    },
     token,
     true
   );
@@ -67,6 +81,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
   const items: AgentSupplyItem[] = supplyQuery.data?.items || [];
   const activeHolds: AgentSupplyHold[] = supplyQuery.data?.activeHolds || [];
   const commissionPct = supplyQuery.data?.commissionPct ?? null;
+  const checkedAt = supplyQuery.data?.checkedAt || null;
   const loading = supplyQuery.isLoading;
   const refreshing = supplyQuery.isFetching && !supplyQuery.isLoading;
   const error = supplyQuery.error ? getErrMsg(supplyQuery.error, 'Failed to load wholesale database inventory') : null;
@@ -74,6 +89,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
   const handleLockRate = async (item: AgentSupplyItem) => {
     setConflictBanner(null);
     setActiveItemId(item.id);
+    const requestKey = `hold-${item.id}-${holdStartDate || 'flex'}-${holdEndDate || 'flex'}-${Date.now().toString(36)}`;
     try {
       const res = await holdMutation.mutateAsync({
         itemId: item.id,
@@ -81,14 +97,14 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
         title: item.title,
         netRate: item.netRate,
         startDate: holdStartDate || undefined,
-        endDate: holdEndDate && holdEndDate > holdStartDate ? holdEndDate : undefined,
+        endDate: validDateRange ? holdEndDate : undefined,
         quantityHeld: 1,
+        requestKey,
       });
-      const expiryLabel = res.hold.expiresAt
-        ? `until ${new Date(res.hold.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
-        : '';
+      if (Array.isArray(res?.activeHolds)) onHoldsChanged?.(res.activeHolds);
+      const expiryLabel = res.hold.expiresAt ? `until ${formatIstTime(res.hold.expiresAt)}` : '';
       toast.success(`B2B rate hold created (${res.hold.id})`, {
-        description: `${item.title} held at ₹${item.netRate.toLocaleString('en-IN')}${expiryLabel ? ` ${expiryLabel}` : ''}.`,
+        description: `${item.title} held at ${formatInr(item.netRate)}${expiryLabel ? ` ${expiryLabel}` : ''}.`,
       });
     } catch (err: unknown) {
       const status = (err as { status?: number })?.status;
@@ -106,7 +122,8 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
     setConflictBanner(null);
     setActiveItemId(hold.itemId);
     try {
-      await releaseMutation.mutateAsync(hold.id);
+      const res = await releaseMutation.mutateAsync(hold.id);
+      if (Array.isArray(res?.activeHolds)) onHoldsChanged?.(res.activeHolds);
       toast.success(`Rate hold ${hold.id} released.`);
     } catch (err: unknown) {
       toast.error(getErrMsg(err, 'Failed to release rate hold'));
@@ -116,19 +133,19 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Controls */}
-      <div className="flex flex-col gap-3 rounded-2xl border dds-hairline bg-[var(--dds-bg-surface)] p-4">
+      <div className="ws-card p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--dds-ink-muted)]" aria-hidden="true" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--ws-ink-muted)]" aria-hidden="true" />
             <Input
               type="search"
               placeholder="Search hotels, houseboats, cabs, packages…"
               aria-label="Search wholesale inventory"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-10 rounded-xl bg-[var(--dds-bg-canvas)]"
+              className="pl-9 h-10 rounded-xl bg-[var(--ws-bg)]"
             />
           </div>
 
@@ -136,7 +153,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
             <DateRangePicker
               startDate={holdStartDate}
               endDate={holdEndDate}
-              ariaLabel="Select hold travel dates"
+              ariaLabel="Select travel dates for availability"
               onChange={({ startDate, endDate }) => {
                 setHoldStartDate(startDate);
                 setHoldEndDate(endDate);
@@ -148,7 +165,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
               aria-label="Refresh wholesale inventory"
               onClick={() => void supplyQuery.refetch()}
               disabled={refreshing}
-              className="rounded-xl h-10 w-10 dds-hairline shrink-0"
+              className="rounded-xl h-10 w-10 shrink-0"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
             </Button>
@@ -163,16 +180,14 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
               aria-pressed={filter === cat}
               variant={filter === cat ? 'default' : 'outline'}
               onClick={() => setFilter(cat)}
-              className="rounded-xl text-xs font-semibold shrink-0"
+              className="rounded-lg text-xs font-semibold shrink-0 h-8"
             >
               {cat === 'ALL' ? 'All Inventory' : cat === 'CAB' ? 'Fleets & Cabs' : `${cat.charAt(0)}${cat.slice(1).toLowerCase()}s`}
             </Button>
           ))}
-          {activeHolds.length > 0 && (
-            <span className="ml-auto text-[11px] font-mono text-[var(--dds-ink-muted)] shrink-0 pl-2">
-              {activeHolds.length} active {activeHolds.length === 1 ? 'hold' : 'holds'}
-            </span>
-          )}
+          <span className="ml-auto text-[11px] font-mono text-[var(--ws-ink-muted)] shrink-0 pl-2">
+            {checkedAt ? `Checked ${formatIstTime(checkedAt)}` : 'Select dates for live capacity'}
+          </span>
         </div>
       </div>
 
@@ -186,7 +201,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
             setConflictBanner(null);
             void supplyQuery.refetch();
           }}
-          retryLabel="Refresh inventory"
+          retryLabel="Refresh availability"
         />
       )}
 
@@ -208,7 +223,7 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
           title="No matching wholesale inventory"
           description={
             commissionPct !== null
-              ? `Active properties, cabs, and packages appear here at your ${commissionPct}% contract discount once published in Operations.`
+              ? `Active properties, cabs, and packages appear here at your ${commissionPct}% contract terms once published in Operations.`
               : 'Active properties, cabs, and packages appear here once published in Operations.'
           }
         />
@@ -219,71 +234,105 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
             const marginPct = item.netRate > 0 ? Math.round((margin / item.netRate) * 100) : 0;
             const held = activeHolds.find((h) => h.itemId === item.id);
             const busy = activeItemId === item.id;
+            const unavailableForDates =
+              validDateRange &&
+              (item.availabilityStatus === 'SOLD_OUT' || item.availabilityStatus === 'BLOCKED');
 
             return (
               <Card
                 key={item.id}
-                className="rounded-2xl border dds-hairline bg-[var(--dds-bg-surface)] hover:shadow-[var(--dds-shadow-raised)] dds-transition flex flex-col justify-between"
+                className="rounded-2xl border dds-hairline bg-[var(--ws-surface)] overflow-hidden hover:shadow-[var(--ws-shadow-card)] transition-all duration-150 flex flex-col justify-between"
               >
-                <CardContent className="p-5 space-y-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <Badge variant="outline" className="text-[10px] font-semibold tracking-wider uppercase">
+                <div className="relative aspect-[4/3] bg-[var(--ws-surface-soft)]">
+                  <ResilientImage
+                    src={item.image || ''}
+                    alt={item.title}
+                    category={item.category}
+                    optimizeWidth={640}
+                    placeholderLabel={item.category}
+                  />
+                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                    <Badge className="bg-[#0B332B]/85 text-[#FAF9F6] border-none text-[10px] font-semibold uppercase tracking-wider">
                       {item.category}
                     </Badge>
-                    {marginPct > 0 && (
-                      <Badge className="bg-[var(--dds-status-success-bg)] text-[var(--dds-status-success)] border-none font-semibold text-[10px] dds-tabular">
-                        +{marginPct}% margin
-                      </Badge>
+                  </div>
+                  <div className="absolute top-2.5 right-2.5">
+                    <AvailabilityBadge
+                      status={item.availabilityStatus || 'ON_REQUEST'}
+                      availableUnits={item.availableUnits ?? null}
+                      hasSelectedDates={validDateRange}
+                      updatedAt={item.lastVerifiedAt ?? null}
+                      compact
+                    />
+                  </div>
+                </div>
+
+                <CardContent className="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                  <div className="space-y-2.5">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-semibold text-[15px] text-[var(--ws-ink)] line-clamp-1">{item.title}</h4>
+                        {marginPct > 0 && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#E5F3EB] text-[#14532D] shrink-0 ws-num">
+                            +{marginPct}%
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[var(--ws-ink-muted)] flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3.5 h-3.5 text-[var(--ws-gold-ink)] shrink-0" aria-hidden="true" />
+                        <span className="truncate">{item.location}</span>
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-[var(--ws-surface-soft)] rounded-xl space-y-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-[var(--ws-ink-muted)] font-semibold">
+                            Agent Net
+                          </span>
+                          <p className="text-lg font-semibold font-mono ws-num text-[var(--ws-accent-ink)]">
+                            {formatInr(item.netRate, { unpricedLabel: 'Rate missing' })}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[10px] uppercase tracking-wider text-[var(--ws-ink-muted)] font-semibold">
+                            Retail Ref
+                          </span>
+                          <p className="text-xs font-medium font-mono ws-num text-[var(--ws-ink-muted)]">
+                            {formatInr(item.retailRate, { unpricedLabel: 'Unpriced' })}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-[var(--ws-ink-muted)] pt-0.5 gap-2">
+                        <span>
+                          {item.pricingSource === 'RETAIL_FALLBACK'
+                            ? 'Retail ref (no net tariff)'
+                            : item.unit}
+                        </span>
+                        <span className="shrink-0">
+                          {item.lastVerifiedAt ? `Verified ${formatIstTime(item.lastVerifiedAt)}` : 'Unverified rate'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {item.features.length > 0 && (
+                      <ul className="space-y-1 text-[var(--ws-ink-muted)] text-[11px]">
+                        {item.features.slice(0, 3).map((f, idx) => (
+                          <li key={idx} className="flex items-center gap-1.5">
+                            <Check className="w-3 h-3 text-[var(--ws-ok-ink)] shrink-0" aria-hidden="true" />
+                            <span className="truncate">{f}</span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
 
-                  <div>
-                    <h4 className="font-semibold text-base text-[var(--dds-ink-primary)] line-clamp-1">{item.title}</h4>
-                    <p className="text-xs text-[var(--dds-ink-muted)] flex items-center gap-1 mt-0.5">
-                      <MapPin className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] shrink-0" aria-hidden="true" />
-                      <span className="truncate">{item.location}</span>
-                    </p>
-                  </div>
-
-                  <div className="p-3 bg-[var(--dds-bg-subtle)] rounded-xl space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-[var(--dds-ink-muted)] font-semibold">
-                          Contract Net Rate
-                        </span>
-                        <p className="text-lg font-bold font-mono dds-tabular text-[var(--dds-brand-primary)]">
-                          ₹{item.netRate.toLocaleString('en-IN')}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[10px] uppercase tracking-wider text-[var(--dds-ink-muted)] font-semibold">
-                          Retail Rack Rate
-                        </span>
-                        <p className="text-sm font-semibold font-mono dds-tabular line-through text-[var(--dds-ink-muted)]">
-                          ₹{item.retailRate.toLocaleString('en-IN')}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-[var(--dds-ink-muted)]">{item.unit}</p>
-                  </div>
-
-                  {item.features.length > 0 && (
-                    <ul className="space-y-1 text-[var(--dds-ink-muted)] text-[11px]">
-                      {item.features.slice(0, 4).map((f, idx) => (
-                        <li key={idx} className="flex items-center gap-1.5">
-                          <Check className="w-3 h-3 text-[var(--dds-status-success)] shrink-0" aria-hidden="true" />
-                          <span className="truncate">{f}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
                   {held ? (
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--dds-status-warning)]/25 bg-[var(--dds-status-warning-bg)] px-2.5 py-2">
-                        <span className="text-[11px] font-mono font-semibold text-[var(--dds-status-warning)] truncate flex items-center gap-1">
+                    <div className="space-y-2 pt-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-2.5 py-2 ws-badge-amber">
+                        <span className="text-[11px] font-mono font-semibold truncate flex items-center gap-1">
                           <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
-                          Held ({held.id.slice(0, 10)})
+                          Held ({held.id.slice(0, 12)})
                         </span>
                         <HoldCountdown
                           expiresAt={held.expiresAt}
@@ -305,11 +354,19 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({ refres
                     <Button
                       type="button"
                       onClick={() => void handleLockRate(item)}
-                      disabled={busy}
-                      className="w-full rounded-xl text-xs font-semibold gap-2 min-h-[40px] bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)]"
+                      disabled={busy || unavailableForDates}
+                      className="w-full mt-2 rounded-xl text-xs font-semibold gap-2 min-h-[40px] bg-[var(--ws-pine)] hover:bg-[var(--ws-pine-hover)] text-[var(--ws-on-pine)] disabled:opacity-50"
                     >
                       <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>{busy ? 'Locking rate…' : 'Lock B2B Rate'}</span>
+                      <span>
+                        {busy
+                          ? 'Locking rate…'
+                          : unavailableForDates
+                            ? item.availabilityStatus === 'BLOCKED'
+                              ? 'Blocked for dates'
+                              : 'Sold out for dates'
+                            : 'Lock B2B Rate'}
+                      </span>
                     </Button>
                   )}
                 </CardContent>
