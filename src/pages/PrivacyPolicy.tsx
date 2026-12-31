@@ -25,7 +25,7 @@ export default function PrivacyPolicy() {
             Privacy Policy
           </h1>
           <p className="text-xs text-[var(--dds-ink-muted)] mb-8 font-mono">
-            Effective Date: January 1, 2026 · Last Reviewed: October 2026
+            Effective Date: January 1, 2026 · Last Reviewed: December 2026
           </p>
 
           <div className="space-y-8 bg-[var(--dds-bg-surface)] p-6 sm:p-10 rounded-2xl border dds-hairline shadow-[var(--dds-shadow-raised)] text-[var(--dds-ink-secondary)] text-sm leading-relaxed">
@@ -56,12 +56,24 @@ export default function PrivacyPolicy() {
             <section className="space-y-3">
               <h2 className="text-lg font-bold text-[#111439] dark:text-white">4. Payment Security & Banking Compliance</h2>
               <p>
-                All digital transactions are processed through RBI-authorized payment gateways utilizing 256-bit bank-grade SSL encryption. The Kashmir Curators never stores or has access to your credit card CVV, net-banking passwords, or UPI PINs.
+                All digital transactions are processed through RBI-authorized payment gateways utilizing 256-bit bank-grade SSL encryption. Payment QR codes are generated exclusively on our own servers — payment URLs are never sent to third-party QR image hosts. The Kashmir Curators never stores or has access to your credit card CVV, net-banking passwords, or UPI PINs.
               </p>
             </section>
 
             <section className="space-y-3">
-              <h2 className="text-lg font-bold text-[#111439] dark:text-white">5. Contact Our Data Protection Officer</h2>
+              <h2 className="text-lg font-bold text-[#111439] dark:text-white">5. Your DPDP Act 2023 &amp; GDPR Rights</h2>
+              <p>
+                Authenticated travelers may export a copy of their personal data (profile, bookings, wishlist, reviews, and customer-safe itinerary records) or request irreversible account anonymization directly through our authenticated self-serve endpoints or by contacting our privacy desk.
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-xs text-slate-600 dark:text-white/70">
+                <li><strong>Right to Access / Export:</strong> Request a machine-readable JSON copy of your records.</li>
+                <li><strong>Right to Erasure:</strong> Permanently anonymize your profile and sign out active sessions; statutory tax/accounting ledger records are retained strictly without personal identifiers.</li>
+                <li><strong>Right to Rectification &amp; Grievance Redressal:</strong> Contact our Data Protection Officer below for response within 7 business days.</li>
+              </ul>
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="text-lg font-bold text-[#111439] dark:text-white">6. Contact Our Data Protection Officer</h2>
               <p>
                 For any data inquiries, rectification, or removal requests, please reach out directly:
               </p>

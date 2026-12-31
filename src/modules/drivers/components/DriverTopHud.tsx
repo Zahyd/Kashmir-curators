@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { 
   Menu, 
   Car, 
-  DollarSign, 
+  IndianRupee, 
   ShieldAlert, 
   Snowflake, 
   ChevronDown, 
@@ -155,7 +155,7 @@ export const DriverTopHud: React.FC<DriverTopHudProps> = ({
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-[#C68B3C]/15 border border-[#C68B3C]/30 flex items-center justify-center text-[#E4B169]">
-                  <DollarSign className="w-5 h-5" />
+                  <IndianRupee className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-semibold text-sm text-[#FAF9F6]">Chauffeur Earnings Desk</h3>

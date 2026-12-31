@@ -6,7 +6,7 @@ import {
   CheckCircle2,
   Clock,
   ArrowDownToLine,
-  DollarSign,
+  IndianRupee,
   TrendingUp,
   RefreshCw,
   ShieldCheck,
@@ -483,7 +483,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
       <Card className="hosp-panel overflow-hidden">
         <div className="p-4 border-b border-[var(--ws-border)] flex items-center justify-between">
           <h3 className="font-semibold text-sm text-[var(--ws-ink)] flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-[var(--ws-accent-ink)]" aria-hidden="true" />
+            <IndianRupee className="w-4 h-4 text-[var(--ws-accent-ink)]" aria-hidden="true" />
             <span>Reservation Financial &amp; Wholesale Margin Breakdown</span>
           </h3>
         </div>

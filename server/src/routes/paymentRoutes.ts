@@ -3,6 +3,8 @@ import {
   handleRazorpayWebhook, 
   sendWhatsAppPaymentRequest, 
   getPaymentRequestDetails,
+  getPaymentRequestQrPng,
+  generateQrDataUrl,
   getInquiryPayments,
   getPaymentLedger,
   verifyManualPayment,
@@ -20,6 +22,8 @@ const router = Router();
 router.post('/webhook', handleRazorpayWebhook);
 router.get('/ledger', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), getPaymentLedger);
 router.post('/send-whatsapp-scanner', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales'), sendWhatsAppPaymentRequest);
+router.post('/qr-data-url', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), generateQrDataUrl);
+router.get('/qr/:paymentId.png', getPaymentRequestQrPng);
 router.get('/inquiry/:inquiryId', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), getInquiryPayments);
 router.post('/inquiry/:inquiryId/verify-manual', authenticateToken, authorizeRoles('admin', 'director', 'operations', 'sales', 'finance'), verifyManualPayment);
 router.get('/request/:paymentId', getPaymentRequestDetails);

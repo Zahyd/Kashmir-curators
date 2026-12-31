@@ -425,20 +425,19 @@ export const updateBookingStatus = async (req: any, res: Response) => {
         });
       }
 
-      // Emit to everyone for live social proof if confirmed
+      // Emit anonymized live curation event (never broadcast customer names or internal IDs globally)
       if (booking.status === 'confirmed') {
-        let travelers = '2';
-        try {
-          const detailsParsed = booking.details ? JSON.parse(booking.details) : {};
-          travelers = detailsParsed.travelers || '2';
-        } catch {
-          // Fallback to default traveler count if details JSON is invalid
-        }
+        const categoryLabel =
+          booking.type === 'package'
+            ? 'Holiday package'
+            : booking.type === 'hotel'
+              ? 'Verified stay'
+              : 'Private transfer';
         req.io.emit('new-live-curation', {
-          id: booking.id,
-          message: `${booking.type === 'package' ? 'Luxury package' : booking.type === 'hotel' ? 'Premium hotel' : 'Chauffeur cab'} secured: ${booking.itemName}`,
-          details: `${travelers} Guests from ${booking.user?.name || 'Explorer'}`,
-          createdAt: booking.createdAt
+          id: `live-${Date.now()}`,
+          message: `${categoryLabel} confirmed across Kashmir`,
+          details: 'Recent verified booking',
+          createdAt: new Date(Math.floor(booking.createdAt.getTime() / 900_000) * 900_000),
         });
       }
     }
@@ -483,69 +482,66 @@ export const deleteBooking = async (req: any, res: Response) => {
   }
 };
 
-const maskGuestDisplayName = (rawName?: string | null): string => {
-  const parts = String(rawName || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'Explorer';
-  const first = parts[0];
-  return first.length <= 2 ? `${first[0]}***` : `${first.slice(0, Math.min(4, first.length))}***`;
+const roundDownToQuarterHour = (d: Date): Date =>
+  new Date(Math.floor(d.getTime() / 900_000) * 900_000);
+
+const sanitizeCorridorLabel = (raw?: string | null): string => {
+  const clean = String(raw || '').trim();
+  if (!clean) return 'Kashmir Valley';
+  // Keep only high-level destination names (first segment, no street/hotel PII)
+  return clean.split(',')[0].trim().slice(0, 40) || 'Kashmir Valley';
 };
 
-export const getRecentBookings = async (req: Request, res: Response) => {
+export const getRecentBookings = async (_req: Request, res: Response) => {
   try {
     const bookings = await prisma.booking.findMany({
       where: { status: 'confirmed' },
       take: 5,
       orderBy: { createdAt: 'desc' },
-      include: {
-        user: {
-          select: {
-            name: true
-          }
-        }
-      }
+      select: {
+        type: true,
+        createdAt: true,
+      },
     });
 
     const inquiries = await prisma.inquiry.findMany({
       take: 5,
       orderBy: { createdAt: 'desc' },
       select: {
-        id: true,
         destination: true,
-        travelers: true,
-        customerName: true,
-        createdAt: true
-      }
+        createdAt: true,
+      },
     });
 
-    const formattedBookings = bookings.map(b => {
-      let travelers = '2';
-      try {
-        const detailsParsed = b.details ? JSON.parse(b.details) : {};
-        travelers = detailsParsed.travelers || '2';
-      } catch {
-        // Fallback to default traveler count
-      }
+    const formattedBookings = bookings.map((b) => {
+      const categoryLabel =
+        b.type === 'package'
+          ? 'Holiday package'
+          : b.type === 'hotel'
+            ? 'Verified stay'
+            : 'Private transfer';
       return {
-        id: b.id,
-        message: `${b.type === 'package' ? 'Luxury package' : b.type === 'hotel' ? 'Premium hotel' : 'Chauffeur cab'} secured: ${b.itemName}`,
-        details: `${travelers} Guests from ${maskGuestDisplayName(b.user?.name)}`,
-        createdAt: b.createdAt
+        message: `${categoryLabel} confirmed in Kashmir`,
+        details: 'Recent verified reservation',
+        createdAt: roundDownToQuarterHour(b.createdAt),
       };
     });
 
-    const formattedInquiries = inquiries.map(i => {
-      return {
-        id: i.id,
-        message: `Expedition to ${i.destination} curated`,
-        details: `${i.travelers} Travelers • for ${maskGuestDisplayName(i.customerName)}`,
-        createdAt: i.createdAt
-      };
-    });
+    const formattedInquiries = inquiries.map((i) => ({
+      message: `Custom trip planned for ${sanitizeCorridorLabel(i.destination)}`,
+      details: 'Recent traveler enquiry',
+      createdAt: roundDownToQuarterHour(i.createdAt),
+    }));
 
     const combined = [...formattedBookings, ...formattedInquiries]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, 5);
+      .slice(0, 5)
+      .map((item, idx) => ({
+        id: `anon-${idx + 1}-${item.createdAt.getTime()}`,
+        ...item,
+      }));
 
+    res.setHeader('Cache-Control', 'public, max-age=60');
     res.json(combined);
   } catch (error) {
     console.error('Failed to fetch recent bookings:', error);

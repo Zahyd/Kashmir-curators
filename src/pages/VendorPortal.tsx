@@ -8,7 +8,7 @@ import {
   Plus,
   CheckCircle2,
   AlertTriangle,
-  DollarSign,
+  IndianRupee,
   Calendar,
   Clock,
   ShieldCheck,
@@ -517,7 +517,7 @@ export default function VendorPortal() {
               { id: 'listings', label: 'Listings & Assets', icon: Building, count: listings.length },
               { id: 'bookings', label: 'Guest Bookings', icon: Calendar, count: overviewBookings.length },
               { id: 'calendar', label: 'Blackout Dates', icon: Clock },
-              { id: 'financials', label: 'Payouts & GST', icon: DollarSign },
+              { id: 'financials', label: 'Payouts & GST', icon: IndianRupee },
               { id: 'disruptions', label: 'Report Ground Disruption', icon: AlertTriangle, badge: 'Live' },
               { id: 'kyc', label: 'Business & KYC', icon: ShieldCheck },
             ] as Array<{
@@ -965,7 +965,7 @@ export default function VendorPortal() {
                 onClick={() => setIsPayoutOpen(true)}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl h-11 px-5 shadow-sm shadow-emerald-600/20"
               >
-                <DollarSign className="w-4 h-4 mr-1" />
+                <IndianRupee className="w-4 h-4 mr-1" />
                 <span>Request Instant Payout</span>
               </Button>
             </div>
@@ -1359,7 +1359,7 @@ export default function VendorPortal() {
         <DialogContent className="rounded-2xl bg-white dark:bg-[#0c1218] text-[var(--dds-ink-primary)] border-slate-200 dark:border-white/15 p-6 max-w-sm shadow-2xl">
           <DialogHeader className="text-left border-b border-[var(--dds-border-strong)] pb-3">
             <DialogTitle className="text-lg font-bold text-[var(--dds-ink-primary)] flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-[var(--dds-status-success)]" />
+              <IndianRupee className="w-5 h-5 text-[var(--dds-status-success)]" />
               <span>Request Vendor Payout</span>
             </DialogTitle>
           </DialogHeader>

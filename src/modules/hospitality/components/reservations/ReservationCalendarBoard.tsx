@@ -137,7 +137,10 @@ export const ReservationCalendarBoard: React.FC<ReservationCalendarBoardProps> =
     setSavingReassign(true);
     setReassignError(null);
     try {
-      await hospitalityApi.assignRoom(reassignTarget.id, reassignRoomNumber);
+      await hospitalityApi.reassignRooms(reassignTarget.id, {
+        roomNumbers: [reassignRoomNumber],
+        ...(reassignTarget.updatedAt ? { expectedUpdatedAt: reassignTarget.updatedAt } : {}),
+      });
       toast.success(`Reassigned ${reassignTarget.guestName} to Room ${reassignRoomNumber}.`);
       setReassignTarget(null);
       await onReassigned?.();
@@ -145,6 +148,10 @@ export const ReservationCalendarBoard: React.FC<ReservationCalendarBoardProps> =
       const msg = err instanceof Error ? err.message : 'Server rejected room reassignment.';
       setReassignError(msg);
       toast.error(msg);
+      // Refresh matrix on 409 conflicts so operator sees up-to-date occupancy & timestamps
+      if (/conflict|changed|maintenance|occupied|not clean/i.test(msg)) {
+        await onReassigned?.();
+      }
     } finally {
       setSavingReassign(false);
     }

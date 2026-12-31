@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { API_BASE_URL } from '@/lib/api';
-import { salesApi, getInquiryValueINR, PaymentLedgerItem, SalesInquiry, getErrorMessage } from '@/lib/salesApi';
+import { salesApi, getInquiryValueINR, getSalesAuthHeaders, PaymentLedgerItem, SalesInquiry, getErrorMessage } from '@/lib/salesApi';
 import { useTeamAuth } from '@/contexts/TeamAuthContext';
 
 interface PaymentPortalProps {
@@ -52,6 +52,8 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
 
   const [businessVPA, setBusinessVPA] = useState<string>('thekashmircurators@okaxis');
   const [merchantName, setMerchantName] = useState<string>('The Kashmir Curators');
+  const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
+  const [loadingQr, setLoadingQr] = useState<boolean>(false);
 
   const loadLedger = useCallback(async () => {
     if (!inquiry?.id) return;
@@ -127,18 +129,45 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
     fetchPaymentSettings();
   }, []);
 
+  const qrPayload = razorpayLink || (
+    inquiry
+      ? `upi://pay?pa=${businessVPA}&pn=${encodeURIComponent(merchantName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(`Booking for ${inquiry.leadId || `KC-${inquiry.id.substring(0, 8).toUpperCase()}`}`)}`
+      : ''
+  );
+
+  useEffect(() => {
+    if (!qrPayload) {
+      setQrCodeUrl('');
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoadingQr(true);
+      try {
+        const res = await fetch(`${API_BASE_URL}/payments/qr-data-url`, {
+          method: 'POST',
+          headers: getSalesAuthHeaders(),
+          body: JSON.stringify({ data: qrPayload }),
+          signal: ctrl.signal,
+        });
+        if (!res.ok) throw new Error('QR unavailable');
+        const json = (await res.json()) as { dataUrl?: string };
+        setQrCodeUrl(json.dataUrl || '');
+      } catch {
+        if (!ctrl.signal.aborted) setQrCodeUrl('');
+      } finally {
+        if (!ctrl.signal.aborted) setLoadingQr(false);
+      }
+    }, 200);
+    return () => {
+      ctrl.abort();
+      window.clearTimeout(timer);
+    };
+  }, [qrPayload]);
+
   if (!inquiry) return null;
 
-  const generateUPILink = () => {
-    const encodedName = encodeURIComponent(merchantName);
-    const shortId = inquiry.leadId || `KC-${inquiry.id.substring(0, 8).toUpperCase()}`;
-    const encodedNote = encodeURIComponent(`Booking for ${shortId}`);
-    return `upi://pay?pa=${businessVPA}&pn=${encodedName}&am=${amount}&cu=INR&tn=${encodedNote}`;
-  };
-
-  const qrCodeUrl = razorpayLink
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(razorpayLink)}&bgcolor=faf9f6&color=0a0f12&margin=16`
-    : `https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=${encodeURIComponent(generateUPILink())}&bgcolor=faf9f6&color=0a0f12&margin=16`;
+  const generateUPILink = () => qrPayload;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(razorpayLink || generateUPILink());
@@ -385,8 +414,14 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
               )}
             </div>
 
-            <div className="bg-[#faf9f6] p-3 rounded-xl border border-white/15 mb-3">
-              <img src={qrCodeUrl} alt="Payment QR Code" className="w-48 h-48 object-contain" />
+            <div className="bg-[#faf9f6] p-3 rounded-xl border border-white/15 mb-3 w-52 h-52 flex items-center justify-center">
+              {loadingQr ? (
+                <Loader2 className="w-6 h-6 animate-spin text-[#0B332B]" />
+              ) : qrCodeUrl ? (
+                <img src={qrCodeUrl} alt="Payment QR Code" className="w-48 h-48 object-contain" />
+              ) : (
+                <span className="text-[11px] text-slate-600">QR preview unavailable</span>
+              )}
             </div>
 
             <div className="flex items-center gap-2 w-full">

@@ -235,6 +235,7 @@ const publicTokenLimiter = rateLimit({
 app.use(
   [
     '/api/payments/request',
+    '/api/payments/qr',
     '/api/hospitality/public',
     '/api/hospitality/reservations/public',
     '/api/agents/application-status',
@@ -287,7 +288,6 @@ app.use((req: any, res, next) => {
 const ALLOWED_IMAGE_PROXY_HOSTS = new Set([
   'res.cloudinary.com',
   'images.unsplash.com',
-  'api.qrserver.com',
   'lh3.googleusercontent.com',
   'images.pexels.com'
 ]);

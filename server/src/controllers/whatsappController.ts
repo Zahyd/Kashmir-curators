@@ -7,6 +7,7 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { verifyMetaHmacSignature } from '../lib/webhookSecurity';
 import { DEFAULT_TENANT_ID, canAccessTenantRecord, withStrictTenantScope } from '../lib/tenant';
 import { storefrontUrl } from '../lib/storefrontUrl';
+import { signPaymentRequestToken } from '../lib/paymentLinkToken';
 import { hasPaymentReview, linkedBooking, marketplaceCheckoutQuote } from '../services/marketplace/checkout';
 
 /**
@@ -280,8 +281,9 @@ export const sendTemplateMessage = async (req: AuthRequest, res: Response): Prom
         break;
 
       case 'PAYMENT_REQUEST': {
+        const payRef = String(customData?.paymentId || inquiryId);
         const link = marketplace ? itineraryUrl()
-          : storefrontUrl(`/payment-request/${encodeURIComponent(customData?.paymentId || inquiryId)}`).href;
+          : storefrontUrl(`/payment-request/${encodeURIComponent(payRef)}?t=${encodeURIComponent(signPaymentRequestToken(payRef))}`).href;
         bodyText = `Hello *${customerName}*! Review your trip to *${destination}* and pay your deposit here:\n${link}\n\nWe’ll confirm the booking after payment verification and supplier confirmation.`;
         break;
       }
