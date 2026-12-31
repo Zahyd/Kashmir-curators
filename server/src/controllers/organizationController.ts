@@ -11,6 +11,7 @@ import {
 import { normalizeHostname } from '../lib/storefrontUrl';
 import { publicHotelSelect } from '../lib/propertyScope';
 import { syncUserOrganizationMembership } from '../lib/tenantBackfill';
+import { invalidateRouteCache } from '../lib/cache';
 
 const ALLOWED_PARTNER_ORG_TYPES = new Set(['AGENCY', 'HOTEL_OPERATOR', 'FLEET_PROVIDER']);
 
@@ -385,7 +386,8 @@ export const updateOrganization = async (req: TenantRequest, res: Response): Pro
       state,
       logo,
       domain,
-      settings
+      settings,
+      isMarketplaceVerified
     } = req.body;
 
     const existing = await prisma.organization.findUnique({ where: { id } });
@@ -406,9 +408,9 @@ export const updateOrganization = async (req: TenantRequest, res: Response): Pro
       if (!isMember) {
         return res.status(403).json({ error: 'Forbidden: You can only update your own organization' });
       }
-      if (tier !== undefined || status !== undefined || type !== undefined || domain !== undefined) {
+      if (tier !== undefined || status !== undefined || type !== undefined || domain !== undefined || isMarketplaceVerified !== undefined) {
         return res.status(403).json({
-          error: 'Forbidden: Subscription tier, status, type, and verified domain are controlled by platform billing and governance.',
+          error: 'Forbidden: Subscription tier, status, type, marketplace verification, and verified domain are controlled by platform billing and governance.',
           code: 'ORG_PRIVILEGED_FIELD_DENIED',
         });
       }
@@ -435,6 +437,9 @@ export const updateOrganization = async (req: TenantRequest, res: Response): Pro
     if (isPlatformAdmin && req.body.domainVerified !== undefined) {
       updateData.domainVerifiedAt = req.body.domainVerified ? new Date() : null;
     }
+    if (isPlatformAdmin && isMarketplaceVerified !== undefined) {
+      updateData.isMarketplaceVerified = Boolean(isMarketplaceVerified);
+    }
     if (settings !== undefined) {
       updateData.settings = isPlatformAdmin
         ? (typeof settings === 'string' ? settings : JSON.stringify(settings))
@@ -448,6 +453,7 @@ export const updateOrganization = async (req: TenantRequest, res: Response): Pro
 
     if (existing.domain) invalidateStorefrontHostCache(existing.domain);
     if (updated.domain) invalidateStorefrontHostCache(updated.domain);
+    invalidateRouteCache('/marketplace');
 
     res.json({
       success: true,

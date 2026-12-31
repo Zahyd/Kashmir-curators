@@ -107,6 +107,28 @@ export interface AgentFinancialFields {
   revenueRecognitionBasis?: string;
 }
 
+export interface AgentPackageDTO {
+  id: string;
+  name: string;
+  destination: string;
+  duration: string;
+  price: number;
+  originalPrice: number;
+  category?: string;
+  image?: string;
+  highlights: string[];
+  inclusions: string[];
+  exclusions: string[];
+  itinerary: Array<{ day?: number; title?: string; description?: string }>;
+  bestSeason?: string;
+  difficulty?: string;
+  cancellationPolicy?: string | null;
+  visibilityScope: string;
+  moderationStatus: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface AgentStatsResponse extends AgentFinancialFields {
   inquiriesCount: number;
   monthlyLeadsUsed: number;
@@ -204,6 +226,26 @@ async function agentRequest<T>(path: string, options: RequestInit = {}, explicit
 export const agentApi = {
   getStats: (token?: string | null) =>
     agentRequest<AgentStatsResponse>('/agents/stats', {}, token),
+
+  getPackages: (token?: string | null) =>
+    agentRequest<{ organizationSlug: string; isMarketplaceVerified: boolean; packages: AgentPackageDTO[] }>(
+      '/agents/packages',
+      {},
+      token
+    ),
+
+  createPackage: (payload: Record<string, unknown>, token?: string | null) =>
+    agentRequest<AgentPackageDTO>('/agents/packages', { method: 'POST', body: JSON.stringify(payload) }, token),
+
+  updatePackage: (id: string, payload: Record<string, unknown>, token?: string | null) =>
+    agentRequest<AgentPackageDTO>(
+      `/agents/packages/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify(payload) },
+      token
+    ),
+
+  deletePackage: (id: string, token?: string | null) =>
+    agentRequest<{ success: boolean }>(`/agents/packages/${encodeURIComponent(id)}`, { method: 'DELETE' }, token),
 
   getRealtimeHealth: (token?: string | null) =>
     agentRequest<{

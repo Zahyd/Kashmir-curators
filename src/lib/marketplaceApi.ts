@@ -200,6 +200,7 @@ export interface MarketplaceDestinationSummary {
 }
 
 export interface MarketplaceOperatorSummary extends MarketplaceOrganization {
+  startingPackagePriceInr?: number | null;
   counts: {
     packages: number;
     hotels: number;

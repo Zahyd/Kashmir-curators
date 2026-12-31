@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Building2, RefreshCw, AlertTriangle, Loader2, Save } from 'lucide-react';
+import { Building2, RefreshCw, AlertTriangle, Loader2, Save, ShieldCheck } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +17,7 @@ interface OrganizationRow {
   status: string;
   domain?: string | null;
   defaultMarkupPct?: number | null;
+  isMarketplaceVerified?: boolean;
 }
 
 export default function CMSOrganizations() {
@@ -71,6 +72,32 @@ export default function CMSOrganizations() {
       await loadOrganizations();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to update organization');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleToggleMarketplaceVerified = async (org: OrganizationRow) => {
+    setSavingId(org.id);
+    const next = !org.isMarketplaceVerified;
+    try {
+      const res = await fetch(`${API_BASE_URL}/organizations/${org.id}`, {
+        method: 'PATCH',
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ isMarketplaceVerified: next }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error || 'Update failed');
+      }
+      toast.success(
+        next
+          ? `${org.name} is now verified and visible on the public marketplace.`
+          : `${org.name} removed from public marketplace showcase.`
+      );
+      await loadOrganizations();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to update marketplace status');
     } finally {
       setSavingId(null);
     }
@@ -149,6 +176,21 @@ export default function CMSOrganizations() {
                 <Badge className="ml-auto" variant={org.status === 'ACTIVE' ? 'default' : 'outline'}>
                   {org.status}
                 </Badge>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{org.isMarketplaceVerified ? 'Listed on Landing Marketplace' : 'Hidden from Landing Showcase'}</span>
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={org.isMarketplaceVerified ? 'secondary' : 'default'}
+                  disabled={savingId === org.id}
+                  onClick={() => void handleToggleMarketplaceVerified(org)}
+                >
+                  {org.isMarketplaceVerified ? 'Unlist' : 'Verify on Marketplace'}
+                </Button>
               </div>
             </Card>
           ))}

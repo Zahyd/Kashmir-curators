@@ -40,6 +40,7 @@ import B2BInventoryBrowser from '../components/B2BInventoryBrowser';
 import { InventoryHoldsPanel } from '../components/InventoryHoldsPanel';
 import LicenseVerificationCard from '../components/LicenseVerificationCard';
 import QuoteBuilderModal from '../components/QuoteBuilderModal';
+import { AgentPackagesManager, type PackagePrefillDraft } from '../components/AgentPackagesManager';
 import SubscriptionPlanModal, { type SaaSPlanId } from '../components/SubscriptionPlanModal';
 import WhiteLabelBrandingCard from '../components/WhiteLabelBrandingCard';
 import { AgencyTeamManager } from '../components/AgencyTeamManager';
@@ -71,6 +72,7 @@ const TAB_TITLES: Record<AgentTab, string> = {
   overview: 'Today',
   crm: 'CRM Leads',
   quotes: 'Quotes & Itineraries',
+  packages: 'My Storefront Packages',
   'b2b-supply': 'B2B Marketplace',
   holds: 'Inventory Holds',
   continuity: 'Trip Operations',
@@ -158,6 +160,7 @@ export const AgentDashboard: React.FC = () => {
   const [selectedLeadForDetail, setSelectedLeadForDetail] = useState<string | null>(null);
   const [leadDrawerOpen, setLeadDrawerOpen] = useState(false);
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
+  const [pkgPrefillDraft, setPkgPrefillDraft] = useState<PackagePrefillDraft | null>(null);
   const [selectedLeadForQuote, setSelectedLeadForQuote] = useState<BuilderInquiry | LeadItem | null>(null);
   const [newLeadModalOpen, setNewLeadModalOpen] = useState(false);
   const [creatingLead, setCreatingLead] = useState(false);
@@ -575,6 +578,15 @@ export const AgentDashboard: React.FC = () => {
                 onSelectLead={handleSelectLeadForDetail}
                 isLoading={syncMap.leads.isLoading}
                 initialStageFilter={crmStageFilter}
+              />
+            )}
+
+            {/* MY STOREFRONT PACKAGES */}
+            {activeTab === 'packages' && (
+              <AgentPackagesManager
+                token={token}
+                prefillDraft={pkgPrefillDraft}
+                onPrefillConsumed={() => setPkgPrefillDraft(null)}
               />
             )}
 
@@ -1069,6 +1081,10 @@ export const AgentDashboard: React.FC = () => {
         isOpen={quoteModalOpen}
         onClose={() => setQuoteModalOpen(false)}
         leadData={selectedLeadForQuote}
+        onPublishAsPackage={(draft) => {
+          setPkgPrefillDraft(draft);
+          setActiveTab('packages');
+        }}
       />
 
       <LeadDetailDrawer

@@ -1098,7 +1098,7 @@ export const reviewDriverApplication = async (req: any, res: Response) => {
           to: profile.user.email,
           recipientName: profile.user.name || 'Partner',
           subject: `Kashmir Curators Fleet KYC: ${nextApprovalStatus}`,
-          html: `<p>Hello ${profile.user.name || 'Partner'},</p><p>Your chauffeur compliance review is now <strong>${nextApprovalStatus}</strong>.</p>${issuedKey ? `<p>Portal Key: <strong>${issuedKey}</strong></p>` : ''}`,
+          html: `<p>Hello ${String(profile.user.name || 'Partner').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')},</p><p>Your chauffeur compliance review is now <strong>${String(nextApprovalStatus).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong>.</p>${issuedKey ? `<p>Portal Key: <strong>${String(issuedKey).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong></p>` : ''}`,
           idempotencyKey: `driver-kyc-${profile.id}-${nextApprovalStatus}`,
         })
         .catch(() => null);
