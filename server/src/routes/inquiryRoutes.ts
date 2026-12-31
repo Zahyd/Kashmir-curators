@@ -6,6 +6,8 @@ import {
   sendProposal, 
   getDynamicQuote, 
   getPublicInquiryItinerary, 
+  getInquiryItinerary,
+  shareInquiryItineraryWhatsApp,
   deleteInquiry,
   captureQuickLead,
   enrichLeadProfile,
@@ -24,7 +26,7 @@ const crmOrAgentRoles = authorizeRoles('admin', 'director', 'operations', 'sales
 
 async function ensureAgentOwnsInquiry(req: any, res: any, next: any) {
   const role = String(req.user?.role || '').toLowerCase();
-  if (['admin', 'operations', 'sales', 'marketing'].includes(role)) return next();
+  if (['admin', 'director', 'operations', 'sales', 'marketing'].includes(role)) return next();
   try {
     const inq = await prisma.inquiry.findUnique({
       where: { id: String(req.params.id) },
@@ -56,6 +58,8 @@ router.post('/search-intents/:id/nudge-now', authenticateToken, crmRoles, trigge
 
 router.get('/public/:id', getPublicInquiryItinerary);
 router.get('/', authenticateToken, crmRoles, getInquiries);
+router.get('/:id/itinerary', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, getInquiryItinerary);
+router.post('/:id/share-whatsapp', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, shareInquiryItineraryWhatsApp);
 router.patch('/:id', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, updateInquiry);
 router.delete('/:id', authenticateToken, authorizeRoles('admin', 'director', 'operations'), deleteInquiry);
 router.post('/:id/send-proposal', authenticateToken, crmOrAgentRoles, ensureAgentOwnsInquiry, sendProposal);

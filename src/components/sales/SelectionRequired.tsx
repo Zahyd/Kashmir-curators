@@ -56,7 +56,7 @@ interface SynthesizedDay {
   hotelNetCost: number;
   transportNetCost: number;
   paxCount: string;
-  vendorStatus: 'confirmed';
+  vendorStatus: 'pending' | 'requested' | 'confirmed' | 'waitlist';
 }
 
 // 4 Signature Master Templates for 1-Click Instant Studio Loading
@@ -203,43 +203,41 @@ export default function SelectionRequired({
           day: idx + 1,
           title: d.title || `Day ${idx + 1}: ${d.location || 'Scenic Exploration'}`,
           activities: Array.isArray(d.activities) ? d.activities.join(' • ') : (d.activities || 'Curated sightseeing and private local experiences.'),
-          hotelId: `h-curated-${idx + 1}`,
-          hotelName: d.stayRecommendation || (idx === 0 ? 'Nigeen Royal Cedar Houseboat' : 'The Highland Chalet & Alpine Spa'),
-          hotelImage: idx === 0 
-            ? 'https://images.unsplash.com/photo-1566837493203-d2d46e01a5d6?auto=format&fit=crop&q=80&w=800'
-            : 'https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&q=80&w=800',
-          transport: aiPackage?.recommendedVehicle || 'Toyota Innova Crysta VIP',
-          roomType: 'Deluxe Heritage Room',
-          mealPlan: d.mealPlan || 'MAP (Breakfast + Dinner)',
-          bedCount: 'King Bed',
-          hotelPrice: 8500,
-          transportPrice: 3800,
+          hotelId: '',
+          hotelName: d.stayRecommendation || '',
+          hotelImage: '',
+          transport: aiPackage?.recommendedVehicle || '',
+          roomType: '',
+          mealPlan: d.mealPlan || 'MAP',
+          bedCount: '',
+          hotelPrice: 0,
+          transportPrice: 0,
           extraBedPrice: 0,
-          hotelNetCost: 6500,
-          transportNetCost: 3000,
+          hotelNetCost: 0,
+          transportNetCost: 0,
           paxCount: '2',
-          vendorStatus: 'confirmed'
+          vendorStatus: 'pending'
         }));
       } else {
-        // Fallback default synthesis
+        // Fallback draft skeleton with zero fabricated prices or placeholder imagery
         synthesizedDays = Array.from({ length: durationNum }, (_, i) => ({
           day: i + 1,
-          title: i === 0 ? 'Srinagar Arrival & Sunset Shikara on Dal Lake' : i === 1 ? 'Pahalgam Valley of Shepherds & Lidder River' : i === durationNum - 1 ? 'Departure Transfer with Saffron Souvenir' : `Highland Alpine Journey Day ${i + 1}`,
-          activities: i === 0 ? 'VIP Chauffeur pickup. Check in to Cedar Houseboat. Sunset Shikara ride with authentic Kashmiri Saffron Kahwa.' : 'Private excursions through deodar forests and mountain vistas.',
-          hotelId: `h-${i + 1}`,
-          hotelName: i === 0 ? 'Nigeen Royal Cedar Houseboat' : 'Pahalgam Riverside Retreat',
-          hotelImage: 'https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&q=80&w=800',
-          transport: 'Toyota Innova Crysta VIP',
-          roomType: 'Deluxe Suite',
-          mealPlan: 'MAP (Breakfast + Dinner)',
-          bedCount: 'King Bed',
-          hotelPrice: 8000,
-          transportPrice: 3500,
+          title: i === 0 ? 'Srinagar Arrival & Dal Lake' : i === durationNum - 1 ? 'Departure Transfer to SXR' : `Day ${i + 1} Valley Exploration`,
+          activities: i === 0 ? 'Airport pickup and evening Shikara ride on Dal Lake.' : 'Custom sightseeing plan — edit inside the builder.',
+          hotelId: '',
+          hotelName: '',
+          hotelImage: '',
+          transport: '',
+          roomType: '',
+          mealPlan: 'MAP',
+          bedCount: '',
+          hotelPrice: 0,
+          transportPrice: 0,
           extraBedPrice: 0,
-          hotelNetCost: 6200,
-          transportNetCost: 2800,
+          hotelNetCost: 0,
+          transportNetCost: 0,
           paxCount: '2',
-          vendorStatus: 'confirmed'
+          vendorStatus: 'pending'
         }));
       }
 

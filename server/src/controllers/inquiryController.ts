@@ -11,6 +11,16 @@ import { LeadScoringService } from '../services/leadScoringService';
 import { emailQueueService } from '../services/emailQueueService';
 import { withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord } from '../lib/tenant';
 import { realtimeBus } from '../lib/realtimeBus';
+import { storefrontUrl } from '../lib/storefrontUrl';
+import { WhatsAppWorkflowEngine } from '../services/whatsappService';
+import {
+  buildCustomerWhatsAppSummary,
+  mergePreservingInternalCosts,
+  parseQuoteDataEnvelope,
+  resolveItineraryCapabilities,
+  sanitizeQuoteDataForPublic,
+  type WhatsAppShareMode,
+} from '../lib/itinerarySchema';
 import { advanceInr, canFulfilRequest, canPayProposal, guardQuotedTerms, hasAcceptedQuote, hasPaymentReview, linkedBooking, MarketplaceBookingConflict } from '../services/marketplace/checkout';
 
 
@@ -611,7 +621,21 @@ export const updateInquiry = async (req: Request, res: Response) => {
     if (assignedTo !== undefined) data.assignedTo = assignedTo ? String(assignedTo) : null;
     if (priority !== undefined) data.priority = priority ? String(priority) : null;
     if (sentiment !== undefined) data.sentiment = sentiment ? String(sentiment) : null;
-    if (quoteData !== undefined) data.quoteData = quoteData ? (typeof quoteData === 'string' ? quoteData : JSON.stringify(quoteData)) : null;
+    if (quoteData !== undefined) {
+      if (quoteData === null || quoteData === '') {
+        data.quoteData = null;
+      } else {
+        const parsedEnv = parseQuoteDataEnvelope(quoteData);
+        if (!parsedEnv) {
+          return res.status(400).json({ error: 'Invalid quoteData JSON format. Provide a day array or v2 itinerary object.' });
+        }
+        const caps = resolveItineraryCapabilities((req as any).user?.role);
+        const finalEnv = caps.canEditInternalCosts
+          ? parsedEnv
+          : mergePreservingInternalCosts(existing.quoteData, parsedEnv);
+        data.quoteData = JSON.stringify(finalEnv);
+      }
+    }
     if (proposalUrl !== undefined) data.proposalUrl = proposalUrl ? String(proposalUrl) : null;
     if (flightDetails !== undefined) data.flightDetails = flightDetails ? String(flightDetails) : null;
     if (feedback !== undefined) data.feedback = feedback ? String(feedback) : null;
@@ -623,11 +647,26 @@ export const updateInquiry = async (req: Request, res: Response) => {
     if (destination !== undefined) data.destination = String(destination);
     if (duration !== undefined) data.duration = String(duration);
     if (travelers !== undefined) data.travelers = String(travelers);
-    if (budget !== undefined) data.budget = String(budget);
+    const requestCaps = resolveItineraryCapabilities((req as any).user?.role);
+    if (budget !== undefined && requestCaps.canEditInternalCosts) data.budget = String(budget);
     if (accommodation !== undefined) data.accommodation = String(accommodation);
     const resolvedPrice = netPrice !== undefined ? netPrice : (req.body.customPrice !== undefined ? req.body.customPrice : req.body.estimatedBudget);
-    if (resolvedPrice !== undefined && !isNaN(Number(resolvedPrice)) && Number(resolvedPrice) >= 0) {
+    if (resolvedPrice !== undefined && !isNaN(Number(resolvedPrice)) && Number(resolvedPrice) >= 0 && requestCaps.canEditInternalCosts) {
       data.netPrice = Number(resolvedPrice);
+    }
+    if (req.body.travelStartDate !== undefined) {
+      if (!req.body.travelStartDate) data.travelStartDate = null;
+      else {
+        const parsedStart = new Date(String(req.body.travelStartDate));
+        if (!Number.isNaN(parsedStart.getTime())) data.travelStartDate = parsedStart;
+      }
+    }
+    if (req.body.travelEndDate !== undefined) {
+      if (!req.body.travelEndDate) data.travelEndDate = null;
+      else {
+        const parsedEnd = new Date(String(req.body.travelEndDate));
+        if (!Number.isNaN(parsedEnd.getTime())) data.travelEndDate = parsedEnd;
+      }
     }
     if (adultsCount !== undefined && !isNaN(Number(adultsCount))) data.adultsCount = Number(adultsCount);
     if (childrenCount !== undefined && !isNaN(Number(childrenCount))) data.childrenCount = Number(childrenCount);
@@ -779,7 +818,9 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
         }
       : null;
 
-    const { organization: _orgSecretFree, userId, sourceCta, intentQuery, adultsCount, childrenCount, ...safeInquiry } = inquiry;
+    const { organization: _orgSecretFree, userId, sourceCta, intentQuery, adultsCount, childrenCount, quoteData: rawQuoteData, ...safeInquiry } = inquiry;
+    const publicItinerary = sanitizeQuoteDataForPublic(rawQuoteData);
+    const quoteData = JSON.stringify(publicItinerary);
     const marketplace = sourceCta === 'TRIP_REQUEST_WIZARD';
     const quote = marketplace && inquiry.organizationId ? await prisma.inquiryQuote.findFirst({
       where:{inquiryId:inquiry.id,organizationId:inquiry.organizationId,status:'ACCEPTED'},
@@ -813,6 +854,8 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
     res.setHeader('Cache-Control','private, no-store');
     res.json({
       ...safeInquiry,
+      quoteData,
+      publicItinerary,
       bookingStatus,
       bookingNeedsReview,
       paymentUnderReview,
@@ -826,6 +869,195 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
   } catch (error: any) {
     console.error('Fetch public itinerary error:', error.message);
     res.status(500).json({ error: 'Failed to fetch itinerary' });
+  }
+};
+
+/**
+ * GET /api/inquiries/:id/itinerary
+ * Authenticated endpoint returning normalized v2 itinerary envelope + caller RBAC capabilities.
+ */
+export const getInquiryItinerary = async (req: Request, res: Response) => {
+  try {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const inquiry = await (prisma as any).inquiry.findUnique({
+      where: { id: req.params.id },
+      include: {
+        organization: {
+          select: { id: true, name: true, slug: true, logo: true, phone: true, email: true, settings: true },
+        },
+      },
+    });
+    if (!inquiry) return res.status(404).json({ error: 'Inquiry not found' });
+    if (!canAccessTenantRecord(req as any, inquiry.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant itinerary access denied' });
+    }
+
+    const capabilities = resolveItineraryCapabilities((req as any).user?.role);
+    const envelope = capabilities.canViewInternalCosts
+      ? parseQuoteDataEnvelope(inquiry.quoteData)
+      : sanitizeQuoteDataForPublic(inquiry.quoteData);
+
+    const safeEnvelope =
+      envelope || {
+        version: 2 as const,
+        title: inquiry.destination ? `${inquiry.destination} Curated Itinerary` : 'Custom Kashmir Itinerary',
+        summary: '',
+        currency: 'INR',
+        inclusions: [],
+        exclusions: [],
+        cancellationPolicy: '',
+        days: [],
+      };
+
+    res.json({
+      inquiryId: inquiry.id,
+      leadId: inquiry.leadId || null,
+      customerName: inquiry.customerName,
+      phone: inquiry.phone,
+      email: inquiry.email,
+      destination: inquiry.destination,
+      duration: inquiry.duration,
+      travelers: inquiry.travelers,
+      netPrice: Number(inquiry.netPrice || 0),
+      status: inquiry.status,
+      leadStage: inquiry.leadStage,
+      travelStartDate: inquiry.travelStartDate,
+      travelEndDate: inquiry.travelEndDate,
+      itinerary: safeEnvelope,
+      capabilities,
+    });
+  } catch (error: any) {
+    console.error('getInquiryItinerary error:', error.message);
+    res.status(500).json({ error: 'Failed to load itinerary' });
+  }
+};
+
+/**
+ * POST /api/inquiries/:id/share-whatsapp
+ * Builds strictly customer-safe WhatsApp proposal text, attempts delivery,
+ * logs WhatsAppMessage + LeadActivity in CRM, and returns manual wa.me fallback link.
+ */
+export const shareInquiryItineraryWhatsApp = async (req: Request, res: Response) => {
+  try {
+    const authUser = (req as any).user;
+    const capabilities = resolveItineraryCapabilities(authUser?.role);
+    if (!capabilities.canShareWhatsApp) {
+      return res.status(403).json({ error: 'Forbidden: Your role cannot share itineraries via WhatsApp.' });
+    }
+
+    const inquiry = await (prisma as any).inquiry.findUnique({
+      where: { id: req.params.id },
+      include: {
+        organization: { select: { id: true, name: true, phone: true, settings: true } },
+      },
+    });
+    if (!inquiry) return res.status(404).json({ error: 'Inquiry not found' });
+    if (!canAccessTenantRecord(req as any, inquiry.organizationId)) {
+      return res.status(403).json({ error: 'Forbidden: Cross-tenant WhatsApp share denied' });
+    }
+
+    const rawPhone = typeof req.body?.phone === 'string' && req.body.phone.trim() ? req.body.phone.trim() : String(inquiry.phone || '').trim();
+    const digits = rawPhone.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 15) {
+      return res.status(400).json({ error: 'Valid recipient WhatsApp phone number (7–15 digits) is required.' });
+    }
+    const normalizedPhone = digits.length === 10 ? `91${digits}` : digits;
+
+    const rawMode = String(req.body?.mode || 'FULL_SUMMARY').toUpperCase();
+    const mode: WhatsAppShareMode =
+      rawMode === 'QUICK_LINK' || rawMode === 'PAYMENT_REMINDER' ? rawMode : 'FULL_SUMMARY';
+    const customNote = typeof req.body?.customNote === 'string' ? req.body.customNote.trim().slice(0, 500) : undefined;
+
+    let agencyName = 'Kashmir Curators';
+    if (inquiry.organization?.settings) {
+      try {
+        const parsed =
+          typeof inquiry.organization.settings === 'string'
+            ? JSON.parse(inquiry.organization.settings)
+            : inquiry.organization.settings;
+        if (parsed?.branding?.agencyName) agencyName = String(parsed.branding.agencyName).trim();
+        else if (inquiry.organization?.name) agencyName = String(inquiry.organization.name).trim();
+      } catch {
+        if (inquiry.organization?.name) agencyName = String(inquiry.organization.name).trim();
+      }
+    } else if (inquiry.organization?.name) {
+      agencyName = String(inquiry.organization.name).trim();
+    }
+
+    const shareUrl = storefrontUrl(`/itinerary/${encodeURIComponent(inquiry.id)}`).href;
+    const publicItinerary = sanitizeQuoteDataForPublic(inquiry.quoteData);
+    const totalSellingInr = Number(inquiry.netPrice || 0);
+    const depositInr = totalSellingInr > 0 ? advanceInr(totalSellingInr) : null;
+
+    const messageText = buildCustomerWhatsAppSummary({
+      customerName: String(inquiry.customerName || 'Traveler'),
+      destination: String(inquiry.destination || 'Kashmir'),
+      duration: String(inquiry.duration || `${Math.max(1, publicItinerary.days.length)} Days`),
+      travelers: String(inquiry.travelers || '2 Guests'),
+      sellingPriceInr: totalSellingInr,
+      depositInr,
+      publicItinerary,
+      shareUrl,
+      agencyName,
+      mode,
+      customNote,
+    });
+
+    const delivered = await WhatsAppWorkflowEngine.executeWhatsAppSenderNode(normalizedPhone, messageText).catch(() => false);
+    const actorName = authUser?.name || authUser?.email || authUser?.employeeCode || 'Sales Specialist';
+    const actorId = authUser?.id || null;
+    const recordStatus = delivered ? 'SENT' : 'PENDING';
+
+    const [savedMessage] = await prisma.$transaction([
+      prisma.whatsAppMessage.create({
+        data: {
+          customerPhone: `+${normalizedPhone}`,
+          direction: 'OUTBOUND',
+          content: messageText,
+          inquiryId: inquiry.id,
+          organizationId: inquiry.organizationId || null,
+          senderId: actorId,
+          senderName: actorName,
+          status: recordStatus,
+        },
+      }),
+      prisma.leadActivity.create({
+        data: {
+          inquiryId: inquiry.id,
+          organizationId: inquiry.organizationId || null,
+          type: 'WHATSAPP_SENT',
+          title: delivered
+            ? `Itinerary shared via WhatsApp (${mode})`
+            : `Itinerary WhatsApp handoff prepared (${mode})`,
+          description: `Shared with +${normalizedPhone} by ${actorName}. Link: ${shareUrl}`,
+          performedBy: actorName,
+        },
+      }),
+      prisma.inquiry.update({
+        where: { id: inquiry.id },
+        data: { lastContactedAt: new Date() },
+      }),
+    ]);
+
+    const tenantId = inquiry.organizationId || (req as any).tenantId || null;
+    realtimeBus.publish('whatsapp-message-sent', savedMessage, {
+      io: realtimeBus.getIo((req as any).io),
+      tenantId,
+    });
+
+    const manualFallbackUrl = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(messageText)}`;
+    res.status(200).json({
+      success: true,
+      delivered: Boolean(delivered),
+      status: recordStatus,
+      shareUrl,
+      manualFallbackUrl,
+      messageText,
+      whatsappMessage: savedMessage,
+    });
+  } catch (error: any) {
+    console.error('shareInquiryItineraryWhatsApp error:', error.message);
+    res.status(500).json({ error: 'Failed to prepare WhatsApp itinerary share.' });
   }
 };
 
