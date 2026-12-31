@@ -459,6 +459,15 @@ const ALLOWED_AGENCY_REVIEW_STATUSES = new Set([
   'REVOKED',
 ]);
 
+function escapeEmailHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export const reviewApplication = async (req: AuthRequest, res: Response): Promise<any> => {
   const { id } = req.params;
   const { status, adminRemarks, commissionPct = 10.0, listOnMarketplace = true } = req.body || {};
@@ -648,7 +657,7 @@ export const reviewApplication = async (req: AuthRequest, res: Response): Promis
           to: txResult.linkedEmail,
           recipientName: application.authorizedPerson,
           subject: `Kashmir Curators B2B Partner Status: ${normalizedStatus}`,
-          html: `<p>Hello ${application.authorizedPerson},</p><p>Your agency application <strong>${application.applicationRef}</strong> for <strong>${application.agencyName}</strong> has been updated to <strong>${normalizedStatus}</strong>.</p>${adminRemarks ? `<p>Remarks: ${adminRemarks}</p>` : ''}`,
+          html: `<p>Hello ${escapeEmailHtml(application.authorizedPerson)},</p><p>Your agency application <strong>${escapeEmailHtml(application.applicationRef)}</strong> for <strong>${escapeEmailHtml(application.agencyName)}</strong> has been updated to <strong>${escapeEmailHtml(normalizedStatus)}</strong>.</p>${adminRemarks ? `<p>Remarks: ${escapeEmailHtml(adminRemarks)}</p>` : ''}`,
           idempotencyKey: `agency-review-${application.id}-${normalizedStatus}`,
         })
         .catch(() => null);
