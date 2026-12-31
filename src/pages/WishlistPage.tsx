@@ -1,17 +1,19 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Trash2, ArrowRight, Compass } from 'lucide-react';
+import { Heart, Trash2, ArrowRight, Compass, ShoppingBag } from 'lucide-react';
 import SeoMeta from '@/components/SeoMeta';
 import { BRAND_CONFIG } from '@/config/brand';
 import { MarketplaceMobileBottomBar } from '@/components/marketplace/MarketplaceMobileBottomBar';
 import { PublicMarketplaceShell, EmptyState } from '@/components/dds';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { optimizeImageUrl } from '@/lib/imageOptimizer';
 
 export default function WishlistPage() {
   const { wishlist, toggleWishlist } = useMarketplace();
+  const { addItem, itemCount: cartCount } = useCart();
   const { formatPrice } = useCurrency();
   const { isAuthenticated } = useAuth();
 
@@ -38,14 +40,25 @@ export default function WishlistPage() {
                 : 'Saved locally on this browser. Sign in anytime to sync across devices.'}
             </p>
           </div>
-          {!isAuthenticated && (
-            <Link
-              to="/auth"
-              className="h-10 px-4 rounded-xl bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)] text-xs font-semibold inline-flex items-center self-start sm:self-auto"
-            >
-              Sign In to Sync Wishlist
-            </Link>
-          )}
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {cartCount > 0 && (
+              <Link
+                to="/cart"
+                className="h-10 px-4 rounded-xl border dds-hairline bg-[var(--dds-bg-surface)] text-[var(--dds-ink-primary)] text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Review Cart ({cartCount})</span>
+              </Link>
+            )}
+            {!isAuthenticated && (
+              <Link
+                to="/auth"
+                className="h-10 px-4 rounded-xl bg-[var(--dds-brand-primary)] text-[var(--dds-brand-on-primary)] text-xs font-semibold inline-flex items-center"
+              >
+                Sign In to Sync Wishlist
+              </Link>
+            )}
+          </div>
         </div>
 
         {wishlist.length === 0 ? (
@@ -96,11 +109,29 @@ export default function WishlistPage() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-3 border-t dds-hairline">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void addItem({
+                            itemType: item.itemType,
+                            itemId: item.itemId,
+                            preview: {
+                              title: item.titleSnapshot || item.itemId,
+                              imageUrl: item.imageSnapshot || null,
+                              unitPriceInr: item.priceSnapshot || 0,
+                            },
+                          })
+                        }
+                        className="h-10 px-3 rounded-lg bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 dds-transition"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add to cart</span>
+                      </button>
                       <Link
                         to={detailHref}
-                        className="flex-1 h-10 px-3.5 rounded-lg bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 dds-transition"
+                        className="flex-1 h-10 px-3 rounded-lg border dds-hairline bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] text-xs font-semibold inline-flex items-center justify-center gap-1 dds-transition"
                       >
-                        <span>View details</span>
+                        <span>View</span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Link>
                       <button

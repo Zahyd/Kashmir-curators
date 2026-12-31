@@ -1,21 +1,23 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Compass, Package, Heart, Briefcase, Building2 } from 'lucide-react';
+import { Compass, Package, Heart, Briefcase, ShoppingBag } from 'lucide-react';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
 import { useLocale } from '@/lib/storefront';
 
 export const MarketplaceMobileBottomBar: React.FC = () => {
   const { pathname, search } = useLocation();
   const { wishlist } = useMarketplace();
+  const { itemCount: cartCount } = useCart();
   const { t } = useLocale();
 
   const items = [
     { to: '/explore', label: t('Explore','खोजें'), icon: Compass },
     { to: '/explore?tab=packages', label: t('Packages','पैकेज'), icon: Package },
     { to: '/wishlist', label: t('Saved','पसंदीदा'), icon: Heart, badge: wishlist.length },
+    { to: '/cart', label: t('Cart','कार्ट'), icon: ShoppingBag, badge: cartCount },
     { to: '/profile?tab=trips', label: t('My Trips','मेरी यात्राएं'), icon: Briefcase },
-    { to: '/vendor', label: t('Partner','साझेदार'), icon: Building2 },
   ];
 
   return (

@@ -107,10 +107,21 @@ async function resolveAuthoritativeCatalogItem(itemType: string, itemId: string)
   if (itemType === 'ACTIVITY') {
     const v = await p.vendorListing.findUnique({ where: { id: itemId } });
     if (!v) return null;
+    let firstImage: string | null = v.image ? String(v.image) : null;
+    if (!firstImage && v.images) {
+      try {
+        const parsed = typeof v.images === 'string' ? JSON.parse(v.images) : v.images;
+        if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed[0].trim()) {
+          firstImage = parsed[0].trim();
+        }
+      } catch {
+        firstImage = null;
+      }
+    }
     return {
       title: String(v.title || v.name || 'Kashmir Experience'),
       location: String(v.location || 'Kashmir'),
-      imageUrl: v.image ? String(v.image) : null,
+      imageUrl: firstImage,
       unitPriceInr: Math.max(0, Number(v.pricePerUnit || v.basePrice || v.price || 0)),
       taxRatePct: 5,
       organizationId: v.organizationId || null,

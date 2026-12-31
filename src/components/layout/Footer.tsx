@@ -30,6 +30,7 @@ const DEFAULT_COLLECTIONS = [
   { label: '4x4 Mountain Transport', href: '/cabs' },
   { label: 'Road conditions', href: '/travel-status', isLive: false },
   { label: 'Saved Wishlist', href: '/wishlist' },
+  { label: 'Trip Cart & Checkout', href: '/cart' },
   { label: `About ${BRAND_CONFIG.name}`, href: '/about' },
 ];
 

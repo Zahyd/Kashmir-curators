@@ -12,6 +12,7 @@ import {
   Sparkles,
   AlertTriangle,
   Wallet,
+  ShoppingBag,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
@@ -44,6 +45,7 @@ interface TravelerOverviewProps {
   advisoriesError: boolean;
   notifications: TravelerNotification[];
   recommendations: TravelerRecommendation[];
+  cartCount?: number;
   isOffline: boolean;
   onNavigateTab: (tab: ProfileTabId) => void;
   onOpenTripDetails: (booking: CustomerBooking) => void;
@@ -64,6 +66,7 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
   advisoriesError,
   notifications,
   recommendations,
+  cartCount = 0,
   isOffline,
   onNavigateTab,
   onOpenTripDetails,
@@ -123,6 +126,26 @@ export const TravelerOverview: React.FC<TravelerOverviewProps> = ({
           </Link>
         </div>
       </header>
+
+      {/* Conditional Trip Cart Reminder (only when cart has items) */}
+      {cartCount > 0 && (
+        <section
+          aria-label="Trip cart reminder"
+          className="tos-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border"
+          style={{ borderColor: 'var(--tos-gold)' }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <ShoppingBag className="w-5 h-5 shrink-0" style={{ color: 'var(--tos-gold-ink)' }} aria-hidden="true" />
+            <p className="text-sm font-medium" style={{ color: 'var(--tos-ink)' }}>
+              You have <strong>{cartCount}</strong> {cartCount === 1 ? 'item' : 'items'} waiting in your Trip Cart.
+            </p>
+          </div>
+          <Link to="/cart" className="tos-btn-primary text-xs min-h-[38px] px-4 shrink-0">
+            <span>Review cart &amp; GST</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+        </section>
+      )}
 
       {/* Primary Journey Card (Always visible in first mobile viewport) */}
       {bookingsLoading ? (

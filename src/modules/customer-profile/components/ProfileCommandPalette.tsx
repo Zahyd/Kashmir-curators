@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import {
   Search,
@@ -7,6 +8,7 @@ import {
   FileSpreadsheet,
   Compass,
   Heart,
+  ShoppingBag,
   CloudSun,
   CreditCard,
   FolderLock,
@@ -39,6 +41,7 @@ export const ProfileCommandPalette: React.FC<ProfileCommandPaletteProps> = ({
   onOpenAi,
 }) => {
   const [query, setQuery] = useState('');
+  const navigate = useNavigate();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -57,6 +60,7 @@ export const ProfileCommandPalette: React.FC<ProfileCommandPaletteProps> = ({
     { id: 'quotes', title: 'Quotes & proposals', category: 'Navigate', icon: FileSpreadsheet, run: () => onSelectTab('quotes') },
     { id: 'explore', title: 'Explore Kashmir', category: 'Navigate', icon: Compass, run: () => onSelectTab('explore') },
     { id: 'saved', title: 'Saved wishlist', category: 'Navigate', icon: Heart, run: () => onSelectTab('saved') },
+    { id: 'cart', title: 'Open trip cart & GST checkout', category: 'Navigate', icon: ShoppingBag, run: () => navigate('/cart') },
     { id: 'updates', title: 'Travel updates & advisories', category: 'Navigate', icon: CloudSun, run: () => onSelectTab('updates') },
     { id: 'payments', title: 'Payments & ledger', category: 'Navigate', icon: CreditCard, run: () => onSelectTab('payments') },
     { id: 'documents', title: 'Document vault', category: 'Navigate', icon: FolderLock, run: () => onSelectTab('documents') },

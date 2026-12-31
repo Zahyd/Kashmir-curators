@@ -1,10 +1,12 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   Home,
   Briefcase,
   FileSpreadsheet,
   Compass,
   Heart,
+  ShoppingBag,
   CloudSun,
   CreditCard,
   FolderLock,
@@ -36,6 +38,7 @@ interface ProfileSidebarProps {
   tripsCount: number;
   quotesCount: number;
   savedCount: number;
+  cartCount?: number;
   documentsCount: number;
   unreadNotifications: number;
   onLogout: () => void;
@@ -52,6 +55,7 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
   tripsCount,
   quotesCount,
   savedCount,
+  cartCount = 0,
   documentsCount,
   onLogout,
   onOpenCommandPalette,
@@ -199,6 +203,28 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
                       </button>
                     );
                   })}
+                {group === 'plan' && (
+                  <Link
+                    to="/cart"
+                    data-testid="profile-sidebar-cart-link"
+                    title={collapsed ? 'Trip Cart' : undefined}
+                    className="w-full min-h-[42px] px-3 rounded-xl flex items-center justify-between gap-2 text-sm font-medium transition-colors hover:bg-[var(--tos-surface-soft)]"
+                    style={{ color: 'var(--tos-ink-soft)' }}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      {!collapsed && <span className="truncate">Trip Cart</span>}
+                    </span>
+                    {!collapsed && cartCount > 0 && (
+                      <span
+                        className="tos-num text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: 'var(--tos-pine)', color: 'var(--tos-on-pine)' }}
+                      >
+                        {cartCount}
+                      </span>
+                    )}
+                  </Link>
+                )}
               </div>
             ))}
           </nav>
@@ -227,6 +253,18 @@ export const ProfileSidebar: React.FC<ProfileSidebarProps> = ({
             </SheetTitle>
           </SheetHeader>
           <div className="grid grid-cols-2 gap-2.5">
+            <Link
+              to="/cart"
+              onClick={() => onMoreSheetOpenChange(false)}
+              className="p-3.5 rounded-2xl text-left flex items-center gap-3 border transition-colors"
+              style={{ background: 'var(--tos-surface-soft)', color: 'var(--tos-ink)', borderColor: 'var(--tos-border)' }}
+            >
+              <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="text-xs font-semibold truncate">Trip Cart</span>
+              {cartCount > 0 && (
+                <span className="ml-auto text-[10px] font-semibold tos-num">{cartCount}</span>
+              )}
+            </Link>
             {secondaryItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;

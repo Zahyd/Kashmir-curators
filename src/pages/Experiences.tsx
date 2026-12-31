@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { Compass, Sparkles, ArrowRight } from 'lucide-react';
+import { Compass, Sparkles, ArrowRight, ShoppingBag } from 'lucide-react';
 import SeoMeta from '@/components/SeoMeta';
 import { BRAND_CONFIG } from '@/config/brand';
 import { MarketplaceMobileBottomBar } from '@/components/marketplace/MarketplaceMobileBottomBar';
@@ -13,6 +13,7 @@ import {
   ErrorRecoveryBanner,
 } from '@/components/dds';
 import { useMarketplaceCatalog } from '@/hooks/useMarketplaceHome';
+import { useCart } from '@/contexts/CartContext';
 import type { MarketplaceProduct } from '@/lib/marketplaceApi';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +30,7 @@ export default function Experiences() {
   const listingId = searchParams.get('listing') || undefined;
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardProduct, setWizardProduct] = useState<MarketplaceProduct | null>(null);
+  const { addItem } = useCart();
 
   const { data, isLoading, isError, refetch } = useMarketplaceCatalog({
     tab: activeCat === 'RESTAURANT' ? 'dining' : ['HOTEL','HOMESTAY'].includes(activeCat) ? 'stays' : 'experiences',
@@ -63,7 +65,33 @@ export default function Experiences() {
             {item.organization && <Link className="kc-link" to={`/operators/${item.organization.slug}`}>{item.organization.name}</Link>}
             <p>{item.highlights.join(' · ')}</p>
             <p>{item.priceInr > 0 ? `₹${item.priceInr.toLocaleString('en-IN')} ${item.priceUnitLabel}` : 'Price on request'}</p>
-            <button className="kc-pill" onClick={() => setWizardOpen(true)}>Request a quote</button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button className="kc-pill" onClick={() => setWizardOpen(true)}>Request a quote</button>
+              {item.priceInr > 0 && (
+                <button
+                  type="button"
+                  className="kc-outline"
+                  onClick={() =>
+                    void addItem({
+                      itemType: item.itemType,
+                      itemId: item.id,
+                      checkIn: searchParams.get('checkIn') || undefined,
+                      checkOut: searchParams.get('checkOut') || undefined,
+                      guests: Math.max(1, Number(searchParams.get('adults') || 2)),
+                      preview: {
+                        title: item.title,
+                        location: item.destination,
+                        imageUrl: item.image || null,
+                        unitPriceInr: item.priceInr,
+                      },
+                    })
+                  }
+                >
+                  <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+                  <span>Add to cart</span>
+                </button>
+              )}
+            </div>
             <TripRequestWizard open={wizardOpen} onOpenChange={setWizardOpen} prefillProduct={item}/>
           </div>
         </> : isError ? <ErrorRecoveryBanner onRetry={() => refetch()}/> : <div>This listing is unavailable for your selection. <Link to="/explore" className="kc-link">Back to search</Link></div>}

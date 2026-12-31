@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CreditCard, FileText, Search, Wallet } from 'lucide-react';
+import { CreditCard, Download, FileText, Loader2, Search, ShoppingBag, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
+import { commerceApi, type InvoiceRecord } from '@/lib/commerceApi';
 import { formatInr, formatIstTimestamp } from '../journeyEngine';
 import type { CustomerBooking, TravelerLedgerResponse } from '../types';
 import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
@@ -28,6 +30,60 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [gstInvoices, setGstInvoices] = useState<InvoiceRecord[]>([]);
+  const [loadingInvoices, setLoadingInvoices] = useState(true);
+  const [issuingFor, setIssuingFor] = useState<string | null>(null);
+  const [viewingInvoiceId, setViewingInvoiceId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    commerceApi
+      .listMyInvoices()
+      .then((rows) => {
+        if (active) setGstInvoices(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {
+        if (active) setGstInvoices([]);
+      })
+      .finally(() => {
+        if (active) setLoadingInvoices(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleOpenInvoiceHtml = async (invoice: InvoiceRecord) => {
+    setViewingInvoiceId(invoice.id);
+    try {
+      const html = await commerceApi.fetchInvoiceHtml(invoice.id, false);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Downloaded ${invoice.invoiceNumber}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not load invoice.');
+    } finally {
+      setViewingInvoiceId(null);
+    }
+  };
+
+  const handleRequestGstInvoice = async (bookingId: string) => {
+    setIssuingFor(bookingId);
+    try {
+      const inv = await commerceApi.issueBookingInvoice(bookingId);
+      setGstInvoices((prev) => [inv, ...prev.filter((r) => r.id !== inv.id)]);
+      toast.success(`GST invoice ${inv.invoiceNumber} ready.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not issue GST invoice.');
+    } finally {
+      setIssuingFor(null);
+    }
+  };
 
   const items = ledger?.items || [];
   const filtered = items.filter((item) => {
@@ -50,9 +106,15 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
               Server-verified booking values, gateway payments, refunds, and outstanding balances.
             </p>
           </div>
-          <Link to="/profile?tab=quotes" className="tos-btn-secondary text-xs self-start sm:self-auto">
-            Review quotes
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Link to="/cart" className="tos-btn-primary text-xs min-h-[38px] px-4">
+              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Trip Cart</span>
+            </Link>
+            <Link to="/profile?tab=quotes" className="tos-btn-secondary text-xs">
+              Review quotes
+            </Link>
+          </div>
         </div>
 
         {summary && (
@@ -197,6 +259,19 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
                         <span>Booking summary</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      disabled={issuingFor === item.bookingId}
+                      onClick={() => void handleRequestGstInvoice(item.bookingId)}
+                      className="tos-btn-secondary text-xs min-h-[38px] px-3.5"
+                    >
+                      {issuingFor === item.bookingId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>GST Invoice</span>
+                    </button>
                   </div>
                 </div>
 
@@ -233,8 +308,64 @@ export const PaymentsInvoicesDesk: React.FC<PaymentsInvoicesDeskProps> = ({
         </div>
       )}
 
+      {/* Issued GST Tax Invoices & Credit Notes */}
+      <section className="tos-card p-5 sm:p-6 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="tos-display text-lg font-semibold flex items-center gap-2" style={{ color: 'var(--tos-ink)' }}>
+            <FileText className="w-4 h-4" style={{ color: 'var(--tos-accent-ink)' }} aria-hidden="true" />
+            <span>GST Tax Invoices &amp; Credit Notes</span>
+          </h3>
+          <span className="text-xs tos-num" style={{ color: 'var(--tos-ink-muted)' }}>
+            {gstInvoices.length} issued
+          </span>
+        </div>
+        {loadingInvoices ? (
+          <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>Loading issued invoices…</p>
+        ) : gstInvoices.length === 0 ? (
+          <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
+            No GST tax invoices issued yet. Select “GST Invoice” on any booking above to generate an official FY-sequential invoice.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {gstInvoices.map((inv) => (
+              <li
+                key={inv.id}
+                className="tos-card-soft px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono font-semibold" style={{ color: 'var(--tos-ink)' }}>
+                    {inv.invoiceNumber} · {inv.kind === 'CREDIT_NOTE' ? 'Credit Note' : 'Tax Invoice'}
+                  </p>
+                  <p style={{ color: 'var(--tos-ink-muted)' }}>
+                    SAC {inv.sacCode} · {formatIstTimestamp(inv.issuedAt)} IST · {inv.status}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-semibold tos-num" style={{ color: 'var(--tos-ink)' }}>
+                    {formatInr(Number(inv.grandTotalInr))}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={viewingInvoiceId === inv.id}
+                    onClick={() => void handleOpenInvoiceHtml(inv)}
+                    className="tos-btn-secondary text-xs min-h-[34px] px-3"
+                  >
+                    {viewingInvoiceId === inv.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>Download</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <p className="text-xs px-1" style={{ color: 'var(--tos-ink-muted)' }}>
-        Open an accepted proposal to review the amount due and pay via the configured payment gateway. Contact your operator for a GST tax invoice.
+        Open an accepted proposal to review the amount due and pay via the configured payment gateway.
       </p>
     </div>
   );

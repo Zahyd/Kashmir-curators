@@ -1,11 +1,13 @@
 import React from 'react';
-import { ArrowRight, Heart, Trash2 } from 'lucide-react';
+import { ArrowRight, Heart, ShoppingBag, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import { formatInr } from '../journeyEngine';
 
 export const SavedItemsDesk: React.FC = () => {
   const { wishlist, toggleWishlist } = useMarketplace();
+  const { addItem, itemCount: cartCount } = useCart();
 
   const hrefFor = (itemType: string, itemId: string) => {
     if (itemType === 'PACKAGE') return `/packages/${encodeURIComponent(itemId)}`;
@@ -25,10 +27,18 @@ export const SavedItemsDesk: React.FC = () => {
             Synced across your signed-in devices via your Kashmir Curators account.
           </p>
         </div>
-        <Link to="/wishlist" className="tos-btn-secondary text-xs self-start sm:self-auto">
-          <span>Open full wishlist</span>
-          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {cartCount > 0 && (
+            <Link to="/cart" className="tos-btn-primary text-xs min-h-[38px] px-4">
+              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Trip Cart ({cartCount})</span>
+            </Link>
+          )}
+          <Link to="/wishlist" className="tos-btn-secondary text-xs">
+            <span>Open full wishlist</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
+        </div>
       </section>
 
       {wishlist.length === 0 ? (
@@ -71,9 +81,29 @@ export const SavedItemsDesk: React.FC = () => {
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: 'var(--tos-border)' }}>
-                  <Link to={hrefFor(item.itemType, item.itemId)} className="tos-btn-secondary text-xs min-h-[36px] px-3.5">
-                    View
-                  </Link>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void addItem({
+                          itemType: item.itemType,
+                          itemId: item.itemId,
+                          preview: {
+                            title: item.titleSnapshot || 'Saved Kashmir listing',
+                            imageUrl: item.imageSnapshot || null,
+                            unitPriceInr: item.priceSnapshot || 0,
+                          },
+                        })
+                      }
+                      className="tos-btn-primary text-xs min-h-[36px] px-3"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Add to cart</span>
+                    </button>
+                    <Link to={hrefFor(item.itemType, item.itemId)} className="tos-btn-secondary text-xs min-h-[36px] px-3">
+                      View
+                    </Link>
+                  </div>
                   <button
                     type="button"
                     aria-label={`Remove ${item.titleSnapshot || 'item'} from saved`}
