@@ -81,6 +81,8 @@ model Organization {
   couponRedemptions     CouponRedemption[]
   carts                 Cart[]
   invoices              Invoice[]
+  subscriptions         Subscription[]
+  teamInvites           TeamInvite[]
 
   @@index([slug])
   @@index([type])
@@ -122,6 +124,8 @@ model User {
   cart              Cart?
   couponRedemptions CouponRedemption[]
   invoices          Invoice[]
+  subscriptions     Subscription[]
+  mfa               UserMfa?
 
   @@index([organizationId])
   @@index([organizationId, createdAt])
@@ -2005,4 +2009,72 @@ model Invoice {
   @@index([bookingId])
   @@index([userId, issuedAt])
   @@index([organizationId, issuedAt])
+}
+
+model Subscription {
+  id                     String       @id @default(uuid())
+  organizationId         String
+  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId                 String?
+  user                   User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  provider               String       @default("RAZORPAY") // RAZORPAY, STRIPE
+  providerSubscriptionId String?      @unique
+  planId                 String       @default("STARTER") // STARTER, PRO_DMC, ENTERPRISE
+  billingCycle           String       @default("MONTHLY") // MONTHLY, ANNUAL
+  status                 String       @default("ACTIVE") // TRIALING, ACTIVE, PAST_DUE, CANCELLED, EXPIRED
+  amountInr              Decimal      @default(0) @db.Decimal(12, 2)
+  currency               String       @default("INR")
+  currentPeriodStart     DateTime     @default(now())
+  currentPeriodEnd       DateTime
+  cancelAtPeriodEnd      Boolean      @default(false)
+  gracePeriodEndsAt      DateTime?
+  lastPaymentAt          DateTime?
+  lastFailureReason      String?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  @@index([organizationId, status])
+  @@index([currentPeriodEnd])
+}
+
+model FxRate {
+  id             String   @id @default(uuid())
+  baseCurrency   String   @default("INR")
+  targetCurrency String   @unique
+  rateFromInr    Decimal  @db.Decimal(18, 8)
+  source         String   @default("LIVE_API") // LIVE_API, ADMIN_SET
+  fetchedAt      DateTime @default(now())
+  expiresAt      DateTime
+  updatedAt      DateTime @updatedAt
+}
+
+model TeamInvite {
+  id              String       @id @default(uuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedByUserId String?
+  email           String
+  name            String
+  role            String       @default("agent")
+  tokenHash       String       @unique
+  status          String       @default("PENDING") // PENDING, ACCEPTED, REVOKED, EXPIRED
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  createdAt       DateTime     @default(now())
+
+  @@index([organizationId, status])
+  @@index([email, status])
+}
+
+model UserMfa {
+  id                     String    @id @default(uuid())
+  userId                 String    @unique
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretEncrypted        String
+  recoveryCodeHashesJson Json
+  enabled                Boolean   @default(false)
+  verifiedAt             DateTime?
+  lastUsedAt             DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 }

@@ -62,6 +62,9 @@ const DEFAULT_TIMESTAMPS = new Set([
   'coupon',
   'cart',
   'cartItem',
+  'subscription',
+  'fxRate',
+  'userMfa',
 ]);
 
 const CREATED_AT_ONLY = new Set([
@@ -82,6 +85,7 @@ const CREATED_AT_ONLY = new Set([
   'marketplaceEvent',
   'couponRedemption',
   'invoice',
+  'teamInvite',
 ]);
 
 const MODEL_NAMES = [
@@ -160,6 +164,10 @@ const MODEL_NAMES = [
   'cart',
   'cartItem',
   'invoice',
+  'subscription',
+  'fxRate',
+  'teamInvite',
+  'userMfa',
 ] as const;
 
 type ModelName = (typeof MODEL_NAMES)[number];

@@ -104,6 +104,7 @@ const allMenuItems: MenuItem[] = [
   { id: 'organizations', label: 'Organizations & Tenants', icon: Building, category: 'SYSTEM & SETTINGS' },
   { id: 'seo', label: 'SEO & Search Engine', icon: Globe, category: 'SYSTEM & SETTINGS' },
   { id: 'portal_keys', label: 'Portal Access Keys', icon: KeyRound, badge: 'Security', category: 'SYSTEM & SETTINGS' },
+  { id: 'security_mfa', label: 'MFA & FX Controls', icon: KeyRound, category: 'SYSTEM & SETTINGS' },
   { id: 'audit_logs', label: 'Security & Audit Logs', icon: History, category: 'SYSTEM & SETTINGS' },
   { id: 'settings', label: 'Platform Settings', icon: Settings, category: 'SYSTEM & SETTINGS' },
 ];

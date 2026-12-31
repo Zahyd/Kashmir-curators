@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { API_BASE_URL } from '@/lib/api';
 
 export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP' | 'AED';
 
@@ -11,8 +12,8 @@ export interface CurrencyConfig {
   locale: string;
 }
 
-// Display-only rates per INR supplied at deploy time. Never quote stale
-// example rates or use a converted amount in an order.
+// Display-only rates per INR supplied at deploy time or fetched live from /api/platform/fx/rates.
+// Never quote stale example rates or use a converted amount as an order price.
 const rates = import.meta.env;
 const currencies: Record<CurrencyCode, CurrencyConfig> = {
   INR: {
@@ -57,8 +58,9 @@ const currencies: Record<CurrencyCode, CurrencyConfig> = {
   },
 };
 
-export const SUPPORTED_CURRENCIES = Object.fromEntries(Object.entries(currencies)
-  .filter(([,value]) => Number.isFinite(value.rateFromInr) && value.rateFromInr > 0)) as Record<CurrencyCode,CurrencyConfig>;
+export const SUPPORTED_CURRENCIES = Object.fromEntries(
+  Object.entries(currencies).filter(([, value]) => Number.isFinite(value.rateFromInr) && value.rateFromInr > 0)
+) as Record<CurrencyCode, CurrencyConfig>;
 
 interface CurrencyContextValue {
   currency: CurrencyCode;
@@ -66,6 +68,8 @@ interface CurrencyContextValue {
   setCurrency: (code: CurrencyCode) => void;
   convertFromInr: (amountInInr: number) => number;
   formatPrice: (amountInInr: number, options?: { compact?: boolean; decimals?: number }) => string;
+  ratesUpdatedAt: string | null;
+  ratesSource: 'LIVE_API' | 'ADMIN_SET' | 'BUILD_TIME' | 'INR_ONLY';
 }
 
 const STORAGE_KEY = 'kc_preferred_currency';
@@ -73,10 +77,63 @@ const STORAGE_KEY = 'kc_preferred_currency';
 const CurrencyContext = createContext<CurrencyContextValue | undefined>(undefined);
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
+  const [liveRates, setLiveRates] = useState<Record<string, number>>({});
+  const [ratesUpdatedAt, setRatesUpdatedAt] = useState<string | null>(null);
+  const [ratesSource, setRatesSource] = useState<'LIVE_API' | 'ADMIN_SET' | 'BUILD_TIME' | 'INR_ONLY'>(
+    Object.keys(SUPPORTED_CURRENCIES).length > 1 ? 'BUILD_TIME' : 'INR_ONLY'
+  );
+
+  // Hydrate server-cached FX rates honestly on mount (never fabricates fallback rates)
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch(`${API_BASE_URL}/platform/fx/rates`, { signal: ctrl.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          json: {
+            available?: boolean;
+            updatedAt?: string | null;
+            rates?: Record<string, { rateFromInr?: number; source?: 'LIVE_API' | 'ADMIN_SET' }>;
+          } | null
+        ) => {
+          if (!json?.available || !json.rates) return;
+          const map: Record<string, number> = {};
+          let src: 'LIVE_API' | 'ADMIN_SET' = 'LIVE_API';
+          for (const [code, entry] of Object.entries(json.rates)) {
+            const val = Number(entry?.rateFromInr);
+            if (Number.isFinite(val) && val > 0) {
+              map[code] = val;
+              if (entry.source === 'ADMIN_SET') src = 'ADMIN_SET';
+            }
+          }
+          if (Object.keys(map).length > 0) {
+            setLiveRates(map);
+            setRatesUpdatedAt(json.updatedAt || null);
+            setRatesSource(src);
+          }
+        }
+      )
+      .catch(() => {
+        // Stay on build-time or INR-only rates if FX API is unreachable
+      });
+    return () => ctrl.abort();
+  }, []);
+
+  const availableCurrencies = useMemo(() => {
+    const merged: Partial<Record<CurrencyCode, CurrencyConfig>> = {};
+    for (const [code, base] of Object.entries(currencies) as Array<[CurrencyCode, CurrencyConfig]>) {
+      const effectiveRate = code === 'INR' ? 1 : (liveRates[code] ?? base.rateFromInr);
+      if (Number.isFinite(effectiveRate) && effectiveRate > 0) {
+        merged[code] = { ...base, rateFromInr: effectiveRate };
+      }
+    }
+    return merged as Record<CurrencyCode, CurrencyConfig>;
+  }, [liveRates]);
+
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY) as CurrencyCode | null;
-      if (saved && Object.prototype.hasOwnProperty.call(SUPPORTED_CURRENCIES,saved)) {
+      if (saved && Object.prototype.hasOwnProperty.call(SUPPORTED_CURRENCIES, saved)) {
         return saved;
       }
     } catch {
@@ -93,13 +150,16 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     }
   }, [currency]);
 
-  const setCurrency = useCallback((code: CurrencyCode) => {
-    if (SUPPORTED_CURRENCIES[code]) {
-      setCurrencyState(code);
-    }
-  }, []);
+  const setCurrency = useCallback(
+    (code: CurrencyCode) => {
+      if (availableCurrencies[code]) {
+        setCurrencyState(code);
+      }
+    },
+    [availableCurrencies]
+  );
 
-  const config = SUPPORTED_CURRENCIES[currency];
+  const config = availableCurrencies[currency] || currencies.INR;
 
   const convertFromInr = useCallback(
     (amountInInr: number) => {
@@ -140,6 +200,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         setCurrency,
         convertFromInr,
         formatPrice,
+        ratesUpdatedAt,
+        ratesSource,
       }}
     >
       {children}
