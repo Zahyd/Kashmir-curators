@@ -13,10 +13,12 @@ import { CartProvider } from "@/contexts/CartContext";
 import { ProductComparisonDrawer } from "@/components/marketplace/ProductComparisonDrawer";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import EmergencyBanner from "./components/layout/EmergencyBanner";
+import OfflineStatusBanner from "./components/layout/OfflineStatusBanner";
 import PageLoading from "./components/layout/PageLoading";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import PortalRouteGuard from "./components/auth/PortalRouteGuard";
 import { DDSMotionProvider } from "./components/dds/MotionPrimitives";
+import { shouldRetryQuery } from "./lib/queryRetry";
 
 const LeadCaptureModal = lazy(() => import("@/components/leads/LeadCaptureModal"));
 const CallbackRequestModal = lazy(() => import("@/components/leads/CallbackRequestModal"));
@@ -67,7 +69,7 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: 1000 * 60 * 5, // 5 minutes cache
-      retry: 1,
+      retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 1),
     },
   },
 });
@@ -87,6 +89,7 @@ const App = () => {
                   <Sonner />
                   <BrowserRouter>
                     <CartProvider>
+                    <OfflineStatusBanner />
                     <EmergencyBanner />
                     <Suspense fallback={null}>
                       <LeadCaptureModal />

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentApi, type AgentSupplyHold } from '@/modules/agents/lib/agentApi';
+import { shouldRetryQuery } from '@/lib/queryRetry';
 import { inventoryApi, type InventoryAuthContext } from './inventoryApi';
 import type { InventoryAllotmentRecord, InventoryEntityType, SaveAllotmentPayload } from './types';
 
@@ -38,7 +39,7 @@ export function useSupplyAllotmentsQuery(
     queryFn: () => inventoryApi.getAllotments(params, authContext, token),
     enabled,
     staleTime: 30_000,
-    retry: 1,
+    retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 1),
     placeholderData: (prev) => prev,
   });
 }
@@ -95,7 +96,7 @@ export function useAgentSupplyQuery(
     queryFn: () => agentApi.getSupply(filters, token),
     enabled,
     staleTime: 20_000,
-    retry: 1,
+    retry: (failureCount, error) => shouldRetryQuery(failureCount, error, 1),
     placeholderData: (prev) => prev,
   });
 }

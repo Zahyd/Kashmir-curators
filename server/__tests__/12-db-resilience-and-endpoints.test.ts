@@ -101,12 +101,30 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
   });
 
   it('reports accurate health and schema readiness from checkDatabaseHealthWithClient', async () => {
+    const allTables = [
+      'Cab', 'DriverProfile', 'CabReservation', 'CabDispatchOffer', 'DriverPayout', 'DriverSosAlert',
+      'InventoryAllotment', 'RateHold', 'InventoryChange', 'ListingSeasonalRate', 'RecoveryProposal',
+      'Coupon', 'Cart', 'Invoice', 'Subscription', 'FxRate', 'TeamInvite', 'UserMfa',
+    ];
     const healthy = await checkDatabaseHealthWithClient({
       $queryRaw: async (strings: TemplateStringsArray) =>
-        strings.join('').includes('COUNT') ? [{ cnt: 6 }] : [{ '?column?': 1 }],
+        strings.join('').includes('information_schema.tables')
+          ? allTables.map((table_name) => ({ table_name }))
+          : [{ '?column?': 1 }],
     });
     assert.equal(healthy.ok, true);
     assert.equal(healthy.schemaReady, true);
+    assert.equal(healthy.missingTables, undefined);
+
+    const pendingMigration = await checkDatabaseHealthWithClient({
+      $queryRaw: async (strings: TemplateStringsArray) =>
+        strings.join('').includes('information_schema.tables')
+          ? allTables.filter((t) => t !== 'InventoryChange').map((table_name) => ({ table_name }))
+          : [{ '?column?': 1 }],
+    });
+    assert.equal(pendingMigration.ok, true);
+    assert.equal(pendingMigration.schemaReady, false);
+    assert.deepEqual(pendingMigration.missingTables, ['InventoryChange']);
 
     const unhealthy = await checkDatabaseHealthWithClient({
       $queryRaw: async () => {

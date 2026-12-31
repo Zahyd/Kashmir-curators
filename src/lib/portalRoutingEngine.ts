@@ -206,6 +206,51 @@ function buildPortalItem(
   };
 }
 
+export function isB2BAgencyOrganization(
+  portalAccess?: ServerPortalAccessContext | null,
+  fallbackOrgId?: string | null
+): boolean {
+  const org = portalAccess?.organization;
+  if (org) {
+    return (
+      String(org.type || '').toUpperCase() === 'AGENCY' &&
+      String(org.status || '').toUpperCase() === 'ACTIVE' &&
+      Boolean(org.id && org.id !== 'kc-primary-dmc')
+    );
+  }
+  return Boolean(fallbackOrgId && fallbackOrgId !== 'kc-primary-dmc');
+}
+
+/**
+ * Mirrors backend `supplyScope()` contract in server/src/controllers/agentController.ts:
+ * Only an approved B2B agency account (`role === 'agent'`) belonging to an ACTIVE AGENCY org
+ * may call `/api/agents/supply`, `/api/agents/supply/hold`, or `/api/agents/supply/holds`.
+ * Internal staff (admin/director/operations) may inspect `/agent` overview & CRM leads,
+ * but MUST NOT fire agency-scoped supply/hold requests that always return 403.
+ */
+export function canAccessAgentSupply(
+  user?: PortalUserLike | null,
+  portalAccess?: ServerPortalAccessContext | null
+): boolean {
+  if (!user) return false;
+  const serverAccess = portalAccess || user.portalAccess || null;
+  const effectiveRole = String(serverAccess?.role || user.role || '').trim().toLowerCase();
+  if (effectiveRole !== 'agent') return false;
+
+  const agentProfileStatus = String(serverAccess?.partnerProfiles?.agent?.status || '').toUpperCase();
+  if (agentProfileStatus && BLOCKED_STATUSES.has(agentProfileStatus)) return false;
+
+  const serverAgentPortal = serverAccess?.portals?.agent;
+  if (serverAgentPortal && !serverAgentPortal.allowed) return false;
+
+  return isB2BAgencyOrganization(
+    serverAccess,
+    serverAccess?.partnerProfiles?.agent?.organizationId || user.organizationId
+  );
+}
+
+export const canAccessAgentSupplyHolds = canAccessAgentSupply;
+
 /**
  * Centralized, permission-aware Portal Routing Engine.
  * Consumes server-verified PortalAccessContext when available and applies

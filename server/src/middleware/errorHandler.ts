@@ -49,8 +49,19 @@ export const centralizedErrorHandler = (
     detail = 'The authorization session has expired. Please authenticate again.';
   }
 
-  // 3. Prisma Known Request Errors
-  else if (err.code && typeof err.code === 'string' && err.code.startsWith('P')) {
+  // 3. Prisma Known Request Errors & PostgreSQL schema readiness errors
+  else if (
+    err.code === 'P2021' ||
+    err.code === 'P2022' ||
+    err.code === '42P01' ||
+    err.code === '42883' ||
+    err.meta?.code === '42P01' ||
+    err.meta?.code === '42883'
+  ) {
+    status = 503;
+    title = 'Database Schema Pending Migration';
+    detail = 'This service is temporarily unavailable while database migrations are pending.';
+  } else if (err.code && typeof err.code === 'string' && err.code.startsWith('P')) {
     if (err.code === 'P2002') {
       status = 409;
       title = 'Conflict Constraint Violation';
