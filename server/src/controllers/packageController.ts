@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { conflictBody } from '../lib/inventoryPolicy';
+import { invalidateRouteCache } from '../lib/cache';
 import { canAccessTenantRecord, DEFAULT_TENANT_ID, isPlatformPrivilegedUser, resolveWriteTenantId, withTenantScope } from '../lib/tenant';
 
 const ALLOWED_VISIBILITY_SCOPES = ['PRIVATE_TENANT', 'STOREFRONT_ONLY', 'MARKETPLACE_SHARED'] as const;
@@ -197,7 +198,7 @@ export const updatePackage = async (req: any, res: Response) => {
     const id = String(req.params.id || '');
     const existing = await prisma.package.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Package not found' });
-    if (!canAccessTenantRecord(req, existing.organizationId)) {
+    if (!isPlatformPrivilegedUser(req.user) && !canAccessTenantRecord(req, existing.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant package modification denied' });
     }
 
@@ -244,6 +245,8 @@ export const updatePackage = async (req: any, res: Response) => {
       where: { id },
       data: updateData
     });
+    invalidateRouteCache('/packages');
+    invalidateRouteCache('/marketplace');
     
     if (req.io) {
       req.io.to('admin-room').emit('new-system-event', {
@@ -265,7 +268,7 @@ export const deletePackage = async (req: any, res: Response) => {
     const id = String(req.params.id || '');
     const existing = await prisma.package.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: 'Package not found' });
-    if (!canAccessTenantRecord(req, existing.organizationId)) {
+    if (!isPlatformPrivilegedUser(req.user) && !canAccessTenantRecord(req, existing.organizationId)) {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant package deletion denied' });
     }
 

@@ -146,6 +146,29 @@ export default function Index() {
       {cards(groups.houseboats)}
     </Rail>
     <Rail title={t('Curated journeys','चुनी हुई यात्राएं')} href="/explore?tab=packages">{cards(groups.packages)}</Rail>
+    {agents.length > 0 || (data?.affiliatedCustomCards || []).length > 0 ? (
+      <Rail title={<>{t('Verified travel','सत्यापित ट्रैवल')} <em>{t('agents','ऑपरेटर')}</em></>} href="/explore?tab=packages">{[
+        ...agents.map(a => <LiveAgentCard key={a.id} agent={a} contact={contactsByOrgId[a.id]} onRequestQuote={(slug,name) => setQuote({slug,name})}/>),
+        ...(data?.affiliatedCustomCards || []).map(c => <AffiliatedCustomCardItem key={c.id} card={c} contact={c.organizationId ? contactsByOrgId[c.organizationId] : null}/>),
+      ]}</Rail>
+    ) : !isLoading ? (
+      <section className="kc-section kc-wrap" aria-label="Verified travel agents">
+        <div className="rounded-2xl border border-[var(--dds-border-subtle)] bg-[var(--dds-bg-surface)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 max-w-xl">
+            <h2 className="text-xl sm:text-2xl font-semibold text-[var(--dds-ink-primary)]">
+              {t('Verified Kashmir travel agents','सत्यापित कश्मीर ट्रैवल एजेंट')}
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--dds-ink-muted)]">
+              {t('Licensed local agencies can publish moderated packages and respond directly to traveller enquiries for competitive pricing.','पंजीकृत स्थानीय एजेंसियां अपने पैकेज सूचीबद्ध करके यात्रियों को सीधे बेहतर कोटेशन भेज सकती हैं।')}
+            </p>
+          </div>
+          <Link to="/agent/landing" className="kc-pill shrink-0">
+            <span>{t('List your agency','अपनी एजेंसी जोड़ें')}</span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+    ) : null}
     <StorefrontPlannerAndCalculatorSection
       products={pool}
       advisories={data?.advisories || []}
@@ -161,10 +184,6 @@ export default function Index() {
       </div>
     </div>
     <Rail title={t('Getting around','परिवहन')} href="/explore?tab=transport">{cards(groups.transport)}</Rail>
-    <Rail title={t('Meet local operators','स्थानीय साझेदार')}>{[
-      ...agents.map(a => <LiveAgentCard key={a.id} agent={a} contact={contactsByOrgId[a.id]} onRequestQuote={(slug,name) => setQuote({slug,name})}/>),
-      ...(data?.affiliatedCustomCards || []).map(c => <AffiliatedCustomCardItem key={c.id} card={c} contact={c.organizationId ? contactsByOrgId[c.organizationId] : null}/>),
-    ]}</Rail>
     <Rail title={t('Verified guest reviews','यात्रियों की समीक्षाएं')}>{(data?.reviews || []).map(r =>
       <figure key={r.id}>
         <span className="inline-flex gap-2 items-center"><Star size={17}/>{r.rating} / 5 · {t('Verified booking','सत्यापित बुकिंग')}</span>

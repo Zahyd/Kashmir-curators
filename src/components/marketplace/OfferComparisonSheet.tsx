@@ -202,7 +202,7 @@ export const OfferComparisonSheet: React.FC<OfferComparisonSheetProps> = ({
                         {offer.priceInr > 0 ? formatPrice(offer.priceInr) : 'On request'}
                       </p>
                       <p className="text-[11px] text-[var(--dds-ink-muted)]">
-                        {offer.priceUnitLabel}{offer.sourceItemType === 'HOTEL' && offer.taxRatePct > 0 && ` · +${offer.taxRatePct}% GST`}
+                        {offer.priceUnitLabel}{['HOTEL', 'PACKAGE'].includes(offer.sourceItemType) && offer.taxRatePct > 0 && ` · +${offer.taxRatePct}% GST`}
                       </p>
                     </div>
                     <button

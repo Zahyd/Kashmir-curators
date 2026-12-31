@@ -27,12 +27,21 @@ interface QuoteBuilderModalProps {
   isOpen: boolean;
   onClose: () => void;
   leadData?: any;
+  onPublishAsPackage?: (draft: {
+    name: string;
+    destination: string;
+    duration: string;
+    price: number;
+    highlights: string[];
+    inclusions: string[];
+  }) => void;
 }
 
 export const QuoteBuilderModal: React.FC<QuoteBuilderModalProps> = ({
   isOpen,
   onClose,
-  leadData
+  leadData,
+  onPublishAsPackage,
 }) => {
   const [customerName, setCustomerName] = useState(leadData?.customerName || 'Valued Traveler');
   const [phone, setPhone] = useState(leadData?.phone || '');
@@ -309,6 +318,42 @@ export const QuoteBuilderModal: React.FC<QuoteBuilderModalProps> = ({
           <Button variant="outline" onClick={onClose} className="rounded-xl text-xs">
             Cancel
           </Button>
+          {onPublishAsPackage && (
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-xl text-xs font-semibold gap-2"
+              onClick={() => {
+                // Strictly strip guest PII, net wholesale costs, and margins before opening public package composer
+                const inclusions = [
+                  hotelTier === '5_STAR'
+                    ? '5-Star Luxury Chalet Stay'
+                    : hotelTier === '4_STAR'
+                      ? '4-Star Boutique Resort Stay'
+                      : '3-Star Verified Hotel Stay',
+                  vehicleType === 'INNOVA'
+                    ? 'Private Innova Crysta Transfer'
+                    : vehicleType === 'TEMPO'
+                      ? 'Private Tempo Traveller'
+                      : 'Private Sedan Transfer',
+                  ...(includeHouseboat ? ['Nigeen Lake Cedar Houseboat Night'] : []),
+                  ...(includeGondola ? ['Gulmarg Gondola Assistance'] : []),
+                ];
+                onPublishAsPackage({
+                  name: `${String(leadData?.destination || 'Kashmir').trim()} ${duration}`,
+                  destination: String(leadData?.destination || 'Kashmir Valley').trim(),
+                  duration,
+                  price: Math.max(1000, Math.round(finalClientPrice / 2)),
+                  highlights: inclusions.slice(0, 3),
+                  inclusions,
+                });
+                onClose();
+              }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>List as Public Package</span>
+            </Button>
+          )}
           <Button 
             onClick={handleSendWhatsAppQuote} 
             className="rounded-xl text-xs font-bold gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20"

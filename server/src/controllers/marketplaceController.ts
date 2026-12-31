@@ -629,7 +629,56 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
     ]);
     const stays = stayListings.map(l => ({...l,houseboat:vendors.has(l.vendorId)}));
 
-    const formattedPackages = packages.map(formatMarketplacePackage);
+    const formattedPackagesRaw = packages.map(formatMarketplacePackage);
+    // Group competing verified packages on identical destination + night count as offers[] for best-price comparison
+    const packageClusterKey = (pkg: ReturnType<typeof formatMarketplacePackage>) => {
+      const destKey = String(pkg.destination || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const nightMatch = String(pkg.durationLabel || '').match(/(\d+)\s*(?:n|night|d|day)/i);
+      const bucket = nightMatch ? nightMatch[1] : String(pkg.durationLabel || '').toLowerCase().trim();
+      return `${destKey}::${bucket}`;
+    };
+    const pkgClusters = new Map<string, ReturnType<typeof formatMarketplacePackage>[]>();
+    for (const pkg of formattedPackagesRaw) {
+      const key = packageClusterKey(pkg);
+      const list = pkgClusters.get(key) || [];
+      list.push(pkg);
+      pkgClusters.set(key, list);
+    }
+    const formattedPackages = formattedPackagesRaw.map((pkg) => {
+      const peers = pkgClusters.get(packageClusterKey(pkg)) || [pkg];
+      const distinctOrgs = new Set(peers.map((item) => item.organization?.id || item.id));
+      if (distinctOrgs.size < 2) return pkg;
+      const offers: PublicSupplierOffer[] = [...peers]
+        .sort((a, b) => (a.priceInr || Number.MAX_SAFE_INTEGER) - (b.priceInr || Number.MAX_SAFE_INTEGER))
+        .map((peer) => ({
+          offerId: `pkg-offer:${peer.id}`,
+          providerType: 'B2B_AGENT' as const,
+          sourceItemType: 'PACKAGE' as const,
+          sourceItemId: peer.id,
+          supplierName: peer.organization?.name || 'Verified Kashmir Operator',
+          supplierSlug: peer.organization?.slug || null,
+          organizationId: peer.organization?.id || null,
+          verifiedSupplier: Boolean(peer.verifiedOperator),
+          ratePlanLabel: `${peer.title} (${peer.durationLabel})`,
+          priceInr: peer.priceInr,
+          originalPriceInr: peer.originalPriceInr,
+          priceUnitLabel: peer.priceUnitLabel,
+          taxRatePct: peer.taxRatePct,
+          cancellationPolicy: peer.cancellationPolicy,
+          availableUnits: peer.availableUnits,
+          availabilityStatus: peer.availabilityStatus as PublicSupplierOffer['availabilityStatus'],
+          availabilityUpdatedAt: peer.availabilityUpdatedAt,
+          lastVerifiedAt: peer.lastVerifiedAt ?? null,
+          bookingEligibility: peer.bookingEligibility,
+          externalUrl: null,
+          detailHref: peer.detailHref,
+        }));
+      return {
+        ...pkg,
+        offerCount: offers.length,
+        offers,
+      };
+    });
     // Consolidate VendorListing rows sharing hotelId as competing supplier offers[] under canonical Hotel identity
     const formattedHotels = hotels.map((h) => {
       const linked = stays.filter((sl) => sl.hotelId === h.id);
@@ -672,8 +721,8 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
     const [pkgRefs, hotelRefs, listingRefs] = operatorIds.length
       ? await Promise.all([
           prisma.package.findMany({
-            where: { organizationId: { in: operatorIds }, isActive: true, moderationStatus: 'VERIFIED' },
-            select: { organizationId: true },
+            where: { organizationId: { in: operatorIds }, isActive: true, moderationStatus: 'VERIFIED', visibilityScope: 'MARKETPLACE_SHARED' },
+            select: { organizationId: true, price: true },
           }),
           prisma.hotel.findMany({
             where: { organizationId: { in: operatorIds }, isActive: true, moderationStatus: 'VERIFIED' },
@@ -687,7 +736,16 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
       : [[], [], []];
 
     const pkgCountMap = new Map<string, number>();
-    for (const r of pkgRefs) if (r.organizationId) pkgCountMap.set(r.organizationId, (pkgCountMap.get(r.organizationId) || 0) + 1);
+    const pkgMinPriceMap = new Map<string, number>();
+    for (const r of pkgRefs) {
+      if (!r.organizationId) continue;
+      pkgCountMap.set(r.organizationId, (pkgCountMap.get(r.organizationId) || 0) + 1);
+      const val = Number((r as any).price || 0);
+      if (val > 0) {
+        const curMin = pkgMinPriceMap.get(r.organizationId);
+        if (curMin === undefined || val < curMin) pkgMinPriceMap.set(r.organizationId, val);
+      }
+    }
     const hotelCountMap = new Map<string, number>();
     for (const r of hotelRefs) if (r.organizationId) hotelCountMap.set(r.organizationId, (hotelCountMap.get(r.organizationId) || 0) + 1);
     const listingCountMap = new Map<string, number>();
@@ -702,6 +760,7 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
       const lCount = listingCountMap.get(org.id) || 0;
       return {
         ...pub,
+        startingPackagePriceInr: pkgMinPriceMap.get(org.id) ?? null,
         counts: {
           packages: pCount,
           hotels: hCount,

@@ -20,14 +20,17 @@ router.get('/', optionalAuthenticate, tenantMiddleware, cacheResponse(300), getP
 router.get('/:id', optionalAuthenticate, tenantMiddleware, cacheResponse(300), getPackageById);
 router.post('/', authenticateToken, pkgAdminRoles, (req, res, next) => {
   invalidateRouteCache('/packages');
+  invalidateRouteCache('/marketplace');
   next();
 }, createPackage);
 router.patch('/:id', authenticateToken, pkgAdminRoles, (req, res, next) => {
   invalidateRouteCache('/packages');
+  invalidateRouteCache('/marketplace');
   next();
 }, updatePackage);
 router.delete('/:id', authenticateToken, pkgAdminRoles, (req, res, next) => {
   invalidateRouteCache('/packages');
+  invalidateRouteCache('/marketplace');
   next();
 }, deletePackage);
 

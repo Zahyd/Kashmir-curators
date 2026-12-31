@@ -4,6 +4,7 @@ import {
   LayoutGrid,
   Users,
   FileSpreadsheet,
+  Package,
   Building2,
   Clock,
   Route,
@@ -35,6 +36,7 @@ export type AgentTab =
   | 'overview'
   | 'crm'
   | 'quotes'
+  | 'packages'
   | 'b2b-supply'
   | 'holds'
   | 'continuity'
@@ -118,6 +120,7 @@ const AgentSidebarInner: React.FC<
     { id: 'overview', label: 'Today', icon: LayoutGrid },
     { id: 'crm', label: 'CRM Leads', icon: Users, count: leadsCount && leadsCount > 0 ? leadsCount : undefined },
     { id: 'quotes', label: 'Quotes & Trips', icon: FileSpreadsheet },
+    { id: 'packages', label: 'My Packages', icon: Package },
     { id: 'b2b-supply', label: 'B2B Marketplace', icon: Building2 },
     { id: 'holds', label: 'Inventory Holds', icon: Clock, count: activeHoldsCount && activeHoldsCount > 0 ? activeHoldsCount : undefined },
     { id: 'continuity', label: 'Trip Operations', icon: Route },

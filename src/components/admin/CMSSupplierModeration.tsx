@@ -24,8 +24,22 @@ interface ModerationListing {
   package?: { id: string; name: string; destination: string } | null;
 }
 
+interface ModerationPackage {
+  id: string;
+  name: string;
+  destination: string;
+  duration: string;
+  price: number;
+  moderationStatus: string;
+  visibilityScope?: string;
+  organizationId?: string | null;
+  isActive: boolean;
+}
+
 export default function CMSSupplierModeration() {
+  const [queueMode, setQueueMode] = useState<'LISTINGS' | 'PACKAGES'>('LISTINGS');
   const [listings, setListings] = useState<ModerationListing[]>([]);
+  const [modPackages, setModPackages] = useState<ModerationPackage[]>([]);
   const [statusFilter, setStatusFilter] = useState<'PENDING' | 'VERIFIED' | 'REJECTED' | 'ALL'>('PENDING');
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -36,21 +50,55 @@ export default function CMSSupplierModeration() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/vendors/listings/moderation-queue?status=${statusFilter}`, {
-        headers: getAdminAuthHeaders(),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || `HTTP ${res.status}`);
+      if (queueMode === 'PACKAGES') {
+        const qs = statusFilter === 'ALL' ? '' : `&moderationStatus=${statusFilter}`;
+        const res = await fetch(`${API_BASE_URL}/packages?all=true${qs}`, {
+          headers: getAdminAuthHeaders(),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        setModPackages(Array.isArray(data) ? data : []);
+      } else {
+        const res = await fetch(`${API_BASE_URL}/vendors/listings/moderation-queue?status=${statusFilter}`, {
+          headers: getAdminAuthHeaders(),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        setListings(Array.isArray(data) ? data : []);
       }
-      const data = await res.json();
-      setListings(Array.isArray(data) ? data : []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load supplier moderation queue.');
+      setError(err instanceof Error ? err.message : 'Failed to load moderation queue.');
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, queueMode]);
+
+  const handleModeratePackage = async (pkg: ModerationPackage, nextStatus: 'VERIFIED' | 'REJECTED') => {
+    setActingId(pkg.id);
+    try {
+      const res = await fetch(`${API_BASE_URL}/packages/${encodeURIComponent(pkg.id)}`, {
+        method: 'PATCH',
+        headers: getAdminAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ moderationStatus: nextStatus }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body?.error || 'Package moderation failed');
+      }
+      toast.success(`Package "${pkg.name}" marked ${nextStatus}.`);
+      await loadQueue();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to moderate package');
+    } finally {
+      setActingId(null);
+    }
+  };
 
   useEffect(() => {
     loadQueue();
@@ -93,6 +141,12 @@ export default function CMSSupplierModeration() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Button type="button" size="sm" variant={queueMode === 'LISTINGS' ? 'default' : 'outline'} onClick={() => setQueueMode('LISTINGS')}>
+            Supplier Listings
+          </Button>
+          <Button type="button" size="sm" variant={queueMode === 'PACKAGES' ? 'default' : 'outline'} onClick={() => setQueueMode('PACKAGES')}>
+            Agent Packages
+          </Button>
           {(['PENDING', 'VERIFIED', 'REJECTED', 'ALL'] as const).map((status) => (
             <Button
               key={status}
@@ -122,6 +176,49 @@ export default function CMSSupplierModeration() {
         <div className="flex items-center gap-2 text-sm text-muted-foreground py-8">
           <Loader2 className="w-4 h-4 animate-spin" /> Loading moderation queue...
         </div>
+      ) : queueMode === 'PACKAGES' ? (
+        modPackages.length === 0 ? (
+          <Card className="p-10 text-center text-sm text-muted-foreground">
+            No agent packages in the <strong>{statusFilter}</strong> queue.
+          </Card>
+        ) : (
+          <div className="grid gap-4">
+            {modPackages.map((pkg) => (
+              <Card key={pkg.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-semibold text-base">{pkg.name}</h3>
+                    <Badge variant="outline">{pkg.moderationStatus}</Badge>
+                    {pkg.visibilityScope && <Badge variant="secondary">{pkg.visibilityScope}</Badge>}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {pkg.destination} • {pkg.duration} • ₹{Number(pkg.price || 0).toLocaleString('en-IN')} / person
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={actingId === pkg.id || pkg.moderationStatus === 'VERIFIED'}
+                    onClick={() => void handleModeratePackage(pkg, 'VERIFIED')}
+                    className="bg-emerald-700 hover:bg-emerald-800 text-white"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Publish Live
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    disabled={actingId === pkg.id || pkg.moderationStatus === 'REJECTED'}
+                    onClick={() => void handleModeratePackage(pkg, 'REJECTED')}
+                  >
+                    <XCircle className="w-3.5 h-3.5 mr-1" /> Reject
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )
       ) : listings.length === 0 ? (
         <Card className="p-10 text-center text-sm text-muted-foreground">
           No supplier listings in the <strong>{statusFilter}</strong> queue.
