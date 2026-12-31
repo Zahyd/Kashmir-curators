@@ -622,8 +622,15 @@ describe('Phase 0 Security, Tenant Isolation, Financial & Webhook Integrity', ()
     process.env.RAZORPAY_WEBHOOK_SECRET = 'rzp_wh_secret_123';
 
     try {
-      // GET /api/payments/request/:paymentId is strictly read-only (must NOT create CREDIT entries)
-      const getReq = await reqJson('GET', '/api/payments/request/pay_req_phase0_1');
+      const { signPaymentRequestToken } = require('../src/lib/paymentLinkToken');
+      const reqToken = signPaymentRequestToken('pay_req_phase0_1');
+
+      // Unsigned GET /api/payments/request/:paymentId is blocked with 403
+      const unsignedGet = await reqJson('GET', '/api/payments/request/pay_req_phase0_1');
+      assert.equal(unsignedGet.status, 403);
+
+      // Signed GET /api/payments/request/:paymentId is strictly read-only (must NOT create CREDIT entries)
+      const getReq = await reqJson('GET', `/api/payments/request/pay_req_phase0_1?t=${encodeURIComponent(reqToken)}`);
       assert.equal(getReq.status, 200);
       assert.equal(getReq.body.amount, 45000);
       const creditsBeforeVerify = await inMemoryPrisma.transactionLedger.findMany({
@@ -634,6 +641,7 @@ describe('Phase 0 Security, Tenant Isolation, Financial & Webhook Integrity', ()
       // Tampered checkout signature fails
       const badVerify = await reqJson('POST', '/api/payments/request/pay_req_phase0_1/verify', {
         body: {
+          token: reqToken,
           razorpay_order_id: 'order_phase0_1',
           razorpay_payment_id: 'pay_real_100',
           razorpay_signature: 'deadbeef',
@@ -648,6 +656,7 @@ describe('Phase 0 Security, Tenant Isolation, Financial & Webhook Integrity', ()
         .digest('hex');
       const okVerify = await reqJson('POST', '/api/payments/request/pay_req_phase0_1/verify', {
         body: {
+          token: reqToken,
           razorpay_order_id: 'order_phase0_1',
           razorpay_payment_id: 'pay_real_100',
           razorpay_signature: validSig,
@@ -658,6 +667,7 @@ describe('Phase 0 Security, Tenant Isolation, Financial & Webhook Integrity', ()
 
       const replayVerify = await reqJson('POST', '/api/payments/request/pay_req_phase0_1/verify', {
         body: {
+          token: reqToken,
           razorpay_order_id: 'order_phase0_1',
           razorpay_payment_id: 'pay_real_100',
           razorpay_signature: validSig,
