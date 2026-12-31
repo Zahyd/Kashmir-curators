@@ -148,7 +148,7 @@ describe('Itinerary Builder v2: RBAC, Public Cost Stripping & WhatsApp Share Log
         mode: 'FULL_SUMMARY',
       });
       assert.ok(text.includes('45,000'));
-      assert.ok(text.includes('https://kashmir-curators.vercel.app/itinerary/inq-1'));
+      assert.ok(text.split('\n').includes('https://kashmir-curators.vercel.app/itinerary/inq-1'));
       assert.equal(text.includes('7777'), false);
       assert.equal(text.includes('SECRET_NOTE'), false);
     });
