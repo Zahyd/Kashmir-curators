@@ -270,4 +270,74 @@ test('supplier tariffs, public aggregates and trip continuity in disposable Post
     await prisma.vendorSettlement.update({where:{id:duplicate.id},data:{bookingIds:'malformed'}});
     assert.equal((await request(local)).body.totals.supplierEarningsInr,null);
   });
+
+  await t.test('Continuity v2: full PROPOSED -> APPROVED -> SUPPLIER_CONFIRMED -> RECOVERED lifecycle, deduped notifications & SUPPLIER_CONFIRMED expiry unlock',async ()=>{
+    // Ensure advisory window is live again for new recovery tests
+    await prisma.travelAdvisory.update({where:{id:warning.id},data:{validUntil:new Date('2099-12-31')}});
+    await publish(5);
+
+    // 1. Happy path through SUPPLIER_CONFIRMED -> RECOVERED without touching original converted hold/booking/ledger
+    const flow = await original();
+    const origHold = await prisma.rateHold.create({data:{
+      holdCode:`ORIG-${randomUUID()}`,supplierOrgId:org,bookingId:flow.booking.id,
+      entityType:'LISTING',itemId:walk,title:'Original commitment',netRate:100,
+      startDate:new Date('2099-05-01'),endDate:new Date('2099-05-02'),status:'CONVERTED',expiresAt:new Date('2099-05-01'),
+    }});
+
+    const propCreated = (await request(`${flow.path}/${flow.id}/approve`,traveller,{})).body;
+    assert.equal(propCreated.proposal.status,'APPROVED');
+
+    // Completing before supplier confirmation MUST fail 409
+    const prematureComplete = await request(`${flow.path}/${flow.id}/complete`,staff,{});
+    assert.equal(prematureComplete.status,409);
+
+    // Foreign outsider cannot confirm
+    const badConfirm = await request(`${flow.path}/${flow.id}/confirm`,outsider,{});
+    assert.equal(badConfirm.status,403);
+
+    // Owning supplier confirms -> SUPPLIER_CONFIRMED (and replay is idempotent)
+    const confirmed = await request(`${flow.path}/${flow.id}/confirm`,vendor,{note:'Inventory verified'});
+    assert.equal(confirmed.status,200,JSON.stringify(confirmed.body));
+    assert.equal(confirmed.body.proposal.status,'SUPPLIER_CONFIRMED');
+    const replayConfirm = await request(`${flow.path}/${flow.id}/confirm`,vendor,{});
+    assert.equal(replayConfirm.status,200);
+    assert.equal(replayConfirm.body.proposal.status,'SUPPLIER_CONFIRMED');
+
+    // Operations completes recovery -> RECOVERED, preserving original RateHold.bookingId & ledger
+    const recovered = await request(`${flow.path}/${flow.id}/complete`,staff,{note:'Finalized'});
+    assert.equal(recovered.status,200,JSON.stringify(recovered.body));
+    assert.equal(recovered.body.proposal.status,'RECOVERED');
+    assert.ok(recovered.body.proposal.recoveredReservationId);
+    assert.deepEqual(await prisma.rateHold.findUnique({where:{id:origHold.id}}),origHold);
+    assert.deepEqual(await prisma.booking.findUnique({where:{id:flow.booking.id}}),flow.booking);
+    assert.deepEqual(await prisma.transactionLedger.findMany({where:{bookingId:flow.booking.id}}),[flow.ledger]);
+    assert.equal((await prisma.disruptionImpact.findUniqueOrThrow({where:{id:flow.impact.id}})).status,'RESOLVED');
+
+    // Notifications deduplicated per proposal/status/recipient
+    const travellerNotifs = await prisma.notification.findMany({where:{userId:traveller,organizationId:org,dedupeKey:{startsWith:`recovery:${flow.id}:`}}});
+    assert.equal(travellerNotifs.length,4); // PROPOSED, APPROVED, SUPPLIER_CONFIRMED, RECOVERED
+
+    // 2. SUPPLIER_CONFIRMED -> EXPIRED unlocks kc_recovery_one_winner when backing hold expires!
+    const stuck = await original();
+    const stuckApproved = await request(stuck.approve,traveller,{});
+    assert.equal(stuckApproved.status,200);
+    const stuckConfirmed = await request(`${stuck.path}/${stuck.id}/confirm`,vendor,{});
+    assert.equal(stuckConfirmed.status,200);
+    assert.equal(stuckConfirmed.body.proposal.status,'SUPPLIER_CONFIRMED');
+
+    const stuckDb = await prisma.recoveryProposal.findUniqueOrThrow({where:{id:stuck.id}});
+    assert.ok(stuckDb.holdId);
+    // Simulate backing hold expiring -> kc_recovery_hold_state trigger MUST transition SUPPLIER_CONFIRMED -> EXPIRED
+    await prisma.rateHold.update({where:{id:stuckDb.holdId!},data:{status:'EXPIRED',releasedAt:new Date()}});
+    const afterExpiry = await prisma.recoveryProposal.findUniqueOrThrow({where:{id:stuck.id}});
+    assert.equal(afterExpiry.status,'EXPIRED');
+    assert.equal(afterExpiry.expiredReason,'HOLD_EXPIRED');
+
+    // Now a brand-new proposal for the same booking can win kc_recovery_one_winner!
+    const retryOffer = await request(stuck.path,staff,proposal);
+    assert.equal(retryOffer.status,201);
+    const retryApprove = await request(`${stuck.path}/${retryOffer.body.proposal.id}/approve`,traveller,{});
+    assert.equal(retryApprove.status,200);
+    assert.equal(retryApprove.body.proposal.status,'APPROVED');
+  });
 });

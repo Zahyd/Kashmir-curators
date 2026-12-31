@@ -153,3 +153,17 @@ pwsh -NoProfile -File __tests__/pg/disposable.ps1
 ```
 
 The last command is the only approved path to `npm run test:pg`. The runner constructs an offline baseline and applies all four migrations in order after verifying a new loopback-only disposable PostgreSQL cluster. Its existing identity gates and cleanup remain in place. Never use ambient `.env` database URLs. The migration, Prisma client, TypeScript build, query semantics, concurrency and HTTP behavior remain unverified. Deployment requires a separate decision after validation.
+
+## Phase 4 — Pillar 1: Trip Continuity v2 Contract (PR #16)
+- **Additive migration:** `server/prisma/migrations/20270101030000_phase4_continuity_v2/migration.sql` (adds `Notification.dedupeKey` + `kc_notification_dedupe_key`; adds `supplierConfirmedById/At`, `recoveredById/At`, `recoveredReservationId`, `expiredAt/Reason`, `originalPricePaise`, `priceDeltaPaise`, `auditHistory`, `termsVersion`, `kc_recovery_supplier_idx` to `RecoveryProposal`; fixes `SUPPLIER_CONFIRMED -> EXPIRED` in `kc_recovery_guard()` & `kc_recovery_hold_state()` so expired holds unblock `kc_recovery_one_winner`).
+- **Endpoints (`/api/disruptions`):**
+  - `GET /my-proposals?status=&page=&limit=` — authenticated traveller owning `booking.userId`
+  - `GET /agent-proposals?status=&page=&limit=` — approved `agent` in active `AGENCY` org with linked inquiry
+  - `GET /supplier-proposals?status=&page=&limit=` — verified owning supplier, scoped `hospitality` property key, or trip-wide staff
+  - `POST /:impactId/proposals` — staff-only; computes `originalPricePaise` & `priceDeltaPaise` + post-commit deduped notification
+  - `POST /:impactId/proposals/:proposalId/approve` — traveller / assigned agent / staff; acquires hold + post-commit deduped notification
+  - `POST /:impactId/proposals/:proposalId/confirm` — owning supplier / scoped hospitality / staff; `APPROVED -> SUPPLIER_CONFIRMED`
+  - `POST /:impactId/proposals/:proposalId/complete` — staff-only; atomic `commitService(tx, hold, guest, undefined)` preserving unique `RateHold.bookingId`, sets `RECOVERED` + `DisruptionImpact.status = 'RESOLVED'`
+  - `POST /:impactId/proposals/:proposalId/expire` — staff (or owning supplier for expired hold); releases stale holds and unlocks `kc_recovery_one_winner`
+- **FX readiness:** `GET /api/platform/fx/rates` returns `503 SCHEMA_NOT_READY` + `Retry-After: 30` on Prisma `P2021` (unrelated failures remain `500`).
+- **Realtime:** Post-commit `recovery:updated` carries `{ proposalId, impactId, bookingId, status, entityType, itemId, updatedAt }` with zero passenger PII, net tariffs, or payment details.

@@ -1191,6 +1191,7 @@ model Notification {
   read           Boolean       @default(false)
   priority       String        @default("medium") // low, medium, high
   link           String?       // Redirect link (e.g. /admin)
+  dedupeKey      String?       @unique(map: "kc_notification_dedupe_key")
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
@@ -1558,17 +1559,29 @@ model RecoveryProposal {
   priceSnapshot   Json
   status          String           @default("PROPOSED")
   expiresAt       DateTime
-  createdById     String
-  approvedById    String?
-  approvedAt      DateTime?
-  holdId          String?          @unique(map: "kc_recovery_hold_key")
-  hold            RateHold?        @relation(fields: [holdId], references: [id], onDelete: Restrict, map: "kc_recovery_hold_fk")
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  createdById            String
+  approvedById           String?
+  approvedAt             DateTime?
+  supplierConfirmedById  String?
+  supplierConfirmedAt    DateTime?
+  recoveredById          String?
+  recoveredAt            DateTime?
+  recoveredReservationId String?
+  expiredAt              DateTime?
+  expiredReason          String?
+  originalPricePaise     BigInt?
+  priceDeltaPaise        BigInt?
+  auditHistory           Json             @default("[]")
+  termsVersion           Int              @default(1)
+  holdId                 String?          @unique(map: "kc_recovery_hold_key")
+  hold                   RateHold?        @relation(fields: [holdId], references: [id], onDelete: Restrict, map: "kc_recovery_hold_fk")
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
 
   @@index([impactId, createdAt], map: "kc_recovery_impact_idx")
   @@index([bookingId, status], map: "kc_recovery_booking_idx")
   @@index([organizationId, status, expiresAt], map: "kc_recovery_expiry_idx")
+  @@index([supplierId, status, expiresAt], map: "kc_recovery_supplier_idx")
 }
 
 // One historical record per pool/day in a single authorized publication.

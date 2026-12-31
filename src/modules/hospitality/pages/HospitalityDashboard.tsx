@@ -60,6 +60,7 @@ import { SeasonalTariffManager } from '../components/SeasonalTariffManager';
 import { SettlementLedgerView } from '../components/SettlementLedgerView';
 import { RevenueAnalyticsView } from '../components/RevenueAnalyticsView';
 import { InventoryExchangeDesk } from '../components/InventoryExchangeDesk';
+import { TripContinuityCenter } from '@/modules/continuity/TripContinuityCenter';
 import { useSelectiveInventoryRefresh } from '@/modules/inventory';
 
 const normalizeHospitalityTab = (rawTab?: string | null): string => {
@@ -706,13 +707,27 @@ export const HospitalityDashboard: React.FC = () => {
           )}
 
           {activeTab === 'inventory' && (
-            <InventoryExchangeDesk
-              selectedHotelId={selectedHotelId}
-              hotels={hotels}
-              activeRole={activeRole}
-              connectionStatus={connectionStatus}
-              lastEventAt={lastEventAt}
-            />
+            <div className="space-y-6">
+              <InventoryExchangeDesk
+                selectedHotelId={selectedHotelId}
+                hotels={hotels}
+                activeRole={activeRole}
+                connectionStatus={connectionStatus}
+                lastEventAt={lastEventAt}
+              />
+              {canMutateOps && (
+                <TripContinuityCenter
+                  mode="supplier"
+                  token={
+                    localStorage.getItem('hospitality_token') ||
+                    localStorage.getItem('hospitality_portal_token') ||
+                    (hasTeamHospitality ? localStorage.getItem('teamToken') : null) ||
+                    localStorage.getItem('auth_token') ||
+                    null
+                  }
+                />
+              )}
+            </div>
           )}
 
           {activeTab === 'tariffs' && (
