@@ -22,7 +22,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { API_BASE_URL } from '@/lib/api';
-import { resolvePortalRouting } from '@/lib/portalRoutingEngine';
+import { canAccessAgentSupply, resolvePortalRouting } from '@/lib/portalRoutingEngine';
 import { loadRazorpaySdk } from '@/hooks/useRazorpay';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import PageLoading from '@/components/layout/PageLoading';
@@ -91,6 +91,7 @@ export const AgentDashboard: React.FC = () => {
   const { user, token, isAuthenticated, isLoading: authLoading, portalAccess, refreshUserProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const agentPermission = resolvePortalRouting({ authUser: user, portalAccess }).resolvePortal('agent');
+  const canUseAgencySupply = canAccessAgentSupply(user, portalAccess);
 
   const [activeTab, setActiveTab] = useState<AgentTab>('overview');
   const [crmStageFilter, setCrmStageFilter] = useState<string | null>(null);
@@ -149,6 +150,7 @@ export const AgentDashboard: React.FC = () => {
     syncSources,
   } = useAgentWorkspaceSync({
     enabled: Boolean(isAuthenticated && agentPermission.allowed),
+    canFetchSupplyHolds: canUseAgencySupply,
     token,
     userId: user?.id,
     organizationId: user?.organizationId,
@@ -650,7 +652,11 @@ export const AgentDashboard: React.FC = () => {
                       </div>
                     )}
 
-                    <B2BInventoryBrowser refreshTrigger={realtimeVersion} onHoldsChanged={setActiveHolds} />
+                    <B2BInventoryBrowser
+                      refreshTrigger={realtimeVersion}
+                      onHoldsChanged={setActiveHolds}
+                      canManageSupply={canUseAgencySupply}
+                    />
                   </div>
                 )}
               </div>
@@ -658,7 +664,11 @@ export const AgentDashboard: React.FC = () => {
 
             {/* B2B MARKETPLACE */}
             {activeTab === 'b2b-supply' && (
-              <B2BInventoryBrowser refreshTrigger={realtimeVersion} onHoldsChanged={setActiveHolds} />
+              <B2BInventoryBrowser
+                refreshTrigger={realtimeVersion}
+                onHoldsChanged={setActiveHolds}
+                canManageSupply={canUseAgencySupply}
+              />
             )}
 
             {/* INVENTORY HOLDS */}
@@ -666,10 +676,11 @@ export const AgentDashboard: React.FC = () => {
               <InventoryHoldsPanel
                 holds={activeHolds}
                 token={token}
+                canManageHolds={canUseAgencySupply}
                 lastSyncedAt={syncMap.holds.lastSyncedAt}
                 error={syncMap.holds.error}
                 isRefreshing={syncMap.holds.isRefreshing}
-                onRefresh={() => void syncSources(['holds'])}
+                onRefresh={() => void syncSources(['holds'], { force: true })}
                 onOpenSupply={() => setActiveTab('b2b-supply')}
                 onHoldsChanged={setActiveHolds}
               />

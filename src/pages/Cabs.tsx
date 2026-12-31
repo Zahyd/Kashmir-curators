@@ -474,19 +474,40 @@ export default function Cabs() {
       return;
     }
 
-    const cssLink = document.createElement('link');
-    cssLink.rel = 'stylesheet';
-    cssLink.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    document.head.appendChild(cssLink);
+    const cssId = 'kc-leaflet-css';
+    if (!document.getElementById(cssId)) {
+      const cssLink = document.createElement('link');
+      cssLink.id = cssId;
+      cssLink.rel = 'stylesheet';
+      cssLink.crossOrigin = 'anonymous';
+      cssLink.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(cssLink);
+    }
+
+    const scriptId = 'kc-leaflet-js';
+    const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (existingScript) {
+      const onExistingLoad = () => {
+        const leafletApi = (window as unknown as { L?: { map?: unknown } }).L;
+        if (leafletApi && typeof leafletApi.map === 'function') setLeafletLoaded(true);
+      };
+      existingScript.addEventListener('load', onExistingLoad, { once: true });
+      return () => existingScript.removeEventListener('load', onExistingLoad);
+    }
 
     const script = document.createElement('script');
+    script.id = scriptId;
     script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    script.crossOrigin = 'anonymous';
     script.async = true;
     script.onload = () => {
       const leafletApi = (window as unknown as { L?: { map?: unknown } }).L;
       if (leafletApi && typeof leafletApi.map === 'function') {
         setLeafletLoaded(true);
       }
+    };
+    script.onerror = () => {
+      console.warn('[Cabs] Leaflet map library could not be loaded; route form remains available.');
     };
     document.head.appendChild(script);
   }, []);

@@ -5,8 +5,10 @@ services:
     plan: starter
     rootDir: server
     healthCheckPath: /health-check
+    # Free tier does not execute preDeployCommand; start:with-migrate serializes
+    # `prisma migrate status` -> `prisma migrate deploy` -> verify before booting.
     buildCommand: npm install && npm run build
-    startCommand: npm start
+    startCommand: npm run start:with-migrate
     envVars:
       - key: NODE_ENV
         value: production

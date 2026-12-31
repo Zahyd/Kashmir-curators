@@ -34,11 +34,14 @@ import { formatInr, formatIstTime } from '../lib/crmStages';
 interface B2BInventoryBrowserProps {
   refreshTrigger?: number;
   onHoldsChanged?: (holds: AgentSupplyHold[]) => void;
+  /** Only approved B2B agency accounts may query `/agents/supply` or place rate holds. */
+  canManageSupply?: boolean;
 }
 
 export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({
   refreshTrigger = 0,
   onHoldsChanged,
+  canManageSupply = true,
 }) => {
   const { token } = useAuth();
   const [filter, setFilter] = useState('ALL');
@@ -65,18 +68,30 @@ export const B2BInventoryBrowser: React.FC<B2BInventoryBrowserProps> = ({
       quantityHeld: 1,
     },
     token,
-    true
+    canManageSupply
   );
 
   const holdMutation = useHoldRateMutation(token);
   const releaseMutation = useReleaseHoldMutation(token);
 
   useEffect(() => {
-    if (refreshTrigger > 0) {
+    if (canManageSupply && refreshTrigger > 0) {
       void supplyQuery.refetch();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refreshTrigger]);
+  }, [refreshTrigger, canManageSupply]);
+
+  if (!canManageSupply) {
+    return (
+      <div className="ws-card p-6">
+        <EmptyState
+          icon={<Lock className="w-5 h-5" aria-hidden="true" />}
+          title="Approved agency workspace required"
+          description="Live wholesale net rates and inventory holds are scoped to approved B2B travel agencies. Staff accounts can inspect CRM leads, stats, and storefront packages without placing agency holds."
+        />
+      </div>
+    );
+  }
 
   const items: AgentSupplyItem[] = supplyQuery.data?.items || [];
   const activeHolds: AgentSupplyHold[] = supplyQuery.data?.activeHolds || [];

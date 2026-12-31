@@ -27,6 +27,7 @@ export const LiveAgentCard: React.FC<LiveAgentCardProps> = ({
 }) => {
   const { formatPrice } = useCurrency();
   const { trackEvent } = useMarketplace();
+  const [logoFailed, setLogoFailed] = React.useState(false);
   const logoSrc = optimizeImageUrl(agent.branding?.logoUrl || agent.logo, 200, 85);
   const displayName = agent.branding?.agencyName || agent.name;
   const initials = displayName
@@ -46,11 +47,13 @@ export const LiveAgentCard: React.FC<LiveAgentCardProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-12 h-12 rounded-lg bg-[var(--dds-bg-subtle)] border dds-hairline flex items-center justify-center overflow-hidden shrink-0">
-              {logoSrc ? (
+              {logoSrc && !logoFailed ? (
                 <img
                   src={logoSrc}
                   alt={`${displayName} logo`}
                   loading="lazy"
+                  referrerPolicy="no-referrer"
+                  onError={() => setLogoFailed(true)}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -140,16 +143,19 @@ export const AffiliatedCustomCardItem: React.FC<AffiliatedCustomCardItemProps> =
 }) => {
   const { formatPrice } = useCurrency();
   const { trackEvent } = useMarketplace();
+  const [imgFailed, setImgFailed] = React.useState(false);
   const imgSrc = optimizeImageUrl(card.imageUrl, 640, 80);
 
   return (
     <article className="flex flex-col justify-between rounded-xl border border-[#C68B3C]/35 bg-[var(--dds-bg-surface)] overflow-hidden dds-transition hover:shadow-[var(--dds-shadow-raised)]">
-      {imgSrc && (
+      {imgSrc && !imgFailed && (
         <div className="aspect-[16/9] w-full overflow-hidden bg-[var(--dds-bg-subtle)]">
           <img
             src={imgSrc}
             alt={card.title}
             loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
             className="w-full h-full object-cover"
           />
         </div>

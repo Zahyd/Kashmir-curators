@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { io, Socket } from 'socket.io-client';
 
@@ -87,6 +88,167 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [socket, setSocket] = useState<Socket | null>(null);
+  const queryClient = useContext(QueryClientContext);
+  const profileInFlightRef = useRef<{ token: string; promise: Promise<void> } | null>(null);
+  const lastProfileFetchRef = useRef<{ token: string; at: number } | null>(null);
+  const userRef = useRef<Profile | null>(null);
+  userRef.current = user;
+  const tokenRef = useRef<string | null>(null);
+  tokenRef.current = token;
+
+  const logout = useCallback(() => {
+    const activeToken = tokenRef.current || getPrimaryAuthToken();
+    if (activeToken) {
+      fetch(`${API_URL}/auth/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${activeToken}` },
+      }).catch(() => {});
+    }
+    profileInFlightRef.current = null;
+    lastProfileFetchRef.current = null;
+    setSentryUserContext(null);
+    setUser(null);
+    setToken(null);
+    setPortalAccess(null);
+    setBookings([]);
+    setInquiries([]);
+    queryClient?.clear();
+    clearPrimaryAuthToken();
+  }, [queryClient]);
+
+  const fetchBookings = useCallback(async (authToken: string) => {
+    try {
+      const response = await fetch(`${API_URL}/bookings/my`, {
+        headers: { 'Authorization': `Bearer ${authToken}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setBookings(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch bookings', error);
+    }
+  }, []);
+
+  const fetchInquiries = useCallback(async (authToken: string, roleOverride?: string, emailOverride?: string) => {
+    try {
+      const effectiveRole = String(roleOverride || userRef.current?.role || '').toLowerCase();
+      if (effectiveRole === 'agent') {
+        const res = await fetch(`${API_URL}/crm/leads`, {
+          headers: { Authorization: `Bearer ${authToken}` }
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => []);
+          setInquiries(Array.isArray(data) ? data : []);
+        }
+        return;
+      }
+      if (!['admin', 'operations', 'sales', 'marketing'].includes(effectiveRole)) {
+        return;
+      }
+      const response = await fetch(`${API_URL}/inquiries`, {
+        headers: { 'Authorization': `Bearer ${authToken}` }
+      });
+      if (response.ok) {
+        const data = await response.json().catch(() => []);
+        const userEmail = String(emailOverride || userRef.current?.email || '').toLowerCase();
+        if (Array.isArray(data) && userEmail) {
+          setInquiries(data.filter((i: Inquiry) => String(i.email || '').toLowerCase() === userEmail));
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch inquiries', error);
+    }
+  }, []);
+
+  const fetchUserProfile = useCallback(async (authToken: string, options?: { force?: boolean }) => {
+    const cleanToken = authToken.trim();
+    if (!cleanToken) {
+      setIsLoading(false);
+      return;
+    }
+
+    // Single-flight: share concurrent /auth/me calls for the same token
+    if (profileInFlightRef.current && profileInFlightRef.current.token === cleanToken) {
+      return profileInFlightRef.current.promise;
+    }
+
+    // Cooldown: prevent background refresh storms after socket bursts or 401 cascades
+    const last = lastProfileFetchRef.current;
+    if (!options?.force && last && last.token === cleanToken && Date.now() - last.at < 3000) {
+      return;
+    }
+
+    const run = async () => {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
+      try {
+        lastProfileFetchRef.current = { token: cleanToken, at: Date.now() };
+        const response = await fetch(`${API_URL}/auth/me`, {
+          headers: { 'Authorization': `Bearer ${cleanToken}` },
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          const userData = await response.json();
+          const prevUser = userRef.current;
+          if (
+            prevUser &&
+            (prevUser.id !== userData?.id ||
+              prevUser.role !== userData?.role ||
+              prevUser.organizationId !== userData?.organizationId)
+          ) {
+            queryClient?.clear();
+          }
+          setToken(cleanToken);
+          setUser(userData);
+          setSentryUserContext({ id: userData?.id, role: userData?.role });
+          setPortalAccess(userData?.portalAccess || null);
+          void fetchBookings(cleanToken);
+          void fetchInquiries(cleanToken, userData?.role, userData?.email);
+        } else if (response.status === 401 || response.status === 404) {
+          logout();
+        } else if (response.status === 403) {
+          const body = await response.json().catch(() => ({} as { code?: string }));
+          if (body?.code === 'PORTAL_KEY_REVOKED' || body?.code === 'ACCOUNT_REVOKED') {
+            logout();
+          } else {
+            console.warn('[AuthContext] /auth/me returned 403 authorization denial; retaining current state without refresh loop.');
+          }
+        }
+      } catch (error) {
+        if ((error as { name?: string })?.name !== 'AbortError') {
+          console.error('Failed to fetch profile', error);
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+        if (profileInFlightRef.current?.token === cleanToken) {
+          profileInFlightRef.current = null;
+        }
+        setIsLoading(false);
+      }
+    };
+
+    const promise = run();
+    profileInFlightRef.current = { token: cleanToken, promise };
+    return promise;
+  }, [fetchBookings, fetchInquiries, logout, queryClient]);
+
+  const refreshUserProfile = useCallback(async () => {
+    const activeToken = tokenRef.current || getPrimaryAuthToken();
+    if (activeToken) {
+      await fetchUserProfile(activeToken, { force: false });
+    }
+  }, [fetchUserProfile]);
+
+  const refreshBookings = useCallback(async () => {
+    const currentToken = tokenRef.current || getPrimaryAuthToken();
+    if (currentToken) await fetchBookings(currentToken);
+  }, [fetchBookings]);
+
+  const refreshInquiries = useCallback(async () => {
+    const currentToken = tokenRef.current || getPrimaryAuthToken();
+    if (currentToken) await fetchInquiries(currentToken);
+  }, [fetchInquiries]);
 
   // Initialize authenticated socket when user/token changes & keep permissions synced in real time
   useEffect(() => {
@@ -104,7 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       newSocket.on('booking-updated', (data) => {
-        refreshBookings();
+        void refreshBookings();
         const label = data?.booking?.itemName || data?.message || (data?.type === 'cab' ? 'Cab transfer' : 'Reservation');
         const nextStatus = data?.booking?.status || data?.status;
         toast.info(`Booking updated: ${label}`, {
@@ -116,7 +278,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       newSocket.on('new-system-event', (data) => {
         if (data.booking?.entityType === 'inquiry' &&
             (data.booking.userId ? data.booking.userId === user.id : data.booking.email === user.email)) {
-          fetchInquiries(activeToken);
+          void fetchInquiries(activeToken);
           toast.success(`Proposal Status Update`, {
             description: data.message,
             icon: '✨'
@@ -125,7 +287,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       const handlePermissionSyncEvent = (payload?: { reason?: string; status?: string; approvalStatus?: string }) => {
-        void fetchUserProfile(activeToken);
+        void fetchUserProfile(activeToken, { force: true });
         const statusWord = String(payload?.status || payload?.approvalStatus || '').toUpperCase();
         if (statusWord === 'APPROVED' || statusWord === 'VERIFIED') {
           toast.success('Partner access activated', {
@@ -161,88 +323,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       socket.disconnect();
       setSocket(null);
     }
-  }, [user?.id, token]);
+  }, [user?.id, token, fetchBookings, fetchInquiries, fetchUserProfile, refreshBookings]);
 
   useEffect(() => {
     const savedToken = getPrimaryAuthToken();
     if (savedToken) {
       setToken(savedToken);
-      fetchUserProfile(savedToken);
+      void fetchUserProfile(savedToken, { force: true });
     } else {
       setIsLoading(false);
     }
-  }, []);
+  }, [fetchUserProfile]);
 
   // Cross-tab session synchronization (sign-out & account switch propagation)
   useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
       if (event.key === 'auth_token' || event.key === 'token') {
         if (!event.newValue) {
+          profileInFlightRef.current = null;
+          lastProfileFetchRef.current = null;
           setSentryUserContext(null);
           setUser(null);
           setToken(null);
           setPortalAccess(null);
           setBookings([]);
           setInquiries([]);
-        } else if (event.newValue !== token) {
+          queryClient?.clear();
+        } else if (event.newValue !== tokenRef.current) {
           setToken(event.newValue);
-          void fetchUserProfile(event.newValue);
+          queryClient?.clear();
+          void fetchUserProfile(event.newValue, { force: true });
         }
       }
     };
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, [token]);
-
-  const fetchUserProfile = async (authToken: string) => {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 10_000);
-    try {
-      const response = await fetch(`${API_URL}/auth/me`, {
-        headers: { 'Authorization': `Bearer ${authToken}` },
-        signal: controller.signal,
-      });
-      if (response.ok) {
-        const userData = await response.json();
-        setToken(authToken);
-        setUser(userData);
-        setSentryUserContext({ id: userData?.id, role: userData?.role });
-        setPortalAccess(userData?.portalAccess || null);
-        fetchBookings(authToken);
-        fetchInquiries(authToken, userData?.role);
-      } else if (response.status === 401 || response.status === 403 || response.status === 404) {
-        logout();
-      }
-    } catch (error) {
-      if ((error as { name?: string })?.name !== 'AbortError') {
-        console.error('Failed to fetch profile', error);
-      }
-    } finally {
-      window.clearTimeout(timeoutId);
-      setIsLoading(false);
-    }
-  };
-
-  const refreshUserProfile = async () => {
-    const activeToken = token || getPrimaryAuthToken();
-    if (activeToken) {
-      await fetchUserProfile(activeToken);
-    }
-  };
-
-  const fetchBookings = async (authToken: string) => {
-    try {
-      const response = await fetch(`${API_URL}/bookings/my`, {
-        headers: { 'Authorization': `Bearer ${authToken}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setBookings(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch bookings', error);
-    }
-  };
+  }, [fetchUserProfile, queryClient]);
 
   const login = async (email: string, password: string) => {
     try {
@@ -328,23 +444,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const logout = () => {
-    const activeToken = token || getPrimaryAuthToken();
-    if (activeToken) {
-      fetch(`${API_URL}/auth/logout`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${activeToken}` },
-      }).catch(() => {});
-    }
-    setSentryUserContext(null);
-    setUser(null);
-    setToken(null);
-    setPortalAccess(null);
-    setBookings([]);
-    setInquiries([]);
-    clearPrimaryAuthToken();
-  };
-
   const addBooking = async (booking: any) => {
     if (!token) throw new Error('Please sign in to make a booking.');
       const response = await fetch(`${API_URL}/bookings`, {
@@ -385,47 +484,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(result?.error || 'Failed to cancel booking');
     }
     await fetchBookings(token);
-  };
-
-  const refreshBookings = async () => {
-    const currentToken = token || getPrimaryAuthToken();
-    if (currentToken) fetchBookings(currentToken);
-  };
-
-  const fetchInquiries = async (authToken: string, roleOverride?: string, emailOverride?: string) => {
-    try {
-      const effectiveRole = String(roleOverride || user?.role || '').toLowerCase();
-      if (effectiveRole === 'agent') {
-        const res = await fetch(`${API_URL}/crm/leads`, {
-          headers: { Authorization: `Bearer ${authToken}` }
-        });
-        if (res.ok) {
-          const data = await res.json().catch(() => []);
-          setInquiries(Array.isArray(data) ? data : []);
-        }
-        return;
-      }
-      if (!['admin', 'operations', 'sales', 'marketing'].includes(effectiveRole)) {
-        return;
-      }
-      const response = await fetch(`${API_URL}/inquiries`, {
-        headers: { 'Authorization': `Bearer ${authToken}` }
-      });
-      if (response.ok) {
-        const data = await response.json().catch(() => []);
-        const userEmail = String(emailOverride || user?.email || '').toLowerCase();
-        if (Array.isArray(data) && userEmail) {
-          setInquiries(data.filter((i: Inquiry) => String(i.email || '').toLowerCase() === userEmail));
-        }
-      }
-    } catch (error) {
-      console.error('Failed to fetch inquiries', error);
-    }
-  };
-
-  const refreshInquiries = async () => {
-    const currentToken = token || getPrimaryAuthToken();
-    if (currentToken) fetchInquiries(currentToken);
   };
 
   const sendSupportRequest = (message: string) => {

@@ -18,13 +18,34 @@ export const requestCorrelationMiddleware = (req: CorrelatedRequest, res: Respon
 
   res.setHeader('X-Correlation-ID', correlationId);
 
-  // Log on response completion
+  // Log on response completion (structured JSON in production for Render/log aggregation)
   res.on('finish', () => {
-    const duration = req.startTime ? Date.now() - req.startTime : 0;
+    const durationMs = req.startTime ? Date.now() - req.startTime : 0;
     const status = res.statusCode;
-    const logPrefix = `[HTTP] [${correlationId.slice(0, 8)}]`;
     const path = redactBookingLinks((req.originalUrl || req.url).split('?')[0]);
-    const message = `${logPrefix} ${req.method} ${path} - ${status} (${duration}ms)`;
+    const isProd = process.env.NODE_ENV === 'production';
+
+    if (isProd && status >= 400) {
+      const entry = JSON.stringify({
+        ts: new Date().toISOString(),
+        level: status >= 500 ? 'error' : 'warn',
+        event: 'http_request',
+        correlationId,
+        method: req.method,
+        path,
+        status,
+        durationMs,
+        ...(typeof (req as { tenantId?: string }).tenantId === 'string'
+          ? { tenantId: (req as { tenantId?: string }).tenantId }
+          : {}),
+      });
+      if (status >= 500) console.error(entry);
+      else console.warn(entry);
+      return;
+    }
+
+    const logPrefix = `[HTTP] [${correlationId.slice(0, 8)}]`;
+    const message = `${logPrefix} ${req.method} ${path} - ${status} (${durationMs}ms)`;
 
     if (status >= 500) {
       console.error(message);

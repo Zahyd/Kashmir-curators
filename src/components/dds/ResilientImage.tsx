@@ -72,6 +72,7 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
     const seen = new Set<string>();
     const list: string[] = [];
     for (const item of raw) {
+      if (list.length >= 8) break;
       if (!item || typeof item !== 'string') continue;
       const trimmed = item.trim();
       if (!trimmed) continue;
@@ -81,7 +82,7 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
         list.push(optimized);
       }
       // Keep original URL as a secondary retry when Cloudinary/Unsplash transform fails
-      if (optimized && optimized !== trimmed && /^https?:\/\//i.test(trimmed) && !seen.has(trimmed)) {
+      if (list.length < 8 && optimized && optimized !== trimmed && /^https?:\/\//i.test(trimmed) && !seen.has(trimmed)) {
         seen.add(trimmed);
         list.push(trimmed);
       }
@@ -139,6 +140,7 @@ export const ResilientImage: React.FC<ResilientImageProps> = ({
         height={height}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
+        referrerPolicy="no-referrer"
         fetchPriority={priority ? 'high' : 'auto'}
         onLoad={() => setLoaded(true)}
         onError={() => {

@@ -397,14 +397,26 @@ const healthCheckHandler = (_req: express.Request, res: express.Response) => {
   res.json({ status: 'ok', service: 'kashmir-curators-api', timestamp: new Date().toISOString() });
 };
 
-const dbCheckHandler = async (_req: express.Request, res: express.Response) => {
+const dbCheckHandler = async (req: express.Request, res: express.Response) => {
   const report = await checkDatabaseHealth();
+  const correlationId = (req as { correlationId?: string }).correlationId;
   if (!report.ok) {
     return res.status(503).json({
       status: 'error',
       message: report.error || 'Database connection failed',
       latencyMs: report.latencyMs,
       schemaReady: report.schemaReady,
+      ...(correlationId ? { correlationId } : {}),
+    });
+  }
+  if (!report.schemaReady) {
+    return res.status(503).json({
+      status: 'degraded',
+      message: 'Database connected but required migrations have not been applied.',
+      latencyMs: report.latencyMs,
+      schemaReady: false,
+      missingTables: report.missingTables || [],
+      ...(correlationId ? { correlationId } : {}),
     });
   }
   return res.json({

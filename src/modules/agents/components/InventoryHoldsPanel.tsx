@@ -12,6 +12,7 @@ import { formatInr, formatIstTime } from '../lib/crmStages';
 interface InventoryHoldsPanelProps {
   holds: AgentSupplyHold[];
   token?: string | null;
+  canManageHolds?: boolean;
   lastSyncedAt?: string | null;
   error?: string | null;
   isRefreshing?: boolean;
@@ -23,6 +24,7 @@ interface InventoryHoldsPanelProps {
 export const InventoryHoldsPanel: React.FC<InventoryHoldsPanelProps> = ({
   holds,
   token,
+  canManageHolds = true,
   lastSyncedAt,
   error,
   isRefreshing = false,
@@ -49,6 +51,18 @@ export const InventoryHoldsPanel: React.FC<InventoryHoldsPanelProps> = ({
       setReleasingId(null);
     }
   };
+
+  if (!canManageHolds) {
+    return (
+      <div className="ws-card p-6">
+        <EmptyState
+          icon={<Lock className="w-5 h-5" aria-hidden="true" />}
+          title="Agency-scoped inventory holds"
+          description="Temporary rate holds belong to approved B2B agency organizations. Sign in with an approved agency account to create, view, or release holds."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

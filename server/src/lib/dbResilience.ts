@@ -219,10 +219,32 @@ export async function withDbRetry<T>(
   throw lastError;
 }
 
+export const REQUIRED_SCHEMA_TABLES = [
+  'Cab',
+  'DriverProfile',
+  'CabReservation',
+  'CabDispatchOffer',
+  'DriverPayout',
+  'DriverSosAlert',
+  'InventoryAllotment',
+  'RateHold',
+  'InventoryChange',
+  'ListingSeasonalRate',
+  'RecoveryProposal',
+  'Coupon',
+  'Cart',
+  'Invoice',
+  'Subscription',
+  'FxRate',
+  'TeamInvite',
+  'UserMfa',
+] as const;
+
 export interface DatabaseHealthReport {
   ok: boolean;
   latencyMs: number;
   schemaReady: boolean;
+  missingTables?: string[];
   error?: string;
 }
 
@@ -238,14 +260,29 @@ export async function checkDatabaseHealthWithClient(
   try {
     await withDbRetry(() => client.$queryRaw`SELECT 1`, 2, 500);
     let schemaReady = true;
+    let missingTables: string[] = [];
     try {
-      const cols = (await client.$queryRaw`
-        SELECT COUNT(*)::int AS cnt
+      const rows = (await client.$queryRaw`
+        SELECT table_name
         FROM information_schema.tables
         WHERE table_schema = 'public'
-          AND table_name IN ('Cab', 'DriverProfile', 'CabReservation', 'CabDispatchOffer', 'DriverPayout', 'DriverSosAlert')
-      `) as Array<{ cnt?: number }>;
-      schemaReady = Number(cols?.[0]?.cnt || 0) >= 6;
+          AND table_name IN (
+            'Cab', 'DriverProfile', 'CabReservation', 'CabDispatchOffer', 'DriverPayout', 'DriverSosAlert',
+            'InventoryAllotment', 'RateHold', 'InventoryChange', 'ListingSeasonalRate', 'RecoveryProposal',
+            'Coupon', 'Cart', 'Invoice', 'Subscription', 'FxRate', 'TeamInvite', 'UserMfa'
+          )
+      `) as Array<{ table_name?: string; cnt?: number }>;
+
+      if (rows.length > 0 && typeof rows[0]?.table_name === 'string') {
+        const present = new Set(rows.map((r) => String(r.table_name)));
+        missingTables = REQUIRED_SCHEMA_TABLES.filter((t) => !present.has(t));
+        schemaReady = missingTables.length === 0;
+      } else if (rows.length > 0 && typeof rows[0]?.cnt === 'number') {
+        schemaReady = Number(rows[0].cnt) >= REQUIRED_SCHEMA_TABLES.length;
+      } else {
+        missingTables = [...REQUIRED_SCHEMA_TABLES];
+        schemaReady = false;
+      }
     } catch {
       schemaReady = false;
     }
@@ -253,6 +290,7 @@ export async function checkDatabaseHealthWithClient(
       ok: true,
       latencyMs: Date.now() - startedAt,
       schemaReady,
+      ...(missingTables.length > 0 ? { missingTables } : {}),
     };
   } catch (error) {
     const err = error as { code?: string };

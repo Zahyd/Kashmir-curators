@@ -41,6 +41,8 @@ interface RealtimeLeadSocketPayload {
 
 interface UseAgentWorkspaceSyncOptions {
   enabled: boolean;
+  /** True strictly for approved B2B agency users (`role === 'agent'` with active AGENCY org). */
+  canFetchSupplyHolds?: boolean;
   token?: string | null;
   userId?: string;
   organizationId?: string | null;
@@ -51,6 +53,9 @@ interface UseAgentWorkspaceSyncOptions {
 /**
  * Manages per-source authenticated sync for the B2B Travel Agent Workspace.
  * Key invariants:
+ * - Only approved B2B agency accounts (`canFetchSupplyHolds === true`) poll `/agents/supply/holds`.
+ * - HTTP 403 trips a per-source circuit breaker for the current identity (zero retry/refresh loops).
+ * - HTTP 401 triggers at most one cooldown-gated `refreshUserProfile()` call.
  * - Promise.allSettled failures preserve last-known-good state and NEVER advance
  *   the failed source's lastSyncedAt timestamp.
  * - Socket.IO primary + ephemeral-ticket SSE fallback share one coalesced refresh
@@ -58,6 +63,7 @@ interface UseAgentWorkspaceSyncOptions {
  */
 export function useAgentWorkspaceSync({
   enabled,
+  canFetchSupplyHolds = false,
   token,
   userId,
   organizationId,
@@ -87,6 +93,45 @@ export function useAgentWorkspaceSync({
   const orgIdRef = useRef<string | undefined>(organizationId || undefined);
   const onStatsLoadedRef = useRef(onStatsLoaded);
   onStatsLoadedRef.current = onStatsLoaded;
+  const refreshUserProfileRef = useRef(refreshUserProfile);
+  refreshUserProfileRef.current = refreshUserProfile;
+  const scheduleInventoryRefreshRef = useRef(scheduleInventoryRefresh);
+  scheduleInventoryRefreshRef.current = scheduleInventoryRefresh;
+  const canFetchHoldsRef = useRef(canFetchSupplyHolds);
+  canFetchHoldsRef.current = canFetchSupplyHolds;
+  const deniedSourcesRef = useRef<Set<WorkspaceDataSource>>(new Set());
+  const revokedRefreshTriggeredRef = useRef(false);
+  const lastAuthRefreshRef = useRef(0);
+
+  const identityKey = `${enabled ? '1' : '0'}|${userId || ''}|${organizationId || ''}|${canFetchSupplyHolds ? '1' : '0'}`;
+
+  useEffect(() => {
+    deniedSourcesRef.current.clear();
+    revokedRefreshTriggeredRef.current = false;
+    lastAuthRefreshRef.current = 0;
+
+    if (!enabled) {
+      setLeads([]);
+      setAgentStats(null);
+      setCreditLedger(null);
+      setActiveHolds([]);
+      setSyncMap({
+        leads: { ...INITIAL_SOURCE },
+        stats: { ...INITIAL_SOURCE },
+        credit: { ...INITIAL_SOURCE },
+        holds: { ...INITIAL_SOURCE },
+      });
+      return;
+    }
+
+    if (!canFetchSupplyHolds) {
+      setActiveHolds([]);
+      setSyncMap((prev) => ({
+        ...prev,
+        holds: { ...INITIAL_SOURCE },
+      }));
+    }
+  }, [identityKey, enabled, canFetchSupplyHolds]);
 
   useEffect(() => {
     const resolvedOrgId = organizationId || agentStats?.organization?.id || undefined;
@@ -112,13 +157,25 @@ export function useAgentWorkspaceSync({
     });
   }, []);
 
+  const defaultSources = useCallback((): WorkspaceDataSource[] => {
+    return canFetchHoldsRef.current ? ['leads', 'stats', 'credit', 'holds'] : ['leads', 'stats', 'credit'];
+  }, []);
+
   const syncSources = useCallback(
-    async (requested: WorkspaceDataSource[] = ['leads', 'stats', 'credit', 'holds']) => {
+    async (requested?: WorkspaceDataSource[], options?: { force?: boolean }) => {
       if (!enabled) return;
       const authToken = token || localStorage.getItem('auth_token') || '';
       if (!authToken) return;
 
-      const targets = Array.from(new Set(requested));
+      const force = Boolean(options?.force);
+      const baseList = requested ?? defaultSources();
+      const targets = Array.from(new Set(baseList)).filter((source) => {
+        if (source === 'holds' && !canFetchHoldsRef.current) return false;
+        if (!force && deniedSourcesRef.current.has(source)) return false;
+        return true;
+      });
+      if (targets.length === 0) return;
+
       markSourceStart(targets);
 
       const runners: Record<WorkspaceDataSource, () => Promise<unknown>> = {
@@ -130,7 +187,8 @@ export function useAgentWorkspaceSync({
 
       const settled = await Promise.allSettled(targets.map((s) => runners[s]()));
       const completedAt = new Date().toISOString();
-      let sawAuthError = false;
+      let sawUnauthorized = false;
+      let sawRevokedAgent = false;
       let anySuccess = false;
 
       const updates: Partial<WorkspaceSyncMap> = {};
@@ -139,6 +197,7 @@ export function useAgentWorkspaceSync({
         const result = settled[idx];
         if (result.status === 'fulfilled') {
           anySuccess = true;
+          deniedSourcesRef.current.delete(source);
           updates[source] = {
             lastSyncedAt: completedAt,
             error: null,
@@ -158,9 +217,16 @@ export function useAgentWorkspaceSync({
             setActiveHolds(Array.isArray(payload.activeHolds) ? payload.activeHolds : []);
           }
         } else {
-          const status = Number((result.reason as { status?: number } | undefined)?.status);
-          if (status === 401 || status === 403) {
-            sawAuthError = true;
+          const reasonObj = result.reason as { status?: number; code?: string } | undefined;
+          const status = Number(reasonObj?.status);
+          if (status === 401) {
+            sawUnauthorized = true;
+          } else if (status === 403) {
+            // Trip permanent authorization circuit breaker for this source until identity changes or manual force retry
+            deniedSourcesRef.current.add(source);
+            if (reasonObj?.code === 'AGENT_ACCESS_REVOKED') {
+              sawRevokedAgent = true;
+            }
           }
           // Preserve previous lastSyncedAt and last-known-good data on failure
           updates[source] = {
@@ -185,20 +251,26 @@ export function useAgentWorkspaceSync({
         return next;
       });
 
-      if (sawAuthError) {
-        void refreshUserProfile();
+      const now = Date.now();
+      if (sawUnauthorized && now - lastAuthRefreshRef.current > 15_000) {
+        lastAuthRefreshRef.current = now;
+        void refreshUserProfileRef.current();
+      } else if (sawRevokedAgent && !revokedRefreshTriggeredRef.current) {
+        revokedRefreshTriggeredRef.current = true;
+        void refreshUserProfileRef.current();
       }
+
       if (anySuccess) {
         setRealtimeVersion((v) => v + 1);
       }
     },
-    [enabled, token, markSourceStart, refreshUserProfile]
+    [enabled, token, defaultSources, markSourceStart]
   );
 
-  const fetchAll = useCallback(() => syncSources(['leads', 'stats', 'credit', 'holds']), [syncSources]);
+  const fetchAll = useCallback(() => syncSources(undefined, { force: false }), [syncSources]);
 
   const scheduleRealtimeSync = useCallback(
-    (sources: WorkspaceDataSource[] = ['leads', 'stats', 'credit', 'holds']) => {
+    (sources?: WorkspaceDataSource[]) => {
       if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
       refreshTimerRef.current = setTimeout(() => {
         void syncSources(sources);
@@ -297,7 +369,7 @@ export function useAgentWorkspaceSync({
           evt === 'agent-workspace-updated' &&
           (payload?.section === 'verification' || payload?.section === 'subscription')
         ) {
-          void refreshUserProfile();
+          void refreshUserProfileRef.current();
         }
         if (
           evt === 'supply-hold' ||
@@ -306,8 +378,10 @@ export function useAgentWorkspaceSync({
           evt === 'allotment-updated' ||
           evt === 'hotel-updated'
         ) {
-          scheduleInventoryRefresh(evt);
-          scheduleRealtimeSync(['holds']);
+          scheduleInventoryRefreshRef.current(evt);
+          if (canFetchHoldsRef.current) {
+            scheduleRealtimeSync(['holds']);
+          }
           return;
         }
         scheduleRealtimeSync();
@@ -315,7 +389,7 @@ export function useAgentWorkspaceSync({
     });
 
     const handlePermissionEvent = () => {
-      void refreshUserProfile();
+      void refreshUserProfileRef.current();
     };
     socket.on('permissions-updated', handlePermissionEvent);
     socket.on('partner-status-updated', handlePermissionEvent);
@@ -373,7 +447,7 @@ export function useAgentWorkspaceSync({
               evtName === 'partner-status-updated' ||
               evtName === 'agent-workspace-updated'
             ) {
-              void refreshUserProfile();
+              void refreshUserProfileRef.current();
             }
             if (
               evtName === 'supply-hold' ||
@@ -381,8 +455,10 @@ export function useAgentWorkspaceSync({
               evtName === 'inventory-updated' ||
               evtName === 'allotment-updated'
             ) {
-              scheduleInventoryRefresh(evtName);
-              scheduleRealtimeSync(['holds']);
+              scheduleInventoryRefreshRef.current(evtName);
+              if (canFetchHoldsRef.current) {
+                scheduleRealtimeSync(['holds']);
+              }
               return;
             }
             scheduleRealtimeSync();
@@ -402,7 +478,7 @@ export function useAgentWorkspaceSync({
       setRealtimeStatus('offline');
       setRealtimeMode('offline');
     };
-  }, [enabled, token, userId, organizationId, fetchAll, scheduleRealtimeSync, scheduleInventoryRefresh, refreshUserProfile]);
+  }, [enabled, token, userId, organizationId, canFetchSupplyHolds, fetchAll, scheduleRealtimeSync]);
 
   const isAnyLoading =
     syncMap.leads.isLoading || syncMap.stats.isLoading || syncMap.credit.isLoading;
