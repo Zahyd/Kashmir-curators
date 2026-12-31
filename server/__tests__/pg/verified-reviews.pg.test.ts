@@ -55,6 +55,8 @@ test('verified reviews, moderation, partial unique indexes & concurrent duplicat
       inclusions: '[]',
       exclusions: '[]',
       itinerary: '[]',
+      bestSeason: 'Winter',
+      difficulty: 'Easy',
       rating: 0,
       reviewCount: 0,
     },

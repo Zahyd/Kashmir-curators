@@ -23,11 +23,27 @@ export function normalizeReviewEntityType(raw: unknown): ReviewEntityType | null
 }
 
 export function sanitizeReviewText(raw: unknown, maxLen = 2000): string {
-  return String(raw ?? '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-    .trim()
-    .slice(0, maxLen);
+  const input = String(raw ?? '').slice(0, maxLen * 2);
+  let out = '';
+  let inTag = false;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    if (ch === '<') {
+      inTag = true;
+      continue;
+    }
+    if (ch === '>') {
+      inTag = false;
+      continue;
+    }
+    if (!inTag) {
+      const code = ch.charCodeAt(0);
+      if ((code >= 0x20 && code !== 0x7f) || code === 0x09 || code === 0x0a || code === 0x0d) {
+        out += ch;
+      }
+    }
+  }
+  return out.trim().slice(0, maxLen);
 }
 
 export class ReviewHttpError extends Error {

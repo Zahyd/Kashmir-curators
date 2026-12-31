@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import type { HousekeepingTask, Prisma } from '@prisma/client';
 import prisma from '../lib/prisma';
+import { sanitizeReviewText } from '../services/reviewService';
 import { withTenantScope, withStrictTenantScope, canAccessTenantRecord, resolveWriteTenantId } from '../lib/tenant';
 import { invalidateMarketplaceMetrics, invalidateRouteCache } from '../lib/cache';
 import { publishHospitalityEvent } from '../lib/hospitalityRealtime';
@@ -1686,7 +1687,7 @@ export const createHotelReview = async (req: any, res: Response) => {
     if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
       return res.status(400).json({ error: 'Rating must be an integer between 1 and 5.' });
     }
-    const cleanComment = String(comment || '').replace(/<[^>]*>/g, '').trim().slice(0, 2000);
+    const cleanComment = sanitizeReviewText(comment || '', 2000);
     const review = await prisma.hotelReview.create({
       data: {
         hotelId: cleanHotelId,
