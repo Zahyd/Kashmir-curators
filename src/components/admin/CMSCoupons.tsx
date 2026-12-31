@@ -1,408 +1,339 @@
-import { useState, useEffect } from 'react';
-import { 
-  Tag, Plus, Edit, Trash2, Save, Percent, 
-  Calendar, CheckCircle2, Copy, Users 
-} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Calendar, CheckCircle2, Copy, Edit, Loader2, Percent, Plus, Tag, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
-import { API_BASE_URL } from '@/lib/api';
-import { useLandingPageContent, CouponItem } from '@/hooks/useLandingPageContent';
+import { commerceApi, type CouponRecord } from '@/lib/commerceApi';
 
-const DEFAULT_COUPONS: CouponItem[] = [
-  {
-    id: 'coup-1',
-    code: 'PARADISE2026',
-    title: 'Early Season Privilege',
-    discountType: 'PERCENTAGE',
-    discountValue: 10,
-    maxDiscount: 5000,
-    minOrderValue: 25000,
-    validUntil: '2026-12-31',
-    usageLimit: 100,
-    usedCount: 28,
-    isActive: true
-  },
-  {
-    id: 'coup-2',
-    code: 'HONEYMOONVIBES',
-    title: 'Romantic Valley Escapes',
-    discountType: 'FLAT',
-    discountValue: 3500,
-    maxDiscount: 3500,
-    minOrderValue: 40000,
-    validUntil: '2026-12-31',
-    usageLimit: 50,
-    usedCount: 14,
-    isActive: true
-  },
-  {
-    id: 'coup-3',
-    code: 'B2BPARTNER5',
-    title: 'Agent Wholesale Rebate',
-    discountType: 'PERCENTAGE',
-    discountValue: 5,
-    maxDiscount: 10000,
-    minOrderValue: 50000,
-    validUntil: '2027-03-31',
-    usageLimit: 500,
-    usedCount: 89,
-    isActive: true
-  }
-];
+interface CouponDraft {
+  id?: string;
+  code: string;
+  title: string;
+  description: string;
+  discountType: 'PERCENTAGE' | 'FLAT';
+  discountValue: string;
+  maxDiscountInr: string;
+  minOrderInr: string;
+  usageLimit: string;
+  perUserLimit: string;
+  validUntil: string;
+  firstBookingOnly: boolean;
+  isActive: boolean;
+  applicableCategories: string[];
+}
+
+const ALL_CATEGORIES = ['HOTEL', 'CAB', 'PACKAGE', 'ACTIVITY'];
+
+const emptyDraft = (): CouponDraft => ({
+  code: '',
+  title: '',
+  description: '',
+  discountType: 'PERCENTAGE',
+  discountValue: '10',
+  maxDiscountInr: '5000',
+  minOrderInr: '0',
+  usageLimit: '',
+  perUserLimit: '1',
+  validUntil: '',
+  firstBookingOnly: false,
+  isActive: true,
+  applicableCategories: [],
+});
 
 export default function CMSCoupons() {
-  const { coupons: cmsCoupons, refetch } = useLandingPageContent();
-  const [items, setItems] = useState<CouponItem[]>(DEFAULT_COUPONS);
-  const [editingItem, setEditingItem] = useState<CouponItem | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const [items, setItems] = useState<CouponRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [draft, setDraft] = useState<CouponDraft>(emptyDraft);
+
+  const loadCoupons = useCallback(async () => {
+    setLoading(true);
+    try {
+      const rows = await commerceApi.listCoupons();
+      setItems(rows);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to load coupons.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (cmsCoupons && cmsCoupons.length > 0) {
-      setItems(cmsCoupons);
-    }
-  }, [cmsCoupons]);
+    void loadCoupons();
+  }, [loadCoupons]);
 
-  const handleSaveToBackend = async (updatedItems: CouponItem[]) => {
-    setIsSaving(true);
-    try {
-      const token = (localStorage.getItem('teamToken') || localStorage.getItem('auth_token') || localStorage.getItem('token'));
-      const payload = {
-        title: 'Promotions & Vouchers',
-        subtitle: 'Discount coupons and seasonal promotional offers',
-        content: {
-          items: updatedItems
-        }
-      };
-
-      const res = await fetch(`${API_BASE_URL}/site-content/coupons`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (res.ok) {
-        toast.success('Coupons synchronized live with booking system!');
-        refetch();
-      } else {
-        toast.error('Failed to save coupons');
-      }
-    } catch (err) {
-      toast.error('Network error saving coupons');
-    } finally {
-      setIsSaving(false);
-    }
+  const openCreate = () => {
+    setDraft(emptyDraft());
+    setDialogOpen(true);
   };
 
-  const handleOpenAdd = () => {
-    setEditingItem({
-      id: `coup-${Date.now()}`,
-      code: '',
-      title: '',
-      discountType: 'PERCENTAGE',
-      discountValue: 10,
-      maxDiscount: 5000,
-      minOrderValue: 20000,
-      validUntil: '2026-12-31',
-      usageLimit: 100,
-      usedCount: 0,
-      isActive: true
+  const openEdit = (c: CouponRecord) => {
+    setDraft({
+      id: c.id,
+      code: c.code,
+      title: c.title,
+      description: c.description || '',
+      discountType: c.discountType,
+      discountValue: String(c.discountValue),
+      maxDiscountInr: c.maxDiscountInr !== null && c.maxDiscountInr !== undefined ? String(c.maxDiscountInr) : '',
+      minOrderInr: String(c.minOrderInr || 0),
+      usageLimit: c.usageLimit !== null && c.usageLimit !== undefined ? String(c.usageLimit) : '',
+      perUserLimit: String(c.perUserLimit || 1),
+      validUntil: c.validUntil ? c.validUntil.slice(0, 10) : '',
+      firstBookingOnly: Boolean(c.firstBookingOnly),
+      isActive: Boolean(c.isActive),
+      applicableCategories: Array.isArray(c.applicableCategoriesJson) ? c.applicableCategoriesJson : [],
     });
-    setIsModalOpen(true);
+    setDialogOpen(true);
   };
 
-  const handleOpenEdit = (item: CouponItem) => {
-    setEditingItem({ ...item });
-    setIsModalOpen(true);
+  const toggleCategory = (cat: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      applicableCategories: prev.applicableCategories.includes(cat)
+        ? prev.applicableCategories.filter((c) => c !== cat)
+        : [...prev.applicableCategories, cat],
+    }));
   };
 
-  const handleSaveModal = () => {
-    if (!editingItem || !editingItem.code.trim()) {
-      toast.error('Coupon code is required');
-      return;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        code: draft.code.trim().toUpperCase(),
+        title: draft.title.trim(),
+        description: draft.description.trim() || null,
+        discountType: draft.discountType,
+        discountValue: Number(draft.discountValue),
+        maxDiscountInr: draft.maxDiscountInr ? Number(draft.maxDiscountInr) : null,
+        minOrderInr: draft.minOrderInr ? Number(draft.minOrderInr) : 0,
+        usageLimit: draft.usageLimit ? Number(draft.usageLimit) : null,
+        perUserLimit: draft.perUserLimit ? Number(draft.perUserLimit) : 1,
+        validUntil: draft.validUntil ? `${draft.validUntil}T23:59:59+05:30` : null,
+        firstBookingOnly: draft.firstBookingOnly,
+        isActive: draft.isActive,
+        applicableCategories: draft.applicableCategories.length > 0 ? draft.applicableCategories : null,
+      };
+      if (draft.id) {
+        await commerceApi.updateCoupon(draft.id, payload);
+        toast.success(`Updated coupon ${payload.code}.`);
+      } else {
+        await commerceApi.createCoupon(payload);
+        toast.success(`Created coupon ${payload.code}.`);
+      }
+      setDialogOpen(false);
+      await loadCoupons();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save coupon.');
+    } finally {
+      setSaving(false);
     }
+  };
 
-    const cleanCode = editingItem.code.trim().toUpperCase().replace(/\s+/g, '');
-    const cleanItem = { ...editingItem, code: cleanCode };
-
-    const exists = items.some(i => i.id === cleanItem.id);
-    let updated: CouponItem[];
-    if (exists) {
-      updated = items.map(i => i.id === cleanItem.id ? cleanItem : i);
-    } else {
-      updated = [...items, cleanItem];
+  const handleToggleActive = async (c: CouponRecord) => {
+    try {
+      await commerceApi.updateCoupon(c.id, { isActive: !c.isActive });
+      await loadCoupons();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update coupon.');
     }
-
-    setItems(updated);
-    setIsModalOpen(false);
-    setEditingItem(null);
-    handleSaveToBackend(updated);
   };
 
-  const handleDelete = (id: string) => {
-    const updated = items.filter(i => i.id !== id);
-    setItems(updated);
-    handleSaveToBackend(updated);
-  };
-
-  const handleToggleActive = (id: string) => {
-    const updated = items.map(i => i.id === id ? { ...i, isActive: !i.isActive } : i);
-    setItems(updated);
-    handleSaveToBackend(updated);
-  };
-
-  const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    toast.success(`Copied "${code}" to clipboard`);
+  const handleDelete = async (c: CouponRecord) => {
+    try {
+      await commerceApi.deleteCoupon(c.id);
+      toast.success(`Deleted ${c.code}.`);
+      await loadCoupons();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not delete coupon.');
+    }
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      {/* Top Header Card */}
-      <div className="p-8 rounded-3xl bg-gradient-to-br from-amber-500/10 via-white/[0.02] to-transparent border border-[#C68B3C]/25 shadow-2xl backdrop-blur-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-[#C68B3C]/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider mb-2">
-            <Tag className="w-3.5 h-3.5" />
-            <span>Growth & Conversion Engine</span>
-          </div>
-          <h2 className="text-3xl font-display font-bold text-white">Coupons & Offers CMS</h2>
-          <p className="text-white/60 text-xs sm:text-sm mt-1 max-w-xl">
-            Create promotional voucher codes for website travelers and B2B partner agencies. Real-time redemption verification during checkout.
+          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+            <Tag className="w-6 h-6 text-[#E4B169]" />
+            Coupons &amp; Promo Engine
+          </h2>
+          <p className="text-xs text-white/65 mt-1">
+            PostgreSQL-backed coupons enforced atomically during unified cart checkout.
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <Button
-            onClick={handleOpenAdd}
-            className="h-11 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-400/20 flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Promo Code</span>
-          </Button>
-          <Button
-            onClick={() => handleSaveToBackend(items)}
-            disabled={isSaving}
-            className="h-11 px-5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider border border-white/15 flex items-center gap-2"
-          >
-            <Save className="w-4 h-4 text-emerald-400" />
-            <span>{isSaving ? 'Saving...' : 'Sync Live'}</span>
-          </Button>
-        </div>
+        <Button onClick={openCreate} className="bg-[#C68B3C] hover:bg-[#D59A49] text-[#101714] font-semibold text-xs rounded-xl gap-1.5">
+          <Plus className="w-4 h-4" />
+          New Coupon
+        </Button>
       </div>
 
-      {/* Coupons Table */}
-      <Card className="bg-[#0a0f14]/85 border border-white/10 p-6 rounded-3xl backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-white/10 text-white/40 uppercase tracking-widest text-[9px] font-bold">
-                <th className="pb-4">Coupon Code</th>
-                <th className="pb-4">Campaign Title</th>
-                <th className="pb-4">Discount</th>
-                <th className="pb-4">Min Spend</th>
-                <th className="pb-4">Redemptions</th>
-                <th className="pb-4">Expiry</th>
-                <th className="pb-4">Status</th>
-                <th className="pb-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 text-white/80">
-              {items.map((item) => (
-                <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
-                  <td className="py-4">
-                    <button
-                      onClick={() => copyCode(item.code)}
-                      className="flex items-center gap-2 font-mono font-bold text-amber-300 bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 px-3 py-1.5 rounded-xl text-xs hover:bg-amber-400/20 transition-all"
-                      title="Click to copy code"
-                    >
-                      <span>{item.code}</span>
-                      <Copy className="w-3 h-3 text-[#E4B169] opacity-60" />
-                    </button>
-                  </td>
-                  <td className="py-4 font-bold text-white">{item.title}</td>
-                  <td className="py-4">
-                    <span className="font-mono font-bold text-emerald-400">
-                      {item.discountType === 'PERCENTAGE' ? `${item.discountValue}% OFF` : `₹${item.discountValue} FLAT`}
-                    </span>
-                    {item.maxDiscount && (
-                      <span className="block text-[9px] text-white/40">Up to ₹{item.maxDiscount.toLocaleString()}</span>
-                    )}
-                  </td>
-                  <td className="py-4 font-mono text-white/60">
-                    ₹{(item.minOrderValue || 0).toLocaleString()}
-                  </td>
-                  <td className="py-4 font-mono">
-                    <span className="text-white font-bold">{item.usedCount || 0}</span>
-                    <span className="text-white/40"> / {item.usageLimit || '∞'}</span>
-                  </td>
-                  <td className="py-4 text-white/60 font-mono">
-                    {item.validUntil}
-                  </td>
-                  <td className="py-4">
-                    <Badge className={item.isActive ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[9px]' : 'bg-red-500/20 text-red-400 border border-red-500/30 text-[9px]'}>
-                      {item.isActive ? 'Active' : 'Disabled'}
-                    </Badge>
-                  </td>
-                  <td className="py-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleToggleActive(item.id)}
-                        className="w-8 h-8 rounded-lg text-white/60 hover:text-white"
-                      >
-                        <Switch checked={item.isActive} onCheckedChange={() => handleToggleActive(item.id)} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleOpenEdit(item)}
-                        className="w-8 h-8 rounded-lg text-[#E4B169] hover:bg-[var(--dds-accent-saffron-soft)]"
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(item.id)}
-                        className="w-8 h-8 rounded-lg text-red-400 hover:bg-red-400/10"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {loading ? (
+        <div className="py-12 text-center text-white/60 text-sm flex items-center justify-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin" /> Loading coupons…
         </div>
-      </Card>
+      ) : items.length === 0 ? (
+        <Card className="bg-white/[0.03] border-white/10 text-center py-12">
+          <p className="text-sm text-white/70">No active promo codes in PostgreSQL yet.</p>
+          <p className="text-xs text-white/45 mt-1">Create a coupon to enable checkout discounts.</p>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {items.map((c) => (
+            <Card key={c.id} className="bg-white/[0.03] border-white/10 text-white rounded-2xl">
+              <CardHeader className="pb-3 flex flex-row items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <CardTitle className="font-mono text-base text-[#E4B169]">{c.code}</CardTitle>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(c.code);
+                        toast.success(`Copied ${c.code}`);
+                      }}
+                      aria-label={`Copy ${c.code}`}
+                      className="text-white/50 hover:text-white"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <p className="text-xs text-white/75 mt-0.5">{c.title}</p>
+                </div>
+                <Switch checked={c.isActive} onCheckedChange={() => void handleToggleActive(c)} />
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30 font-mono">
+                    {c.discountType === 'PERCENTAGE' ? (
+                      <><Percent className="w-3 h-3 mr-1" />{Number(c.discountValue)}% OFF</>
+                    ) : (
+                      <>₹{Number(c.discountValue).toLocaleString('en-IN')} OFF</>
+                    )}
+                  </Badge>
+                  {c.firstBookingOnly && (
+                    <Badge className="bg-sky-500/15 text-sky-300 border-sky-500/30">First Booking</Badge>
+                  )}
+                  <Badge className="bg-white/10 text-white/80">
+                    Used {c.usedCount}{c.usageLimit ? ` / ${c.usageLimit}` : ''}
+                  </Badge>
+                </div>
 
-      {/* Modal Form */}
-      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-md bg-[#0c1218] border border-[#C68B3C]/35 text-white rounded-3xl p-6">
+                <div className="text-white/60 space-y-1">
+                  <p>Min order: ₹{Number(c.minOrderInr || 0).toLocaleString('en-IN')} · Per user: {c.perUserLimit}</p>
+                  {c.maxDiscountInr ? <p>Max discount cap: ₹{Number(c.maxDiscountInr).toLocaleString('en-IN')}</p> : null}
+                  {c.validUntil && (
+                    <p className="inline-flex items-center gap-1">
+                      <Calendar className="w-3 h-3" /> Expires {c.validUntil.slice(0, 10)}
+                    </p>
+                  )}
+                  {Array.isArray(c.applicableCategoriesJson) && c.applicableCategoriesJson.length > 0 && (
+                    <p className="inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" /> {c.applicableCategoriesJson.join(', ')}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 pt-2 border-t border-white/10">
+                  <Button variant="outline" size="sm" onClick={() => openEdit(c)} className="h-8 text-xs border-white/15 bg-transparent text-white hover:bg-white/10 gap-1">
+                    <Edit className="w-3 h-3" /> Edit
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => void handleDelete(c)} className="h-8 text-xs text-rose-300 hover:bg-rose-500/15 gap-1">
+                    <Trash2 className="w-3 h-3" /> Delete
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="bg-[#101714] border-white/15 text-white max-w-lg rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-xl font-display font-bold text-white flex items-center gap-2">
-              <Tag className="w-5 h-5 text-[#E4B169]" />
-              <span>{editingItem?.id && items.some(i => i.id === editingItem.id) ? 'Edit Promo Voucher' : 'Create New Promo Code'}</span>
-            </DialogTitle>
+            <DialogTitle>{draft.id ? `Edit ${draft.code}` : 'Create Promo Coupon'}</DialogTitle>
           </DialogHeader>
-
-          {editingItem && (
-            <div className="space-y-4 py-3">
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Promo Code</label>
-                <Input
-                  value={editingItem.code}
-                  onChange={e => setEditingItem({ ...editingItem, code: e.target.value.toUpperCase() })}
-                  placeholder="e.g. SNOWKASHMIR"
-                  className="bg-white/5 border-white/10 text-white text-xs rounded-xl font-mono uppercase"
-                />
+                <label className="text-white/70 block mb-1">Code</label>
+                <Input required disabled={Boolean(draft.id)} value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase() })} placeholder="WINTER10" className="bg-white/5 border-white/15 font-mono uppercase" />
               </div>
-
               <div>
-                <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Campaign Name</label>
-                <Input
-                  value={editingItem.title}
-                  onChange={e => setEditingItem({ ...editingItem, title: e.target.value })}
-                  placeholder="e.g. Winter Ski Special"
-                  className="bg-white/5 border-white/10 text-white text-xs rounded-xl"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Discount Type</label>
-                  <select
-                    value={editingItem.discountType}
-                    onChange={e => setEditingItem({ ...editingItem, discountType: e.target.value as any })}
-                    className="w-full h-10 bg-white/5 border border-white/10 rounded-xl px-3 text-xs text-white"
-                  >
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FLAT">Flat Amount (₹)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">
-                    {editingItem.discountType === 'PERCENTAGE' ? 'Discount %' : 'Amount (₹)'}
-                  </label>
-                  <Input
-                    type="number"
-                    value={editingItem.discountValue}
-                    onChange={e => setEditingItem({ ...editingItem, discountValue: Number(e.target.value) })}
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Min Order Value (₹)</label>
-                  <Input
-                    type="number"
-                    value={editingItem.minOrderValue || 0}
-                    onChange={e => setEditingItem({ ...editingItem, minOrderValue: Number(e.target.value) })}
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Max Discount Cap (₹)</label>
-                  <Input
-                    type="number"
-                    value={editingItem.maxDiscount || 0}
-                    onChange={e => setEditingItem({ ...editingItem, maxDiscount: Number(e.target.value) })}
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Expiry Date</label>
-                  <Input
-                    type="date"
-                    value={editingItem.validUntil}
-                    onChange={e => setEditingItem({ ...editingItem, validUntil: e.target.value })}
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 mb-1.5 block">Usage Limit</label>
-                  <Input
-                    type="number"
-                    value={editingItem.usageLimit || 100}
-                    onChange={e => setEditingItem({ ...editingItem, usageLimit: Number(e.target.value) })}
-                    className="bg-white/5 border-white/10 text-white text-xs rounded-xl font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-xs text-white">Active for Redemptions</span>
-                <Switch
-                  checked={editingItem.isActive}
-                  onCheckedChange={checked => setEditingItem({ ...editingItem, isActive: checked })}
-                />
+                <label className="text-white/70 block mb-1">Title</label>
+                <Input required value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="Winter Escape Offer" className="bg-white/5 border-white/15" />
               </div>
             </div>
-          )}
-
-          <DialogFooter className="mt-4 gap-2">
-            <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="text-xs text-white/60">
-              Cancel
-            </Button>
-            <Button onClick={handleSaveModal} className="bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs uppercase px-5 rounded-xl">
-              Save Voucher
-            </Button>
-          </DialogFooter>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="text-white/70 block mb-1">Type</label>
+                <select value={draft.discountType} onChange={(e) => setDraft({ ...draft, discountType: e.target.value as 'PERCENTAGE' | 'FLAT' })} className="h-10 w-full rounded-md border border-white/15 bg-[#16201C] px-2 text-xs">
+                  <option value="PERCENTAGE">Percentage %</option>
+                  <option value="FLAT">Flat INR</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-white/70 block mb-1">Value</label>
+                <Input required type="number" min="1" step="0.01" value={draft.discountValue} onChange={(e) => setDraft({ ...draft, discountValue: e.target.value })} className="bg-white/5 border-white/15 font-mono" />
+              </div>
+              <div>
+                <label className="text-white/70 block mb-1">Max Cap (₹)</label>
+                <Input type="number" min="0" value={draft.maxDiscountInr} onChange={(e) => setDraft({ ...draft, maxDiscountInr: e.target.value })} className="bg-white/5 border-white/15 font-mono" />
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="text-white/70 block mb-1">Min Order (₹)</label>
+                <Input type="number" min="0" value={draft.minOrderInr} onChange={(e) => setDraft({ ...draft, minOrderInr: e.target.value })} className="bg-white/5 border-white/15 font-mono" />
+              </div>
+              <div>
+                <label className="text-white/70 block mb-1">Total Limit</label>
+                <Input type="number" min="1" value={draft.usageLimit} onChange={(e) => setDraft({ ...draft, usageLimit: e.target.value })} placeholder="Unlimited" className="bg-white/5 border-white/15 font-mono" />
+              </div>
+              <div>
+                <label className="text-white/70 block mb-1">Per User</label>
+                <Input type="number" min="1" value={draft.perUserLimit} onChange={(e) => setDraft({ ...draft, perUserLimit: e.target.value })} className="bg-white/5 border-white/15 font-mono" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 items-center">
+              <div>
+                <label className="text-white/70 block mb-1">Valid Until</label>
+                <Input type="date" value={draft.validUntil} onChange={(e) => setDraft({ ...draft, validUntil: e.target.value })} className="bg-white/5 border-white/15" />
+              </div>
+              <label className="flex items-center gap-2 pt-5 cursor-pointer">
+                <Switch checked={draft.firstBookingOnly} onCheckedChange={(v) => setDraft({ ...draft, firstBookingOnly: v })} />
+                <span>First booking only</span>
+              </label>
+            </div>
+            <div>
+              <span className="text-white/70 block mb-1.5">Restrict Categories (empty = all)</span>
+              <div className="flex flex-wrap gap-2">
+                {ALL_CATEGORIES.map((cat) => {
+                  const active = draft.applicableCategories.includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => toggleCategory(cat)}
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${active ? 'border-[#E4B169] bg-[#C68B3C]/20 text-[#E4B169]' : 'border-white/15 text-white/60'}`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} className="border-white/15 bg-transparent text-white">Cancel</Button>
+              <Button type="submit" disabled={saving} className="bg-[#C68B3C] text-[#101714] font-semibold">
+                {saving ? 'Saving…' : 'Save Coupon'}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>

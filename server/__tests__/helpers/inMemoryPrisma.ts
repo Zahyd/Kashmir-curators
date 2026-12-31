@@ -59,6 +59,9 @@ const DEFAULT_TIMESTAMPS = new Set([
   'wishlistItem',
   'inquiryQuote',
   'marketplaceEvent',
+  'coupon',
+  'cart',
+  'cartItem',
 ]);
 
 const CREATED_AT_ONLY = new Set([
@@ -77,6 +80,8 @@ const CREATED_AT_ONLY = new Set([
   'driverPayout',
   'wishlistItem',
   'marketplaceEvent',
+  'couponRedemption',
+  'invoice',
 ]);
 
 const MODEL_NAMES = [
@@ -150,6 +155,11 @@ const MODEL_NAMES = [
   'wishlistItem',
   'inquiryQuote',
   'marketplaceEvent',
+  'coupon',
+  'couponRedemption',
+  'cart',
+  'cartItem',
+  'invoice',
 ] as const;
 
 type ModelName = (typeof MODEL_NAMES)[number];
@@ -217,6 +227,14 @@ export function createInMemoryPrisma() {
         return db.cabDispatchOffer.filter((o) => o.cabId === row.id);
       case 'booking.user':
         return db.user.find((u) => u.id === row.userId) || null;
+      case 'cart.items':
+        return db.cartItem.filter((i) => i.cartId === row.id);
+      case 'cartItem.cart':
+        return db.cart.find((c) => c.id === row.cartId) || null;
+      case 'coupon.redemptions':
+        return db.couponRedemption.filter((r) => r.couponId === row.id);
+      case 'invoice.booking':
+        return row.bookingId ? db.booking.find((b) => b.id === row.bookingId) || null : null;
       case 'recoveryProposal.hold':
         return db.rateHold.find(h=>h.id===row.holdId) ?? null;
       case 'disruptionImpact.advisory':

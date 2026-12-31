@@ -112,14 +112,14 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
   admin: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
-    'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
+    'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
     'vendor_moderation', 'organizations', 'assign_leads', 'view_financials', 'sales_portal'
   ],
   director: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
-    'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
+    'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
     'vendor_moderation', 'organizations', 'assign_leads', 'view_financials', 'sales_portal'
   ],
@@ -138,7 +138,7 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
     'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons', 'content'
   ],
   finance: [
-    'dashboard', 'revenue', 'payments', 'coupons', 'reports', 'audit_logs'
+    'dashboard', 'revenue', 'payments', 'invoices', 'coupons', 'reports', 'audit_logs'
   ]
 };
 
@@ -147,14 +147,14 @@ export const ADMIN_SIDEBAR_ITEMS: Record<TeamRole, string[]> = {
   admin: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
-    'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
+    'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
     'vendor_moderation', 'organizations'
   ],
   director: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
-    'bookings', 'reservations', 'disruptions', 'payments', 'coupons',
+    'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
     'vendor_moderation', 'organizations'
   ],
@@ -162,7 +162,7 @@ export const ADMIN_SIDEBAR_ITEMS: Record<TeamRole, string[]> = {
   hospitality: [],
   sales: [],
   marketing: ['dashboard', 'page_builder', 'marketplace_collections', 'destinations', 'packages', 'itinerary_builder', 'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons'],
-  finance: ['dashboard', 'revenue', 'payments', 'coupons', 'reports', 'audit_logs'],
+  finance: ['dashboard', 'revenue', 'payments', 'invoices', 'coupons', 'reports', 'audit_logs'],
 };
 
 // Available sales agents for assignment
