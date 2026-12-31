@@ -222,6 +222,15 @@ export const getFxRates = async (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, max-age=300');
     return res.json(formatFxRows(rows));
   } catch (err: any) {
+    if (err?.code === 'P2021') {
+      console.error('[Phase3 getFxRates] Schema pending migration (FxRate missing)');
+      res.setHeader('Retry-After', '30');
+      return res.status(503).json({
+        error: 'Exchange rates are temporarily unavailable while database migrations are pending.',
+        code: 'SCHEMA_NOT_READY',
+        retryAfterSeconds: 30,
+      });
+    }
     console.error('[Phase3 getFxRates]', err?.message);
     return res.status(500).json({ error: 'Failed to load exchange rates.' });
   }

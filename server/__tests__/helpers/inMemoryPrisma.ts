@@ -918,6 +918,18 @@ export function createInMemoryPrisma() {
       record.status ??= 'PROPOSED';
       record.holdId ??= null;
       record.approvedAt ??= null;
+      record.approvedById ??= null;
+      record.supplierConfirmedAt ??= null;
+      record.supplierConfirmedById ??= null;
+      record.recoveredAt ??= null;
+      record.recoveredById ??= null;
+      record.recoveredReservationId ??= null;
+      record.expiredAt ??= null;
+      record.expiredReason ??= null;
+      record.originalPricePaise ??= null;
+      record.priceDeltaPaise ??= null;
+      record.auditHistory ??= [];
+      record.termsVersion ??= 1;
       record.slotStart ??= null;
     } else if (model === 'housekeepingTask') {
       record.taskType = record.taskType ?? 'TURNOVER';

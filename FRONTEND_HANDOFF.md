@@ -145,3 +145,11 @@ Wired strictly inside `src/` against `server/BACKEND_HANDOFF.md` (no `server/` f
   - Disposable PostgreSQL 18 (all 4 migrations incl. `20261230090000_supplier_continuity`): **32/32 passed**; isolated cluster stopped & cleaned up.
   - Playwright core portal E2E (`--workers=1 --update-snapshots=none`, `E2E_SKIP_BUILD=1`): **18/18 passed** (`marketplace-discovery` 2/2 with `holdId` propagated in `e2eServer.ts`, `vendor-partner-hub` 3/3, `hospitality-portal` 12/12, `agent-portal` 1/1).
   - Not run: remaining 10 untouched E2E specs and live Lighthouse audits.
+
+## Phase 4 — Pillar 1: Trip Continuity v2 (PR #16)
+- Upgraded `src/modules/continuity/TripContinuityCenter.tsx` across `mode="traveler" | "agent" | "supplier" | "admin"`:
+  - Fixed approval CTA condition (`PROPOSED` instead of stale `PENDING`).
+  - Added scoped paginated proposal inboxes (`GET /api/disruptions/my-proposals`, `/agent-proposals`, `/supplier-proposals`), status filter chips, original-vs-replacement comparison strip with server-computed `priceDeltaPaise`, verified advisory badge/source/IST timestamp, expandable sanitized audit timeline, `HoldCountdown`, and `recovery:updated` Socket.IO invalidation.
+  - Added role-scoped transition controls: **Approve & hold** (`PROPOSED`), **Confirm availability** (`APPROVED`, supplier/ops), **Complete recovery** (`SUPPLIER_CONFIRMED`, ops-only with pickup/drop drawer for `CAB`), and **Expire** (ops-only or expired supplier hold).
+- Mounted `<TripContinuityCenter mode="supplier" />` inside `src/pages/VendorPortal.tsx` (Disruptions tab) and `src/modules/hospitality/pages/HospitalityDashboard.tsx` (Inventory tab, gated by `canMutateOps`).
+- Extended `src/__tests__/platformModules.test.tsx` with traveler/supplier inbox and action-button assertions.

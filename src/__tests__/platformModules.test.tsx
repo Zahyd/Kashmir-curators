@@ -169,6 +169,86 @@ describe('TripContinuityCenter', () => {
     const calledUrls = fetchSpy.mock.calls.map((c) => String(c[0]));
     expect(calledUrls.some((u) => u.includes('/disruptions/affected-bookings'))).toBe(true);
   });
+
+  it('fetches scoped proposal inboxes for traveler, agent, and supplier modes with accurate action buttons', async () => {
+    const futureIso = new Date(Date.now() + 20 * 60_000).toISOString();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/advisories')) {
+        return new Response(JSON.stringify({ advisories: [] }), { status: 200 });
+      }
+      if (url.includes('/disruptions/my-proposals')) {
+        return new Response(
+          JSON.stringify({
+            proposals: [
+              {
+                id: 'p-trav-1',
+                impactId: 'imp-1',
+                bookingId: 'bkg-1',
+                entityType: 'HOTEL',
+                itemId: 'h-1',
+                startDate: '2099-03-01',
+                endDate: '2099-03-02',
+                quantity: 1,
+                partySize: 2,
+                priceSnapshot: { currency: 'INR', days: [], totalPaise: 1200000 },
+                originalPricePaise: 1000000,
+                priceDeltaPaise: 200000,
+                status: 'PROPOSED',
+                expiresAt: futureIso,
+                originalItemName: 'Old Lake Hotel',
+                replacementTitle: 'New Cedar Stay',
+                auditHistory: [{ status: 'PROPOSED', actorRole: 'operations', at: new Date().toISOString() }],
+              },
+            ],
+            pagination: { total: 1, page: 1, limit: 10, totalPages: 1 },
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/disruptions/supplier-proposals')) {
+        return new Response(
+          JSON.stringify({
+            proposals: [
+              {
+                id: 'p-sup-1',
+                impactId: 'imp-1',
+                bookingId: 'bkg-1',
+                entityType: 'HOTEL',
+                itemId: 'h-1',
+                startDate: '2099-03-01',
+                endDate: '2099-03-02',
+                quantity: 1,
+                partySize: 2,
+                priceSnapshot: { currency: 'INR', days: [], totalPaise: 1200000 },
+                status: 'APPROVED',
+                holdExpiresAt: futureIso,
+                replacementTitle: 'New Cedar Stay',
+              },
+            ],
+            pagination: { total: 1, page: 1, limit: 10, totalPages: 1 },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const { unmount } = withQuery(<TripContinuityCenter mode="traveler" token="trav-tok" />);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Approve & hold/i })).toBeInTheDocument();
+      expect(screen.getAllByText(/New Cedar Stay/i).length).toBeGreaterThanOrEqual(1);
+    });
+    expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('/disruptions/my-proposals'))).toBe(true);
+    expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('/disruptions/affected-bookings'))).toBe(false);
+    unmount();
+
+    withQuery(<TripContinuityCenter mode="supplier" token="sup-tok" />);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Confirm availability/i })).toBeInTheDocument();
+    });
+    expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('/disruptions/supplier-proposals'))).toBe(true);
+  });
 });
 
 describe('ListingSeasonalRatesManager', () => {

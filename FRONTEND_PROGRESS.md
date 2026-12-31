@@ -49,3 +49,11 @@ Wired strictly in `src/` against `server/BACKEND_HANDOFF.md` (`server/` untouche
     - `e2e/hospitality-portal.spec.ts`: **12/12**
     - `e2e/agent-portal.spec.ts`: **1/1** (scoped heading locators alongside `TripCostCalculator`)
   - Not run: remaining 10 E2E specs (not touched by Phase 2 inventory/continuity scope) and live Lighthouse audits.
+
+## Phase 4 — Pillar 1: Trip Continuity v2 (PR #16)
+- Additive migration `20270101030000_phase4_continuity_v2`: `Notification.dedupeKey` unique index (`kc_notification_dedupe_key`), `RecoveryProposal` supplier-confirmation/recovery/expiry/price-delta/audit columns, `kc_recovery_supplier_idx`, updated `kc_recovery_state`, `kc_recovery_guard()`, and `kc_recovery_hold_state()` fixing `SUPPLIER_CONFIRMED -> EXPIRED` unlock of `kc_recovery_one_winner`.
+- Added scoped paginated endpoints (`GET /api/disruptions/my-proposals`, `/agent-proposals`, `/supplier-proposals`) and transitions (`POST /:impactId/proposals/:proposalId/confirm`, `/complete`, `/expire`) with post-commit deduplicated `Notification` + scoped `recovery:updated` Socket.IO events.
+- Preserved unique `RateHold.bookingId` on recovery completion by converting replacement holds with `bookingId = undefined` and recording `RecoveryProposal.recoveredReservationId`.
+- Fixed `getFxRates` in `server/src/controllers/phase3Controller.ts` to return `503 SCHEMA_NOT_READY` on Prisma `P2021` while preserving `500` for unrelated errors.
+- Upgraded `TripContinuityCenter.tsx` across `/profile`, `/agent`, `/vendor`, `/hospitality`, and `/admin`.
+- Next PRs: **PR #17** (Pillar 2 — Unified Verified Reviews & Moderation) and **PR #18** (Pillar 3 — Support Tickets, Disputes & Reliability Appeals).
