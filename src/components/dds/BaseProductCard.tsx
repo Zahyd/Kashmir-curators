@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Heart, Scale, MapPin, Clock, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Heart, Scale, MapPin, Clock, ArrowUpRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import { ResilientImage } from './ResilientImage';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import { withTrip } from '@/lib/storefront';
 import type { MarketplaceProduct, PartnerContactCard } from '@/lib/marketplaceApi';
 import { PartnerContactStrip } from '@/components/marketplace/PartnerContactStrip';
@@ -47,6 +48,7 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
   const { formatPrice } = useCurrency();
   const location = useLocation();
   const { isInWishlist, toggleWishlist, isInCompare, toggleCompare, trackEvent } = useMarketplace();
+  const { addItem } = useCart();
   const [imgIdx, setImgIdx] = useState(0);
 
   const gallery = product.images && product.images.length > 0 ? product.images : product.image ? [product.image] : [];
@@ -358,6 +360,31 @@ export const BaseProductCard: React.FC<BaseProductCardProps> = ({
               className="h-10 px-3 rounded-lg border dds-hairline bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)] text-xs font-semibold text-[var(--dds-ink-primary)] dds-transition dds-focus-ring whitespace-nowrap"
             >
               Get Assistance
+            </button>
+          )}
+          {variant !== 'compact' && product.priceInr > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                void addItem({
+                  itemType: product.itemType,
+                  itemId: product.id,
+                  checkIn: trip.get('checkIn') || undefined,
+                  checkOut: trip.get('checkOut') || undefined,
+                  guests: Math.max(1, Number(trip.get('adults') || 2) + Number(trip.get('children') || 0)),
+                  preview: {
+                    title: product.title,
+                    location: product.destination,
+                    imageUrl: activeImg || null,
+                    unitPriceInr: product.priceInr,
+                  },
+                })
+              }
+              aria-label={`Add ${product.title} to trip cart`}
+              title="Add to trip cart"
+              className="h-10 w-10 shrink-0 rounded-lg border dds-hairline bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)] text-[var(--dds-brand-primary)] inline-flex items-center justify-center dds-transition dds-focus-ring"
+            >
+              <ShoppingBag className="w-4 h-4" aria-hidden="true" />
             </button>
           )}
         </div>

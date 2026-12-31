@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Package,
   Building,
@@ -16,6 +16,7 @@ import {
 import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { extractBookingDestination, formatInr, formatShortIstDate } from '../journeyEngine';
+import { commerceApi, type CancellationPreview } from '@/lib/commerceApi';
 import type { CustomerBooking } from '../types';
 import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
 
@@ -32,6 +33,7 @@ interface MyTripsWorkspaceProps {
   onShowSafetyCard: (bookingId?: string) => void;
   onOpenTripDetails: (booking: CustomerBooking) => void;
   onOpenDriverTracking: (booking: CustomerBooking) => void;
+  highlightedBookingId?: string | null;
 }
 
 export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
@@ -47,10 +49,43 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
   onShowSafetyCard,
   onOpenTripDetails,
   onOpenDriverTracking,
+  highlightedBookingId,
 }) => {
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [cancelModalBooking, setCancelModalBooking] = useState<CustomerBooking | null>(null);
+  const [cancelPreview, setCancelPreview] = useState<CancellationPreview | null>(null);
+  const [cancelPreviewLoading, setCancelPreviewLoading] = useState(false);
+
+  useEffect(() => {
+    if (!highlightedBookingId) return;
+    const node = document.getElementById(`booking-card-${highlightedBookingId}`);
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [highlightedBookingId, bookings.length]);
+
+  useEffect(() => {
+    if (!cancelModalBooking) {
+      setCancelPreview(null);
+      setCancelPreviewLoading(false);
+      return;
+    }
+    let active = true;
+    setCancelPreviewLoading(true);
+    commerceApi
+      .previewCancellation(cancelModalBooking.id)
+      .then((res) => {
+        if (active) setCancelPreview(res);
+      })
+      .catch(() => {
+        if (active) setCancelPreview(null);
+      })
+      .finally(() => {
+        if (active) setCancelPreviewLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [cancelModalBooking]);
 
   const filteredBookings = bookings.filter((b) => {
     if (filterStatus === 'ACTIVE' && !['confirmed', 'pending', 'pending_payment'].includes(b.status)) return false;
@@ -176,10 +211,14 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
             const destination = extractBookingDestination(booking);
             const statusText = booking.paymentUnderReview ? 'Payment under review' : booking.status;
 
+            const isHighlighted = Boolean(highlightedBookingId && booking.id === highlightedBookingId);
+
             return (
               <article
+                id={`booking-card-${booking.id}`}
                 key={booking.id}
                 className="tos-card overflow-hidden flex flex-col md:flex-row transition-colors hover:border-[var(--tos-border-strong)]"
+                style={isHighlighted ? { borderColor: 'var(--tos-gold)', boxShadow: '0 0 0 2px var(--tos-gold)' } : undefined}
               >
                 <div
                   className="md:w-44 p-5 flex flex-row md:flex-col items-center justify-between md:justify-center gap-3 border-b md:border-b-0 md:border-r shrink-0"
@@ -359,8 +398,25 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                 className="p-4 rounded-2xl leading-relaxed"
                 style={{ background: 'var(--tos-err-bg)', color: 'var(--tos-err-ink)' }}
               >
-                Cancel this booking? Your operator’s cancellation terms apply. Contact the operator about any refund.
+                {cancelPreviewLoading
+                  ? 'Checking applicable cancellation policy slab…'
+                  : cancelPreview
+                    ? `${cancelPreview.appliedSlab.label}: ${cancelPreview.refundPct}% refundable (${formatInr(cancelPreview.refundAmountInr)} refund, ${formatInr(cancelPreview.cancellationFeeInr)} fee).`
+                    : 'Cancel this booking? Your operator’s cancellation terms apply. Contact the operator about any refund.'}
               </p>
+
+              {cancelPreview && cancelPreview.slabs.length > 0 && (
+                <ul className="tos-card-soft p-3 space-y-1 text-xs">
+                  {cancelPreview.slabs.map((slab) => (
+                    <li key={slab.label} className="flex justify-between gap-2">
+                      <span style={{ color: 'var(--tos-ink-muted)' }}>{slab.label}</span>
+                      <span className="font-semibold tos-num" style={{ color: 'var(--tos-ink)' }}>
+                        {slab.refundPct}% refund
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               <div className="tos-card-soft p-4 space-y-1">
                 <p className="font-semibold" style={{ color: 'var(--tos-ink)' }}>

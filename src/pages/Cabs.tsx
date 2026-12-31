@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { 
   Car, MapPin, Calendar, Clock, Users, Plane, MapIcon, Navigation,
   Loader2, CheckCircle, CheckCircle2, Shield, AlertCircle, ArrowRight, ArrowLeftRight, Briefcase, Minus, Plus, Smartphone, Sparkles, Send, IndianRupee, Sliders,
-  MessageSquare, Star, User, Phone, Check, ShieldCheck, Map
+  MessageSquare, Star, User, Phone, Check, ShieldCheck, Map, ShoppingBag
 } from 'lucide-react';
 import { ResilientImage } from '@/components/dds/ResilientImage';
 import Navbar from '@/components/layout/Navbar';
@@ -24,6 +24,7 @@ import { useCabs } from '@/hooks/useCMSData';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCart } from '@/contexts/CartContext';
 import { cn } from '@/lib/utils';
 import { dateKey, localDay, todayInMarket } from '@/lib/storefront';
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
@@ -106,6 +107,7 @@ function formatVehicleType(raw?: string | null): string {
 export default function Cabs() {
   const navigate = useNavigate();
   const { isAuthenticated, user, token, refreshBookings } = useAuth();
+  const { addItem } = useCart();
   const queryClient = useQueryClient();
   const { data: dbCabs = [], isLoading: isLoadingCabs } = useCabs();
 
@@ -1775,17 +1777,47 @@ export default function Cabs() {
                                 <Sparkles className="w-3.5 h-3.5" />
                                 {estimatedFare && !returnDate ? `Est. ₹${estimatedFare.toLocaleString('en-IN')}` : 'Request fare'}
                               </span>
-                              <Button 
-                                size="sm"
-                                className={cn(
-                                  "h-10 rounded-xl font-bold text-[10px] uppercase tracking-wider px-4 transition-all duration-300",
-                                  selectedCab?.id === cab.id 
-                                    ? "bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 shadow-md " 
-                                    : "bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] hover:bg-slate-200 dark:hover:bg-white/10 border border-[var(--dds-border-strong)]"
+                              <div className="flex items-center gap-2">
+                                {Number(cab.basePrice) > 0 && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    aria-label={`Add ${cab.name} to trip cart`}
+                                    title="Add to trip cart"
+                                    className="h-10 w-10 p-0 rounded-xl border border-[var(--dds-border-strong)]"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      void addItem({
+                                        itemType: 'CAB',
+                                        itemId: cab.id,
+                                        guests: Math.max(1, Number(cab.capacity) || 4),
+                                        checkIn: bookingDate || undefined,
+                                        checkOut: returnDate || undefined,
+                                        preview: {
+                                          title: cab.name,
+                                          location: 'Kashmir Valley',
+                                          imageUrl: cab.image || null,
+                                          unitPriceInr: Number(cab.basePrice) || 0,
+                                        },
+                                      });
+                                    }}
+                                  >
+                                    <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+                                  </Button>
                                 )}
-                              >
-                                {selectedCab?.id === cab.id ? 'Selected' : 'Choose Vehicle'}
-                              </Button>
+                                <Button 
+                                  size="sm"
+                                  className={cn(
+                                    "h-10 rounded-xl font-bold text-[10px] uppercase tracking-wider px-4 transition-all duration-300",
+                                    selectedCab?.id === cab.id 
+                                      ? "bg-[#C68B3C] text-[#090F0D] hover:bg-amber-600 shadow-md " 
+                                      : "bg-[var(--dds-bg-subtle)] text-[var(--dds-ink-primary)] hover:bg-slate-200 dark:hover:bg-white/10 border border-[var(--dds-border-strong)]"
+                                  )}
+                                >
+                                  {selectedCab?.id === cab.id ? 'Selected' : 'Choose Vehicle'}
+                                </Button>
+                              </div>
                             </div>
 
                           </div>

@@ -34,6 +34,21 @@ vi.mock('@/contexts/CurrencyContext', () => ({
   }),
 }));
 
+vi.mock('@/contexts/CartContext', () => ({
+  useCart: () => ({
+    cart: null,
+    guestItems: [],
+    itemCount: 0,
+    isLoading: false,
+    isSyncing: false,
+    addItem: vi.fn().mockResolvedValue(true),
+    removeGuestItem: vi.fn(),
+    updateGuestQty: vi.fn(),
+    setCartSummary: vi.fn(),
+    refreshCart: vi.fn(),
+  }),
+}));
+
 vi.mock('@/components/planner/AiTripCuratorModal', () => ({
   default: () => null,
 }));

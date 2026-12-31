@@ -10,6 +10,8 @@ import {
   User,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { API_BASE_URL } from '@/lib/api';
+import { getPrimaryAuthToken } from '@/lib/authSession';
 import { formatIstTimestamp } from '../journeyEngine';
 import type { TravelerActivityItem, TravelerSessionItem } from '../types';
 
@@ -65,21 +67,35 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
   onLogout,
 }) => {
   const [revoking, setRevoking] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
-  const handleExportData = () => {
-    const payload = {
-      user: { id: user?.id, name: user?.name, email: user?.email, phone: user?.phone },
-      preferences: { notifyWhatsApp, notifySMS, notifyBiometrics, preferredPace, dietary },
-      exportedAt: new Date().toISOString(),
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kashmir-curators-profile-${user?.id?.slice(-4) || 'export'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    toast.success('Profile archive downloaded.');
+  const handleExportData = async () => {
+    const token = getPrimaryAuthToken();
+    setExporting(true);
+    try {
+      if (token) {
+        const res = await fetch(`${API_BASE_URL}/users/me/export`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `kashmir-curators-dpdp-export-${user?.id?.slice(-4) || 'me'}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          toast.success('Complete DPDP data archive downloaded.');
+          return;
+        }
+      }
+      toast.error('Unable to retrieve your full account archive right now.');
+    } catch {
+      toast.error('Network error exporting your account data.');
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -318,9 +334,9 @@ export const AccountSettingsDesk: React.FC<AccountSettingsDeskProps> = ({
             <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>Download a JSON copy of your basic account info and preferences.</p>
           </div>
         </div>
-        <button type="button" onClick={handleExportData} className="tos-btn-secondary text-xs">
-          <Download className="w-4 h-4" aria-hidden="true" />
-          <span>Export JSON</span>
+        <button type="button" disabled={exporting} onClick={() => void handleExportData()} className="tos-btn-secondary text-xs">
+          {exporting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Download className="w-4 h-4" aria-hidden="true" />}
+          <span>{exporting ? 'Exporting…' : 'Export DPDP JSON'}</span>
         </button>
       </section>
     </div>

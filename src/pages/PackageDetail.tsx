@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { Star, Clock, MapPin, Check, X, ChevronLeft, ChevronRight, Calendar, Users, Building, Car, Loader2, ArrowLeft, ZoomIn, ShieldCheck } from 'lucide-react';
+import { Star, Clock, MapPin, Check, X, ChevronLeft, ChevronRight, Calendar, Users, Building, Car, Loader2, ArrowLeft, ZoomIn, ShieldCheck, ShoppingBag } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/layout/FloatingActions';
@@ -17,10 +17,12 @@ import { todayInMarket } from '@/lib/storefront';
 import ReviewSection from '@/components/reviews/ReviewSection';
 import SeoMeta from '@/components/SeoMeta';
 import { ItineraryTimeline, ContextualActionBar } from '@/components/dds';
+import { useCart } from '@/contexts/CartContext';
 
 export default function PackageDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { addItem } = useCart();
   const params = new URLSearchParams(window.location.search);
   const [draft,setDraft] = useState<TripDraft | null>(null);
   const { data: pkg, isLoading, isError: pkgError, refetch: refetchPkg } = usePackage(id || '');
@@ -457,6 +459,32 @@ export default function PackageDetail() {
                   'Request Custom Quote'
                 )}
               </Button>
+
+              {Number(pkg.price) > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full h-11 rounded-xl dds-hairline font-semibold text-xs sm:text-sm gap-2"
+                  onClick={() =>
+                    void addItem({
+                      itemType: 'PACKAGE',
+                      itemId: pkg.id,
+                      guests: Number(bookingData.travelers) || 2,
+                      checkIn: bookingData.date || undefined,
+                      preview: {
+                        title: pkg.name,
+                        location: pkg.destination,
+                        imageUrl: pkg.image || null,
+                        unitPriceInr: Number(pkg.price) || 0,
+                      },
+                    })
+                  }
+                >
+                  <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+                  <span>Add to Trip Cart</span>
+                </Button>
+              )}
 
               <p className="text-[11px] text-[var(--dds-ink-muted)] text-center">
                 Check the cancellation policy before paying a deposit.

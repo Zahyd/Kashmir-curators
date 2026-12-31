@@ -4,13 +4,14 @@ import {
   Star, MapPin, Search, Wifi, UtensilsCrossed, Dumbbell, Sparkles, 
   Calendar as CalendarIcon, Users, X, ArrowRight,
   Phone, MessageCircle, Eye, Waves, Mountain,
-  RefreshCw, SlidersHorizontal, Compass, Check, Heart, Map as MapIcon, LayoutGrid, Minus, Plus
+  RefreshCw, SlidersHorizontal, Compass, Check, Heart, Map as MapIcon, LayoutGrid, Minus, Plus, ShoppingBag
 } from 'lucide-react';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/layout/FloatingActions';
 import { ResilientImage, DateRangePicker, MapExplorer } from '@/components/dds';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -109,6 +110,7 @@ export default function Hotels() {
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [previewHotel, setPreviewHotel] = useState<CMSHotel | null>(null);
+  const { addItem } = useCart();
   const [bookingHotel, setBookingHotel] = useState<CMSHotel | null>(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const { isInWishlist, toggleWishlist } = useMarketplace();
@@ -1338,6 +1340,33 @@ export default function Hotels() {
             >
               Review reservation request
             </Button>
+            {bookingHotel && Number(bookingHotel.pricePerNight) > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-11 rounded-2xl dds-hairline font-semibold text-xs gap-2"
+                onClick={async () => {
+                  const ok = await addItem({
+                    itemType: 'HOTEL',
+                    itemId: bookingHotel.id,
+                    quantity: Math.max(1, bookingData.rooms),
+                    guests: Math.max(1, Number(bookingData.guests) || 2),
+                    checkIn: bookingData.checkIn || undefined,
+                    checkOut: bookingData.checkOut || undefined,
+                    preview: {
+                      title: bookingHotel.name,
+                      location: bookingHotel.location,
+                      imageUrl: bookingHotel.image || null,
+                      unitPriceInr: Number(bookingHotel.pricePerNight) || 0,
+                    },
+                  });
+                  if (ok) setBookingHotel(null);
+                }}
+              >
+                <ShoppingBag className="w-4 h-4" aria-hidden="true" />
+                <span>Add stay to Trip Cart</span>
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>

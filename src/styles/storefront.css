@@ -275,7 +275,7 @@ html:not(.dark) .kc {
   .kc-nav-tools {gap:2px}
   .kc-nav {gap:6px}
   .kc-nav-tools>div {display:none}
-  .kc-nav-tools>a:not(.kc-plan) {display:none}
+  .kc-nav-tools>a:not(.kc-plan,.kc-nav-cart-mobile) {display:none}
   .kc-floating .kc-nav {transform:none}
   .kc-mark {gap:6px}
   .kc-mark svg {width:34px}

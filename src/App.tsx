@@ -9,6 +9,7 @@ import { TeamAuthProvider } from "@/contexts/TeamAuthContext";
 import { LeadCaptureProvider } from "@/contexts/LeadCaptureContext";
 import { MarketplaceProvider } from "@/contexts/MarketplaceContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
+import { CartProvider } from "@/contexts/CartContext";
 import { ProductComparisonDrawer } from "@/components/marketplace/ProductComparisonDrawer";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import EmergencyBanner from "./components/layout/EmergencyBanner";
@@ -85,6 +86,7 @@ const App = () => {
                   <Toaster />
                   <Sonner />
                   <BrowserRouter>
+                    <CartProvider>
                     <EmergencyBanner />
                     <Suspense fallback={null}>
                       <LeadCaptureModal />
@@ -225,6 +227,7 @@ const App = () => {
                     <Suspense fallback={null}>
                       <ProductComparisonDrawer />
                     </Suspense>
+                    </CartProvider>
                   </BrowserRouter>
                   </DDSMotionProvider>
                 </TooltipProvider>

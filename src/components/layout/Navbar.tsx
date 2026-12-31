@@ -23,6 +23,7 @@ import {
   Loader2,
   ShieldCheck,
   Heart,
+  ShoppingBag,
   Search,
   MapPin,
   Navigation,
@@ -39,6 +40,7 @@ import { useLeadCapture } from '@/contexts/LeadCaptureContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useCurrency, SUPPORTED_CURRENCIES, CurrencyCode } from '@/contexts/CurrencyContext';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -135,6 +137,7 @@ export default function Navbar() {
   const { isDark, toggleTheme } = useTheme();
   const { currency, config, setCurrency } = useCurrency();
   const { wishlist } = useMarketplace();
+  const { itemCount: cartCount } = useCart();
   const [aiCuratorOpen, setAiCuratorOpen] = useState(false);
 
   const hospSession = getHospitalitySession();
@@ -368,7 +371,44 @@ export default function Navbar() {
               )}
             </Link>
 
+            <Link
+              to="/cart"
+              data-testid="navbar-cart-link"
+              aria-label={`Trip cart (${cartCount})`}
+              className={cn(
+                'h-full px-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold dds-focus-ring relative',
+                isHomeHero
+                  ? 'text-white/85 hover:bg-white/10'
+                  : 'text-[var(--dds-ink-secondary)] hover:bg-[var(--dds-bg-surface)]'
+              )}
+            >
+              <ShoppingBag size={20} aria-hidden="true" />
+              <span className="sr-only">Trip cart</span>
+              {cartCount > 0 && (
+                <span className="font-mono text-[10px] font-bold">{cartCount > 9 ? '9+' : cartCount}</span>
+              )}
+            </Link>
+
           </div>
+
+          <Link
+            to="/cart"
+            data-testid="navbar-cart-link-mobile"
+            aria-label={`Trip cart (${cartCount})`}
+            className={cn(
+              'kc-nav-cart-mobile sm:hidden w-11 h-11 inline-flex items-center justify-center relative shrink-0 rounded-full dds-focus-ring',
+              isHomeHero
+                ? 'text-white hover:bg-white/10'
+                : 'text-[var(--dds-ink-primary)] hover:bg-[var(--dds-bg-subtle)]'
+            )}
+          >
+            <ShoppingBag size={20} aria-hidden="true" />
+            {cartCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#C68B3C] text-[#101714] font-mono text-[9px] font-bold flex items-center justify-center">
+                {cartCount > 9 ? '9+' : cartCount}
+              </span>
+            )}
+          </Link>
 
 
           {/* Auth / RBAC Profile Menu (All E2E & unit test-ids preserved) */}
@@ -451,6 +491,19 @@ export default function Navbar() {
                       <Link to="/profile" className="flex items-center gap-2.5">
                         <Sparkles className="w-4 h-4 text-[var(--dds-accent-saffron-ink)]" />
                         <span className="text-xs font-medium">My Travel Hub</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild className="rounded-lg py-2 cursor-pointer">
+                      <Link to="/cart" className="flex items-center justify-between gap-2 w-full">
+                        <span className="inline-flex items-center gap-2.5">
+                          <ShoppingBag className="w-4 h-4 text-[var(--dds-brand-primary)]" />
+                          <span className="text-xs font-medium">Trip Cart</span>
+                        </span>
+                        {cartCount > 0 && (
+                          <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--dds-brand-primary-soft)] text-[var(--dds-brand-primary)]">
+                            {cartCount}
+                          </span>
+                        )}
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className="rounded-lg py-2 cursor-pointer">
@@ -601,7 +654,7 @@ export default function Navbar() {
           </Button>
 
           <div className="space-y-1">
-            {[...MARKETPLACE_LINKS, { href: '/planner', label: 'Curate Trip' }, { href: '/travel-status', label: 'Valley Road Radar' }].map(
+            {[...MARKETPLACE_LINKS, { href: '/cart', label: cartCount > 0 ? `Trip Cart (${cartCount})` : 'Trip Cart' }, { href: '/wishlist', label: 'Saved Wishlist' }, { href: '/planner', label: 'Curate Trip' }, { href: '/travel-status', label: 'Valley Road Radar' }].map(
               (link) => (
                 <Link
                   key={link.href}
@@ -740,6 +793,15 @@ export default function Navbar() {
                 <span>{item.label}</span>
               </CommandItem>
             ))}
+            <CommandItem
+              onSelect={() => {
+                setCmdOpen(false);
+                navigate('/cart');
+              }}
+            >
+              <ShoppingBag className="w-4 h-4 mr-2 text-[var(--dds-brand-primary)]" />
+              <span>Trip Cart{cartCount > 0 ? ` (${cartCount})` : ''}</span>
+            </CommandItem>
             <CommandItem
               onSelect={() => {
                 setCmdOpen(false);

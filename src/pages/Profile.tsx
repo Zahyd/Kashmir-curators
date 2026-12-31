@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import { API_BASE_URL } from '@/lib/api';
 import TripSafetyCardModal from '@/components/common/TripSafetyCardModal';
 import { ProfileSidebar } from '@/modules/customer-profile/components/ProfileSidebar';
@@ -107,6 +108,7 @@ export default function Profile() {
     updateInquiry,
   } = useAuth();
   const { wishlist } = useMarketplace();
+  const { itemCount: cartCount } = useCart();
   const isOffline = !useOnlineStatus();
 
   const activeTab = resolveProfileTab(searchParams.get('tab'));
@@ -516,6 +518,7 @@ export default function Profile() {
             tripsCount={journey.activeBookings.length}
             quotesCount={journey.actionableQuoteCount}
             savedCount={wishlist.length}
+            cartCount={cartCount}
             documentsCount={uploadedDocs.length}
             unreadNotifications={unreadNotifications}
             onLogout={handleLogout}
@@ -538,6 +541,7 @@ export default function Profile() {
                 advisoriesError={advisoriesQuery.isError}
                 notifications={notifications}
                 recommendations={recommendationsQuery.data?.recommendations || []}
+                cartCount={cartCount}
                 isOffline={isOffline}
                 onNavigateTab={setActiveTab}
                 onOpenTripDetails={setSelectedTripBooking}
@@ -561,6 +565,7 @@ export default function Profile() {
                 onShowSafetyCard={(id) => setSafetyCardToken(id || journey.primaryBooking?.id || '')}
                 onOpenTripDetails={setSelectedTripBooking}
                 onOpenDriverTracking={setTrackingBooking}
+                highlightedBookingId={searchParams.get('booking')}
               />
             )}
 
@@ -842,7 +847,7 @@ export default function Profile() {
                 )}
               </div>
               <p className="text-xs" style={{ color: 'var(--tos-ink-muted)' }}>
-                Contact your operator for a formal GST tax invoice.
+                Formal GST tax invoices and credit notes can be issued and downloaded inside the Payments tab.
               </p>
             </div>
             <DialogFooter className="invoice-actions gap-2">

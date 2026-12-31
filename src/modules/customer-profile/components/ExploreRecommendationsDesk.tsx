@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, Compass, Heart, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Compass, Heart, ShieldCheck, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
+import { useCart } from '@/contexts/CartContext';
 import { formatInr } from '../journeyEngine';
 import type { TravelerRecommendation } from '../types';
 import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
@@ -25,6 +26,7 @@ export const ExploreRecommendationsDesk: React.FC<ExploreRecommendationsDeskProp
 }) => {
   const [filter, setFilter] = useState<'ALL' | 'PACKAGE' | 'HOTEL' | 'LISTING'>('ALL');
   const { isInWishlist, toggleWishlist } = useMarketplace();
+  const { addItem } = useCart();
 
   const visible = recommendations.filter((item) => filter === 'ALL' || item.itemType === filter);
 
@@ -162,9 +164,33 @@ export const ExploreRecommendationsDesk: React.FC<ExploreRecommendationsDeskProp
                         {item.priceUnitLabel}
                       </span>
                     </div>
-                    <Link to={item.detailHref} className="tos-btn-secondary text-xs min-h-[36px] px-3.5">
-                      View
-                    </Link>
+                    <div className="flex items-center gap-1.5">
+                      {item.priceInr > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void addItem({
+                              itemType: item.itemType,
+                              itemId: item.id,
+                              preview: {
+                                title: item.title,
+                                location: item.destination,
+                                imageUrl: item.image || null,
+                                unitPriceInr: item.priceInr,
+                              },
+                            })
+                          }
+                          aria-label={`Add ${item.title} to trip cart`}
+                          title="Add to trip cart"
+                          className="tos-btn-primary text-xs min-h-[36px] w-9 px-0 inline-flex items-center justify-center"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      )}
+                      <Link to={item.detailHref} className="tos-btn-secondary text-xs min-h-[36px] px-3.5">
+                        View
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </article>

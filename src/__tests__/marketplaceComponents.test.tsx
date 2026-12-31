@@ -24,6 +24,21 @@ vi.mock('@/contexts/CurrencyContext', () => ({
   }),
 }));
 
+vi.mock('@/contexts/CartContext', () => ({
+  useCart: () => ({
+    cart: null,
+    guestItems: [],
+    itemCount: 0,
+    isLoading: false,
+    isSyncing: false,
+    addItem: vi.fn().mockResolvedValue(true),
+    removeGuestItem: vi.fn(),
+    updateGuestQty: vi.fn(),
+    setCartSummary: vi.fn(),
+    refreshCart: vi.fn(),
+  }),
+}));
+
 function LocationEcho() {
   const loc = useLocation();
   return <div data-testid="location-echo">{`${loc.pathname}${loc.search}`}</div>;
