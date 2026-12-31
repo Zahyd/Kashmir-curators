@@ -2,6 +2,12 @@ import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { conflictBody } from '../lib/inventoryPolicy';
 import { invalidateRouteCache } from '../lib/cache';
+import {
+  getPublishedReviewsForEntity,
+  invalidateReviewCaches,
+  ReviewHttpError,
+  submitVerifiedReview,
+} from '../services/reviewService';
 import { canAccessTenantRecord, DEFAULT_TENANT_ID, isPlatformPrivilegedUser, resolveWriteTenantId, withTenantScope } from '../lib/tenant';
 
 const ALLOWED_VISIBILITY_SCOPES = ['PRIVATE_TENANT', 'STOREFRONT_ONLY', 'MARKETPLACE_SHARED'] as const;
@@ -157,8 +163,8 @@ export const createPackage = async (req: any, res: Response) => {
       duration: String(duration),
       price: Number(price),
       originalPrice: Number(originalPrice || price),
-      rating: Number(reviewCount || 0) > 0 && rating !== undefined ? Number(rating) : 0,
-      reviewCount: Number(reviewCount || 0),
+      rating: 0,
+      reviewCount: 0,
       category: category ? String(category) : 'Holiday Packages',
       image: imageUrl || '',
       highlights: JSON.stringify(Array.isArray(highlights) ? highlights : []),
@@ -209,8 +215,6 @@ export const updatePackage = async (req: any, res: Response) => {
     if (req.body.duration !== undefined) updateData.duration = String(req.body.duration);
     if (req.body.price !== undefined) updateData.price = Number(req.body.price);
     if (req.body.originalPrice !== undefined) updateData.originalPrice = Number(req.body.originalPrice);
-    if (req.body.rating !== undefined) updateData.rating = Number(req.body.rating);
-    if (req.body.reviewCount !== undefined) updateData.reviewCount = Number(req.body.reviewCount);
     if (req.body.imageUrl !== undefined) updateData.image = req.body.imageUrl || '';
     if (req.body.highlights !== undefined) updateData.highlights = JSON.stringify(Array.isArray(req.body.highlights) ? req.body.highlights : []);
     if (req.body.inclusions !== undefined) updateData.inclusions = JSON.stringify(Array.isArray(req.body.inclusions) ? req.body.inclusions : []);
@@ -292,11 +296,8 @@ export const deletePackage = async (req: any, res: Response) => {
 export const getPackageReviews = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const reviews = await prisma.packageReview.findMany({
-      where: { packageId: String(id) },
-      orderBy: { date: 'desc' }
-    });
-    res.json(reviews);
+    const summary = await getPublishedReviewsForEntity('PACKAGE', String(id), 100);
+    res.json(summary);
   } catch (error: any) {
     console.error('Reviews fetch error:', error.message);
     res.status(500).json({ error: 'Failed to fetch reviews' });
@@ -306,70 +307,23 @@ export const getPackageReviews = async (req: Request, res: Response) => {
 export const createPackageReview = async (req: any, res: Response) => {
   try {
     const { id } = req.params;
-    const { userName, userAvatar, rating, text, tripType } = req.body;
-    const userId = req.user?.id || null;
-
-    let isVerified = false;
-    let bookingId: string | null = null;
-    if (userId) {
-      const packageObj = await prisma.package.findUnique({ where: { id: String(id) } });
-      if (packageObj) {
-        const completedBooking = await prisma.booking.findFirst({
-          where: {
-            userId,
-            itemName: packageObj.name,
-            status: 'confirmed',
-          },
-          select: { id: true },
-        });
-        if (completedBooking) {
-          isVerified = true;
-          bookingId = completedBooking.id;
-        }
-      }
+    if (!req.user?.id) {
+      return res.status(401).json({ error: 'Authentication required to submit a review.' });
     }
-
-    const review = await prisma.packageReview.create({
-      data: {
-        packageId: String(id),
-        userId,
-        bookingId,
-        verifiedBooking: isVerified,
-        userName: String(userName || req.user?.name || 'Verified Traveler'),
-        userAvatar: userAvatar || '',
-        rating: Math.min(5, Math.max(1, Number(rating) || 5)),
-        text: String(text),
-        tripType: tripType || 'Leisure',
-        isVerified,
-      },
+    const result = await submitVerifiedReview(req.user, {
+      entityType: 'PACKAGE',
+      itemId: String(id),
+      bookingId: req.body?.bookingId ? String(req.body.bookingId) : undefined,
+      rating: Number(req.body?.rating),
+      comment: req.body?.comment ?? req.body?.text ?? '',
+      tripType: req.body?.tripType ? String(req.body.tripType) : undefined,
     });
-
-    const verifiedReviews = await prisma.packageReview.findMany({
-      where: { packageId: String(id), isVerified: true },
-    });
-    const avgRating =
-      verifiedReviews.length > 0
-        ? Number((verifiedReviews.reduce((sum, r) => sum + r.rating, 0) / verifiedReviews.length).toFixed(1))
-        : 0;
-
-    await prisma.package.update({
-      where: { id: String(id) },
-      data: {
-        rating: avgRating,
-        reviewCount: verifiedReviews.length,
-      },
-    });
-
-    if (req.io) {
-      req.io.to('admin-room').emit('new-system-event', {
-        type: 'CREATE',
-        message: `New review for package. Verified: ${isVerified}`,
-        booking: { ...review, entityType: 'review' }
-      });
-    }
-
-    res.status(201).json(review);
+    invalidateReviewCaches();
+    res.status(201).json(result);
   } catch (error: any) {
+    if (error instanceof ReviewHttpError) {
+      return res.status(error.status).json({ error: error.message, code: error.code });
+    }
     console.error('Review creation error:', error.message);
     res.status(500).json({ error: 'Failed to submit review' });
   }

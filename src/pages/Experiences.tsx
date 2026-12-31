@@ -14,6 +14,7 @@ import {
 } from '@/components/dds';
 import { useMarketplaceCatalog } from '@/hooks/useMarketplaceHome';
 import { useCart } from '@/contexts/CartContext';
+import ReviewSection from '@/components/reviews/ReviewSection';
 import type { MarketplaceProduct } from '@/lib/marketplaceApi';
 import { cn } from '@/lib/utils';
 
@@ -93,6 +94,14 @@ export default function Experiences() {
               )}
             </div>
             <TripRequestWizard open={wizardOpen} onOpenChange={setWizardOpen} prefillProduct={item}/>
+          </div>
+          <div className="col-span-full mt-8">
+            <ReviewSection
+              entityType="VENDOR_LISTING"
+              itemId={item.id}
+              itemName={item.title}
+              variant="light"
+            />
           </div>
         </> : isError ? <ErrorRecoveryBanner onRetry={() => refetch()}/> : <div>This listing is unavailable for your selection. <Link to="/explore" className="kc-link">Back to search</Link></div>}
       </section>

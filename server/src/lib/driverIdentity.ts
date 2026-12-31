@@ -95,7 +95,7 @@ export async function resolveOrProvisionDriverForPortalKey(
         approvalStatus: 'APPROVED',
         reviewedBy: keyRecord.createdByName || 'PORTAL_KEY_ISSUED',
         reviewedAt: new Date(),
-        rating: 4.9,
+        rating: 0,
         tripsCompleted: 0,
         earnings: 0,
         availableBalance: 0,

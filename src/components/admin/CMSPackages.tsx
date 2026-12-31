@@ -95,8 +95,8 @@ const defaultPackage: Omit<Package, 'id'> = {
   highlights: [],
   inclusions: [],
   exclusions: [],
-  rating: 4.8,
-  reviewCount: 12,
+  rating: 0,
+  reviewCount: 0,
   isFeatured: false,
   isActive: true,
 };

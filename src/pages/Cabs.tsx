@@ -6,6 +6,7 @@ import {
   MessageSquare, Star, User, Phone, Check, ShieldCheck, Map, ShoppingBag
 } from 'lucide-react';
 import { ResilientImage } from '@/components/dds/ResilientImage';
+import ReviewSection from '@/components/reviews/ReviewSection';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/layout/FloatingActions';
@@ -2407,6 +2408,25 @@ export default function Cabs() {
                   <Loader2 className="w-8 h-8 mx-auto text-[var(--dds-accent-saffron-ink)] animate-spin mb-3" />
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-white">Locating chauffeur close to you...</p>
                 </Card>
+              )}
+
+              {selectedCab?.id && (
+                <ReviewSection
+                  entityType="CAB"
+                  itemId={selectedCab.id}
+                  itemName={selectedCab.name}
+                  variant="light"
+                  className="p-5 sm:p-6"
+                />
+              )}
+              {allocatedDriver?.driverProfileId && (
+                <ReviewSection
+                  entityType="DRIVER"
+                  itemId={allocatedDriver.driverProfileId}
+                  itemName={allocatedDriver.driverName || 'Assigned Chauffeur'}
+                  variant="light"
+                  className="p-5 sm:p-6"
+                />
               )}
 
             </div>

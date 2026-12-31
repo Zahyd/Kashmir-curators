@@ -2252,8 +2252,8 @@ export default function CMSCabs() {
                         <span className="font-bold text-emerald-400">Active</span>
                       </div>
                       <div className="flex items-center justify-between p-3 bg-black/40 rounded-xl">
-                        <span className="text-white/40">Driver Rating min</span>
-                        <span className="font-bold text-kashmir-gold">4.7 ★</span>
+                        <span className="text-white/40">Driver filter</span>
+                        <span className="font-bold text-kashmir-gold">Verified only</span>
                       </div>
                     </div>
                   </div>

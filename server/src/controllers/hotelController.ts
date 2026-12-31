@@ -151,8 +151,8 @@ export const createHotel = async (req: any, res: Response) => {
       roomTypes: JSON.stringify(
         Array.isArray(roomTypes) ? roomTypes : typeof roomTypes === 'string' ? safeParse(roomTypes) : []
       ),
-      rating: Number(rating ?? 4.5),
-      reviewCount: Number(reviewCount ?? 0),
+      rating: 0,
+      reviewCount: 0,
       isActive: isActive !== undefined ? Boolean(isActive) : true,
       contactName: contactName ? String(contactName) : null,
       contactEmail: contactEmail ? String(contactEmail) : null,
@@ -235,8 +235,6 @@ export const updateHotel = async (req: any, res: Response) => {
         Array.isArray(req.body.roomTypes) ? req.body.roomTypes : safeParse(req.body.roomTypes)
       );
     }
-    if (req.body.rating !== undefined) updateData.rating = Number(req.body.rating);
-    if (req.body.reviewCount !== undefined) updateData.reviewCount = Number(req.body.reviewCount);
     if (req.body.isActive !== undefined) updateData.isActive = Boolean(req.body.isActive);
     if (req.body.contactName !== undefined) updateData.contactName = req.body.contactName ? String(req.body.contactName) : null;
     if (req.body.contactEmail !== undefined) updateData.contactEmail = req.body.contactEmail ? String(req.body.contactEmail) : null;
@@ -1684,26 +1682,30 @@ export const createHotelReview = async (req: any, res: Response) => {
       return res.status(403).json({ error: 'Forbidden: Cross-tenant or out-of-scope review creation denied' });
     }
 
-    const numericRating = Number(rating || 5);
+    const numericRating = Math.round(Number(rating));
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({ error: 'Rating must be an integer between 1 and 5.' });
+    }
+    const cleanComment = String(comment || '').replace(/<[^>]*>/g, '').trim().slice(0, 2000);
     const review = await prisma.hotelReview.create({
       data: {
         hotelId: cleanHotelId,
+        organizationId: hotel.organizationId,
         guestName: String(guestName).trim(),
         rating: numericRating,
-        comment: comment || '',
+        comment: cleanComment,
         sentiment: numericRating >= 4 ? 'POSITIVE' : numericRating <= 2 ? 'NEGATIVE' : 'NEUTRAL',
-      },
-    });
-
-    const reviews = await prisma.hotelReview.findMany({ where: { hotelId: cleanHotelId } });
-    const count = reviews.length;
-    const avgRating = count > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : numericRating;
-
-    await prisma.hotel.update({
-      where: { id: cleanHotelId },
-      data: {
-        rating: parseFloat(avgRating.toFixed(1)),
-        reviewCount: count,
+        verifiedBooking: false,
+        moderationStatus: 'PENDING',
+        moderationHistory: [
+          {
+            status: 'PENDING',
+            actorId: String(req.user?.id || 'staff'),
+            actorRole: String(req.user?.role || 'operations'),
+            at: new Date().toISOString(),
+            note: 'Logged via operations desk; requires independent verification before publication.',
+          },
+        ],
       },
     });
 

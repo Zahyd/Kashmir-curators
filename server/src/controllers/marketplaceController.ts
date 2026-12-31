@@ -375,9 +375,7 @@ export function formatMarketplaceCab(cab: any) {
     originalPriceInr: Number(cab.basePrice || 0),
     priceUnitLabel: 'base fare',
     taxRatePct: 0,
-    rating: null,
-    reviewCount: 0,
-    isNewListing: true,
+    ...resolveRatingState(cab.rating, cab.reviewCount),
     highlights: features.slice(0, 4),
     inclusions: features,
     cancellationPolicy: null,
@@ -622,7 +620,7 @@ export const getMarketplaceHome = async (req: any, res: Response) => {
     const [vendors,reviews] = await Promise.all([
       houseboatVendors(stayListings),
       packages.length ? prisma.packageReview.findMany({
-        where:{packageId:{in:packages.map(pkg => pkg.id)},isVerified:true,verifiedBooking:true},
+        where:{packageId:{in:packages.map(pkg => pkg.id)},isVerified:true,verifiedBooking:true,moderationStatus:'PUBLISHED'},
         select:{id:true,packageId:true,userName:true,text:true,rating:true,date:true},
         orderBy:{date:'desc'},take:6,
       }) : [],
@@ -1172,18 +1170,86 @@ export const getOperatorStorefront = async (req: Request, res: Response) => {
     ]);
 
     const pkgIds = packages.map((p) => p.id);
-    const reviews = pkgIds.length
-      ? await prisma.packageReview.findMany({
-          where: { packageId: { in: pkgIds }, isVerified: true,verifiedBooking:true },
-          select:{id:true,packageId:true,userName:true,text:true,rating:true,date:true,verifiedBooking:true,isVerified:true},
-          orderBy: { date: 'desc' },
-          take: 20,
-        })
-      : [];
+    const hotelIds = hotels.map((h) => h.id);
+    const cabIds = cabs.map((c) => c.id);
+    const listingIds = listings.map((l) => l.id);
+    const [pkgReviews, hotelReviews, cabReviews, listingReviews] = await Promise.all([
+      pkgIds.length
+        ? prisma.packageReview.findMany({
+            where: { packageId: { in: pkgIds }, isVerified: true, verifiedBooking: true, moderationStatus: 'PUBLISHED' },
+            select: { id: true, packageId: true, userName: true, text: true, rating: true, date: true, verifiedBooking: true, isVerified: true },
+            orderBy: { date: 'desc' },
+            take: 20,
+          })
+        : [],
+      hotelIds.length
+        ? prisma.hotelReview.findMany({
+            where: { hotelId: { in: hotelIds }, verifiedBooking: true, moderationStatus: 'PUBLISHED' },
+            select: { id: true, hotelId: true, guestName: true, comment: true, rating: true, createdAt: true, verifiedBooking: true },
+            orderBy: { createdAt: 'desc' },
+            take: 20,
+          })
+        : [],
+      cabIds.length
+        ? prisma.cabReview.findMany({
+            where: { cabId: { in: cabIds }, verifiedBooking: true, moderationStatus: 'PUBLISHED' },
+            select: { id: true, cabId: true, userName: true, comment: true, rating: true, createdAt: true, verifiedBooking: true },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+          })
+        : [],
+      listingIds.length
+        ? prisma.vendorListingReview.findMany({
+            where: { vendorListingId: { in: listingIds }, verifiedBooking: true, moderationStatus: 'PUBLISHED' },
+            select: { id: true, vendorListingId: true, userName: true, comment: true, rating: true, createdAt: true, verifiedBooking: true },
+            orderBy: { createdAt: 'desc' },
+            take: 10,
+          })
+        : [],
+    ]);
+
+    const reviews = [
+      ...pkgReviews.map((r) => ({ ...r, entityType: 'PACKAGE' })),
+      ...hotelReviews.map((r) => ({
+        id: r.id,
+        entityType: 'HOTEL',
+        hotelId: r.hotelId,
+        userName: r.guestName,
+        text: r.comment,
+        rating: Number(r.rating),
+        date: r.createdAt,
+        verifiedBooking: r.verifiedBooking,
+        isVerified: true,
+      })),
+      ...cabReviews.map((r) => ({
+        id: r.id,
+        entityType: 'CAB',
+        cabId: r.cabId,
+        userName: r.userName,
+        text: r.comment,
+        rating: Number(r.rating),
+        date: r.createdAt,
+        verifiedBooking: r.verifiedBooking,
+        isVerified: true,
+      })),
+      ...listingReviews.map((r) => ({
+        id: r.id,
+        entityType: 'VENDOR_LISTING',
+        vendorListingId: r.vendorListingId,
+        userName: r.userName,
+        text: r.comment,
+        rating: Number(r.rating),
+        date: r.createdAt,
+        verifiedBooking: r.verifiedBooking,
+        isVerified: true,
+      })),
+    ]
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 25);
 
     const avgRating =
       reviews.length > 0
-        ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1))
+        ? Number((reviews.reduce((sum, r) => sum + Number(r.rating), 0) / reviews.length).toFixed(2))
         : null;
 
     return res.json({

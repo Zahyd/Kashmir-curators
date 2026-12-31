@@ -38,7 +38,7 @@ export const exportMyData = async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Account not found.' });
     }
 
-    const [bookings, inquiries, wishlist, hotelReviews, packageReviews] = await Promise.all([
+    const [bookings, inquiries, wishlist, hotelReviews, packageReviews, cabReviews, driverReviews, vendorListingReviews] = await Promise.all([
       prisma.booking.findMany({
         where: { userId },
         select: {
@@ -87,7 +87,7 @@ export const exportMyData = async (req: Request, res: Response) => {
         ? (prisma as any).hotelReview
             .findMany({
               where: { userId },
-              select: { id: true, hotelId: true, rating: true, comment: true, createdAt: true },
+              select: { id: true, hotelId: true, rating: true, comment: true, moderationStatus: true, createdAt: true },
             })
             .catch(() => [])
         : Promise.resolve([]),
@@ -95,7 +95,31 @@ export const exportMyData = async (req: Request, res: Response) => {
         ? (prisma as any).packageReview
             .findMany({
               where: { userId },
-              select: { id: true, packageId: true, rating: true, comment: true, createdAt: true },
+              select: { id: true, packageId: true, rating: true, text: true, moderationStatus: true, createdAt: true },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      (prisma as any).cabReview
+        ? (prisma as any).cabReview
+            .findMany({
+              where: { userId },
+              select: { id: true, cabId: true, rating: true, comment: true, moderationStatus: true, createdAt: true },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      (prisma as any).driverReview
+        ? (prisma as any).driverReview
+            .findMany({
+              where: { userId },
+              select: { id: true, driverProfileId: true, rating: true, comment: true, moderationStatus: true, createdAt: true },
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
+      (prisma as any).vendorListingReview
+        ? (prisma as any).vendorListingReview
+            .findMany({
+              where: { userId },
+              select: { id: true, vendorListingId: true, rating: true, comment: true, moderationStatus: true, createdAt: true },
             })
             .catch(() => [])
         : Promise.resolve([]),
@@ -118,6 +142,9 @@ export const exportMyData = async (req: Request, res: Response) => {
       reviews: {
         hotels: hotelReviews,
         packages: packageReviews,
+        cabs: cabReviews,
+        drivers: driverReviews,
+        experiences: vendorListingReviews,
       },
     });
   } catch (error: any) {

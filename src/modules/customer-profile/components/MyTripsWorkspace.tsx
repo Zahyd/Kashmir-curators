@@ -12,6 +12,7 @@ import {
   Search,
   ArrowRight,
   Compass,
+  Star,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -19,6 +20,7 @@ import { extractBookingDestination, formatInr, formatShortIstDate } from '../jou
 import { commerceApi, type CancellationPreview } from '@/lib/commerceApi';
 import type { CustomerBooking } from '../types';
 import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
+import RateExperienceDrawer from './RateExperienceDrawer';
 
 interface MyTripsWorkspaceProps {
   bookings: CustomerBooking[];
@@ -56,6 +58,8 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
   const [cancelModalBooking, setCancelModalBooking] = useState<CustomerBooking | null>(null);
   const [cancelPreview, setCancelPreview] = useState<CancellationPreview | null>(null);
   const [cancelPreviewLoading, setCancelPreviewLoading] = useState(false);
+  const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
+  const [reviewFocusBookingId, setReviewFocusBookingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!highlightedBookingId) return;
@@ -170,6 +174,17 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
               {tab.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              setReviewFocusBookingId(null);
+              setReviewDrawerOpen(true);
+            }}
+            className="ml-auto shrink-0 inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-full text-xs font-semibold border border-[#C99A54]/45 text-[#0B332B] hover:bg-[#C99A54]/15 transition-colors"
+          >
+            <Star className="w-3.5 h-3.5 text-[#C99A54]" aria-hidden="true" />
+            <span>Rate Experiences</span>
+          </button>
         </div>
       </section>
 
@@ -361,6 +376,20 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
                       </button>
                     )}
 
+                    {booking.status === 'completed' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviewFocusBookingId(booking.id);
+                          setReviewDrawerOpen(true);
+                        }}
+                        className="tos-btn-secondary text-xs min-h-[38px] px-3.5"
+                      >
+                        <Star className="w-3.5 h-3.5 text-[#C99A54]" aria-hidden="true" />
+                        <span>Rate Experience</span>
+                      </button>
+                    )}
+
                     {(booking.status === 'confirmed' || isPending) && (
                       <button
                         type="button"
@@ -462,6 +491,12 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
           </DialogContent>
         )}
       </Dialog>
+
+      <RateExperienceDrawer
+        open={reviewDrawerOpen}
+        onOpenChange={setReviewDrawerOpen}
+        focusBookingId={reviewFocusBookingId}
+      />
     </div>
   );
 };
