@@ -56,6 +56,7 @@ const SalesAuth = lazy(() => import("./pages/SalesAuth"));
 const SalesPortal = lazy(() => import("./pages/SalesPortal"));
 const PaymentRequest = lazy(() => import("./pages/PaymentRequest"));
 const PublicItinerary = lazy(() => import("./pages/PublicItinerary"));
+const CartPage = lazy(() => import("./pages/CartPage"));
 const About = lazy(() => import("./pages/About"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
@@ -98,6 +99,7 @@ const App = () => {
                         <Route path="/experiences" element={<Experiences />} />
                         <Route path="/operators/:slug" element={<OperatorStorefrontPage />} />
                         <Route path="/wishlist" element={<WishlistPage />} />
+                        <Route path="/cart" element={<CartPage />} />
                         <Route path="/packages" element={<Packages />} />
                         <Route path="/packages/:id" element={<PackageDetail />} />
                         <Route path="/hotels" element={<Hotels />} />

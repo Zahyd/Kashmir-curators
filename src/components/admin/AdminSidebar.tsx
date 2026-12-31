@@ -81,6 +81,7 @@ const allMenuItems: MenuItem[] = [
   { id: 'reports', label: 'Reports & Telemetry', icon: BarChart3, category: 'COMMERCE & CLIENTS' },
   { id: 'users', label: 'Client Directory', icon: Users, category: 'COMMERCE & CLIENTS' },
   { id: 'payments', label: 'Payment Protocols', icon: CreditCard, category: 'COMMERCE & CLIENTS' },
+  { id: 'invoices', label: 'GST Invoices & Credit Notes', icon: BarChart3, category: 'COMMERCE & CLIENTS' },
   { id: 'coupons', label: 'Coupons & Offers', icon: Tag, category: 'COMMERCE & CLIENTS' },
 
   // Atelier CMS & Inventory
