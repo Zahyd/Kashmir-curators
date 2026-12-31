@@ -67,6 +67,7 @@ const CMSItineraryBuilder = lazy(() => import('@/components/admin/CMSItineraryBu
 const CMSActivities = lazy(() => import('@/components/admin/CMSActivities'));
 const CMSCoupons = lazy(() => import('@/components/admin/CMSCoupons'));
 const CMSInvoices = lazy(() => import('@/components/admin/CMSInvoices'));
+const CMSSecurityMfa = lazy(() => import('@/components/admin/CMSSecurityMfa'));
 const CMSSeo = lazy(() => import('@/components/admin/CMSSeo'));
 const CMSReports = lazy(() => import('@/components/admin/CMSReports'));
 const CMSAuditLogs = lazy(() => import('@/components/admin/CMSAuditLogs'));
@@ -235,6 +236,7 @@ export default function Admin() {
       case 'activities': return <div className="animate-in fade-in duration-300"><CMSActivities /></div>;
       case 'coupons': return <div className="animate-in fade-in duration-300"><CMSCoupons /></div>;
       case 'invoices': return <div className="animate-in fade-in duration-300"><CMSInvoices /></div>;
+      case 'security_mfa': return <div className="animate-in fade-in duration-300"><CMSSecurityMfa /></div>;
       case 'seo': return <div className="animate-in fade-in duration-300"><CMSSeo /></div>;
       case 'reports': return <div className="animate-in fade-in duration-300"><CMSReports /></div>;
       case 'portal_keys': return <div className="animate-in fade-in duration-300"><CMSPortalKeys /></div>;

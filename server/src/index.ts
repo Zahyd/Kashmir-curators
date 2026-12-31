@@ -53,6 +53,7 @@ import organizationRoutes from './routes/organizationRoutes';
 import marketplaceRoutes from './routes/marketplaceRoutes';
 import inventoryRoutes from './routes/inventoryRoutes';
 import commerceRoutes from './routes/commerceRoutes';
+import phase3Routes from './routes/phase3Routes';
 import { startInventoryRealtime } from './lib/inventoryRealtime';
 import travelerRoutes from './routes/travelerRoutes';
 import { tenantMiddleware } from './middleware/tenantMiddleware';
@@ -389,6 +390,7 @@ app.use('/api/v1/inventory', inventoryRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/traveler', travelerRoutes);
 app.use('/api/commerce', commerceRoutes);
+app.use('/api/platform', phase3Routes);
 app.use('/', seoRoutes);
 
 const healthCheckHandler = (_req: express.Request, res: express.Response) => {
