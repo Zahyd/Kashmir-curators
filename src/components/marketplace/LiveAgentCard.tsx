@@ -25,6 +25,7 @@ export const LiveAgentCard: React.FC<LiveAgentCardProps> = ({
   onRequestQuote,
   className,
 }) => {
+  const { formatPrice } = useCurrency();
   const { trackEvent } = useMarketplace();
   const logoSrc = optimizeImageUrl(agent.branding?.logoUrl || agent.logo, 200, 85);
   const displayName = agent.branding?.agencyName || agent.name;
@@ -88,6 +89,16 @@ export const LiveAgentCard: React.FC<LiveAgentCardProps> = ({
           <span className="font-mono">{agent.counts.experiences} exp</span>
         </div>
 
+        {typeof agent.startingPackagePriceInr === 'number' && agent.startingPackagePriceInr > 0 && (
+          <p className="text-xs text-[var(--dds-ink-muted)]">
+            Packages from{' '}
+            <span className="font-mono font-bold text-[var(--dds-brand-primary)] tabular-nums">
+              {formatPrice(agent.startingPackagePriceInr)}
+            </span>{' '}
+            / person
+          </p>
+        )}
+
         <PartnerContactStrip
           orgId={agent.id}
           partnerName={displayName}
@@ -101,7 +112,7 @@ export const LiveAgentCard: React.FC<LiveAgentCardProps> = ({
           onClick={() => trackEvent('OPERATOR_VIEW', { organizationId: agent.id })}
           className="flex-1 h-9 px-3 rounded-lg bg-[var(--dds-brand-primary)] hover:bg-[var(--dds-brand-primary-hover)] text-[var(--dds-brand-on-primary)] text-xs font-semibold inline-flex items-center justify-center gap-1.5 dds-transition"
         >
-          <span>View Storefront</span>
+          <span>View Packages</span>
           <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
         {onRequestQuote && (
@@ -110,7 +121,7 @@ export const LiveAgentCard: React.FC<LiveAgentCardProps> = ({
             onClick={() => onRequestQuote(agent.slug, displayName)}
             className="h-9 px-3 rounded-lg border dds-hairline bg-[var(--dds-bg-surface)] hover:bg-[var(--dds-bg-subtle)] text-xs font-semibold text-[var(--dds-ink-primary)] dds-transition"
           >
-            Request Quote
+            Best Price
           </button>
         )}
       </div>

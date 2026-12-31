@@ -461,7 +461,7 @@ const ALLOWED_AGENCY_REVIEW_STATUSES = new Set([
 
 export const reviewApplication = async (req: AuthRequest, res: Response): Promise<any> => {
   const { id } = req.params;
-  const { status, adminRemarks, commissionPct = 10.0 } = req.body || {};
+  const { status, adminRemarks, commissionPct = 10.0, listOnMarketplace = true } = req.body || {};
   const normalizedStatus = String(status || '').trim().toUpperCase();
 
   if (!ALLOWED_AGENCY_REVIEW_STATUSES.has(normalizedStatus)) {
@@ -532,6 +532,7 @@ export const reviewApplication = async (req: AuthRequest, res: Response): Promis
                 email: application.email,
                 phone: application.phone,
                 city: application.location,
+                isMarketplaceVerified: Boolean(listOnMarketplace),
                 settings: JSON.stringify({
                   tourismLicenseNo: application.tourismLicenseNo,
                   gstin: application.gstin,
@@ -540,6 +541,13 @@ export const reviewApplication = async (req: AuthRequest, res: Response): Promis
               }
             });
             agencyOrgId = createdOrg.id;
+          }
+
+          if (agencyOrgId && listOnMarketplace !== undefined) {
+            await tx.organization.update({
+              where: { id: agencyOrgId },
+              data: { isMarketplaceVerified: Boolean(listOnMarketplace) }
+            }).catch(() => null);
           }
 
           await tx.user.update({
@@ -2139,5 +2147,246 @@ export const downgradeAgentPlan = async (req: AuthRequest, res: Response): Promi
   } catch (err) {
     console.error('downgradeAgentPlan error:', err);
     return res.status(500).json({ error: 'Failed to update subscription plan.' });
+  }
+};
+
+// ============================================================================
+// AGENT-OWNED STOREFRONT PACKAGES (scoped to workspace.org.id, admin moderated)
+// ============================================================================
+
+const ALLOWED_AGENT_PKG_SCOPES = new Set(['MARKETPLACE_SHARED', 'STOREFRONT_ONLY', 'PRIVATE_TENANT']);
+
+function parsePkgArrays(pkg: any) {
+  const safeArr = (val: any) => {
+    if (Array.isArray(val)) return val;
+    if (typeof val !== 'string' || !val.trim()) return [];
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+  return {
+    ...pkg,
+    highlights: safeArr(pkg.highlights),
+    inclusions: safeArr(pkg.inclusions),
+    exclusions: safeArr(pkg.exclusions),
+    itinerary: safeArr(pkg.itinerary),
+  };
+}
+
+function sanitizeAgentItinerary(raw: unknown): Array<{ day: number; title: string; description: string }> {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 30)
+    .map((entry: any, idx: number) => ({
+      day: Number.isFinite(Number(entry?.day)) && Number(entry.day) > 0 ? Math.round(Number(entry.day)) : idx + 1,
+      title: String(entry?.title || '').trim().slice(0, 160),
+      description: String(entry?.description || entry?.activities || '').trim().slice(0, 800),
+    }))
+    .filter((d) => d.title.length > 0);
+}
+
+/**
+ * GET /api/agents/packages
+ * List packages owned exclusively by the authenticated agent's organization.
+ */
+export const getAgentPackages = async (req: AuthRequest, res: Response): Promise<any> => {
+  try {
+    const workspace = await resolveAgentWorkspace(String(req.user?.id || ''), true);
+    if (!workspace || !workspace.org) return res.status(404).json({ error: 'Agency workspace unavailable' });
+
+    const rows = await prisma.package.findMany({
+      where: { organizationId: workspace.org.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    return res.json({
+      organizationSlug: workspace.org.slug,
+      isMarketplaceVerified: Boolean(workspace.org.isMarketplaceVerified),
+      packages: rows.map(parsePkgArrays),
+    });
+  } catch (err) {
+    console.error('getAgentPackages error:', err);
+    return res.status(500).json({ error: 'Failed to load agency packages.' });
+  }
+};
+
+/**
+ * POST /api/agents/packages
+ * Creates a public/storefront package strictly under the agent's organizationId.
+ * Always enters PENDING moderation so unverified pricing cannot go live unreviewed.
+ */
+export const createAgentPackage = async (req: AuthRequest, res: Response): Promise<any> => {
+  try {
+    const userId = String(req.user?.id || '');
+    const workspace = await resolveAgentWorkspace(userId, true);
+    if (!workspace || !workspace.org) return res.status(404).json({ error: 'Agency workspace unavailable' });
+
+    const body = req.body || {};
+    const name = String(body.name || '').trim();
+    const destination = String(body.destination || 'Kashmir').trim();
+    const duration = String(body.duration || '').trim();
+    const price = Number(body.price);
+    const originalPrice = body.originalPrice !== undefined && body.originalPrice !== '' ? Number(body.originalPrice) : price;
+    if (!name || !duration || !Number.isFinite(price) || price <= 0) {
+      return res.status(400).json({ error: 'Package name, duration, and positive retail price are required.' });
+    }
+
+    const reqScope = String(body.visibilityScope || 'MARKETPLACE_SHARED').toUpperCase();
+    const visibilityScope = ALLOWED_AGENT_PKG_SCOPES.has(reqScope) ? reqScope : 'MARKETPLACE_SHARED';
+    const cleanStringList = (val: unknown) =>
+      Array.isArray(val) ? val.map((v) => String(v || '').trim()).filter(Boolean).slice(0, 30) : [];
+
+    const created = await prisma.package.create({
+      data: {
+        name: name.slice(0, 160),
+        destination: destination.slice(0, 120),
+        duration: duration.slice(0, 60),
+        price: Math.round(price),
+        originalPrice: Number.isFinite(originalPrice) && originalPrice >= price ? Math.round(originalPrice) : Math.round(price),
+        rating: 0,
+        reviewCount: 0,
+        category: String(body.category || 'Holiday Packages').trim().slice(0, 80),
+        image: typeof body.image === 'string' && /^https?:\/\//i.test(body.image.trim()) ? body.image.trim().slice(0, 500) : '',
+        highlights: JSON.stringify(cleanStringList(body.highlights)),
+        inclusions: JSON.stringify(cleanStringList(body.inclusions)),
+        exclusions: JSON.stringify(cleanStringList(body.exclusions)),
+        itinerary: JSON.stringify(sanitizeAgentItinerary(body.itinerary)),
+        bestSeason: String(body.bestSeason || 'All Season').trim().slice(0, 80),
+        difficulty: String(body.difficulty || 'Easy').trim().slice(0, 40),
+        cancellationPolicy: body.cancellationPolicy ? String(body.cancellationPolicy).trim().slice(0, 300) : null,
+        taxRatePct: 5.0,
+        isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+        isFeatured: false,
+        organizationId: workspace.org.id,
+        visibilityScope,
+        // Never allow an agency to self-approve public listing visibility
+        moderationStatus: 'PENDING',
+      },
+    });
+
+    publishWorkspaceUpdate(req, userId, workspace.org.id, 'packages', { packageId: created.id });
+    return res.status(201).json(parsePkgArrays(created));
+  } catch (err) {
+    console.error('createAgentPackage error:', err);
+    return res.status(500).json({ error: 'Failed to create agency package.' });
+  }
+};
+
+/**
+ * PATCH /api/agents/packages/:id
+ * Updates a package strictly belonging to the agent's organizationId.
+ * Material edits (name, destination, duration, price, itinerary) return the listing to PENDING review.
+ */
+export const updateAgentPackage = async (req: AuthRequest, res: Response): Promise<any> => {
+  try {
+    const userId = String(req.user?.id || '');
+    const workspace = await resolveAgentWorkspace(userId, true);
+    if (!workspace || !workspace.org) return res.status(404).json({ error: 'Agency workspace unavailable' });
+
+    const existing = await prisma.package.findUnique({ where: { id: String(req.params.id) } });
+    if (!existing || existing.organizationId !== workspace.org.id) {
+      return res.status(404).json({ error: 'Package not found in your agency workspace.' });
+    }
+
+    const body = req.body || {};
+    const cleanStringList = (val: unknown) =>
+      Array.isArray(val) ? val.map((v) => String(v || '').trim()).filter(Boolean).slice(0, 30) : [];
+
+    const data: Record<string, any> = {};
+    let needsRemoderation = false;
+
+    if (body.name !== undefined) {
+      const v = String(body.name).trim().slice(0, 160);
+      if (!v) return res.status(400).json({ error: 'Package name cannot be empty.' });
+      data.name = v;
+      if (v !== existing.name) needsRemoderation = true;
+    }
+    if (body.destination !== undefined) {
+      const v = String(body.destination).trim().slice(0, 120);
+      data.destination = v || existing.destination;
+      if (data.destination !== existing.destination) needsRemoderation = true;
+    }
+    if (body.duration !== undefined) {
+      const v = String(body.duration).trim().slice(0, 60);
+      data.duration = v || existing.duration;
+      if (data.duration !== existing.duration) needsRemoderation = true;
+    }
+    if (body.price !== undefined) {
+      const price = Number(body.price);
+      if (!Number.isFinite(price) || price <= 0) {
+        return res.status(400).json({ error: 'Price must be positive.' });
+      }
+      data.price = Math.round(price);
+      if (data.price !== Number(existing.price)) needsRemoderation = true;
+    }
+    if (body.originalPrice !== undefined) {
+      const orig = Number(body.originalPrice);
+      const effPrice = data.price ?? Number(existing.price);
+      if (Number.isFinite(orig) && orig >= effPrice) data.originalPrice = Math.round(orig);
+    }
+    if (body.image !== undefined) {
+      data.image = typeof body.image === 'string' && /^https?:\/\//i.test(body.image.trim()) ? body.image.trim().slice(0, 500) : '';
+    }
+    if (body.highlights !== undefined) data.highlights = JSON.stringify(cleanStringList(body.highlights));
+    if (body.inclusions !== undefined) data.inclusions = JSON.stringify(cleanStringList(body.inclusions));
+    if (body.exclusions !== undefined) data.exclusions = JSON.stringify(cleanStringList(body.exclusions));
+    if (body.itinerary !== undefined) {
+      data.itinerary = JSON.stringify(sanitizeAgentItinerary(body.itinerary));
+      needsRemoderation = true;
+    }
+    if (body.bestSeason !== undefined) data.bestSeason = String(body.bestSeason).trim().slice(0, 80);
+    if (body.difficulty !== undefined) data.difficulty = String(body.difficulty).trim().slice(0, 40);
+    if (body.category !== undefined) data.category = String(body.category).trim().slice(0, 80);
+    if (body.cancellationPolicy !== undefined) {
+      data.cancellationPolicy = body.cancellationPolicy ? String(body.cancellationPolicy).trim().slice(0, 300) : null;
+    }
+    if (body.visibilityScope !== undefined) {
+      const sc = String(body.visibilityScope).toUpperCase();
+      if (!ALLOWED_AGENT_PKG_SCOPES.has(sc)) {
+        return res.status(400).json({ error: 'Invalid visibility scope.' });
+      }
+      data.visibilityScope = sc;
+      if (sc === 'MARKETPLACE_SHARED' && existing.visibilityScope !== 'MARKETPLACE_SHARED') {
+        needsRemoderation = true;
+      }
+    }
+    if (body.isActive !== undefined) data.isActive = Boolean(body.isActive);
+
+    if (needsRemoderation && existing.moderationStatus === 'VERIFIED') {
+      data.moderationStatus = 'PENDING';
+    }
+
+    const updated = await prisma.package.update({ where: { id: existing.id }, data });
+    publishWorkspaceUpdate(req, userId, workspace.org.id, 'packages', { packageId: updated.id });
+    return res.json(parsePkgArrays(updated));
+  } catch (err) {
+    console.error('updateAgentPackage error:', err);
+    return res.status(500).json({ error: 'Failed to update agency package.' });
+  }
+};
+
+/**
+ * DELETE /api/agents/packages/:id
+ * Deletes a package strictly owned by the agent's organizationId.
+ */
+export const deleteAgentPackage = async (req: AuthRequest, res: Response): Promise<any> => {
+  try {
+    const userId = String(req.user?.id || '');
+    const workspace = await resolveAgentWorkspace(userId, true);
+    if (!workspace || !workspace.org) return res.status(404).json({ error: 'Agency workspace unavailable' });
+
+    const existing = await prisma.package.findUnique({ where: { id: String(req.params.id) } });
+    if (!existing || existing.organizationId !== workspace.org.id) {
+      return res.status(404).json({ error: 'Package not found in your agency workspace.' });
+    }
+
+    await prisma.package.delete({ where: { id: existing.id } });
+    publishWorkspaceUpdate(req, userId, workspace.org.id, 'packages', { packageId: existing.id, deleted: true });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('deleteAgentPackage error:', err);
+    return res.status(500).json({ error: 'Failed to delete agency package.' });
   }
 };

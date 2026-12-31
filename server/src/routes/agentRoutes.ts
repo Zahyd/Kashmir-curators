@@ -30,9 +30,14 @@ import {
   verifyAgentDomain,
   getAgentCreditLedger,
   getPublicAgentVerification,
-  downgradeAgentPlan
+  downgradeAgentPlan,
+  getAgentPackages,
+  createAgentPackage,
+  updateAgentPackage,
+  deleteAgentPackage
 } from '../controllers/agentController';
 import { createCRMLead } from '../controllers/crmController';
+import { invalidateRouteCache } from '../lib/cache';
 import { authenticateToken, optionalAuthenticate } from '../middleware/authMiddleware';
 import { authorizeRoles, requireApprovedAgentOrStaff, requireApprovedAgentIfApplicable } from '../middleware/roleMiddleware';
 
@@ -96,6 +101,24 @@ router.post('/domain/verify', authenticateToken, ...agentWorkspaceGuard, verifyA
 
 router.get('/credit', authenticateToken, ...agentWorkspaceGuard, getAgentCreditLedger);
 router.post('/plan/downgrade', authenticateToken, ...agentWorkspaceGuard, downgradeAgentPlan);
+
+// Agent-owned public/storefront packages (enters PENDING admin moderation)
+router.get('/packages', authenticateToken, ...agentWorkspaceGuard, getAgentPackages);
+router.post('/packages', authenticateToken, ...agentWorkspaceGuard, (req, _res, next) => {
+  invalidateRouteCache('/packages');
+  invalidateRouteCache('/marketplace');
+  next();
+}, createAgentPackage);
+router.patch('/packages/:id', authenticateToken, ...agentWorkspaceGuard, (req, _res, next) => {
+  invalidateRouteCache('/packages');
+  invalidateRouteCache('/marketplace');
+  next();
+}, updateAgentPackage);
+router.delete('/packages/:id', authenticateToken, ...agentWorkspaceGuard, (req, _res, next) => {
+  invalidateRouteCache('/packages');
+  invalidateRouteCache('/marketplace');
+  next();
+}, deleteAgentPackage);
 
 // Admin Review & Oversight
 router.get('/applications', authenticateToken, authorizeRoles('admin', 'director', 'operations'), getApplications);
