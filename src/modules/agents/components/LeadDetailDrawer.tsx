@@ -8,7 +8,7 @@ import {
   Mail, 
   Clock, 
   Users, 
-  DollarSign, 
+  IndianRupee, 
   Send, 
   Plus, 
   CheckCircle2, 
@@ -598,7 +598,7 @@ export const LeadDetailDrawer: React.FC<LeadDetailDrawerProps> = ({
 
               <div className="p-3 rounded-xl bg-muted/30 border border-border/50">
                 <span className="text-[10px] uppercase font-bold text-muted-foreground flex items-center gap-1">
-                  <DollarSign className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> Budget Tier
+                  <IndianRupee className="w-3 h-3 text-emerald-700 dark:text-emerald-400" /> Budget Tier
                 </span>
                 <p className="text-xs font-bold text-foreground mt-1 truncate">{lead.budget || 'Premium'}</p>
               </div>

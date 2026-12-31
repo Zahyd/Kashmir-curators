@@ -78,7 +78,9 @@ export default function PaymentRequest() {
     const fetchPaymentDetails = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/payments/request/${paymentId}`);
+        const reqToken = new URLSearchParams(window.location.search).get('t') || '';
+        const query = reqToken ? `?t=${encodeURIComponent(reqToken)}` : '';
+        const response = await fetch(`${API_BASE_URL}/payments/request/${encodeURIComponent(paymentId || '')}${query}`);
         if (!response.ok) {
           const errData = await response.json();
           throw new Error(errData.error || 'Failed to fetch payment details');
@@ -139,13 +141,15 @@ export default function PaymentRequest() {
       order_id: paymentData.razorpayOrderId,
       handler: async function (response: RazorpayCheckoutResponse) {
         try {
-          const verifyRes = await fetch(`${API_BASE_URL}/payments/request/${paymentId}/verify`, {
+          const reqToken = new URLSearchParams(window.location.search).get('t') || '';
+          const verifyRes = await fetch(`${API_BASE_URL}/payments/request/${encodeURIComponent(paymentId || '')}/verify`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               razorpay_order_id: response?.razorpay_order_id || paymentData.razorpayOrderId,
               razorpay_payment_id: response?.razorpay_payment_id,
               razorpay_signature: response?.razorpay_signature,
+              ...(reqToken ? { token: reqToken } : {}),
             }),
           });
           if (!verifyRes.ok) {

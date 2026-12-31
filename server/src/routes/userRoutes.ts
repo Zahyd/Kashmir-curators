@@ -1,9 +1,21 @@
 import { Router } from 'express';
 import { getAllUsers, getUserStats, createTeamMember, deleteUser, updateUser } from '../controllers/userController';
+import { exportMyData } from '../controllers/dpdpController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { authorizeRoles } from '../middleware/roleMiddleware';
 
 const router = Router();
+
+/**
+ * @swagger
+ * /api/users/me/export:
+ *   get:
+ *     summary: Export the authenticated user's personal data (DPDP / GDPR)
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get('/me/export', authenticateToken, exportMyData);
 
 /**
  * @swagger

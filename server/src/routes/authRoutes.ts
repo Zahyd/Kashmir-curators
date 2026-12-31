@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { register, login, logout, getMe, getPortalAccess, issueSseTicketSession, teamLogin, teamSendOtp, teamVerifyOtp, updateProfile, googleLogin, googleRealtimeLogin, requestPasswordRecovery, completePasswordRecovery } from '../controllers/authController';
+import { deleteMyAccount } from '../controllers/dpdpController';
 import { authenticateToken } from '../middleware/authMiddleware';
 import { toNodeHandler } from 'better-auth/node';
 import { auth } from '../lib/auth';
@@ -110,6 +111,7 @@ router.post('/logout', authenticateToken, logout);
 router.get('/portal-access', authenticateToken, getPortalAccess);
 router.post('/sse-ticket', authenticateToken, issueSseTicketSession);
 router.put('/profile', authenticateToken, updateProfile);
+router.delete('/account', authenticateToken, deleteMyAccount);
 router.post('/team-login', teamLogin);
 router.post('/team-send-otp', teamSendOtp);
 router.post('/team-verify-otp', teamVerifyOtp);

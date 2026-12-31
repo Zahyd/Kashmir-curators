@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import type { Inquiry } from '@prisma/client';
 import crypto from 'crypto';
+import QRCode from 'qrcode';
 import prisma from '../lib/prisma';
 import { bookingAutomationService } from '../services/bookingAutomationService';
 import { notificationService } from '../services/notificationService';
@@ -15,6 +16,11 @@ import { conflictBody, inventoryConflict, InventoryForbiddenError } from '../lib
 import { recordProviderRefund } from '../services/marketplace/refunds';
 import { isRefundEntry } from '../lib/paymentLedger';
 import { storefrontUrl } from '../lib/storefrontUrl';
+import {
+  isExplicitPaymentTestMode,
+  signPaymentRequestToken,
+  verifyPaymentRequestToken,
+} from '../lib/paymentLinkToken';
 const Stripe = require('stripe');
 
 const stripe = process.env.STRIPE_SECRET_KEY
@@ -505,19 +511,23 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
     const customerName = inquiry.customerName || 'Valued Client';
     const cleanPhone = phone.replace(/[^0-9]/g, ''); // Ensure only digits for WhatsApp (e.g. 919999999999)
 
-    // 2. Generate unique payment reference
-    const paymentId = `TXN-KC-${inquiryId.substring(0, 6).toUpperCase()}-${Date.now().toString().slice(-6)}`;
-    const checkoutUrl = storefrontUrl(`/payment-request/${encodeURIComponent(paymentId)}`).href;
+    // 2. Generate high-entropy payment reference + signed expiring checkout token
+    const paymentId = `TXN-KC-${inquiryId.substring(0, 6).toUpperCase()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+    const paymentToken = signPaymentRequestToken(paymentId);
+    const checkoutUrl = storefrontUrl(
+      `/payment-request/${encodeURIComponent(paymentId)}?t=${encodeURIComponent(paymentToken)}`
+    ).href;
     
     // Create Razorpay Order
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     
-    let razorpayOrderId = 'MOCK_ORDER_' + Date.now();
+    let razorpayOrderId = '';
     if (!keyId || !keySecret) {
-      if (process.env.NODE_ENV === 'production') {
+      if (!isExplicitPaymentTestMode()) {
         return res.status(503).json({ error: 'Online payments are unavailable. Please contact the booking team.' });
       }
+      razorpayOrderId = `TEST_ORDER_${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
     } else {
       try {
         const orderRes = await fetch('https://api.razorpay.com/v1/orders', {
@@ -551,7 +561,7 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
     }
 
     // 3. Log the payment request in TransactionLedger as PENDING (Unpaid/Credit)
-    const ledgerEntry = await (prisma as any).transactionLedger.create({
+    await (prisma as any).transactionLedger.create({
       data: {
         bookingId: inquiryId, // Track under the inquiry reference
         amount: parseFloat(amount),
@@ -562,20 +572,33 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
       }
     });
 
-    // 4. Construct WhatsApp Message text
-    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(checkoutUrl)}&bgcolor=faf9f6&color=0a0f12&margin=20`;
+    // 4. Generate QR locally on our server (never leak payment URLs to third-party QR services)
+    const qrDataUrl = await QRCode.toDataURL(checkoutUrl, {
+      width: 360,
+      margin: 2,
+      color: { dark: '#0B332B', light: '#FAF9F6' },
+    });
+    const publicApiOrigin = (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+    const localQrImageUrl = publicApiOrigin.startsWith('https://')
+      ? `${publicApiOrigin}/api/payments/qr/${encodeURIComponent(paymentId)}.png?t=${encodeURIComponent(paymentToken)}`
+      : null;
 
-    const messageText = `🏔️ *Kashmir Curators - Payment Request* 🏔️\n\nHi *${customerName}*,\n\nHere is your secure checkout link for your Kashmir expedition:\n\n*Amount:* ₹${parseFloat(amount).toLocaleString()}\n*Reference ID:* ${paymentId}\n\n📲 *Direct Payment Link:*\n${checkoutUrl}\n\nClick this link to pay instantly using *UPI*, *Cards*, or *Netbanking*.\n\nWe look forward to welcoming you to Kashmir! ✨`;
+    const messageText = `🏔️ *Kashmir Curators - Payment Request* 🏔️\n\nHi *${customerName}*,\n\nHere is your secure checkout link for your Kashmir expedition:\n\n*Amount:* ₹${parseFloat(amount).toLocaleString('en-IN')}\n*Reference ID:* ${paymentId}\n\n📲 *Direct Payment Link:*\n${checkoutUrl}\n\nClick this link to pay instantly using *UPI*, *Cards*, or *Netbanking*.\n\nWe look forward to welcoming you to Kashmir! ✨`;
 
-    // 5. Send QR Code Image and Text Message via WhatsApp Service
+    // 5. Send local QR PNG (when HTTPS API origin configured) and Text Message via WhatsApp Service
     const { whatsappService } = require('../services/whatsappService');
     
-    // Send Image first (QR Code that opens the checkout page)
     let imageSent = false;
-    try {
-      imageSent = await whatsappService.sendWhatsAppImage(cleanPhone, qrCodeUrl, `Scan to open secure checkout for ₹${parseFloat(amount).toLocaleString()}`);
-    } catch (wsErr: any) {
-      console.error('Failed to send QR image via WhatsApp:', wsErr.message);
+    if (localQrImageUrl) {
+      try {
+        imageSent = await whatsappService.sendWhatsAppImage(
+          cleanPhone,
+          localQrImageUrl,
+          `Scan to open secure checkout for ₹${parseFloat(amount).toLocaleString('en-IN')}`
+        );
+      } catch (wsErr: any) {
+        console.error('Failed to send QR image via WhatsApp:', wsErr.message);
+      }
     }
 
     // Send Text Message details with checkout URL
@@ -605,7 +628,9 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
     return res.status(200).json({
       success: true,
       paymentId,
+      token: paymentToken,
       checkoutUrl,
+      qrDataUrl,
       whatsappStatus: {
         imageSent,
         textSent
@@ -618,54 +643,80 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
   }
 };
 
+export const getPaymentRequestQrPng = async (req: Request, res: Response) => {
+  const { paymentId } = req.params;
+  const token = req.query?.t;
+  if (!paymentId || !verifyPaymentRequestToken(String(paymentId), token)) {
+    return res.status(403).json({ error: 'Invalid or expired payment QR token.' });
+  }
+  try {
+    const checkoutUrl = storefrontUrl(
+      `/payment-request/${encodeURIComponent(String(paymentId))}?t=${encodeURIComponent(String(token))}`
+    ).href;
+    const png = await QRCode.toBuffer(checkoutUrl, {
+      type: 'png',
+      width: 400,
+      margin: 2,
+      color: { dark: '#0B332B', light: '#FAF9F6' },
+    });
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'private, max-age=300');
+    return res.status(200).send(png);
+  } catch (error: any) {
+    console.error('[PaymentQR] PNG generation error:', error?.message || error);
+    return res.status(500).json({ error: 'Failed to generate QR code.' });
+  }
+};
+
+export const generateQrDataUrl = async (req: Request, res: Response) => {
+  const payload = typeof req.body?.data === 'string' ? req.body.data.trim() : '';
+  if (!payload || payload.length > 1024) {
+    return res.status(400).json({ error: 'Valid QR payload string (max 1024 chars) is required.' });
+  }
+  if (!/^https:\/\//i.test(payload) && !/^upi:\/\/pay\?/i.test(payload)) {
+    return res.status(400).json({ error: 'QR generation is restricted to https:// or upi://pay? payloads.' });
+  }
+  try {
+    const dataUrl = await QRCode.toDataURL(payload, {
+      width: 360,
+      margin: 2,
+      color: { dark: '#0B332B', light: '#FAF9F6' },
+    });
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.status(200).json({ dataUrl });
+  } catch (error: any) {
+    console.error('[PaymentQR] Data URL generation error:', error?.message || error);
+    return res.status(500).json({ error: 'Failed to generate QR code.' });
+  }
+};
+
 export const getPaymentRequestDetails = async (req: Request, res: Response) => {
   const { paymentId } = req.params;
+  const token = req.query?.t;
 
   if (!paymentId) {
     return res.status(400).json({ error: 'paymentId is required' });
   }
 
+  // Require an unguessable, expiring HMAC-signed token bound to paymentId (no raw Inquiry.id lookups)
+  if (!verifyPaymentRequestToken(String(paymentId), token)) {
+    return res.status(403).json({ error: 'This payment link is invalid or has expired. Request a fresh link from your concierge.' });
+  }
+
   try {
-    // 1. Fetch transaction record directly by paymentId
-    let ledger = await (prisma as any).transactionLedger.findUnique({
-      where: { paymentId }
+    const ledger = await (prisma as any).transactionLedger.findUnique({
+      where: { paymentId: String(paymentId) }
     });
 
-    // 2. Fallback: check if paymentId is bookingId in transactionLedger
     if (!ledger) {
-      ledger = await (prisma as any).transactionLedger.findFirst({
-        where: { bookingId: paymentId },
-        orderBy: { createdAt: 'desc' }
-      });
+      return res.status(404).json({ error: 'Payment request not found or expired' });
     }
 
-    // Read-only fallback when queried directly by Inquiry ID (never mint CREDIT rows inside a GET request!)
-    let inquiry: any = null;
-    if (ledger) {
-      inquiry = await (prisma as any).inquiry.findUnique({
-        where: { id: ledger.bookingId }
-      });
-    } else {
-      inquiry = await (prisma as any).inquiry.findUnique({
-        where: { id: paymentId }
-      });
+    const inquiry = await (prisma as any).inquiry.findUnique({
+      where: { id: ledger.bookingId }
+    });
 
-      if (inquiry) {
-        const amount = Number(inquiry.netPrice);
-        if (!Number.isFinite(amount) || amount <= 0) return res.status(409).json({error:'Request a priced proposal before paying.'});
-
-        ledger = {
-          paymentId: inquiry.id,
-          bookingId: inquiry.id,
-          amount: parseFloat(String(amount)),
-          description: `Trip reservation deposit for ${inquiry.customerName || 'Valued Traveler'} - ${inquiry.destination || 'Kashmir Tour'}`,
-          orderId: 'PENDING_ORDER',
-          createdAt: inquiry.createdAt || new Date()
-        };
-      }
-    }
-
-    if (!inquiry || !ledger) {
+    if (!inquiry) {
       return res.status(404).json({ error: 'Payment request not found or expired' });
     }
 
@@ -735,10 +786,14 @@ export const getPaymentRequestDetails = async (req: Request, res: Response) => {
 
 export const verifyPaymentRequestCheckout = async (req: Request, res: Response) => {
   const { paymentId } = req.params;
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+  const { razorpay_order_id, razorpay_payment_id, razorpay_signature, token: bodyToken } = req.body || {};
+  const token = bodyToken || req.query?.t;
 
   if (!paymentId || !razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     return res.status(400).json({ error: 'Missing required Razorpay verification fields' });
+  }
+  if (!verifyPaymentRequestToken(String(paymentId), token)) {
+    return res.status(403).json({ error: 'Invalid or expired payment request token.' });
   }
 
   const keySecret = process.env.RAZORPAY_KEY_SECRET;

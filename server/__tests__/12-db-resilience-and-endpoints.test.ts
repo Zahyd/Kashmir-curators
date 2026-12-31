@@ -225,7 +225,7 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
     });
     assert.equal(postLockoutValid.status, 400);
 
-    // 2. Public /api/bookings/recent masks full customer names
+    // 2. Public /api/bookings/recent is fully anonymized (zero names, item names, or raw DB IDs)
     const traveler = await inMemoryPrisma.user.create({
       data: {
         email: 'aarav.kapoor@example.com',
@@ -233,7 +233,7 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
         role: 'user',
       },
     });
-    await inMemoryPrisma.booking.create({
+    const recentBooking = await inMemoryPrisma.booking.create({
       data: {
         userId: traveler.id,
         type: 'hotel',
@@ -247,8 +247,13 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
     const recentRes = await srv.request('GET', '/api/bookings/recent');
     assert.equal(recentRes.status, 200);
     assert.ok(recentRes.body.length >= 1);
-    assert.equal(recentRes.body[0].details.includes('Kapoor'), false);
-    assert.equal(recentRes.body[0].details.includes('Aara***'), true);
+    const serializedRecent = JSON.stringify(recentRes.body);
+    assert.equal(serializedRecent.includes('Kapoor'), false);
+    assert.equal(serializedRecent.includes('Aarav'), false);
+    assert.equal(serializedRecent.includes('Aara***'), false);
+    assert.equal(serializedRecent.includes('Taj Dal View'), false);
+    assert.equal(serializedRecent.includes(recentBooking.id), false);
+    assert.ok(String(recentRes.body[0].id).startsWith('anon-'));
 
     // 3. Public hospitality portal requires secureToken when set, masks guestPhone, and enforces 410 on expiry
     const hotel = await inMemoryPrisma.hotel.create({
