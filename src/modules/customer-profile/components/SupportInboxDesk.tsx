@@ -191,19 +191,37 @@ export const SupportInboxDesk: React.FC<SupportInboxDeskProps> = ({
             </p>
           ) : (
             <ul className="space-y-3">
-              {[...messages].reverse().map((m) => (
-                <li key={m.id} className="tos-card-soft p-4 space-y-1.5">
+              {[...messages].reverse().map((m, idx) => (
+                <li
+                  key={`${m.id}-${m.createdAt}-${idx}`}
+                  className="tos-card-soft p-4 space-y-1.5"
+                  style={
+                    m.sender === 'desk'
+                      ? { borderLeft: '3px solid #0B332B' }
+                      : undefined
+                  }
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-semibold" style={{ color: 'var(--tos-gold-ink)' }}>
-                      {m.id} · {m.category}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-semibold" style={{ color: 'var(--tos-gold-ink)' }}>
+                        {m.id} · {m.category.replace(/_/g, ' ')}
+                      </span>
+                      <span className="tos-pill tos-pill-neutral">
+                        {m.sender === 'desk' ? 'Operations Desk' : 'You'}
+                      </span>
+                      {m.bookingRef && (
+                        <span className="text-[11px] font-mono" style={{ color: 'var(--tos-ink-muted)' }}>
+                          Ref: {m.bookingRef}
+                        </span>
+                      )}
+                    </div>
                     <span className="tos-pill tos-pill-neutral">{m.status.replace(/_/g, ' ')}</span>
                   </div>
                   <p className="text-sm leading-relaxed" style={{ color: 'var(--tos-ink)' }}>
                     {m.message}
                   </p>
                   <p className="text-[11px]" style={{ color: 'var(--tos-ink-muted)' }}>
-                    Sent {formatIstTimestamp(m.createdAt)} IST
+                    {m.sender === 'desk' ? 'Replied' : 'Sent'} {formatIstTimestamp(m.createdAt)} IST
                   </p>
                 </li>
               ))}

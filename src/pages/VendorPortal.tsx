@@ -44,6 +44,7 @@ import { PartnerHubPage } from '@/modules/vendor/components/PartnerHubPage';
 import { VendorInventoryWorkspace } from '@/modules/vendor/components/VendorInventoryWorkspace';
 import { VendorEmergencyReleasePanel } from '@/modules/vendor/components/VendorEmergencyReleasePanel';
 import { TripContinuityCenter } from '@/modules/continuity/TripContinuityCenter';
+import SupportDisputesPanel from '@/modules/support/SupportDisputesPanel';
 import { VendorReliabilityPanel } from '@/modules/vendor/components/VendorReliabilityPanel';
 import { FinancialBreakdownBar } from '@/modules/finance/FinancialBreakdownBar';
 import type { PartnerApplicationRecord } from '@/modules/vendor/components/ApplicationStatusCard';
@@ -1159,6 +1160,7 @@ export default function VendorPortal() {
 
             <VendorEmergencyReleasePanel listings={listings} token={token} />
             <TripContinuityCenter mode="supplier" token={token} />
+            <SupportDisputesPanel mode="supplier" token={token} />
           </div>
         )}
 

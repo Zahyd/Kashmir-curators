@@ -242,6 +242,10 @@ export const REQUIRED_SCHEMA_TABLES = [
   'DriverReview',
   'VendorListingReview',
   'ReviewInvitation',
+  'SupportTicket',
+  'SupportMessage',
+  'SupportAttachment',
+  'SupplierReliabilityExclusion',
 ] as const;
 
 export interface DatabaseHealthReport {
@@ -274,7 +278,8 @@ export async function checkDatabaseHealthWithClient(
             'Cab', 'DriverProfile', 'CabReservation', 'CabDispatchOffer', 'DriverPayout', 'DriverSosAlert',
             'InventoryAllotment', 'RateHold', 'InventoryChange', 'ListingSeasonalRate', 'RecoveryProposal',
             'Coupon', 'Cart', 'Invoice', 'Subscription', 'FxRate', 'TeamInvite', 'UserMfa',
-            'CabReview', 'DriverReview', 'VendorListingReview', 'ReviewInvitation'
+            'CabReview', 'DriverReview', 'VendorListingReview', 'ReviewInvitation',
+            'SupportTicket', 'SupportMessage', 'SupportAttachment', 'SupplierReliabilityExclusion'
           )
       `) as Array<{ table_name?: string; cnt?: number }>;
 
