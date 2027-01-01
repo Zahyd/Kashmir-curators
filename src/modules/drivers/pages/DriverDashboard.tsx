@@ -499,7 +499,7 @@ export default function DriverDashboard() {
       }
       if (data.awaitingTouristConfirm) {
         toast.success('Offer Accepted!', {
-          description: 'Waiting for tourist confirmation on Kashmir Curators app.',
+          description: 'Waiting for tourist confirmation on Odygo app.',
         });
         updateDutyState('ONLINE_SEARCHING');
         setActiveTrip(null);
@@ -717,7 +717,7 @@ export default function DriverDashboard() {
       <div className="fixed inset-0 bg-[#101714] text-[#FAF9F6] flex flex-col items-center justify-center gap-3">
         <div className="w-12 h-12 rounded-2xl border-2 border-[#C68B3C]/40 border-t-[#C68B3C] animate-spin" />
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#E4B169]">
-          Syncing Kashmir Curators Chauffeur OS...
+          Syncing Odygo Chauffeur OS...
         </p>
       </div>
     );

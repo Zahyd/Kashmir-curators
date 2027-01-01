@@ -70,7 +70,7 @@ export function ClosingInvitation({ access }: { access: PartnerAccess }) {
     <Landscape name="dusk" sizes="100vw" widths={[640,1280,1920]}/>
     <div className="kc-wrap">
       <h2>{access.canApply ? <>Welcome the world <em>to your property.</em></> :
-        access.authorized ? <>Back to the <em>front desk.</em></> : <>Your property <em>on Kashmir Curators.</em></>}</h2>
+        access.authorized ? <>Back to the <em>front desk.</em></> : <>Your property <em>on Odygo.</em></>}</h2>
       <PartnerLink access={access}/>
     </div>
   </section>;

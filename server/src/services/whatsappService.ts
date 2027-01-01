@@ -95,7 +95,7 @@ export class WhatsAppWorkflowEngine {
     switch (session.state) {
       case 'START':
         session.state = 'AWAITING_NAME';
-        replyText = `🏔️ *Welcome to Kashmir Curators!* 🏔️\n\nI am your *Virtual Travel Concierge*. Let's design your dream bespoke holiday in paradise.\n\nTo begin, *what is your full name?*`;
+        replyText = `🏔️ *Welcome to Odygo!* 🏔️\n\nI am your *Virtual Travel Concierge*. Let's design your dream bespoke holiday in paradise.\n\nTo begin, *what is your full name?*`;
         break;
 
       case 'AWAITING_NAME':
@@ -211,15 +211,15 @@ export class WhatsAppWorkflowEngine {
   public static async executeNotificationEmailNode(inquiry: any): Promise<boolean> {
     console.log('[n8n Node: Email Notification] Executing...');
     try {
-      const subject = "Your Kashmir Curators WhatsApp Request is Received!";
+      const subject = "Your Odygo WhatsApp Request is Received!";
       const html = `
         <div style="font-family: sans-serif; color: #333; line-height: 1.6;">
           <h2 style="color: #b5852a;">Hello ${inquiry.customerName},</h2>
-          <p>Thank you for initiating your trip request to <strong>Kashmir Curators</strong> via WhatsApp!</p>
+          <p>Thank you for initiating your trip request to <strong>Odygo</strong> via WhatsApp!</p>
           <p>Our luxury travel experts have received your details for <strong>${inquiry.destination}</strong> and are currently curating your bespoke itinerary.</p>
           <p>We will email you your personalized proposal very shortly.</p>
           <br/>
-          <p>Warm Regards,<br/><strong>The Kashmir Curators Team</strong></p>
+          <p>Warm Regards,<br/><strong>Odygo Team</strong></p>
         </div>
       `;
       const sent = await notificationService.sendCustomerEmail(inquiry.email, subject, html);
@@ -422,7 +422,7 @@ export const whatsappService = {
           message: text
         });
 
-        const conciergeName = matchedInquiry.assignedTo || 'Your Kashmir Curators Concierge';
+        const conciergeName = matchedInquiry.assignedTo || 'Your Odygo Concierge';
         const conciergeReply = `🏔️ *Thank you ${matchedInquiry.customerName}!* Your private concierge *${conciergeName}* has received your message and is stepping into this conversation right now to connect with you. One moment please! ✨`;
 
         await WhatsAppWorkflowEngine.executeWhatsAppSenderNode(sender, conciergeReply);

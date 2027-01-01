@@ -24,7 +24,7 @@ export interface CrmStageConfig {
 }
 
 /**
- * Single canonical source of truth for Kashmir Curators CRM pipeline stages.
+ * Single canonical source of truth for Odygo CRM pipeline stages.
  * Preserves all 11 backend stage identifiers verbatim while distinguishing
  * active pipeline, won/fulfilled outcomes, and closed-lost/cancelled outcomes.
  */

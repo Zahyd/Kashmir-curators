@@ -22,7 +22,7 @@ const FALLBACK_TESTIMONIALS = [
     location: 'Director, Royal Voyages (B2B Partner)',
     tripType: 'B2B Travel Agency OS',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300',
-    text: 'We moved 100% of our Kashmir departures to Kashmir Curators. Generating white-label PDFs in 90 seconds with live Gondola & road telemetry doubled our close rate.',
+    text: 'We moved 100% of our Kashmir departures to Odygo. Generating white-label PDFs in 90 seconds with live Gondola & road telemetry doubled our close rate.',
     rating: 5,
   },
   {

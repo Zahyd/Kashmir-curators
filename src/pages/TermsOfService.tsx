@@ -9,8 +9,8 @@ export default function TermsOfService() {
   return (
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <SeoMeta 
-        title="Terms of Service & Booking Protocols - The Kashmir Curators"
-        description="Official reservation terms, cancellation policies, weather rerouting guidelines, and ground execution standards of The Kashmir Curators."
+        title="Terms of Service & Booking Protocols - Odygo"
+        description="Official reservation terms, cancellation policies, weather rerouting guidelines, and ground execution standards of Odygo."
       />
       <Navbar />
 

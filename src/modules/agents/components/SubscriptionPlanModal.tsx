@@ -47,7 +47,7 @@ export const SubscriptionPlanModal: React.FC<SubscriptionPlanModalProps> = ({
         'Up to 15 CRM Leads per month',
         'Standard Kashmir Quote Generator',
         'Public Itinerary Links',
-        'Kashmir Curators watermark',
+        'Odygo watermark',
         'Community email support'
       ],
       popular: false

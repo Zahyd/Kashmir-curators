@@ -325,7 +325,7 @@ class CronService {
       });
 
       if (inq.phone) {
-        const text = `Hi ${inq.customerName}, warm greetings from Kashmir Curators! ❄️\n\nYour customized quotation for ${inq.destination} was prepared a week ago. Due to peak demand, our discounted wholesale rates expire in 48 hours.\n\nWould you like us to re-confirm availability or adjust the itinerary for you?`;
+        const text = `Hi ${inq.customerName}, warm greetings from Odygo! ❄️\n\nYour customized quotation for ${inq.destination} was prepared a week ago. Due to peak demand, our discounted wholesale rates expire in 48 hours.\n\nWould you like us to re-confirm availability or adjust the itinerary for you?`;
         await WhatsAppWorkflowEngine.executeWhatsAppSenderNode(inq.phone, text);
       }
     }
@@ -354,7 +354,7 @@ class CronService {
       const { customerName, email, phone, destination } = inquiry;
       
       const emailSubject = `Important update regarding your trip to ${destination}`;
-      const messageBody = `Hi ${customerName},\n\nWe noticed your inquiry for ${destination} is still pending. Our bespoke packages are in high demand and prices may change soon.\n\nAre you still planning your luxury trip with Kashmir Curators? Please reply to this message to confirm, or let us know if you need any adjustments to your itinerary.\n\nWarm regards,\nThe Kashmir Curators Team`;
+      const messageBody = `Hi ${customerName},\n\nWe noticed your inquiry for ${destination} is still pending. Our bespoke packages are in high demand and prices may change soon.\n\nAre you still planning your luxury trip with Odygo? Please reply to this message to confirm, or let us know if you need any adjustments to your itinerary.\n\nWarm regards,\nOdygo Team`;
       
       if (email && email.includes('@')) {
         await notificationService.sendCustomerEmail(email, emailSubject, `<p>${messageBody.replace(/\n/g, '<br/>')}</p>`);

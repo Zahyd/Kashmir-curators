@@ -155,7 +155,7 @@ export default function PackageDetail() {
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition pb-24 lg:pb-0">
       <SeoMeta 
         title={`${pkg.name} - ${pkg.duration}`}
-        description={`Explore ${pkg.name} in Kashmir. Tour destination ${pkg.destination} for ${pkg.duration}. Curated Kashmir Curators departure.`}
+        description={`Explore ${pkg.name} in Kashmir. Tour destination ${pkg.destination} for ${pkg.duration}. Curated Odygo departure.`}
         keywords={`${pkg.name}, ${pkg.destination} trip, kashmir luxury tours, kashmir travel package`}
         schema={{
           "@context": "https://schema.org",

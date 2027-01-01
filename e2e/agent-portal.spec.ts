@@ -36,7 +36,7 @@ async function seedAgentSession(context: BrowserContext, request: APIRequestCont
   return token;
 }
 
-test.describe('Kashmir Curators Agent Command Desk Real-Time E2E', () => {
+test.describe('Odygo Agent Command Desk Real-Time E2E', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post(`${API_ORIGIN}/api/e2e/reset`);
     expect(res.ok()).toBe(true);

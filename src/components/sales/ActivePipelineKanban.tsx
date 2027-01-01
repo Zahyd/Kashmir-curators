@@ -482,7 +482,7 @@ export const ActivePipelineKanban: React.FC<ActivePipelineKanbanProps> = ({
     const recipient = phone.startsWith('91') ? phone : `91${phone}`;
     const quoteUrl = `${window.location.origin}/itinerary/${deal.id}`;
     const message = encodeURIComponent(
-      `Salaam ${deal.customerName},\n\nHere is your bespoke Kashmir itinerary crafted by The Kashmir Curators:\n` +
+      `Salaam ${deal.customerName},\n\nHere is your bespoke Kashmir itinerary crafted by Odygo:\n` +
         `Route: ${deal.destination || 'Kashmir Circuit'}\nDuration: ${deal.duration || '5N/6D'}\n\n` +
         `View interactive quote & confirm online:\n${quoteUrl}\n\nWarm regards,\n${currentEmployee.name}`
     );

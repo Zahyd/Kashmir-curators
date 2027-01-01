@@ -122,7 +122,7 @@ export const AgencyStatusPage: React.FC = () => {
             Track Agency Application Status
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-2.5">
-            Real-time verification progress for your Kashmir Curators B2B wholesale access and travel CRM licensing.
+            Real-time verification progress for your Odygo B2B wholesale access and travel CRM licensing.
           </p>
         </div>
 
@@ -310,7 +310,7 @@ export const AgencyStatusPage: React.FC = () => {
                           className="border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 font-bold rounded-xl"
                         >
                           <a
-                            href={`https://wa.me/919419000000?text=${encodeURIComponent(`Hi Kashmir Curators Desk, regarding application ${applicationData.applicationRef}: here are the updated documents.`)}`}
+                            href={`https://wa.me/919419000000?text=${encodeURIComponent(`Hi Odygo Desk, regarding application ${applicationData.applicationRef}: here are the updated documents.`)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                           >
@@ -429,7 +429,7 @@ export const AgencyStatusPage: React.FC = () => {
                 className="rounded-xl border-[#C68B3C]/30 text-[var(--dds-accent-saffron-ink)] hover:bg-[var(--dds-accent-saffron-soft)] font-bold text-xs"
               >
                 <a
-                  href={`https://wa.me/919419000000?text=${encodeURIComponent(`Hi Kashmir Curators Operations Desk, checking status of agency application ${applicationData.applicationRef}.`)}`}
+                  href={`https://wa.me/919419000000?text=${encodeURIComponent(`Hi Odygo Operations Desk, checking status of agency application ${applicationData.applicationRef}.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

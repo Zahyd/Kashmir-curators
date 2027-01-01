@@ -60,7 +60,7 @@ export interface TenantContext {
 
 export const DEFAULT_TENANT_ID = 'kc-primary-dmc';
 export const DEFAULT_TENANT_SLUG = 'kashmir-curators';
-export const DEFAULT_TENANT_NAME = 'Kashmir Curators Core Operating System';
+export const DEFAULT_TENANT_NAME = 'Odygo Core Operating System';
 
 export const DEFAULT_TENANT: TenantContext = {
   id: DEFAULT_TENANT_ID,

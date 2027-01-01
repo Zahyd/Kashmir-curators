@@ -208,7 +208,7 @@ export default function CallbackRequestModal() {
             <div className="space-y-3 pt-2">
               <a
                 href={`https://wa.me/919103798448?text=${encodeURIComponent(
-                  `Hello! I just requested an instant callback on Kashmir Curators (Lead ID: ${submittedLead.leadId}). I need immediate assistance.`
+                  `Hello! I just requested an instant callback on Odygo (Lead ID: ${submittedLead.leadId}). I need immediate assistance.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"

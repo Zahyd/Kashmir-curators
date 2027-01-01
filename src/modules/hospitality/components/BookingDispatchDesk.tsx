@@ -731,7 +731,7 @@ export const BookingDispatchDesk: React.FC<BookingDispatchDeskProps> = ({
           {previewTarget && (
             <div className="rounded-xl border border-[var(--ws-border-strong)] overflow-hidden text-xs">
               <div className="hosp-hero-band p-4">
-                <p className="text-[10px] uppercase tracking-widest text-[#F0CF8F]">Kashmir Curators · Guest Voucher Preview</p>
+                <p className="text-[10px] uppercase tracking-widest text-[#F0CF8F]">Odygo · Guest Voucher Preview</p>
                 <p className="text-base font-semibold text-[#F8F9F6] mt-0.5">{previewTarget.hotel?.name || 'Partner Property'}</p>
                 <p className="text-[11px] text-[#F8F9F6]/75">
                   Ref: {previewTarget.bookingReference || previewTarget.id} · CRS: {previewTarget.hotelConfirmationNumber || 'Pending hotel confirmation'}

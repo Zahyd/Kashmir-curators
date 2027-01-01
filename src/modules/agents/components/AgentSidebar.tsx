@@ -227,7 +227,7 @@ const AgentSidebarInner: React.FC<
               'flex items-center gap-2 text-[#FAF9F6] min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C99A54] rounded-md',
               compact && 'justify-center'
             )}
-            title="Back to Kashmir Curators"
+            title="Back to Odygo"
           >
             <svg
               viewBox="0 0 36 24"
@@ -244,7 +244,7 @@ const AgentSidebarInner: React.FC<
             </svg>
             {!compact && (
               <span className="ws-display font-semibold text-[15px] tracking-tight truncate">
-                Kashmir Curators
+                Odygo
               </span>
             )}
           </Link>
@@ -376,7 +376,7 @@ const AgentSidebarInner: React.FC<
               </button>
 
               <a
-                href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent('Hi Kashmir Curators B2B Desk, I need agent assistance.')}`}
+                href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent('Hi Odygo B2B Desk, I need agent assistance.')}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center justify-between text-[11px] text-[#FAF9F6]/70 hover:text-[#F5DFAF] px-1 pt-1 transition-colors"
@@ -428,7 +428,7 @@ export const AgentSidebar: React.FC<AgentSidebarProps> = (props) => {
           </Sheet>
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-[0.14em] font-semibold text-[#F5DFAF]">
-              Kashmir Curators
+              Odygo
             </p>
             <h3 className="ws-display font-semibold text-sm text-[#FAF9F6] truncate">
               {props.companyName || 'Travel Partner'}

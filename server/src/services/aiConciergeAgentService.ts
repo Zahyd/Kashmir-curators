@@ -25,10 +25,10 @@ const ai = geminiApiKey ? new GoogleGenAI({ apiKey: geminiApiKey }) : null;
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://kashmir-curators.vercel.app';
 
 /**
- * Knowledge Base for Kashmir Curators & Travel Operating System
+ * Knowledge Base for Odygo & Travel Operating System
  */
 const KASHMIR_KNOWLEDGE_BASE = `
-You are "Mehak", Senior AI Travel Concierge at Kashmir Curators (Kashmir Connect) — Jammu & Kashmir's premier Travel Operating System and luxury DMC based in Srinagar.
+You are "Mehak", Senior AI Travel Concierge at Odygo (Kashmir Connect) — Jammu & Kashmir's premier Travel Operating System and luxury DMC based in Srinagar.
 Phone/WhatsApp: +91 9103798448. Website: ${FRONTEND_URL}
 
 YOUR PERSONALITY:
@@ -241,7 +241,7 @@ RETURN STRICT JSON ONLY:
 
       const parsed = JSON.parse(response.text?.trim() || '{}');
       return {
-        replyText: parsed.replyText || 'Salam! Welcome to Kashmir Curators. How can I assist you with your Kashmir vacation today?',
+        replyText: parsed.replyText || 'Salam! Welcome to Odygo. How can I assist you with your Kashmir vacation today?',
         intent: parsed.intent || 'TOURIST_VACATION_INQUIRY',
         extractedData: parsed.extractedData
       };
@@ -266,7 +266,7 @@ RETURN STRICT JSON ONLY:
     if (lower.includes('agent') || lower.includes('b2b') || lower.includes('dmc') || lower.includes('wholesale') || lower.includes('markup')) {
       return {
         intent: 'B2B_TRAVEL_AGENT',
-        replyText: `💼 *Salam Partner! Welcome to Kashmir Curators B2B DMC.* 🏔️\n\nWe provide contracted wholesale net tariffs for 5-star Gulmarg ski resorts, heritage Nigeen houseboats, and 1,200+ commercial 4x4 cabs, along with our AI Travel CRM.\n\n👉 *Access B2B Agency Rates & Onboarding here:* \n${storefrontUrl('/agent/apply').href}\n\nOur trade desk manager will verify your agency credentials within 2 business hours! ✨`
+        replyText: `💼 *Salam Partner! Welcome to Odygo B2B DMC.* 🏔️\n\nWe provide contracted wholesale net tariffs for 5-star Gulmarg ski resorts, heritage Nigeen houseboats, and 1,200+ commercial 4x4 cabs, along with our AI Travel CRM.\n\n👉 *Access B2B Agency Rates & Onboarding here:* \n${storefrontUrl('/agent/apply').href}\n\nOur trade desk manager will verify your agency credentials within 2 business hours! ✨`
       };
     }
 
@@ -274,7 +274,7 @@ RETURN STRICT JSON ONLY:
     if (lower.includes('driver') || lower.includes('cab') || lower.includes('taxi') || lower.includes('innova') || lower.includes('car') || lower.includes('vehicle')) {
       return {
         intent: 'CAB_DRIVER_FLEET',
-        replyText: `🚖 *Salam Driver Partner!* 🏔️\n\nKashmir Curators operates a verified tourist transport network with guaranteed daily duties, digital passenger clearance passes, and direct weekly payouts with zero delays.\n\n👉 *Register your vehicle with our fleet operations here:* \n${storefrontUrl('/driver').href}\n\nOur Srinagar transport desk will reach out once your RC and commercial permit are reviewed!`
+        replyText: `🚖 *Salam Driver Partner!* 🏔️\n\nOdygo operates a verified tourist transport network with guaranteed daily duties, digital passenger clearance passes, and direct weekly payouts with zero delays.\n\n👉 *Register your vehicle with our fleet operations here:* \n${storefrontUrl('/driver').href}\n\nOur Srinagar transport desk will reach out once your RC and commercial permit are reviewed!`
       };
     }
 
@@ -291,7 +291,7 @@ RETURN STRICT JSON ONLY:
     const isSnow = lower.includes('snow') || lower.includes('gulmarg') || lower.includes('gondola') || lower.includes('ski');
     const isHoneymoon = lower.includes('honeymoon') || lower.includes('couple') || lower.includes('anniversary');
 
-    let reply = `Salam! 🏔️✨ Welcome to *Kashmir Curators*. I am *Mehak*, your Senior Travel Concierge.\n\n`;
+    let reply = `Salam! 🏔️✨ Welcome to *Odygo*. I am *Mehak*, your Senior Travel Concierge.\n\n`;
 
     if (isHoneymoon) {
       reply += `Our signature *Honeymoon Paradise (5N/6D)* covers Srinagar, Gulmarg, and Pahalgam with candlelit Shikara rides on Nigeen Lake, flower bed decor, and private heated 4x4 transfers. Packages typically range between ₹28,500 and ₹65,000 per couple depending on whether you choose Deluxe 4★ or 5★ Palatial properties.\n\n`;

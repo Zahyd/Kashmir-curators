@@ -327,7 +327,7 @@ const getOrCreateFleetOperationsDoc = async (tenant?:string|null) => {
         sectionKey: 'fleet_operations',
         organizationId,
         title: 'Fleet Operations Settings',
-        subtitle: 'Dynamic metadata override for Kashmir Curators vehicles',
+        subtitle: 'Dynamic metadata override for Odygo vehicles',
         content: defaultData
       }
     });
@@ -1097,7 +1097,7 @@ export const reviewDriverApplication = async (req: any, res: Response) => {
           emailType: 'DRIVER_KYC_REVIEW',
           to: profile.user.email,
           recipientName: profile.user.name || 'Partner',
-          subject: `Kashmir Curators Fleet KYC: ${nextApprovalStatus}`,
+          subject: `Odygo Fleet KYC: ${nextApprovalStatus}`,
           html: `<p>Hello ${String(profile.user.name || 'Partner').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')},</p><p>Your chauffeur compliance review is now <strong>${String(nextApprovalStatus).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong>.</p>${issuedKey ? `<p>Portal Key: <strong>${String(issuedKey).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</strong></p>` : ''}`,
           idempotencyKey: `driver-kyc-${profile.id}-${nextApprovalStatus}`,
         })

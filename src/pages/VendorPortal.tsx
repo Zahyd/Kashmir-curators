@@ -377,7 +377,7 @@ export default function VendorPortal() {
       {/* Top Operations Header */}
       <header className="px-4 sm:px-6 md:px-10 py-4 bg-white/90 dark:bg-[#090e13]/90 border-b border-[var(--dds-border-strong)] backdrop-blur-xl sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-4">
-          <Link to="/" aria-label="Kashmir Curators Home" className="shrink-0">
+          <Link to="/" aria-label="Odygo Home" className="shrink-0">
             <Logo isDarkBg={isDark} className="h-8 w-auto sm:h-9" />
           </Link>
           <div className="h-6 w-px bg-slate-200 dark:bg-white/10 hidden sm:block" aria-hidden="true" />
@@ -391,7 +391,7 @@ export default function VendorPortal() {
               </Badge>
             </div>
             <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tracking-widest uppercase">
-              Partner Console • Kashmir Curators
+              Partner Console • Odygo
             </p>
           </div>
         </div>
@@ -607,7 +607,7 @@ export default function VendorPortal() {
                     <div className="space-y-3">
                       {overviewBookings.slice(0, 5).map((b) => {
                         const guestName = b.guestName || b.customerName || b.user?.name || 'Guest Reservation';
-                        const itemLabel = b.hotel?.name || b.bookingReference || 'Kashmir Curators Booking';
+                        const itemLabel = b.hotel?.name || b.bookingReference || 'Odygo Booking';
                         const dateLabel = b.checkIn ? new Date(b.checkIn).toLocaleDateString() : 'Scheduled';
                         return (
                           <div
@@ -795,7 +795,7 @@ export default function VendorPortal() {
                       </p>
 
                       <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mb-6">
-                        {item.description || 'Verified property or service on Kashmir Curators.'}
+                        {item.description || 'Verified property or service on Odygo.'}
                       </p>
 
                       <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)] text-xs">
@@ -877,7 +877,7 @@ export default function VendorPortal() {
                       {overviewBookings.map((res) => {
                         const guestName = res.guestName || res.customerName || res.user?.name || 'Guest';
                         const guestPhone = res.user?.phone;
-                        const serviceLabel = res.hotel?.name || 'Kashmir Curators Reservation';
+                        const serviceLabel = res.hotel?.name || 'Odygo Reservation';
                         const dateLabel = res.checkIn ? new Date(res.checkIn).toLocaleDateString() : 'Scheduled';
                         const statusLabel = String(res.status || 'CONFIRMED').toUpperCase();
                         return (
@@ -1052,7 +1052,7 @@ export default function VendorPortal() {
                 Ground Disruption &amp; Road Warning Reporter
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Direct operational broadcast link to Kashmir Curators Central Command &amp; Traveler Safety Desks
+                Direct operational broadcast link to Odygo Central Command &amp; Traveler Safety Desks
               </p>
             </div>
 
@@ -1125,7 +1125,7 @@ export default function VendorPortal() {
 
               <div className={`${cardSurfaceClass} lg:col-span-2 p-6`}>
                 <h4 className="text-sm font-bold text-[var(--dds-ink-primary)] mb-4">
-                  How Kashmir Curators Disruption Protocols Protect You
+                  How Odygo Disruption Protocols Protect You
                 </h4>
                 <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   <div className="p-4 rounded-2xl bg-[var(--dds-bg-subtle)] border border-[var(--dds-border-strong)]">
@@ -1213,7 +1213,7 @@ export default function VendorPortal() {
                   <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 className="w-4 h-4" />
                     <span className="font-bold">
-                      {application?.gstin || 'Verified Kashmir Curators Partner Record'}
+                      {application?.gstin || 'Verified Odygo Partner Record'}
                     </span>
                   </div>
                   <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">

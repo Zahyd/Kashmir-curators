@@ -86,7 +86,7 @@ const AGENT_FAQS = [
   },
   {
     q: 'How does white-label quoting keep our agency brand private?',
-    a: 'Professional DMC and Enterprise tiers strip all Kashmir Curators branding from shared proposals and PDFs, showing your agency logo, tagline, and helpline.',
+    a: 'Professional DMC and Enterprise tiers strip all Odygo branding from shared proposals and PDFs, showing your agency logo, tagline, and helpline.',
   },
   {
     q: 'What happens if mountain weather closes Gulmarg road or passes?',

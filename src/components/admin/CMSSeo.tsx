@@ -15,10 +15,10 @@ import { useLandingPageContent } from '@/hooks/useLandingPageContent';
 
 export default function CMSSeo() {
   const { seo: cmsSeo, refetch } = useLandingPageContent();
-  const [siteName, setSiteName] = useState('The Kashmir Curators');
+  const [siteName, setSiteName] = useState('Odygo');
   const [metaTitle, setMetaTitle] = useState('Luxury Kashmir Tour Packages, B2B Travel Partner DMC & Custom Itineraries');
   const [metaDesc, setMetaDesc] = useState('Book bespoke luxury travel experiences in Kashmir or partner as a verified travel agent. Direct B2B net rates, premium Dal Lake houseboats, private ski chalets, and 24/7 ground execution.');
-  const [keywords, setKeywords] = useState('kashmir tour packages, kashmir b2b dmc, travel agent net rates kashmir, gulmarg luxury resort, srinagar houseboats, pahalgam vacation planner, kashmir curators');
+  const [keywords, setKeywords] = useState('kashmir tour packages, kashmir b2b dmc, travel agent net rates kashmir, gulmarg luxury resort, srinagar houseboats, pahalgam vacation planner, odygo');
   const [canonicalBase, setCanonicalBase] = useState('https://kashmir-curators.vercel.app');
   const [ogImage, setOgImage] = useState('https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1200');
   const [googleVerification, setGoogleVerification] = useState('Cy5eLotuqR5YZT1HJxzC___F1gzOHEFFtmtExKMyNvs');

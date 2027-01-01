@@ -252,7 +252,7 @@ export const AgentPackagesManager: React.FC<AgentPackagesManagerProps> = ({
             <span>My Storefront Packages</span>
           </h2>
           <p className="text-xs text-[var(--ws-ink-muted)] mt-1">
-            Publish curated retail packages directly to the Kashmir Curators marketplace and your agency storefront. Every public listing passes quick Admin verification before appearing on the landing page.
+            Publish curated retail packages directly to the Odygo marketplace and your agency storefront. Every public listing passes quick Admin verification before appearing on the landing page.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

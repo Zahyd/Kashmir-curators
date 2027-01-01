@@ -1272,7 +1272,7 @@ export const getPublicReservation = async (req: Request, res: Response) => {
         id: reservation.id,
         hotelName: reservation.hotel.name,
         status: reservation.status,
-        error: 'Confirmation link has expired. Please contact Kashmir Curators Operations.',
+        error: 'Confirmation link has expired. Please contact Odygo Operations.',
       });
     }
 
@@ -1340,7 +1340,7 @@ export const receptionConfirmAvailability = async (req: Request, res: Response) 
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
-      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Kashmir Curators.' });
+      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Odygo.' });
     }
 
     let history = [];
@@ -1411,7 +1411,7 @@ export const receptionConfirmBooking = async (req: Request, res: Response) => {
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
-      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Kashmir Curators.' });
+      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Odygo.' });
     }
 
     if (isMarketplaceStay(existing) && hotelConfirmationNumber.trim() === 'HOTEL-CONFIRMED') {
@@ -1508,7 +1508,7 @@ export const receptionOfferAlternative = async (req: Request, res: Response) => 
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
-      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Kashmir Curators.' });
+      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Odygo.' });
     }
 
     let history = [];
@@ -1520,7 +1520,7 @@ export const receptionOfferAlternative = async (req: Request, res: Response) => 
       timestamp: new Date().toISOString(),
       action: 'Alternative Proposed by Hotel',
       user: responder,
-      details: `Hotel proposed alternative: Category: ${alternativeRoomType || 'Same'} | Tariff: ₹${alternativeTariff || 'N/A'}/night | Dates: ${alternativeDates || 'Same'}. Note: ${alternativeNotes || 'Awaiting Kashmir Curators approval.'}`
+      details: `Hotel proposed alternative: Category: ${alternativeRoomType || 'Same'} | Tariff: ₹${alternativeTariff || 'N/A'}/night | Dates: ${alternativeDates || 'Same'}. Note: ${alternativeNotes || 'Awaiting Odygo approval.'}`
     });
 
     const updated = await recordHotelResponse(existing, {
@@ -1549,7 +1549,7 @@ export const receptionOfferAlternative = async (req: Request, res: Response) => 
 
     res.json({
       success: true,
-      message: 'Alternative proposal transmitted to Kashmir Curators desk.',
+      message: 'Alternative proposal transmitted to Odygo desk.',
       reservation: publicReservationUpdate(updated)
     });
   } catch (error: any) {
@@ -1570,7 +1570,7 @@ export const rejectPublicReservation = async (req: Request, res: Response) => {
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
-      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Kashmir Curators.' });
+      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Odygo.' });
     }
 
     let history = [];
@@ -1635,7 +1635,7 @@ export const receptionRequestClarification = async (req: Request, res: Response)
 
     if (!existing) return res.status(404).json({ error: 'Reservation not found' });
     if (existing.tokenExpiresAt && new Date() > new Date(existing.tokenExpiresAt)) {
-      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Kashmir Curators.' });
+      return res.status(410).json({ error: 'Confirmation link has expired. Please contact Odygo.' });
     }
 
     let history = [];
@@ -1676,7 +1676,7 @@ export const receptionRequestClarification = async (req: Request, res: Response)
 
     res.json({
       success: true,
-      message: 'Question sent to Kashmir Curators Operations Desk.',
+      message: 'Question sent to Odygo Operations Desk.',
       reservation: publicReservationUpdate(updated)
     });
   } catch (error: any) {
@@ -1720,7 +1720,7 @@ export const employeeAcceptAlternative = async (req: AuthRequest, res: Response)
 
     history.push({
       timestamp: new Date().toISOString(),
-      action: 'Alternative Proposal Accepted by Kashmir Curators',
+      action: 'Alternative Proposal Accepted by Odygo',
       user: employeeName,
       details: `Accepted hotel proposal: Room Category -> ${newRoomType}, Contract Rate -> ₹${newRate}/night. Booking confirmed.`
     });

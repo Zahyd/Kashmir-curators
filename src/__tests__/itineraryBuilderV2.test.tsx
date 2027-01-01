@@ -138,7 +138,7 @@ describe('Itinerary Builder v2 helpers & privacy sanitizers', () => {
     expect(stripped).not.toContain('Cash settlement');
 
     const wa = buildLocalWhatsAppPreviewText({
-      agencyName: 'Kashmir Curators',
+      agencyName: 'Odygo',
       customerName: 'Amina',
       destination: 'Srinagar',
       duration: '1 Day',

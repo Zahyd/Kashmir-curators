@@ -169,7 +169,7 @@ export const TeamManagement: React.FC<TeamManagementProps> = ({ currentEmployee,
             </h2>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Live concierge capacity, role assignments, and online availability across Kashmir Curators Sales OS.
+            Live concierge capacity, role assignments, and online availability across Odygo Sales OS.
           </p>
         </div>
 

@@ -307,7 +307,7 @@ export default function PublicItinerary() {
   const exclusionsList = envelope?.exclusions || [];
   const cancellationText = offer?.cancellationPolicy || envelope?.cancellationPolicy || '';
   const agencyDisplayName =
-    agencyBranding?.agencyName || agencyBranding?.companyName || 'Kashmir Curators';
+    agencyBranding?.agencyName || agencyBranding?.companyName || 'Odygo';
   const contactPhoneClean = (agencyBranding?.phone || '919103798448').replace(/[^0-9]/g, '');
   const travelStart = itinerary.travelStartDate || envelope?.travelStartDate;
   const travelEnd = itinerary.travelEndDate || envelope?.travelEndDate;

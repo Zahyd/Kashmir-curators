@@ -119,7 +119,7 @@ function AgentLandingContent() {
     >
       <SeoMeta
         title="Travel Agency OS — Direct Kashmir Net Tariffs & AI Agency CRM"
-        description="Connect directly to audited Kashmir stays, commercial 4x4 fleets, white-label quoting, live Road Radar, and AI itinerary curation on Kashmir Curators."
+        description="Connect directly to audited Kashmir stays, commercial 4x4 fleets, white-label quoting, live Road Radar, and AI itinerary curation on Odygo."
         canonical={`${base}/agent/landing`}
         image={`${base}/images/kashmir/share.jpg`}
         schema={{

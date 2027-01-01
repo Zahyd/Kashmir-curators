@@ -172,11 +172,11 @@ export class AICopilotService {
     if (channel === 'WHATSAPP') {
       switch (goal) {
         case 'GREETING_INQUIRY':
-          content = `Hello *${customer}*! ✨\n\nGreetings from *Kashmir Curators*. Thank you for reaching out regarding your bespoke trip to *${destination}* (${duration}).\n\nWe are handcrafting a personalized itinerary including private 4x4 transfers and hand-picked boutique stays. Would you prefer a mix of traditional Dal Lake houseboats and snow-view resorts in Gulmarg?\n\nLooking forward to curating your dream holiday! 🏔️`;
+          content = `Hello *${customer}*! ✨\n\nGreetings from *Odygo*. Thank you for reaching out regarding your bespoke trip to *${destination}* (${duration}).\n\nWe are handcrafting a personalized itinerary including private 4x4 transfers and hand-picked boutique stays. Would you prefer a mix of traditional Dal Lake houseboats and snow-view resorts in Gulmarg?\n\nLooking forward to curating your dream holiday! 🏔️`;
           break;
 
         case 'QUOTE_DISPATCH':
-          content = `Hello *${customer}*! 🏔️\n\nYour Kashmir Curators proposal for *${destination}* is ready.\n\nDuration: ${duration}\nTravelers: ${inquiry.travelers || '2 Guests'}\n\nReview your proposal: ${proposalUrl()}\n\nLet us know if you would like to change the dates, stays, or activities.`;
+          content = `Hello *${customer}*! 🏔️\n\nYour Odygo proposal for *${destination}* is ready.\n\nDuration: ${duration}\nTravelers: ${inquiry.travelers || '2 Guests'}\n\nReview your proposal: ${proposalUrl()}\n\nLet us know if you would like to change the dates, stays, or activities.`;
           break;
 
         case 'FOLLOW_UP':
@@ -189,8 +189,8 @@ export class AICopilotService {
       }
     } else {
       // EMAIL FORMAT
-      subject = `Your Bespoke Kashmir Curators Itinerary for ${destination}`;
-      content = `Dear ${customer},\n\nYour itinerary for ${destination} (${duration}) is ready to review:\n${proposalUrl()}\n\nPlease let us know if you would like to change the dates, stays, or activities.\n\nWarm regards,\nKashmir Curators Operations Desk\nSrinagar, Jammu & Kashmir`;
+      subject = `Your Bespoke Odygo Itinerary for ${destination}`;
+      content = `Dear ${customer},\n\nYour itinerary for ${destination} (${duration}) is ready to review:\n${proposalUrl()}\n\nPlease let us know if you would like to change the dates, stays, or activities.\n\nWarm regards,\nOdygo Operations Desk\nSrinagar, Jammu & Kashmir`;
     }
 
     return {

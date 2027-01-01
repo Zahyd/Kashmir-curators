@@ -466,7 +466,7 @@ export const AgencyOnboardingPage: React.FC = () => {
               <div className="flex items-start gap-2 pt-2 text-xs text-muted-foreground">
                 <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                 <span>
-                  By submitting, you agree to adhere to Kashmir Curators wholesale B2B confidentiality guidelines and official Jammu & Kashmir Tourist Trade regulatory standards.
+                  By submitting, you agree to adhere to Odygo wholesale B2B confidentiality guidelines and official Jammu & Kashmir Tourist Trade regulatory standards.
                 </span>
               </div>
 

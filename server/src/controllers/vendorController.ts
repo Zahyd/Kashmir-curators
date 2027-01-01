@@ -280,7 +280,7 @@ export const registerVendor = async (req: any, res: Response) => {
         return res.status(409).json({
           code: 'ALREADY_VERIFIED',
           status: 'VERIFIED',
-          error: 'Your business is already verified as a Kashmir Curators partner.',
+          error: 'Your business is already verified as an Odygo partner.',
           supplier: serialized,
         });
       }

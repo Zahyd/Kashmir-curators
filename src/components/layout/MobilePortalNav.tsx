@@ -12,7 +12,7 @@ interface MobilePortalNavProps {
 }
 
 export default function MobilePortalNav({ 
-  title = "Kashmir Curators", 
+  title = "Odygo", 
   onMenuToggle, 
   isOpen, 
   roleLabel,

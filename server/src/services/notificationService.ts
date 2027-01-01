@@ -193,7 +193,7 @@ export const notificationService = {
       try {
         console.log(`[Nodemailer] Dispatching ${emailType} via Gmail SMTP...`);
         const info = await transporter.sendMail({
-          from: `"Kashmir Curators Operations" <${process.env.GMAIL_USER}>`,
+          from: `"Odygo Operations" <${process.env.GMAIL_USER}>`,
           to,
           subject,
           html,
@@ -227,7 +227,7 @@ export const notificationService = {
         const fromEmail = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
         console.log(`[Resend] Dispatching ${emailType}...`);
         const { data, error } = await resend.emails.send({
-          from: `Kashmir Curators <${fromEmail}>`,
+          from: `Odygo <${fromEmail}>`,
           to,
           subject,
           html,
@@ -444,15 +444,15 @@ export const notificationService = {
     );
 
     // 2. Send Email
-    const subject = "Your Kashmir Curators Request is Received!";
+    const subject = "Your Odygo Request is Received!";
     const html = `
       <div style="font-family: sans-serif; color: #333; line-height: 1.6;">
         <h2 style="color: #b5852a;">Hello ${emailText(inquiry.customerName)},</h2>
-        <p>Thank you for submitting your trip request to <strong>Kashmir Curators</strong>!</p>
+        <p>Thank you for submitting your trip request to <strong>Odygo</strong>!</p>
         <p>Our luxury travel experts have received your inquiry for <strong>${emailText(inquiry.destination)}</strong> and are currently reviewing your preferences.</p>
         <p>We will be in touch shortly with a bespoke itinerary tailored just for you.</p>
         <br/>
-        <p>Warm Regards,<br/><strong>The Kashmir Curators Team</strong></p>
+        <p>Warm Regards,<br/><strong>Odygo Team</strong></p>
       </div>
     `;
     await this.sendCustomerEmail(inquiry.email, subject, html);
@@ -478,7 +478,7 @@ export const notificationService = {
         <p>Great news! Our team has finished curating your bespoke itinerary.</p>
         <p>Please log in to your dashboard to review the proposal, or reply to this email if you have any immediate questions.</p>
         <br/>
-        <p>Warm Regards,<br/><strong>The Kashmir Curators Sales Team</strong></p>
+        <p>Warm Regards,<br/><strong>Odygo Sales Team</strong></p>
       </div>
     `;
     await this.sendCustomerEmail(inquiry.email, subject, html);
@@ -497,7 +497,7 @@ export const notificationService = {
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 620px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 28px; border-radius: 18px; background: #ffffff;">
         <div style="text-align: center; border-bottom: 2px solid #b5852a; padding-bottom: 16px; margin-bottom: 24px;">
-          <h2 style="color: #b5852a; margin: 0; font-size: 22px; letter-spacing: 1.5px; font-weight: 900;">KASHMIR CURATORS</h2>
+          <h2 style="color: #b5852a; margin: 0; font-size: 22px; letter-spacing: 1.5px; font-weight: 900;">ODYGO</h2>
           <span style="font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 2px; text-transform: uppercase;">Hospitality Partner Network • Availability Desk</span>
         </div>
         <p style="font-size: 14px;">Dear Front Desk Team at <strong>${emailText(hotelName)}</strong>,</p>
@@ -545,7 +545,7 @@ export const notificationService = {
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 620px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 28px; border-radius: 18px; background: #ffffff;">
         <div style="text-align: center; border-bottom: 2px solid #b5852a; padding-bottom: 16px; margin-bottom: 24px;">
-          <h2 style="color: #b5852a; margin: 0; font-size: 22px; letter-spacing: 1.5px; font-weight: 900;">KASHMIR CURATORS</h2>
+          <h2 style="color: #b5852a; margin: 0; font-size: 22px; letter-spacing: 1.5px; font-weight: 900;">ODYGO</h2>
           <span style="font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 2px; text-transform: uppercase;">Luxury Reservation Engine • Dispatch Desk</span>
         </div>
         <p style="font-size: 14px;">Dear Front Desk & Reservations Team at <strong>${emailText(hotelName)}</strong>,</p>
@@ -570,7 +570,7 @@ export const notificationService = {
         </div>
         <p style="font-size: 11px; color: #94a3b8; text-align: center;">This single-click private portal link allows you to confirm with your hotel confirmation number, offer alternatives, or update availability instantly.</p>
         <div style="border-top: 1px solid #f1f5f9; margin-top: 24px; padding-top: 16px; font-size: 11px; text-align: center; color: #94a3b8;">
-          Kashmir Curators Operations Desk • 24/7 Concierge Hotline: +91 88998 25591
+          Odygo Operations Desk • 24/7 Concierge Hotline: +91 88998 25591
         </div>
       </div>
     `;
@@ -599,7 +599,7 @@ export const notificationService = {
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 620px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 28px; border-radius: 18px; background: #ffffff;">
         <div style="text-align: center; border-bottom: 2px solid #059669; padding-bottom: 16px; margin-bottom: 24px;">
           <h2 style="color: #059669; margin: 0; font-size: 22px; font-weight: 900;">BOOKING GUARANTEED & CONFIRMED</h2>
-          <span style="font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 2px; text-transform: uppercase;">Kashmir Curators • Hotel Operations</span>
+          <span style="font-size: 10px; font-weight: 800; color: #64748b; letter-spacing: 2px; text-transform: uppercase;">Odygo • Hotel Operations</span>
         </div>
         <p style="font-size: 14px;">The reservation for <strong>${emailText(reservation.guestName)}</strong> at <strong>${emailText(hotelName)}</strong> has been confirmed and recorded.</p>
         
@@ -661,7 +661,7 @@ export const notificationService = {
           `}
         </div>
 
-        <p style="font-size: 13px; color: #475569;">Please review this in the Kashmir Curators Operations Dashboard to either accept the alternative or assign an alternative property.</p>
+        <p style="font-size: 13px; color: #475569;">Please review this in the Odygo Operations Dashboard to either accept the alternative or assign an alternative property.</p>
       </div>
     `;
 
@@ -692,7 +692,7 @@ export const notificationService = {
     const html = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 640px; margin: 0 auto; border: 1px solid #e2e8f0; padding: 32px; border-radius: 20px; background: #ffffff;">
         <div style="text-align: center; border-bottom: 2px solid #b5852a; padding-bottom: 20px; margin-bottom: 28px;">
-          <h1 style="color: #b5852a; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 2px;">KASHMIR CURATORS</h1>
+          <h1 style="color: #b5852a; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 2px;">ODYGO</h1>
           <span style="font-size: 11px; font-weight: 800; color: #64748b; letter-spacing: 3px; text-transform: uppercase;">Official Guest Accommodation Voucher</span>
         </div>
 
@@ -718,7 +718,7 @@ export const notificationService = {
 
         <p style="font-size: 12px; color: #a8a29e; text-align: center;">Please present this digital voucher or government ID upon arrival at the hotel front desk.</p>
         <div style="border-top: 1px solid #f5f5f4; margin-top: 28px; padding-top: 18px; font-size: 11px; text-align: center; color: #a8a29e;">
-          Kashmir Curators VIP Concierge • 24/7 Helpline: +91 88998 25591 • info@kashmircurators.com
+          Odygo VIP Concierge • 24/7 Helpline: +91 88998 25591 • info@kashmircurators.com
         </div>
       </div>
     `;

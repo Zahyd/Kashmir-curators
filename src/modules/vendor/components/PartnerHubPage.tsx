@@ -420,7 +420,7 @@ export function PartnerHubPage() {
     <PublicMarketplaceShell className="pt-page vendor-page">
       <SeoMeta
         title="Partner Hub — Sign In & Onboarding"
-        description="Apply to list your Kashmir hotel, houseboat, homestay, cab fleet, guide service, activity, or dining experience on Kashmir Curators."
+        description="Apply to list your Kashmir hotel, houseboat, homestay, cab fleet, guide service, activity, or dining experience on Odygo."
         canonical={`${base}/vendor`}
         image={`${base}/images/kashmir/share.jpg`}
       />
