@@ -153,3 +153,11 @@ Wired strictly inside `src/` against `server/BACKEND_HANDOFF.md` (no `server/` f
   - Added role-scoped transition controls: **Approve & hold** (`PROPOSED`), **Confirm availability** (`APPROVED`, supplier/ops), **Complete recovery** (`SUPPLIER_CONFIRMED`, ops-only with pickup/drop drawer for `CAB`), and **Expire** (ops-only or expired supplier hold).
 - Mounted `<TripContinuityCenter mode="supplier" />` inside `src/pages/VendorPortal.tsx` (Disruptions tab) and `src/modules/hospitality/pages/HospitalityDashboard.tsx` (Inventory tab, gated by `canMutateOps`).
 - Extended `src/__tests__/platformModules.test.tsx` with traveler/supplier inbox and action-button assertions.
+
+## Phase 4 — Pillar 2: Unified Verified Reviews & Moderation (PR #17)
+- Upgraded `src/components/reviews/ReviewSection.tsx` into a universal, published-only verified review component across `HOTEL`, `PACKAGE`, `CAB`, `DRIVER`, and `VENDOR_LISTING` (reads `GET /api/reviews/:entityType/:itemId`, removes hardcoded `4.8` and `80/12/5/2/1` bars, honest `No verified reviews yet` empty state).
+- Mounted `<ReviewSection>` across `/packages/:id`, `/hotels` quick-peek Sheet, `/cabs` (vehicle & assigned chauffeur), and `/experiences` listing detail view.
+- Added `src/modules/customer-profile/components/RateExperienceDrawer.tsx` wired into `MyTripsWorkspace.tsx` (`Rate Experiences` header CTA + `Rate Experience` button on `COMPLETED` bookings), with keyboard-accessible 1–5 star radiogroup, moderation notice, and `Under Review` / `Published` / `Declined` (with reason) tracking.
+- Upgraded Admin `reviews` section (`src/components/admin/CMSReviewModeration.tsx`, mounted in `src/pages/Admin.tsx`) with tabbed `Moderation Queue` (`admin`/`director`/`operations`) and `Featured Testimonials` (`admin`/`director`/`marketing`).
+- Cleared fabricated default/fallback ratings in `FeaturedPackages.tsx`, `HeroSection.tsx`, `CMSHotels.tsx`, `CMSPackages.tsx`, and `CMSCabs.tsx`.
+- Added `src/__tests__/verifiedReviews.test.tsx`.

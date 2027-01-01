@@ -757,7 +757,8 @@ export const createDriver = async (req: any, res: Response) => {
             approvalStatus: approvalStatus || 'APPROVED',
             reviewedBy: req.user?.name || req.user?.email || 'Admin',
             reviewedAt: new Date(),
-            rating: rating !== undefined ? Number(rating) : 4.8,
+            rating: 0,
+            reviewCount: 0,
             tripsCompleted: tripsCompleted !== undefined ? Number(tripsCompleted) : 0,
             earnings: earnings !== undefined ? Number(earnings) : 0,
             availableBalance: availableBalance !== undefined ? Number(availableBalance) : 0,
@@ -877,7 +878,6 @@ export const updateDriver = async (req: any, res: Response) => {
     if (status !== undefined) updateProfileData.status = String(status).toUpperCase();
     if (approvalStatus !== undefined) updateProfileData.approvalStatus = String(approvalStatus).toUpperCase();
     if (rejectionReason !== undefined) updateProfileData.rejectionReason = rejectionReason;
-    if (rating !== undefined) updateProfileData.rating = Number(rating);
     if (tripsCompleted !== undefined) updateProfileData.tripsCompleted = Number(tripsCompleted);
     if (earnings !== undefined) updateProfileData.earnings = Number(earnings);
     if (availableBalance !== undefined) updateProfileData.availableBalance = Number(availableBalance);

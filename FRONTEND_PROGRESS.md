@@ -56,4 +56,6 @@ Wired strictly in `src/` against `server/BACKEND_HANDOFF.md` (`server/` untouche
 - Preserved unique `RateHold.bookingId` on recovery completion by converting replacement holds with `bookingId = undefined` and recording `RecoveryProposal.recoveredReservationId`.
 - Fixed `getFxRates` in `server/src/controllers/phase3Controller.ts` to return `503 SCHEMA_NOT_READY` on Prisma `P2021` while preserving `500` for unrelated errors.
 - Upgraded `TripContinuityCenter.tsx` across `/profile`, `/agent`, `/vendor`, `/hospitality`, and `/admin`.
-- Next PRs: **PR #17** (Pillar 2 — Unified Verified Reviews & Moderation) and **PR #18** (Pillar 3 — Support Tickets, Disputes & Reliability Appeals).
+- PR #16 (Pillar 1 — Trip Continuity v2): **MERGED** (`2f94efa`, 11/11 CI green).
+- PR #17 (Pillar 2 — Unified Verified Reviews & Moderation): implemented on `feat/phase4-verified-reviews` (awaiting full verification & CI).
+- Next PR: **PR #18** (Pillar 3 — Support Tickets, Disputes & Reliability Appeals).

@@ -125,7 +125,7 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
   ],
   operations: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs',
-    'vendor_moderation', 'organizations', 'assign_leads', 'portal_keys', 'audit_logs'
+    'reviews', 'vendor_moderation', 'organizations', 'assign_leads', 'portal_keys', 'audit_logs'
   ],
   hospitality: [
     'hospitality', 'reservations', 'reception', 'attendance', 'hotels', 'accommodations'
@@ -158,7 +158,7 @@ export const ADMIN_SIDEBAR_ITEMS: Record<TeamRole, string[]> = {
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
     'vendor_moderation', 'organizations', 'security_mfa'
   ],
-  operations: ['dashboard', 'attendance', 'inventory', 'continuity', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'vendor_moderation', 'organizations', 'portal_keys', 'audit_logs'],
+  operations: ['dashboard', 'attendance', 'inventory', 'continuity', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'reviews', 'vendor_moderation', 'organizations', 'portal_keys', 'audit_logs'],
   hospitality: [],
   sales: [],
   marketing: ['dashboard', 'page_builder', 'marketplace_collections', 'destinations', 'packages', 'itinerary_builder', 'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons'],

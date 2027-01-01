@@ -167,3 +167,17 @@ The last command is the only approved path to `npm run test:pg`. The runner cons
   - `POST /:impactId/proposals/:proposalId/expire` — staff (or owning supplier for expired hold); releases stale holds and unlocks `kc_recovery_one_winner`
 - **FX readiness:** `GET /api/platform/fx/rates` returns `503 SCHEMA_NOT_READY` + `Retry-After: 30` on Prisma `P2021` (unrelated failures remain `500`).
 - **Realtime:** Post-commit `recovery:updated` carries `{ proposalId, impactId, bookingId, status, entityType, itemId, updatedAt }` with zero passenger PII, net tariffs, or payment details.
+
+## Phase 4 — Pillar 2: Unified Verified Reviews & Ratings Contract (PR #17)
+- **Additive migration:** `server/prisma/migrations/20270101050000_phase4_verified_reviews/migration.sql`
+  - Extends `PackageReview` & `HotelReview` compatibly with `organizationId`, `moderationStatus` (`PENDING|PUBLISHED|REJECTED`), `moderatedById/At`, `rejectionReason`, `moderationHistory`, `helpful` (`HotelReview` also gains `userId`, `bookingId`, `reservationId`, `verifiedBooking`), `CHECK` constraints, and partial unique indexes (`kc_pkg_rev_booking_uq`, `kc_hotel_rev_booking_uq`, `kc_hotel_rev_res_uq`).
+  - Creates `CabReview`, `DriverReview`, `VendorListingReview`, and `ReviewInvitation` (`kc_review_invite_dedupe_key`), registered in both `REQUIRED_SCHEMA_TABLES` and the SQL list inside `server/src/lib/dbResilience.ts`.
+  - Sets honest zero defaults on `Cab.{rating,reviewCount}`, `DriverProfile.{rating,reviewCount}`, and `VendorListing.rating`.
+- **Endpoints (`/api/reviews`):**
+  - `GET /api/reviews/:entityType/:itemId` — public, exclusively `PUBLISHED` + `verifiedBooking: true` reviews; returns `{ averageRating: number | null, reviewCount, distribution, reviews }`.
+  - `GET /api/reviews/eligible` & `GET /api/reviews/mine` — authenticated traveller eligible completed services and submitted reviews with moderation status/rejection reason.
+  - `POST /api/reviews` — strict Zod schema rejecting client verification/moderation flags, requires authoritative completed booking/reservation IDs (replaces package name matching; verifies assigned driver for `DRIVER`), enforces `PENDING` moderation, returns `409 DUPLICATE_REVIEW` on duplicates.
+  - `GET /api/reviews/admin/queue` & `POST /api/reviews/admin/:entityType/:id/moderate` — `admin`/`director`/`operations`, tenant-scoped; rejects unverified historical rows (`409 UNVERIFIED_HISTORICAL_REVIEW`), requires rejection reason, recalculates entity aggregate strictly from published verified reviews, invalidates `/packages`, `/hotels`, `/cabs`, `/marketplace`, `/vendors` caches, and emits deduped notification + `review:moderated`.
+- **Background worker:** `server/src/services/reviewInviteWorker.ts` scheduled hourly (`15 * * * *`) via `cronService.runWithAdvisoryLock('post-trip-review-invites', ...)`.
+- **Bypass/default cleanup:** fixed `packageController.ts`, `hotelController.ts`, `agentController.ts`, `cabController.ts`, `driverIdentity.ts`, `travelerController.ts`, `siteContentController.ts`, `marketplaceController.ts`, and `dpdpController.ts`.
+- **Tests:** `server/__tests__/29-phase4-verified-reviews.test.ts` and `server/__tests__/pg/verified-reviews.pg.test.ts` (PG16 concurrent duplicate race, `CHECK` constraints, `ReviewInvitation` dedupe uniqueness).

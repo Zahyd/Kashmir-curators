@@ -126,6 +126,11 @@ model User {
   invoices          Invoice[]
   subscriptions     Subscription[]
   mfa               UserMfa?
+  hotelReviews      HotelReview[]
+  cabReviews        CabReview[]
+  driverReviews     DriverReview[]
+  vendorListingReviews VendorListingReview[]
+  reviewInvitations ReviewInvitation[]
 
   @@index([organizationId])
   @@index([organizationId, createdAt])
@@ -287,6 +292,9 @@ model Cab {
   inventoryAllotments InventoryAllotment[]
   rateHolds           RateHold[]
   replacementTrips    RecoveryProposal[]
+  rating              Float                @default(0)
+  reviewCount         Int                  @default(0)
+  reviews             CabReview[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
@@ -579,6 +587,8 @@ model CabReservation {
   organizationId       String?
   organization         Organization?      @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   offers               CabDispatchOffer[]
+  cabReviews           CabReview[]
+  driverReviews        DriverReview[]
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
 
@@ -791,23 +801,31 @@ model TravelAdvisory {
 }
 
 model PackageReview {
-  id              String    @id @default(uuid())
-  packageId       String
-  userId          String?
-  bookingId       String?
-  verifiedBooking Boolean   @default(false)
-  userName        String
-  userAvatar      String?
-  rating          Int
-  text            String
-  date            DateTime  @default(now())
-  helpful         Int       @default(0)
-  tripType        String?
-  isVerified      Boolean   @default(false)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id                String    @id @default(uuid())
+  packageId         String
+  organizationId    String?
+  userId            String?
+  bookingId         String?
+  verifiedBooking   Boolean   @default(false)
+  userName          String
+  userAvatar        String?
+  rating            Int
+  text              String
+  date              DateTime  @default(now())
+  helpful           Int       @default(0)
+  tripType          String?
+  isVerified        Boolean   @default(false)
+  moderationStatus  String    @default("PENDING") // PENDING, PUBLISHED, REJECTED
+  moderatedById     String?
+  moderatedAt       DateTime?
+  rejectionReason   String?
+  moderationHistory Json      @default("[]")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   @@index([packageId, isVerified])
+  @@index([packageId, moderationStatus, createdAt], map: "kc_pkg_rev_mod_idx")
+  @@index([organizationId, moderationStatus, createdAt], map: "kc_pkg_rev_org_mod_idx")
 }
 
 model HotelReservation {
@@ -901,6 +919,7 @@ model HotelReservation {
   emailDispatches         EmailDispatchRecord[]
   inboundEmails           InboundEmailLog[]
   aiAgentActions          AiAgentActionLog[]
+  reviews                 HotelReview[]
 
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
@@ -1043,7 +1062,8 @@ model DriverProfile {
   rejectionReason    String?
   reviewedAt         DateTime?
   reviewedBy         String?
-  rating             Float              @default(4.8)
+  rating             Float              @default(0)
+  reviewCount        Int                @default(0)
   tripsCompleted     Int                @default(0)
   earnings           Float              @default(0)
   availableBalance   Float              @default(0)
@@ -1081,6 +1101,7 @@ model DriverProfile {
   dispatchOffers     CabDispatchOffer[]
   payouts            DriverPayout[]
   sosAlerts          DriverSosAlert[]
+  reviews            DriverReview[]
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @default(now()) @updatedAt
 
@@ -1328,15 +1349,135 @@ model WinterOpsLog {
 }
 
 model HotelReview {
-  id             String         @id @default(uuid())
-  hotelId        String
-  hotel          Hotel          @relation(fields: [hotelId], references: [id], onDelete: Cascade)
-  guestName      String
-  rating         Float
-  comment        String
-  sentiment      String         @default("POSITIVE") // POSITIVE, NEUTRAL, NEGATIVE
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  id                String            @id @default(uuid())
+  hotelId           String
+  hotel             Hotel             @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  organizationId    String?
+  userId            String?
+  user              User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  bookingId         String?
+  reservationId     String?
+  reservation       HotelReservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  verifiedBooking   Boolean           @default(false)
+  guestName         String
+  rating            Float
+  comment           String
+  sentiment         String            @default("POSITIVE") // POSITIVE, NEUTRAL, NEGATIVE
+  helpful           Int               @default(0)
+  moderationStatus  String            @default("PENDING") // PENDING, PUBLISHED, REJECTED
+  moderatedById     String?
+  moderatedAt       DateTime?
+  rejectionReason   String?
+  moderationHistory Json              @default("[]")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@index([hotelId, moderationStatus, createdAt], map: "kc_hotel_rev_mod_idx")
+  @@index([organizationId, moderationStatus, createdAt], map: "kc_hotel_rev_org_mod_idx")
+  @@index([userId], map: "kc_hotel_rev_user_idx")
+}
+
+model CabReview {
+  id                String          @id @default(uuid())
+  cabId             String
+  cab               Cab             @relation(fields: [cabId], references: [id], onDelete: Cascade)
+  organizationId    String?
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId         String?
+  cabReservationId  String?
+  cabReservation    CabReservation? @relation(fields: [cabReservationId], references: [id], onDelete: SetNull)
+  verifiedBooking   Boolean         @default(true)
+  userName          String
+  rating            Int
+  comment           String          @default("")
+  helpful           Int             @default(0)
+  moderationStatus  String          @default("PENDING") // PENDING, PUBLISHED, REJECTED
+  moderatedById     String?
+  moderatedAt       DateTime?
+  rejectionReason   String?
+  moderationHistory Json            @default("[]")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([cabId, moderationStatus, createdAt], map: "kc_cab_rev_mod_idx")
+  @@index([organizationId, moderationStatus, createdAt], map: "kc_cab_rev_org_mod_idx")
+  @@index([userId], map: "kc_cab_rev_user_idx")
+}
+
+model DriverReview {
+  id                String          @id @default(uuid())
+  driverProfileId   String
+  driverProfile     DriverProfile   @relation(fields: [driverProfileId], references: [id], onDelete: Cascade)
+  organizationId    String?
+  userId            String
+  user              User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId         String?
+  cabReservationId  String?
+  cabReservation    CabReservation? @relation(fields: [cabReservationId], references: [id], onDelete: SetNull)
+  verifiedBooking   Boolean         @default(true)
+  userName          String
+  rating            Int
+  comment           String          @default("")
+  helpful           Int             @default(0)
+  moderationStatus  String          @default("PENDING") // PENDING, PUBLISHED, REJECTED
+  moderatedById     String?
+  moderatedAt       DateTime?
+  rejectionReason   String?
+  moderationHistory Json            @default("[]")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([driverProfileId, moderationStatus, createdAt], map: "kc_drv_rev_mod_idx")
+  @@index([organizationId, moderationStatus, createdAt], map: "kc_drv_rev_org_mod_idx")
+  @@index([userId], map: "kc_drv_rev_user_idx")
+}
+
+model VendorListingReview {
+  id                String        @id @default(uuid())
+  vendorListingId   String
+  vendorListing     VendorListing @relation(fields: [vendorListingId], references: [id], onDelete: Cascade)
+  organizationId    String?
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId         String?
+  verifiedBooking   Boolean       @default(true)
+  userName          String
+  rating            Int
+  comment           String        @default("")
+  helpful           Int           @default(0)
+  moderationStatus  String        @default("PENDING") // PENDING, PUBLISHED, REJECTED
+  moderatedById     String?
+  moderatedAt       DateTime?
+  rejectionReason   String?
+  moderationHistory Json          @default("[]")
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([vendorListingId, moderationStatus, createdAt], map: "kc_vl_rev_mod_idx")
+  @@index([organizationId, moderationStatus, createdAt], map: "kc_vl_rev_org_mod_idx")
+  @@index([userId], map: "kc_vl_rev_user_idx")
+}
+
+model ReviewInvitation {
+  id             String    @id @default(uuid())
+  organizationId String?
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entityType     String    // HOTEL, PACKAGE, CAB, DRIVER, VENDOR_LISTING
+  itemId         String
+  sourceType     String    // BOOKING, HOTEL_RESERVATION, CAB_RESERVATION
+  sourceId       String
+  dedupeKey      String    @unique(map: "kc_review_invite_dedupe_key")
+  emailSent      Boolean   @default(false)
+  emailSentAt    DateTime?
+  invitedAt      DateTime  @default(now())
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId, completedAt], map: "kc_review_invite_user_idx")
+  @@index([organizationId, invitedAt], map: "kc_review_invite_org_idx")
 }
 
 model DisruptionImpact {
@@ -1403,7 +1544,7 @@ model VendorListing {
   moderatedAt         DateTime?
   moderationNotes     String?
   kycDocuments        String?              // JSON object with govt ids, trade licenses
-  rating              Float                @default(5.0)
+  rating              Float                @default(0)
   reviewCount         Int                  @default(0)
   contactPhone        String?
   contactEmail        String?
@@ -1413,6 +1554,7 @@ model VendorListing {
   rateHolds           RateHold[]
   seasonalRates       ListingSeasonalRate[]
   replacementOffers   RecoveryProposal[]
+  reviews             VendorListingReview[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 

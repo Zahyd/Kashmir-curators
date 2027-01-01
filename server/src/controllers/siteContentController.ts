@@ -900,13 +900,11 @@ export const getLandingLiveSummary = async (req: Request, res: Response) => {
         where: scopeFilter,
         _count: { _all: true },
         _min: { price: true },
-        _avg: { rating: true },
       }),
       prisma.hotel.aggregate({
         where: scopeFilter,
         _count: { _all: true },
         _min: { pricePerNight: true },
-        _avg: { rating: true },
       }),
       prisma.cab.aggregate({
         where: scopeFilter,
@@ -937,16 +935,27 @@ export const getLandingLiveSummary = async (req: Request, res: Response) => {
       }),
     ]);
 
+    // Compute averageRating strictly from verified reviewed entities (never counting 0-review defaults or testimonials)
+    const [reviewedPackagesAgg, reviewedHotelsAgg] = await Promise.all([
+      prisma.package.aggregate({
+        where: { ...scopeFilter, reviewCount: { gt: 0 }, rating: { gt: 0 } },
+        _avg: { rating: true },
+      }),
+      prisma.hotel.aggregate({
+        where: { ...scopeFilter, reviewCount: { gt: 0 }, rating: { gt: 0 } },
+        _avg: { rating: true },
+      }),
+    ]);
+
     const ratingCandidates = [
-      testimonialsAgg._avg.rating,
-      packagesAgg._avg.rating,
-      hotelsAgg._avg.rating,
+      reviewedPackagesAgg._avg.rating,
+      reviewedHotelsAgg._avg.rating,
     ].filter((val): val is number => typeof val === 'number' && val > 0);
 
     const averageRating =
       ratingCandidates.length > 0
         ? Number((ratingCandidates.reduce((sum, v) => sum + v, 0) / ratingCandidates.length).toFixed(2))
-        : 4.95;
+        : null;
 
     const minPackagePrice =
       packagesAgg._min.price && packagesAgg._min.price > 0 ? packagesAgg._min.price : 24500;

@@ -37,6 +37,10 @@ const DEFAULT_TIMESTAMPS = new Set([
   'housekeepingTask',
   'winterOpsLog',
   'hotelReview',
+  'cabReview',
+  'driverReview',
+  'vendorListingReview',
+  'reviewInvitation',
   'disruptionImpact',
   'bookingProtectionPolicy',
   'vendorListing',
@@ -139,6 +143,10 @@ const MODEL_NAMES = [
   'housekeepingTask',
   'winterOpsLog',
   'hotelReview',
+  'cabReview',
+  'driverReview',
+  'vendorListingReview',
+  'reviewInvitation',
   'disruptionImpact',
   'bookingProtectionPolicy',
   'vendorListing',
@@ -293,6 +301,18 @@ export function createInMemoryPrisma() {
         return db.hotel.find((h) => h.id === row.hotelId) || null;
       case 'hotelReview.hotel':
         return db.hotel.find((h) => h.id === row.hotelId) || null;
+      case 'hotelReview.reservation':
+        return row.reservationId ? db.hotelReservation.find((r) => r.id === row.reservationId) || null : null;
+      case 'cabReview.cab':
+        return db.cab.find((c) => c.id === row.cabId) || null;
+      case 'cabReview.cabReservation':
+        return row.cabReservationId ? db.cabReservation.find((r) => r.id === row.cabReservationId) || null : null;
+      case 'driverReview.driverProfile':
+        return db.driverProfile.find((d) => d.id === row.driverProfileId) || null;
+      case 'driverReview.cabReservation':
+        return row.cabReservationId ? db.cabReservation.find((r) => r.id === row.cabReservationId) || null : null;
+      case 'vendorListingReview.vendorListing':
+        return db.vendorListing.find((v) => v.id === row.vendorListingId) || null;
       case 'hotelReservation.hotel':
         return db.hotel.find((h) => h.id === row.hotelId) || null;
       case 'hotelReservation.inquiry':
@@ -825,6 +845,8 @@ export function createInMemoryPrisma() {
     } else if (model === 'cab') {
       record.isActive = record.isActive ?? true;
       record.visibilityScope = record.visibilityScope ?? 'MARKETPLACE_SHARED';
+      record.rating = record.rating ?? 0;
+      record.reviewCount = record.reviewCount ?? 0;
       record.luggageCapacity = record.luggageCapacity ?? 4;
       record.snowChains = record.snowChains ?? true;
       record.fourWheelDrive = record.fourWheelDrive ?? false;
@@ -931,6 +953,21 @@ export function createInMemoryPrisma() {
       record.auditHistory ??= [];
       record.termsVersion ??= 1;
       record.slotStart ??= null;
+    } else if (model === 'hotelReview' || model === 'packageReview' || model === 'cabReview' || model === 'driverReview' || model === 'vendorListingReview') {
+      record.helpful = record.helpful ?? 0;
+      record.moderationStatus = record.moderationStatus ?? 'PENDING';
+      record.moderationHistory = record.moderationHistory ?? [];
+      record.verifiedBooking = record.verifiedBooking ?? false;
+      if (model === 'packageReview') {
+        record.date = record.date ?? now;
+        record.isVerified = record.isVerified ?? false;
+      }
+      if (model === 'hotelReview') {
+        record.sentiment = record.sentiment ?? 'POSITIVE';
+      }
+    } else if (model === 'reviewInvitation') {
+      record.emailSent = record.emailSent ?? false;
+      record.invitedAt = record.invitedAt ?? now;
     } else if (model === 'housekeepingTask') {
       record.taskType = record.taskType ?? 'TURNOVER';
       record.status = record.status ?? 'DIRTY';

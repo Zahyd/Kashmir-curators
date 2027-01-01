@@ -31,8 +31,8 @@ const FALLBACK_PACKAGES = [
     destination: 'Srinagar • Gulmarg',
     duration: '5 Nights / 6 Days',
     price: 28500,
-    rating: 4.96,
-    reviewCount: 48,
+    rating: 0,
+    reviewCount: 0,
     image: srinagarImg,
     highlights: ['Heated Stay', '4x4 Chauffeur', 'Shikara Cruise'],
     inclusions: [],
@@ -44,8 +44,8 @@ const FALLBACK_PACKAGES = [
     destination: 'Gulmarg • Doodhpathri',
     duration: '4 Nights / 5 Days',
     price: 34000,
-    rating: 4.98,
-    reviewCount: 36,
+    rating: 0,
+    reviewCount: 0,
     image: gulmargImg,
     highlights: ['Gondola Priority', '4x4 Snow Chains', 'Boutique Chalet'],
     inclusions: [],
@@ -57,8 +57,8 @@ const FALLBACK_PACKAGES = [
     destination: 'Pahalgam • Srinagar',
     duration: '5 Nights / 6 Days',
     price: 26500,
-    rating: 4.94,
-    reviewCount: 52,
+    rating: 0,
+    reviewCount: 0,
     image: pahalgamImg,
     highlights: ['Lidder Valley', 'Betaab Excursion', 'MAP Meals'],
     inclusions: [],
@@ -70,8 +70,8 @@ const FALLBACK_PACKAGES = [
     destination: 'Srinagar • Gulmarg • Sonamarg • Doodhpathri',
     duration: '7 Nights / 8 Days',
     price: 46500,
-    rating: 4.99,
-    reviewCount: 64,
+    rating: 0,
+    reviewCount: 0,
     image: 'https://images.unsplash.com/photo-1595932594611-6beec02f61aa?w=900',
     highlights: ['All 5 Valleys', 'Dedicated Concierge', '24/7 SOS Shield'],
     inclusions: [],
@@ -239,19 +239,27 @@ export default function FeaturedPackages() {
                   <div className="p-5 pt-2 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center gap-1 mb-2">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`h-3 w-3 ${
-                              i < Math.floor(pkg.rating || 5)
-                                ? 'fill-amber-400 text-[#E4B169]'
-                                : 'text-slate-200 dark:text-white/20'
-                            }`}
-                          />
-                        ))}
-                        <span className="text-[10px] font-bold text-[var(--dds-ink-muted)] ml-1.5">
-                          {pkg.rating || 4.9} ({pkg.reviewCount || 12} Reviews)
-                        </span>
+                        {Number(pkg.reviewCount || 0) > 0 && Number(pkg.rating || 0) > 0 ? (
+                          <>
+                            {[...Array(5)].map((_, i) => (
+                              <Star
+                                key={i}
+                                className={`h-3 w-3 ${
+                                  i < Math.floor(Number(pkg.rating))
+                                    ? 'fill-amber-400 text-[#E4B169]'
+                                    : 'text-slate-200 dark:text-white/20'
+                                }`}
+                              />
+                            ))}
+                            <span className="text-[10px] font-bold text-[var(--dds-ink-muted)] ml-1.5">
+                              {Number(pkg.rating).toFixed(1)} ({pkg.reviewCount} verified {Number(pkg.reviewCount) === 1 ? 'review' : 'reviews'})
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-[10px] font-semibold text-[var(--dds-ink-muted)]">
+                            New listing · No verified reviews yet
+                          </span>
+                        )}
                       </div>
 
                       <h3
@@ -373,12 +381,27 @@ export default function FeaturedPackages() {
 
                 <div className="absolute bottom-4 left-6 right-6">
                   <div className="flex items-center gap-1 mb-1">
-                    {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-[#E4B169]" />
-                    ))}
-                    <span className="text-xs font-bold text-white/70 ml-2">
-                      {quickPeekPackage.rating || 4.9} ({quickPeekPackage.reviewCount || 12} Curated Reviews)
-                    </span>
+                    {Number(quickPeekPackage.reviewCount || 0) > 0 && Number(quickPeekPackage.rating || 0) > 0 ? (
+                      <>
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`h-3.5 w-3.5 ${
+                              i < Math.floor(Number(quickPeekPackage.rating))
+                                ? 'fill-amber-400 text-[#E4B169]'
+                                : 'text-white/25'
+                            }`}
+                          />
+                        ))}
+                        <span className="text-xs font-bold text-white/80 ml-2">
+                          {Number(quickPeekPackage.rating).toFixed(1)} ({quickPeekPackage.reviewCount} verified {Number(quickPeekPackage.reviewCount) === 1 ? 'review' : 'reviews'})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs font-semibold text-white/75">
+                        New listing · No verified reviews yet
+                      </span>
+                    )}
                   </div>
                   <h3 className="font-display text-2xl md:text-3xl font-bold text-white leading-tight">
                     {quickPeekPackage.name}

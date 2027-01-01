@@ -44,7 +44,7 @@ const CMSInquiries = lazy(() => import('@/components/admin/CMSInquiries'));
 const CMSPackages = lazy(() => import('@/components/admin/CMSPackages'));
 const CMSHotels = lazy(() => import('@/components/admin/CMSHotels'));
 const CMSCabs = lazy(() => import('@/components/admin/CMSCabs'));
-const CMSTestimonials = lazy(() => import('@/components/admin/CMSTestimonials'));
+const CMSReviewModeration = lazy(() => import('@/components/admin/CMSReviewModeration'));
 const CMSFaqs = lazy(() => import('@/components/admin/CMSFaqs'));
 const MediaLibrary = lazy(() => import('@/components/admin/MediaLibrary'));
 const CMSSiteContent = lazy(() => import('@/components/admin/CMSSiteContent'));
@@ -223,7 +223,7 @@ export default function Admin() {
       case 'packages': return <div className="animate-in fade-in duration-300"><CMSPackages /></div>;
       case 'hotels': return <div className="animate-in fade-in duration-300"><CMSHotels /></div>;
       case 'cabs': return <div className="animate-in fade-in duration-300"><CMSCabs /></div>;
-      case 'reviews': return <div className="animate-in fade-in duration-300"><CMSTestimonials /></div>;
+      case 'reviews': return <div className="animate-in fade-in duration-300"><CMSReviewModeration /></div>;
       case 'faqs': return <div className="animate-in fade-in duration-300"><CMSFaqs /></div>;
       case 'media': return <div className="animate-in fade-in duration-300"><MediaLibrary /></div>;
       case 'planner': return <div className="animate-in fade-in duration-300"><CMSJourney /></div>;

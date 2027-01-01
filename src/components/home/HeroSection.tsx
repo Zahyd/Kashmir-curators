@@ -662,12 +662,15 @@ export default function HeroSection() {
 
             <div className="h-4 w-[1px] bg-slate-200 dark:bg-white/10 hidden sm:block" />
 
-            <div className="flex items-center gap-1.5 text-[var(--dds-ink-secondary)] font-bold text-[11px]">
-              <Star className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] fill-amber-500" />
-              <span>{(liveSummary?.averageRating ?? 4.95).toFixed(2)}★ Verified Rating</span>
-            </div>
-
-            <div className="h-4 w-[1px] bg-slate-200 dark:bg-white/10 hidden sm:block" />
+            {typeof liveSummary?.averageRating === 'number' && liveSummary.averageRating > 0 && (
+              <>
+                <div className="flex items-center gap-1.5 text-[var(--dds-ink-secondary)] font-bold text-[11px]">
+                  <Star className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)] fill-amber-500" />
+                  <span>{liveSummary.averageRating.toFixed(2)}★ Verified Rating</span>
+                </div>
+                <div className="h-4 w-[1px] bg-slate-200 dark:bg-white/10 hidden sm:block" />
+              </>
+            )}
 
             <div className="flex items-center gap-1.5 text-[var(--dds-ink-secondary)] font-bold text-[11px]">
               <CheckCircle className="w-3.5 h-3.5 text-[var(--dds-accent-saffron-ink)]" />

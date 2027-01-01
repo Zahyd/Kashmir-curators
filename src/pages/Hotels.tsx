@@ -10,6 +10,7 @@ import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import FloatingActions from '@/components/layout/FloatingActions';
 import { ResilientImage, DateRangePicker, MapExplorer } from '@/components/dds';
+import ReviewSection from '@/components/reviews/ReviewSection';
 import { useMarketplace } from '@/contexts/MarketplaceContext';
 import { useCart } from '@/contexts/CartContext';
 import { Button } from '@/components/ui/button';
@@ -1152,6 +1153,14 @@ export default function Hotels() {
                     <MessageCircle className="w-4 h-4 mr-2 text-emerald-500" /> Inquire via WhatsApp Concierge
                   </Button>
                 </div>
+
+                <ReviewSection
+                  entityType="HOTEL"
+                  itemId={previewHotel.id}
+                  itemName={previewHotel.name}
+                  variant="light"
+                  className="mt-2 p-5 sm:p-6"
+                />
               </div>
             </div>
           )}

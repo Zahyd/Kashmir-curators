@@ -7,6 +7,7 @@ import { realtimeBus } from '../lib/realtimeBus';
 import { expireStaleRateHolds } from '../lib/inventoryExchange';
 import { expireDeskHolds } from '../lib/inventoryCommitments';
 import { isMarketplaceStay, verifiedStayForEmail } from './marketplace/checkout';
+import { runPostTripReviewInviteSweep } from './reviewInviteWorker';
 
 class CronService {
   /**
@@ -111,6 +112,22 @@ class CronService {
         });
       } catch (error) {
         console.error('[Cron Service] Rate Hold Expiry Sweep Failed:', error);
+      }
+    });
+
+    // 8. Hourly advisory-locked post-trip verified review invitations
+    cron.schedule('15 * * * *', async () => {
+      try {
+        await this.runWithAdvisoryLock('post-trip-review-invites', async () => {
+          const summary = await runPostTripReviewInviteSweep();
+          if (summary.invited > 0 || summary.emailed > 0) {
+            console.log(
+              `[Cron Service] Post-trip review invites: invited=${summary.invited}, emailed=${summary.emailed}, skipped=${summary.skipped}`
+            );
+          }
+        });
+      } catch (error) {
+        console.error('[Cron Service] Post-Trip Review Invite Sweep Failed:', error);
       }
     });
   }

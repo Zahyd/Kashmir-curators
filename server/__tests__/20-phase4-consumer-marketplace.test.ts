@@ -219,6 +219,7 @@ describe('Phase 4: Consumer Marketplace, Collections, Wishlist & Quote Compariso
       await inMemoryPrisma.packageReview.create({data:{
         packageId:'package-r',userName:'Guest',userId:'private-user',rating:4,date:new Date(),
         text:verifiedBooking ? 'Lovely trip' : 'Unverified',isVerified:true,verifiedBooking,
+        moderationStatus:'PUBLISHED',
       }});
     }
     const home = await reqJson(baseUrl,'GET','/api/marketplace/home');
