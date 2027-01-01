@@ -227,7 +227,7 @@ export default function CMSAttendance() {
             Employee Attendance, Working Hours & Live Presence
           </h2>
           <p className="text-xs text-white/50 mt-0.5">
-            Real-time biometric & shift presence radar for Kashmir Curators operations, hospitality, and desk staff.
+            Real-time biometric & shift presence radar for Odygo operations, hospitality, and desk staff.
           </p>
         </div>
 

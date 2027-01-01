@@ -113,7 +113,7 @@ export default function ItineraryBuilder({
     } catch {
       // Ignore storage parsing issues
     }
-    return 'Kashmir Curators';
+    return 'Odygo';
   }, [agencyBranding]);
 
   const brandTagline = agencyBranding?.agencyTagline || 'Destination Commerce OS';

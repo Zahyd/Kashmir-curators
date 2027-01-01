@@ -45,7 +45,7 @@ export function generateTotpSecret(): string {
 export function buildOtpAuthUri(
   secret: string,
   accountLabel: string,
-  issuer = 'Kashmir Curators'
+  issuer = 'Odygo'
 ): string {
   const label = encodeURIComponent(`${issuer}:${accountLabel}`);
   return `otpauth://totp/${label}?secret=${encodeURIComponent(secret)}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;

@@ -211,9 +211,9 @@ export async function runPostTripReviewInviteSweep(now = new Date()): Promise<{
         const safeTitle = emailText(c.itemTitle);
         const sent = await notificationService.sendCustomerEmail(
           user.email,
-          `Rate your experience with ${c.itemTitle} — Kashmir Curators`,
+          `Rate your experience with ${c.itemTitle} — Odygo`,
           `<div style="font-family:Inter,Arial,sans-serif;color:#151A17;max-width:560px;margin:0 auto;padding:24px;">
-            <h2 style="color:#0B332B;margin:0 0 12px;">Thank you for travelling with Kashmir Curators</h2>
+            <h2 style="color:#0B332B;margin:0 0 12px;">Thank you for travelling with Odygo</h2>
             <p>Hi ${safeName},</p>
             <p>Now that <strong>${safeTitle}</strong> is complete, we would love to hear your honest feedback. Verified reviews are moderated before publication to keep ratings trustworthy for every traveller.</p>
             <p style="margin:24px 0;">

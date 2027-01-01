@@ -146,7 +146,7 @@ export class PricingService {
         itinerary.push({
           day: days,
           title: "Departure with Beautiful Memories",
-          desc: "Transfer safely back to Srinagar Airport for your onward journey, taking with you the enchanting memories of Kashmir Curators."
+          desc: "Transfer safely back to Srinagar Airport for your onward journey, taking with you the enchanting memories of Odygo."
         });
       } else {
         const itemIdx = (d - 1) % pool.length;

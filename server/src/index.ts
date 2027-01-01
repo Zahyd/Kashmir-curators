@@ -148,9 +148,9 @@ const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Kashmir Curators API',
+      title: 'Odygo API',
       version: '1.0.0',
-      description: 'API Documentation for Kashmir Curators Platform',
+      description: 'API Documentation for Odygo Platform',
     },
     servers: [
       {

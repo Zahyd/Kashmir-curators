@@ -178,7 +178,7 @@ export default function ExploreMarketplace() {
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
               <div>
                 <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[var(--dds-accent-saffron-ink)] font-semibold">
-                  Kashmir Curators
+                  Odygo
                 </p>
                 <h1 className="kc-title">
                   {destination || 'Explore Kashmir'}

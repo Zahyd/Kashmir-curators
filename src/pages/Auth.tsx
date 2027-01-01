@@ -172,7 +172,7 @@ export default function Auth() {
       };
     }
     return {
-      eyebrow: 'Kashmir Curators',
+      eyebrow: 'Odygo',
       heading: 'Sign in to',
       emphasis: 'your journeys.',
       description: 'Manage bookings, compare custom proposals, download vouchers, and reach our valley desk.',
@@ -470,7 +470,7 @@ export default function Auth() {
   return (
     <div className="ws-shell flex flex-col">
       <SeoMeta
-        title={mode === 'login' ? 'Sign In — Kashmir Curators' : 'Create Account — Kashmir Curators'}
+        title={mode === 'login' ? 'Sign In — Odygo' : 'Create Account — Odygo'}
         description="Sign in to manage Kashmir bookings, custom proposals, vouchers, and verified partner desks."
         canonical={`${base}/auth`}
       />
@@ -495,7 +495,7 @@ export default function Auth() {
             className="inline-flex items-center gap-2 min-h-[44px] ws-display text-lg sm:text-xl font-semibold"
             style={{ color: 'var(--ws-ink)' }}
           >
-            <span>Kashmir Curators</span>
+            <span>Odygo</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -677,7 +677,7 @@ export default function Auth() {
               {mode === 'signup' && (
                 <fieldset className="mb-5">
                   <legend className="text-xs font-semibold mb-2" style={{ color: 'var(--ws-ink-soft)' }}>
-                    What brings you to Kashmir Curators?
+                    What brings you to Odygo?
                   </legend>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {[

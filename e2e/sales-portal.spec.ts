@@ -46,7 +46,7 @@ async function seedRealTeamSession(
   );
 }
 
-test.describe('Kashmir Curators Sales Portal 2.0 E2E', () => {
+test.describe('Odygo Sales Portal 2.0 E2E', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post(`${API_ORIGIN}/api/e2e/reset`);
     expect(res.ok()).toBe(true);

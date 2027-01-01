@@ -351,7 +351,7 @@ export function getApplicationStatusMeta(rawStatus?: string | null, remarks?: st
   return {
     status: 'NONE',
     label: 'No application submitted',
-    headline: 'Ready to apply as a Kashmir Curators partner.',
+    headline: 'Ready to apply as an Odygo partner.',
     nextStep: 'Select your business category and complete the three-step partner form.',
     tone: 'neutral',
     canResubmit: false,

@@ -92,7 +92,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
     setErrorMsg(null);
     const cleaned = portalKeyInput.trim().toUpperCase();
     if (!cleaned.startsWith('KC-DRV-')) {
-      setErrorMsg('Enter a valid Driver Portal Key starting with KC-DRV- (issued by Kashmir Curators).');
+      setErrorMsg('Enter a valid Driver Portal Key starting with KC-DRV- (issued by Odygo).');
       return;
     }
 
@@ -148,7 +148,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
       toast.success('Chauffeur Signed In', { description: `Cockpit synced for ${data.user?.name}` });
       await onAuthenticated({ token: data.token, user: data.user });
     } catch {
-      setErrorMsg('Unable to reach Kashmir Curators dispatch server.');
+      setErrorMsg('Unable to reach Odygo dispatch server.');
     } finally {
       setIsSubmitting(false);
     }
@@ -191,7 +191,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
           return;
         }
         toast.success('KYC Application Submitted!', {
-          description: 'Awaiting Kashmir Curators Admin verification.',
+          description: 'Awaiting Odygo Admin verification.',
         });
         await onAuthenticated({ token: activeToken, user: { name: currentUserName, email: currentUserEmail } });
         return;
@@ -238,7 +238,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
         return;
       }
       toast.success('KYC Application Submitted!', {
-        description: 'Awaiting Kashmir Curators Admin verification.',
+        description: 'Awaiting Odygo Admin verification.',
       });
       await onAuthenticated({ token: data.token, user: data.user });
     } catch {
@@ -358,7 +358,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
           {!isRejected ? (
             <div className="space-y-3">
               <p className="text-xs text-white/60 leading-relaxed">
-                Your documents are queued for verification by Kashmir Curators Fleet Operations. As soon as an
+                Your documents are queued for verification by Odygo Fleet Operations. As soon as an
                 administrator approves your KYC, this cockpit will automatically unlock in real time.
               </p>
               <Button
@@ -421,7 +421,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
             </div>
             <div>
               <span className="text-[10px] font-bold uppercase tracking-widest text-[#E4B169] block">
-                Kashmir Curators Fleet
+                Odygo Fleet
               </span>
               <h1 className="text-lg font-bold text-white">Chauffeur Command Cockpit</h1>
             </div>
@@ -495,7 +495,7 @@ export const DriverAuthGate: React.FC<DriverAuthGateProps> = ({
           <form onSubmit={handlePortalKeySubmit} className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-[var(--dds-accent-saffron-soft)] border border-[#C68B3C]/25 text-xs text-amber-100/90 leading-relaxed">
               Enter the official <strong className="font-mono text-amber-300">KC-DRV-*</strong> key issued by Kashmir
-              Curators Operations Desk to enter the live cockpit immediately.
+              Odygo Operations Desk to enter the live cockpit immediately.
             </div>
             <div>
               <label className="text-[10px] font-bold uppercase tracking-wider text-white/50 block mb-1.5">

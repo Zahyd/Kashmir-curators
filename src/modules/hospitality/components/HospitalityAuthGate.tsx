@@ -63,7 +63,7 @@ export const HospitalityAuthGate: React.FC<HospitalityAuthGateProps> = ({
             Hospitality Portal Access
           </h1>
           <p className="text-xs sm:text-sm text-[#F8F9F6]/75 mt-1.5 leading-relaxed">
-            Unlock the Kashmir Curators CRS with your assigned Portal Access Key (KC-HOSP-…) or authorized staff credentials.
+            Unlock the Odygo CRS with your assigned Portal Access Key (KC-HOSP-…) or authorized staff credentials.
           </p>
         </div>
 

@@ -342,7 +342,7 @@ export const TripRequestWizard: React.FC<TripRequestWizardProps> = ({
                 className="mt-0.5 rounded border-[#E7E2D8]"
               />
               <span>
-                I consent to receive quotations for this trip from Kashmir Curators and its partners.
+                I consent to receive quotations for this trip from Odygo and its partners.
               </span>
             </label>
 

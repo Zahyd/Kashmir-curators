@@ -363,7 +363,7 @@ export const LeadKanbanBoard: React.FC<LeadKanbanBoardProps> = ({
     e.stopPropagation();
     const cleanPhone = lead.phone.replace(/[^0-9]/g, '');
     const text = encodeURIComponent(
-      `Hello ${lead.customerName}! Greetings from Kashmir Curators. We are curating your trip for ${lead.destination} (${lead.travelers || '2 travelers'}).`
+      `Hello ${lead.customerName}! Greetings from Odygo. We are curating your trip for ${lead.destination} (${lead.travelers || '2 travelers'}).`
     );
     window.open(`https://wa.me/${cleanPhone.startsWith('91') ? cleanPhone : `91${cleanPhone}`}?text=${text}`, '_blank');
   };

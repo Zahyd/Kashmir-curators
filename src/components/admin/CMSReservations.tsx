@@ -1078,7 +1078,7 @@ export default function CMSReservations() {
     const checkInStr = new Date(res.checkIn).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     const checkOutStr = new Date(res.checkOut).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     
-    return `*KASHMIR CURATORS - B2B RESERVATION REQUEST*
+    return `*ODYGO - B2B RESERVATION REQUEST*
 
 Dear Reservations Team at *${hotelName}*,
 
@@ -1094,7 +1094,7 @@ Please contact our operations desk with your response and hotel confirmation num
 
 Thank you,
 Operations Desk
-Kashmir Curators`;
+Odygo`;
   };
 
   const formatCountdown = (holdUntilStr?: string | null) => {
@@ -1151,7 +1151,7 @@ Kashmir Curators`;
     doc.setTextColor(212, 175, 55); // Kashmir Gold
     doc.setFont('Helvetica', 'bold');
     doc.setFontSize(22);
-    doc.text('KASHMIR CURATORS', 20, 20);
+    doc.text('ODYGO', 20, 20);
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(10);
@@ -1271,7 +1271,7 @@ Kashmir Curators`;
     doc.setTextColor(lightText);
     const terms = [
       '1. This confirmation is subject to hotel Net Terms and contract commission overrides.',
-      '2. Cancelation or modifications must be processed through the Kashmir Curators operations desk.',
+      '2. Cancelation or modifications must be processed through the Odygo operations desk.',
       '3. Hotel partner is requested to acknowledge guest arrival and confirm matching room particulars.',
       '4. Outstanding B2B net dues will be cleared as per the contract Net Terms (e.g., Net 30/Net 15).'
     ];
@@ -1285,7 +1285,7 @@ Kashmir Curators`;
     doc.line(130, signY, 185, signY);
     doc.setFontSize(8);
     doc.text('Operations Coordinator', 130, signY + 4);
-    doc.text('Kashmir Curators Desk', 130, signY + 8);
+    doc.text('Odygo Desk', 130, signY + 8);
     
     // Stamp overlay
     doc.setDrawColor(212, 175, 55);
@@ -1322,7 +1322,7 @@ Kashmir Curators`;
     doc.setTextColor(212, 175, 55); // Kashmir Gold
     doc.setFont('Helvetica', 'bold');
     doc.setFontSize(22);
-    doc.text('KASHMIR CURATORS', 20, 20);
+    doc.text('ODYGO', 20, 20);
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(10);
@@ -1417,7 +1417,7 @@ Kashmir Curators`;
       '2. Standard check-in time is 14:00 hrs and check-out time is 11:00 hrs. Early check-in/late check-out is subject to availability.',
       '3. Room allocation is at the sole discretion of the hotel management.',
       '4. Personal expenses such as telephone calls, laundry, room service, and mini-bar are not included and must be paid directly.',
-      '5. For any urgent operational assistance, please contact Kashmir Curators Concierge desk or your dedicated agent.'
+      '5. For any urgent operational assistance, please contact Odygo Concierge desk or your dedicated agent.'
     ];
     terms.forEach((term, idx) => {
       doc.text(term, 20, termsY + 10 + (idx * 6));
@@ -1429,7 +1429,7 @@ Kashmir Curators`;
     doc.setFontSize(9);
     doc.setTextColor(darkText);
     doc.text('Authorized Signatory', 190, sigY, { align: 'right' });
-    doc.text('Kashmir Curators Operations Desk', 190, sigY + 5, { align: 'right' });
+    doc.text('Odygo Operations Desk', 190, sigY + 5, { align: 'right' });
     
     doc.setDrawColor(200, 200, 200);
     doc.line(140, sigY - 2, 190, sigY - 2);
@@ -1820,7 +1820,7 @@ Kashmir Curators`;
               </div>
               <h3 className="text-2xl font-display font-bold text-white">Booking Request Created Successfully!</h3>
               <p className="text-white/50 text-sm max-w-lg mx-auto leading-relaxed">
-                We have created the reservations in the Kashmir Curators database. You can now share confirmation vouchers or booking links directly with the respective hotel reservation desks.
+                We have created the reservations in the Odygo database. You can now share confirmation vouchers or booking links directly with the respective hotel reservation desks.
               </p>
 
               <div className="space-y-4 max-h-[40vh] overflow-y-auto custom-scrollbar pr-2 mt-8">

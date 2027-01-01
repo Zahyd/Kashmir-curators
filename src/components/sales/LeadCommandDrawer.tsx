@@ -267,7 +267,7 @@ export default function LeadCommandDrawer({
       return;
     }
     const text = encodeURIComponent(
-      `Salaam ${current.customerName}, connecting from The Kashmir Curators regarding your ${current.destination || 'Kashmir'} trip (${current.duration || 'custom itinerary'}).`
+      `Salaam ${current.customerName}, connecting from Odygo regarding your ${current.destination || 'Kashmir'} trip (${current.duration || 'custom itinerary'}).`
     );
     window.open(`https://wa.me/${cleanPhone.startsWith('91') ? cleanPhone : `91${cleanPhone}`}?text=${text}`, '_blank');
   };

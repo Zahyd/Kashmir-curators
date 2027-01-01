@@ -1,6 +1,6 @@
 /**
  * Role-Based Access Control (RBAC) Architecture
- * Defines scoped roles, permissions, and guard functions for Kashmir Curators Travel OS.
+ * Defines scoped roles, permissions, and guard functions for Odygo Travel OS.
  */
 
 export type SalesRole = 'DIRECTOR' | 'SALES_MANAGER' | 'SALES_EXECUTIVE' | 'DRIVER' | 'admin' | 'sales' | 'operations' | 'marketing' | 'finance';

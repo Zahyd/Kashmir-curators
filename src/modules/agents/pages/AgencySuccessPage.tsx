@@ -50,7 +50,7 @@ export const AgencySuccessPage: React.FC = () => {
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-tight text-foreground">
-            Welcome to the Kashmir Curators B2B Partner Network
+            Welcome to the Odygo B2B Partner Network
           </h1>
 
           <p className="text-base sm:text-lg text-muted-foreground mt-4 leading-relaxed font-medium">
@@ -160,7 +160,7 @@ export const AgencySuccessPage: React.FC = () => {
                 className="w-full sm:w-auto h-13 px-6 text-sm font-bold text-muted-foreground hover:text-foreground rounded-2xl"
               >
                 <a
-                  href={`https://wa.me/919419000000?text=${encodeURIComponent(`Hi Kashmir Curators Operations Desk, I just submitted application ${applicationRef}. Looking forward to connecting!`)}`}
+                  href={`https://wa.me/919419000000?text=${encodeURIComponent(`Hi Odygo Operations Desk, I just submitted application ${applicationRef}. Looking forward to connecting!`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2"

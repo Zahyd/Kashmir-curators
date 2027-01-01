@@ -495,7 +495,7 @@ export default function SalesPortal() {
                   <span className="font-semibold text-base text-[#FAF9F6] tracking-tight">SalesPro</span>
                   <span className="text-[9px] bg-[#C68B3C]/20 text-[#E4B169] px-1.5 py-0.5 rounded font-mono font-semibold">OS 2.0</span>
                 </div>
-                <p className="text-[10px] uppercase tracking-wider text-white/55 font-medium truncate">The Kashmir Curators</p>
+                <p className="text-[10px] uppercase tracking-wider text-white/55 font-medium truncate">Odygo</p>
               </div>
             )}
           </Link>

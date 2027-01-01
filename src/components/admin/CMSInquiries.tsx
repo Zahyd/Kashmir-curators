@@ -587,7 +587,7 @@ export default function CMSInquiries() {
                       {/* WhatsApp Quick Connect */}
                       {inq.phone && (
                         <a
-                          href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${inq.customerName}, this is Kashmir Curators regarding your luxury travel inquiry (${inq.destination}, ${inq.duration}). How may our executive concierge assist with your curation?`)}`}
+                          href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${inq.customerName}, this is Odygo regarding your luxury travel inquiry (${inq.destination}, ${inq.duration}). How may our executive concierge assist with your curation?`)}`}
                           target="_blank"
                           rel="noreferrer"
                           title="WhatsApp Quick Dispatch"
@@ -736,7 +736,7 @@ export default function CMSInquiries() {
             <div className="flex items-center justify-between gap-2 pt-2 relative z-10">
               {inq.phone ? (
                 <a
-                  href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${inq.customerName}, this is Kashmir Curators regarding your inquiry (${inq.destination}). How may we assist you?`)}`}
+                  href={`https://wa.me/${inq.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${inq.customerName}, this is Odygo regarding your inquiry (${inq.destination}). How may we assist you?`)}`}
                   target="_blank"
                   rel="noreferrer"
                   className="flex-1 h-11 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 flex items-center justify-center gap-2 text-xs font-bold transition-all"

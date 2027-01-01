@@ -111,7 +111,7 @@ export default function Experiences() {
     <PublicMarketplaceShell bottomBar={<MarketplaceMobileBottomBar />}>
       <SeoMeta
         title={`Kashmir Local Experiences, Shikara Rides & Guides | ${BRAND_CONFIG.name}`}
-        description="Discover curated Shikara sunrise excursions, Gondola ski guides, alpine treks, and authentic Wazwan experiences verified on Kashmir Curators."
+        description="Discover curated Shikara sunrise excursions, Gondola ski guides, alpine treks, and authentic Wazwan experiences verified on Odygo."
       />
 
       <div className="pt-6 sm:pt-8 pb-16 max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">

@@ -44,7 +44,7 @@ function HospitalityLandingContent() {
     >
       <SeoMeta
         title="Hospitality CRS — Your Property. Our Marketplace."
-        description="Manage room inventory, seasonal rates, direct reception confirmations, and affiliated agent reservations on the Kashmir Curators Hospitality CRS."
+        description="Manage room inventory, seasonal rates, direct reception confirmations, and affiliated agent reservations on the Odygo Hospitality CRS."
         canonical={`${base}/hospitality/landing`}
         image={`${base}/images/kashmir/hospitality-share.jpg`}
         schema={{

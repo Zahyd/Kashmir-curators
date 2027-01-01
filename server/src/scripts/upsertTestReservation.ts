@@ -45,7 +45,7 @@ async function main() {
       adults: 2,
       children: 0,
       bookingSource: 'B2B_PARTNER',
-      travelAgent: 'Kashmir Curators VIP Desk',
+      travelAgent: 'Odygo VIP Desk',
       destination: 'Srinagar',
       bedConfiguration: 'King Bed',
       assignedEmployeeName: 'Reservation Desk Officer',

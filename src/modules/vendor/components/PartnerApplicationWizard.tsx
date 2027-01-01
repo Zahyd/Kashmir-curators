@@ -225,7 +225,7 @@ export function PartnerApplicationWizard({
             </>
           ) : (
             <>
-              Become a Kashmir Curators{' '}
+              Become an Odygo{' '}
               <em className="font-normal text-[var(--pt-pine-ink)]" style={{ fontFamily: 'var(--kc-serif)' }}>
                 partner
               </em>

@@ -66,7 +66,7 @@ export default function BlogPost() {
   return (
     <div className="min-h-screen flex flex-col bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] dds-transition">
       <SeoMeta 
-        title={`${post.title} | The Kashmir Curators`}
+        title={`${post.title} | Odygo`}
         description={post.excerpt}
         keywords={post.seoKeywords || 'kashmir travel, kashmir tourism'}
         image={post.imageUrl}

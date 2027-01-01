@@ -1104,7 +1104,7 @@ export default function CMSUsers() {
         <div className="py-24 text-center opacity-60 flex flex-col items-center justify-center gap-4">
           <div className="w-10 h-10 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-xs uppercase font-bold tracking-widest text-white/60">
-            Querying Kashmir Curators Identity Vault...
+            Querying Odygo Identity Vault...
           </p>
         </div>
       ) : activeTab === 'agents' ? (

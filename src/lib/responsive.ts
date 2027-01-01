@@ -1,5 +1,5 @@
 /**
- * Kashmir Curators - Unified Mobile & Responsive Design Architecture
+ * Odygo - Unified Mobile & Responsive Design Architecture
  * Single Source of Truth for Breakpoints, Spacing, Touch Targets, and Viewport Insets.
  */
 

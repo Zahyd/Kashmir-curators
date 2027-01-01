@@ -296,7 +296,7 @@ export function buildLandingContentViewModel(
   };
 
   const b2bSection = {
-    badgeText: content?.b2bSection?.content?.badge_text || 'Kashmir Curators B2B Travel OS',
+    badgeText: content?.b2bSection?.content?.badge_text || 'Odygo B2B Travel OS',
     title: content?.b2bSection?.title || 'Direct Kashmir Supply & White-Label CRM',
     subtitle:
       content?.b2bSection?.subtitle ||
@@ -330,7 +330,7 @@ export function buildLandingContentViewModel(
   };
 
   const authenticity = {
-    badgeText: content?.authenticity?.content?.badge_text || 'The Curators Standard',
+    badgeText: content?.authenticity?.content?.badge_text || 'The Odygo Standard',
     title: content?.authenticity?.title || 'Impeccable Craftsmanship',
     subtitle:
       content?.authenticity?.subtitle ||
@@ -395,7 +395,7 @@ export function buildLandingContentViewModel(
   };
 
   const navbar = {
-    brandName: content?.navbar?.content?.brand_name || 'The Kashmir Curators',
+    brandName: content?.navbar?.content?.brand_name || 'Odygo',
     phone: content?.navbar?.content?.phone || '+91 91037 98448',
     emergencyBadge: content?.navbar?.content?.emergency_badge || 'Valley Weather: Open & Safe',
     ctaText: content?.navbar?.content?.cta_text || 'Plan My Trip',
@@ -415,7 +415,7 @@ export function buildLandingContentViewModel(
     address: content?.footer?.content?.address || 'Watergam, Rafiabad, Sopore, 193303',
     phone: content?.footer?.content?.phone || '+91 91037 98448',
     email: content?.footer?.content?.email || 'Zahidreyaz44123@gmail.com',
-    copyright: content?.footer?.content?.copyright || `© ${new Date().getFullYear()} The Kashmir Curators`,
+    copyright: content?.footer?.content?.copyright || `© ${new Date().getFullYear()} Odygo`,
     registrationText:
       content?.footer?.content?.registration_text ||
       'Registered with Department of Tourism, Government of Jammu & Kashmir',
@@ -429,7 +429,7 @@ export function buildLandingContentViewModel(
   };
 
   const seo = {
-    siteName: content?.seo?.content?.site_name || 'The Kashmir Curators',
+    siteName: content?.seo?.content?.site_name || 'Odygo',
     defaultTitle:
       content?.seo?.content?.default_title ||
       'Luxury Kashmir Tour Packages, B2B Travel Partner DMC & Custom Itineraries',
@@ -438,7 +438,7 @@ export function buildLandingContentViewModel(
       'Book bespoke luxury travel experiences in Kashmir or partner as a verified travel agent. Direct B2B net rates, Dal Lake houseboats, ski chalets, and 24/7 ground execution.',
     defaultKeywords:
       content?.seo?.content?.default_keywords ||
-      'kashmir tour packages, kashmir b2b dmc, travel agent net rates kashmir, gulmarg luxury resort, srinagar houseboats, pahalgam vacation planner, kashmir curators',
+      'kashmir tour packages, kashmir b2b dmc, travel agent net rates kashmir, gulmarg luxury resort, srinagar houseboats, pahalgam vacation planner, odygo',
     ogImage: content?.seo?.image_url || 'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1200',
     canonicalBase: content?.seo?.content?.canonical_base || 'https://kashmir-curators.vercel.app',
   };

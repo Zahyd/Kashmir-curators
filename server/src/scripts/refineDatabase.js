@@ -126,7 +126,7 @@ async function refine() {
       receptionPhone: '+91 1954 258888',
       receptionContact: 'Tariq Ahmad (Front Desk Manager)',
       specialRequests: 'Upper floor room facing snow peaks. Bukhari heating pre-lit prior to arrival.',
-      agentName: 'Aaqib Mir (Kashmir Curators Desk)',
+      agentName: 'Aaqib Mir (Odygo Desk)',
       auditLogs: JSON.stringify([{ timestamp: new Date().toISOString(), action: 'Voucher Dispatched', user: 'Aaqib Mir', details: 'Dispatched to The Khyber Himalayan Resort & Spa reception desk.' }])
     }
   });
@@ -201,7 +201,7 @@ async function refine() {
       respondedAt: new Date(),
       respondedBy: 'Suhail Lone',
       specialRequests: 'Extra rollaway bed for child, late check-in at 16:00.',
-      agentName: 'Aaqib Mir (Kashmir Curators Desk)',
+      agentName: 'Aaqib Mir (Odygo Desk)',
       auditLogs: JSON.stringify([{ timestamp: new Date().toISOString(), action: 'Availability Confirmed by Hotel', user: 'Suhail Lone', details: 'Hotel verified room inventory is held for DMC confirmation.' }])
     }
   });
