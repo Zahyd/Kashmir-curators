@@ -83,6 +83,8 @@ model Organization {
   invoices              Invoice[]
   subscriptions         Subscription[]
   teamInvites           TeamInvite[]
+  supportTickets        SupportTicket[]
+  reliabilityExclusions SupplierReliabilityExclusion[]
 
   @@index([slug])
   @@index([type])
@@ -131,6 +133,9 @@ model User {
   driverReviews     DriverReview[]
   vendorListingReviews VendorListingReview[]
   reviewInvitations ReviewInvitation[]
+  createdSupportTickets SupportTicket[] @relation("SupportTicketCreator")
+  assignedSupportTickets SupportTicket[] @relation("SupportTicketAssignee")
+  supportMessages   SupportMessage[]
 
   @@index([organizationId])
   @@index([organizationId, createdAt])
@@ -1175,6 +1180,8 @@ model Supplier {
   reviewedBy         String?
   emergencyAllotments EmergencyAllotment[]
   recoveryProposals  RecoveryProposal[]
+  supportTickets     SupportTicket[]
+  reliabilityExclusions SupplierReliabilityExclusion[]
   userId             String?       @unique
   user               User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   organizationId     String?
@@ -1478,6 +1485,93 @@ model ReviewInvitation {
 
   @@index([userId, completedAt], map: "kc_review_invite_user_idx")
   @@index([organizationId, invitedAt], map: "kc_review_invite_org_idx")
+}
+
+model SupportTicket {
+  id                  String                        @id @default(uuid())
+  ticketRef           String                        @unique(map: "kc_support_ticket_ref_uq")
+  legacyRef           String?                       @unique(map: "kc_support_legacy_ref_uq")
+  organizationId      String?
+  organization        Organization?                 @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  createdById         String
+  createdBy           User                          @relation("SupportTicketCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  assignedToId        String?
+  assignedTo          User?                         @relation("SupportTicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  category            String                        // BOOKING, PAYMENT, REFUND, DISPUTE, CHARGEBACK, RELIABILITY_APPEAL, GENERAL
+  priority            String                        @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  status              String                        @default("OPEN") // OPEN, IN_PROGRESS, WAITING_CUSTOMER, RESOLVED, CLOSED
+  subject             String
+  bookingId           String?
+  hotelReservationId  String?
+  supplierId          String?
+  supplier            Supplier?                     @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  appealEventRef      String?
+  appealEvidence      String?
+  appealOutcome       String?                       // UPHELD, OVERTURNED, PARTIAL
+  slaDueAt            DateTime
+  escalatedAt         DateTime?
+  resolvedAt          DateTime?
+  closedAt            DateTime?
+  reopenedCount       Int                           @default(0)
+  resolutionNote      String?
+  resolutionHistory   Json                          @default("[]")
+  messages            SupportMessage[]
+  reliabilityExclusion SupplierReliabilityExclusion?
+  createdAt           DateTime                      @default(now())
+  updatedAt           DateTime                      @updatedAt
+
+  @@index([organizationId, status, createdAt], map: "kc_sup_tkt_org_status_idx")
+  @@index([createdById, createdAt], map: "kc_sup_tkt_creator_idx")
+  @@index([assignedToId, status], map: "kc_sup_tkt_assignee_idx")
+  @@index([status, slaDueAt], map: "kc_sup_tkt_sla_idx")
+  @@index([supplierId, category], map: "kc_sup_tkt_supplier_idx")
+}
+
+model SupportMessage {
+  id          String              @id @default(uuid())
+  ticketId    String
+  ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorRole  String
+  isInternal  Boolean             @default(false)
+  body        String
+  attachments Json                @default("[]")
+  files       SupportAttachment[]
+  createdAt   DateTime            @default(now())
+
+  @@index([ticketId, isInternal, createdAt], map: "kc_sup_msg_ticket_idx")
+}
+
+model SupportAttachment {
+  id         String         @id @default(uuid())
+  messageId  String
+  message    SupportMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  content    Bytes
+  createdAt  DateTime       @default(now())
+
+  @@index([messageId], map: "kc_sup_att_msg_idx")
+}
+
+model SupplierReliabilityExclusion {
+  id             String        @id @default(uuid())
+  ticketId       String        @unique(map: "kc_sup_rel_excl_tkt_uq")
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  supplierId     String
+  supplier       Supplier      @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  referenceType  String        // HOTEL_RESERVATION, BOOKING, CAB_RESERVATION
+  referenceId    String
+  reason         String
+  approvedById   String
+  createdAt      DateTime      @default(now())
+
+  @@index([organizationId, referenceType, referenceId], map: "kc_sup_rel_excl_ref_idx")
+  @@index([supplierId], map: "kc_sup_rel_excl_sup_idx")
 }
 
 model DisruptionImpact {

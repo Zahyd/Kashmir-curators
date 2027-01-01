@@ -96,6 +96,7 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
     { id: 'activities', title: 'Experiences CMS', category: 'Atelier CMS', icon: Compass, run: () => onSelectSection('activities') },
     // Governance
     { id: 'vendor_moderation', title: 'Supplier & Listing Moderation Queue', category: 'Governance', icon: UserCheck, run: () => onSelectSection('vendor_moderation') },
+    { id: 'support_disputes', title: 'Support Tickets, Disputes & Appeals', category: 'Governance', icon: ShieldAlert, run: () => onSelectSection('support_disputes') },
     { id: 'organizations', title: 'Organizations & Multi-Tenant Directory', category: 'Governance', icon: Building2, run: () => onSelectSection('organizations') },
     { id: 'seo', title: 'SEO & Search Engine', category: 'Governance', icon: Globe, run: () => onSelectSection('seo') },
     { id: 'portal_keys', title: 'Portal Access Keys (RBAC)', category: 'Governance', icon: KeyRound, run: () => onSelectSection('portal_keys') },

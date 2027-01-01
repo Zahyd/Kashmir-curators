@@ -161,3 +161,9 @@ Wired strictly inside `src/` against `server/BACKEND_HANDOFF.md` (no `server/` f
 - Upgraded Admin `reviews` section (`src/components/admin/CMSReviewModeration.tsx`, mounted in `src/pages/Admin.tsx`) with tabbed `Moderation Queue` (`admin`/`director`/`operations`) and `Featured Testimonials` (`admin`/`director`/`marketing`).
 - Cleared fabricated default/fallback ratings in `FeaturedPackages.tsx`, `HeroSection.tsx`, `CMSHotels.tsx`, `CMSPackages.tsx`, and `CMSCabs.tsx`.
 - Added `src/__tests__/verifiedReviews.test.tsx`.
+
+## Phase 4 — Pillar 3: Support, Disputes & Reliability Appeals (PR #18)
+- Upgraded `src/modules/customer-profile/components/SupportInboxDesk.tsx` to distinguish `Operations Desk` replies vs `You`, display `bookingRef`, and use collision-safe React keys.
+- Added `src/modules/support/SupportDisputesPanel.tsx` mounted in `src/pages/VendorPortal.tsx` (Disruptions tab, includes `RELIABILITY_APPEAL` form requiring booking/reservation reference) and `src/modules/agents/pages/AgentDashboard.tsx` (Continuity tab).
+- Added `src/components/admin/CMSSupportDisputes.tsx` registered as `support_disputes` across `TeamAuthContext.tsx` (`admin`/`director`/`operations`/`finance`), `AdminSidebar.tsx`, `Admin.tsx`, and `AdminCommandPalette.tsx` — with private internal-note toggle, SLA breach indicators, escalation/reopening controls, `RELIABILITY_APPEAL` adjudication (`admin`/`director`/`operations`), and **finance/admin-only** redacted Chargeback Evidence Export (`JSON` & printable HTML).
+- Added `src/__tests__/supportDisputes.test.tsx`.

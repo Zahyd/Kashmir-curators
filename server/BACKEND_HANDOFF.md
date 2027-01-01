@@ -181,3 +181,13 @@ The last command is the only approved path to `npm run test:pg`. The runner cons
 - **Background worker:** `server/src/services/reviewInviteWorker.ts` scheduled hourly (`15 * * * *`) via `cronService.runWithAdvisoryLock('post-trip-review-invites', ...)`.
 - **Bypass/default cleanup:** fixed `packageController.ts`, `hotelController.ts`, `agentController.ts`, `cabController.ts`, `driverIdentity.ts`, `travelerController.ts`, `siteContentController.ts`, `marketplaceController.ts`, and `dpdpController.ts`.
 - **Tests:** `server/__tests__/29-phase4-verified-reviews.test.ts` and `server/__tests__/pg/verified-reviews.pg.test.ts` (PG16 concurrent duplicate race, `CHECK` constraints, `ReviewInvitation` dedupe uniqueness).
+
+## Phase 4 — Pillar 3: Support, Disputes & Reliability Appeals Contract (PR #18)
+- **Additive migration:** `server/prisma/migrations/20270101070000_phase4_support_disputes/migration.sql`
+  - Creates `SupportTicket` (`kc_support_ticket_ref_uq`, `kc_support_legacy_ref_uq`, category/priority/status/outcome CHECKs, SLA deadline, reopening count), `SupportMessage` (`isInternal`), `SupportAttachment` (2 MB max, magic-byte-verified PDF/PNG/JPEG/WebP), and `SupplierReliabilityExclusion` (`kc_sup_rel_excl_tkt_uq`).
+  - Registered all 4 tables in `REQUIRED_SCHEMA_TABLES` and the SQL health check in `server/src/lib/dbResilience.ts`.
+  - Wired `SupplierReliabilityExclusion` check into `server/src/services/marketplace/reliability.ts` (`stays.declined`) so only authorized `OVERTURNED` appeals adjust fulfilment scoring.
+- **Endpoints (`/api/support`):**
+  - `GET /tickets`, `POST /tickets`, `POST /appeals`, `GET /tickets/:id`, `POST /tickets/:id/messages`, `PATCH /tickets/:id`, `POST /tickets/:id/resolve-appeal`, `GET /tickets/:id/chargeback-evidence?format=json|html` (finance/admin only; redacted), `GET /attachments/:id` (`nosniff`, `attachment`, staff-gated for internal attachments).
+- **Legacy bridge:** `syncLegacySupportMessagesForUser` idempotently migrates `User.uploadedDocuments.vault.supportMessages` via unique `legacyRef` without touching `docs` or creating duplicates; `GET/POST /api/traveler/support` preserves legacy API contract while hiding `isInternal` notes. Note: `authController.ts` L588–589 should avoid nulling `uploadedDocuments` if a falsy value is sent (unrelated legacy path noted for future hardening).
+- **Tests:** `server/__tests__/30-phase4-support-disputes.test.ts` and `server/__tests__/pg/support-disputes.pg.test.ts`.

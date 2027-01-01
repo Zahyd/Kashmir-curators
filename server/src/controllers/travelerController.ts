@@ -3,6 +3,7 @@ import { Response } from 'express';
 import { z } from 'zod';
 import prisma from '../lib/prisma';
 import { realtimeBus } from '../lib/realtimeBus';
+import { createSupportTicket, syncLegacySupportMessagesForUser } from '../services/supportService';
 import { marketplaceReference, paymentReviewIds } from '../services/marketplace/checkout';
 
 export const REWARD_CATALOG = [
@@ -901,13 +902,51 @@ export const getTravelerSupportThread = async (req: any, res: Response) => {
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
+    // Idempotently bridge legacy vault.supportMessages into relational tickets without deleting history
+    await syncLegacySupportMessagesForUser(userId).catch(() => null);
+
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { uploadedDocuments: true },
     });
     const vault = parseUserVault(user?.uploadedDocuments);
-    const messages = Array.isArray(vault.supportMessages) ? vault.supportMessages : [];
-    return res.json({ messages });
+    const legacyMessages = Array.isArray(vault.supportMessages) ? vault.supportMessages : [];
+
+    // Return latest relational public messages mapped compatibly for legacy consumers
+    const tickets = await prisma.supportTicket
+      .findMany({
+        where: { createdById: userId },
+        include: {
+          messages: {
+            where: { isInternal: false },
+            orderBy: { createdAt: 'asc' },
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+        take: 50,
+      })
+      .catch(() => null);
+
+    if (!tickets) {
+      return res.json({ messages: legacyMessages });
+    }
+
+    const relationalMessages = tickets.flatMap((t) =>
+      t.messages.map((m) => ({
+        id: t.ticketRef,
+        ticketId: t.id,
+        sender: ['admin', 'director', 'operations', 'finance'].includes(String(m.authorRole || '').toLowerCase())
+          ? 'desk'
+          : 'traveler',
+        category: t.category,
+        bookingRef: t.bookingId || null,
+        message: m.body,
+        status: t.status,
+        createdAt: m.createdAt instanceof Date ? m.createdAt.toISOString() : String(m.createdAt),
+      }))
+    );
+
+    return res.json({ messages: relationalMessages.length > 0 ? relationalMessages : legacyMessages });
   } catch (error: any) {
     console.error('[Traveler:Support] Fetch error:', error?.message || error);
     return res.status(500).json({ error: 'Failed to load support messages' });
@@ -989,7 +1028,38 @@ export const createTravelerSupportMessage = async (req: any, res: Response) => {
       { io: req.io, tenantId: user.organizationId || null }
     );
 
-    return res.status(201).json({ message: ticket });
+    // Also create relational SupportTicket (gracefully preserves legacy vault write if migration is pending)
+    let createdTicketRef = ticket.id;
+    let createdTicketId: string | undefined;
+    try {
+      const mappedCat =
+        parsed.data.category === 'SAFETY'
+          ? 'DISPUTE'
+          : parsed.data.category === 'PAYMENT'
+            ? 'PAYMENT'
+            : parsed.data.category === 'BOOKING' || parsed.data.category === 'DRIVER'
+              ? 'BOOKING'
+              : 'GENERAL';
+      const createdRel = await createSupportTicket(req.user, user.organizationId || '', {
+        category: mappedCat,
+        priority: parsed.data.category === 'SAFETY' ? 'URGENT' : undefined,
+        subject: parsed.data.bookingRef
+          ? `${mappedCat} enquiry (${parsed.data.bookingRef})`
+          : `${mappedCat} support request`,
+        body: parsed.data.message,
+        ...(parsed.data.bookingRef ? { bookingId: parsed.data.bookingRef } : {}),
+      });
+      createdTicketRef = createdRel.ticket.ticketRef;
+      createdTicketId = createdRel.ticket.id;
+      await prisma.supportTicket.update({
+        where: { id: createdTicketId },
+        data: { legacyRef: `legacy:${userId}:${ticket.id}` },
+      });
+    } catch {
+      // Keep legacy vault message intact as fallback
+    }
+
+    return res.status(201).json({ message: { ...ticket, id: createdTicketRef, ticketId: createdTicketId } });
   } catch (error: any) {
     console.error('[Traveler:Support] Create error:', error?.message || error);
     return res.status(500).json({ error: 'Failed to send support message' });

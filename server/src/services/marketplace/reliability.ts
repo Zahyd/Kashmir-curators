@@ -62,6 +62,12 @@ export async function reliability(db:Prisma.TransactionClient, scope:Audience) {
               AND (i."inquiryId"=r."inquiryId" OR i."bookingId"=h."bookingId")
               AND (i."affectedDateFrom" IS NULL OR i."affectedDateFrom"<r."checkOut")
               AND (i."affectedDateTo" IS NULL OR i."affectedDateTo">=r."checkIn")
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM "SupplierReliabilityExclusion" ex
+            WHERE ex."organizationId"=${org}
+              AND ex."referenceType"='HOTEL_RESERVATION'
+              AND ex."referenceId"=r.id
           ) AS declined
       FROM "HotelReservation" r JOIN "Hotel" a ON a.id=r."hotelId" AND a."organizationId"=${org}
       LEFT JOIN "RateHold" h ON h."reservationId"=r.id AND h."supplierOrgId"=${org} AND h."hotelId"=a.id

@@ -101,6 +101,7 @@ const allMenuItems: MenuItem[] = [
 
   // System & Governance
   { id: 'vendor_moderation', label: 'Supplier Moderation', icon: UserCheck, badge: 'Queue', category: 'SYSTEM & SETTINGS' },
+  { id: 'support_disputes', label: 'Support & Appeals', icon: ShieldAlert, category: 'SYSTEM & SETTINGS' },
   { id: 'organizations', label: 'Organizations & Tenants', icon: Building, category: 'SYSTEM & SETTINGS' },
   { id: 'seo', label: 'SEO & Search Engine', icon: Globe, category: 'SYSTEM & SETTINGS' },
   { id: 'portal_keys', label: 'Portal Access Keys', icon: KeyRound, badge: 'Security', category: 'SYSTEM & SETTINGS' },

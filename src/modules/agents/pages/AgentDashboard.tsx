@@ -27,6 +27,7 @@ import { loadRazorpaySdk } from '@/hooks/useRazorpay';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import PageLoading from '@/components/layout/PageLoading';
 import { TripContinuityCenter } from '@/modules/continuity/TripContinuityCenter';
+import SupportDisputesPanel from '@/modules/support/SupportDisputesPanel';
 import type { BuilderInquiry } from '@/components/sales/ItineraryBuilder';
 import '@/styles/workspace-os.css';
 
@@ -688,7 +689,10 @@ export const AgentDashboard: React.FC = () => {
 
             {/* TRIP OPERATIONS & CONTINUITY (agent mode; staff-only APIs stay blocked) */}
             {activeTab === 'continuity' && (
-              <TripContinuityCenter mode="agent" token={token} />
+              <div className="space-y-6">
+                <TripContinuityCenter mode="agent" token={token} />
+                <SupportDisputesPanel mode="agent" token={token} />
+              </div>
             )}
 
             {/* FINANCIALS (honest 6-way separation; zero mislabeling of booking value or estimates as earned revenue) */}

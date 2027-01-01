@@ -106,6 +106,7 @@ describe('DB Connection Resilience & API Endpoint Robustness', () => {
       'InventoryAllotment', 'RateHold', 'InventoryChange', 'ListingSeasonalRate', 'RecoveryProposal',
       'Coupon', 'Cart', 'Invoice', 'Subscription', 'FxRate', 'TeamInvite', 'UserMfa',
       'CabReview', 'DriverReview', 'VendorListingReview', 'ReviewInvitation',
+      'SupportTicket', 'SupportMessage', 'SupportAttachment', 'SupplierReliabilityExclusion',
     ];
     const healthy = await checkDatabaseHealthWithClient({
       $queryRaw: async (strings: TemplateStringsArray) =>

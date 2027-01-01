@@ -114,18 +114,18 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
     'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
-    'vendor_moderation', 'organizations', 'assign_leads', 'view_financials', 'sales_portal', 'security_mfa'
+    'vendor_moderation', 'support_disputes', 'organizations', 'assign_leads', 'view_financials', 'sales_portal', 'security_mfa'
   ],
   director: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
     'customers', 'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
-    'vendor_moderation', 'organizations', 'assign_leads', 'view_financials', 'sales_portal', 'security_mfa'
+    'vendor_moderation', 'support_disputes', 'organizations', 'assign_leads', 'view_financials', 'sales_portal', 'security_mfa'
   ],
   operations: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs',
-    'reviews', 'vendor_moderation', 'organizations', 'assign_leads', 'portal_keys', 'audit_logs'
+    'reviews', 'vendor_moderation', 'support_disputes', 'organizations', 'assign_leads', 'portal_keys', 'audit_logs'
   ],
   hospitality: [
     'hospitality', 'reservations', 'reception', 'attendance', 'hotels', 'accommodations'
@@ -138,7 +138,7 @@ const ROLE_PERMISSIONS: Record<TeamRole, string[]> = {
     'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons', 'content'
   ],
   finance: [
-    'dashboard', 'revenue', 'payments', 'invoices', 'coupons', 'reports', 'audit_logs', 'security_mfa'
+    'dashboard', 'revenue', 'payments', 'invoices', 'coupons', 'support_disputes', 'reports', 'audit_logs', 'security_mfa'
   ]
 };
 
@@ -149,20 +149,20 @@ export const ADMIN_SIDEBAR_ITEMS: Record<TeamRole, string[]> = {
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
     'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
-    'vendor_moderation', 'organizations', 'security_mfa'
+    'vendor_moderation', 'support_disputes', 'organizations', 'security_mfa'
   ],
   director: [
     'dashboard', 'attendance', 'inventory', 'continuity', 'page_builder', 'destinations', 'packages', 'itinerary_builder',
     'hotels', 'cabs', 'activities', 'reviews', 'faqs', 'media', 'inquiries',
     'bookings', 'reservations', 'disruptions', 'payments', 'invoices', 'coupons',
     'seo', 'reports', 'users', 'portal_keys', 'audit_logs', 'settings', 'revenue', 'content', 'marketplace_collections', 'planner',
-    'vendor_moderation', 'organizations', 'security_mfa'
+    'vendor_moderation', 'support_disputes', 'organizations', 'security_mfa'
   ],
-  operations: ['dashboard', 'attendance', 'inventory', 'continuity', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'reviews', 'vendor_moderation', 'organizations', 'portal_keys', 'audit_logs'],
+  operations: ['dashboard', 'attendance', 'inventory', 'continuity', 'disruptions', 'inquiries', 'reservations', 'bookings', 'hotels', 'cabs', 'reviews', 'vendor_moderation', 'support_disputes', 'organizations', 'portal_keys', 'audit_logs'],
   hospitality: [],
   sales: [],
   marketing: ['dashboard', 'page_builder', 'marketplace_collections', 'destinations', 'packages', 'itinerary_builder', 'activities', 'reviews', 'faqs', 'media', 'seo', 'coupons'],
-  finance: ['dashboard', 'revenue', 'payments', 'invoices', 'coupons', 'reports', 'audit_logs', 'security_mfa'],
+  finance: ['dashboard', 'revenue', 'payments', 'invoices', 'coupons', 'support_disputes', 'reports', 'audit_logs', 'security_mfa'],
 };
 
 // Available sales agents for assignment

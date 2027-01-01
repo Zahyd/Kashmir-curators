@@ -41,6 +41,7 @@ const DEFAULT_TIMESTAMPS = new Set([
   'driverReview',
   'vendorListingReview',
   'reviewInvitation',
+  'supportTicket',
   'disruptionImpact',
   'bookingProtectionPolicy',
   'vendorListing',
@@ -147,6 +148,10 @@ const MODEL_NAMES = [
   'driverReview',
   'vendorListingReview',
   'reviewInvitation',
+  'supportTicket',
+  'supportMessage',
+  'supportAttachment',
+  'supplierReliabilityExclusion',
   'disruptionImpact',
   'bookingProtectionPolicy',
   'vendorListing',
@@ -183,6 +188,8 @@ type ModelName = (typeof MODEL_NAMES)[number];
 function clone<T>(val: T): T {
   if (val === null || val === undefined) return val;
   if (val instanceof Date) return new Date(val.getTime()) as unknown as T;
+  if (Buffer.isBuffer(val)) return Buffer.from(val) as unknown as T;
+  if (val instanceof Uint8Array) return new Uint8Array(val) as unknown as T;
   if (Array.isArray(val)) return val.map(clone) as unknown as T;
   if (typeof val === 'object') {
     const out: Record<string, any> = {};
@@ -313,6 +320,12 @@ export function createInMemoryPrisma() {
         return row.cabReservationId ? db.cabReservation.find((r) => r.id === row.cabReservationId) || null : null;
       case 'vendorListingReview.vendorListing':
         return db.vendorListing.find((v) => v.id === row.vendorListingId) || null;
+      case 'supportTicket.messages':
+        return db.supportMessage.filter((m) => m.ticketId === row.id);
+      case 'supportMessage.ticket':
+        return db.supportTicket.find((t) => t.id === row.ticketId) || null;
+      case 'supportAttachment.message':
+        return db.supportMessage.find((m) => m.id === row.messageId) || null;
       case 'hotelReservation.hotel':
         return db.hotel.find((h) => h.id === row.hotelId) || null;
       case 'hotelReservation.inquiry':
@@ -968,6 +981,19 @@ export function createInMemoryPrisma() {
     } else if (model === 'reviewInvitation') {
       record.emailSent = record.emailSent ?? false;
       record.invitedAt = record.invitedAt ?? now;
+    } else if (model === 'supportTicket') {
+      record.priority = record.priority ?? 'MEDIUM';
+      record.status = record.status ?? 'OPEN';
+      record.reopenedCount = record.reopenedCount ?? 0;
+      record.resolutionHistory = record.resolutionHistory ?? [];
+      record.createdAt = record.createdAt ?? now;
+      record.updatedAt = record.updatedAt ?? now;
+    } else if (model === 'supportMessage') {
+      record.isInternal = record.isInternal ?? false;
+      record.attachments = record.attachments ?? [];
+      record.createdAt = record.createdAt ?? now;
+    } else if (model === 'supportAttachment' || model === 'supplierReliabilityExclusion') {
+      record.createdAt = record.createdAt ?? now;
     } else if (model === 'housekeepingTask') {
       record.taskType = record.taskType ?? 'TURNOVER';
       record.status = record.status ?? 'DIRTY';

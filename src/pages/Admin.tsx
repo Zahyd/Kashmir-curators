@@ -45,6 +45,7 @@ const CMSPackages = lazy(() => import('@/components/admin/CMSPackages'));
 const CMSHotels = lazy(() => import('@/components/admin/CMSHotels'));
 const CMSCabs = lazy(() => import('@/components/admin/CMSCabs'));
 const CMSReviewModeration = lazy(() => import('@/components/admin/CMSReviewModeration'));
+const CMSSupportDisputes = lazy(() => import('@/components/admin/CMSSupportDisputes'));
 const CMSFaqs = lazy(() => import('@/components/admin/CMSFaqs'));
 const MediaLibrary = lazy(() => import('@/components/admin/MediaLibrary'));
 const CMSSiteContent = lazy(() => import('@/components/admin/CMSSiteContent'));
@@ -241,6 +242,7 @@ export default function Admin() {
       case 'reports': return <div className="animate-in fade-in duration-300"><CMSReports /></div>;
       case 'portal_keys': return <div className="animate-in fade-in duration-300"><CMSPortalKeys /></div>;
       case 'vendor_moderation': return <div className="animate-in fade-in duration-300"><CMSSupplierModeration /></div>;
+      case 'support_disputes': return <div className="animate-in fade-in duration-300"><CMSSupportDisputes /></div>;
       case 'organizations': return <div className="animate-in fade-in duration-300"><CMSOrganizations /></div>;
       case 'audit_logs': return <div className="animate-in fade-in duration-300"><CMSAuditLogs /></div>;
       case 'settings': return <div className="animate-in fade-in duration-300"><CMSSettings /></div>;
