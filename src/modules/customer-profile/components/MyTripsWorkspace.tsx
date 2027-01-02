@@ -22,6 +22,7 @@ import type { CustomerBooking } from '../types';
 import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
 import RateExperienceDrawer from './RateExperienceDrawer';
 import { ActivePriceFreezesPanel } from '@/components/inventory/PriceFreezeControl';
+import { OfflinePassportBanner } from '@/components/common/OfflinePassportBanner';
 
 interface MyTripsWorkspaceProps {
   bookings: CustomerBooking[];
@@ -128,6 +129,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
 
   return (
     <div className="space-y-5 text-left">
+      <OfflinePassportBanner bookings={bookings} isOffline={isOffline} onRefresh={onRetry} />
       <ActivePriceFreezesPanel />
       <section className="tos-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

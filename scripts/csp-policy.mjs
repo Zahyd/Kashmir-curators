@@ -141,6 +141,14 @@ export function buildCloudflareHeadersFile() {
     '/images/*',
     '  Cache-Control: public, max-age=604800, stale-while-revalidate=86400',
     '',
+    '/sw.js',
+    '  Cache-Control: no-cache, no-store, must-revalidate',
+    '  Service-Worker-Allowed: /',
+    '',
+    '/manifest.webmanifest',
+    '  Content-Type: application/manifest+json; charset=utf-8',
+    '  Cache-Control: public, max-age=3600',
+    '',
     '/*',
     ...SECURITY_HEADERS.map((h) => `  ${h.key}: ${h.value}`),
     '',
@@ -160,6 +168,20 @@ export function buildVercelConfig() {
       {
         source: '/images/(.*)',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=86400' }],
+      },
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+      {
+        source: '/manifest.webmanifest',
+        headers: [
+          { key: 'Content-Type', value: 'application/manifest+json; charset=utf-8' },
+          { key: 'Cache-Control', value: 'public, max-age=3600' },
+        ],
       },
       {
         source: '/(.*)',

@@ -5,9 +5,18 @@ import { resolvePublicAppBaseUrl } from '../lib/storefrontUrl';
 
 const router = Router();
 
+function escapeXml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
 /**
  * GET /sitemap.xml
- * Dynamically constructs and serves tenant/storefront-scoped search engine index map
+ * Dynamically constructs and serves tenant/storefront-scoped search engine index map.
  */
 router.get('/sitemap.xml', async (req: Request, res: Response) => {
   try {
@@ -25,7 +34,25 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
 
     const staticPages = isOperatorStorefront
       ? ['', '/explore', '/packages', '/hotels', '/cabs', '/experiences']
-      : ['', '/explore', '/packages', '/hotels', '/cabs', '/experiences', '/planner', '/vendor', '/agent/landing', '/hospitality/landing', '/driver/landing'];
+      : [
+          '',
+          '/explore',
+          '/community',
+          '/travel-status',
+          '/packages',
+          '/hotels',
+          '/cabs',
+          '/experiences',
+          '/blog',
+          '/planner',
+          '/about',
+          '/privacy',
+          '/terms',
+          '/vendor',
+          '/agent/landing',
+          '/hospitality/landing',
+          '/driver/landing',
+        ];
 
     const dbPackages = await prisma.package.findMany({
       where: isOperatorStorefront
@@ -40,7 +67,7 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
             moderationStatus: 'VERIFIED',
             visibilityScope: 'MARKETPLACE_SHARED',
           },
-      select: { id: true, updatedAt: true }
+      select: { id: true, updatedAt: true },
     });
 
     const verifiedOperators = !isOperatorStorefront
@@ -55,31 +82,59 @@ router.get('/sitemap.xml', async (req: Request, res: Response) => {
         }).catch(() => [])
       : [];
 
+    const publishedBlogs = !isOperatorStorefront
+      ? await prisma.blogPost.findMany({
+          where: { published: true },
+          select: { slug: true, updatedAt: true },
+          orderBy: { updatedAt: 'desc' },
+          take: 250,
+        }).catch(() => [])
+      : [];
+
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
 
-    staticPages.forEach(route => {
+    staticPages.forEach((route) => {
+      const priority =
+        route === ''
+          ? '1.0'
+          : route === '/community' || route === '/travel-status' || route === '/explore'
+            ? '0.9'
+            : route === '/privacy' || route === '/terms'
+              ? '0.4'
+              : '0.8';
+      const changefreq = route === '/travel-status' ? 'hourly' : 'weekly';
       xml += `  <url>\n`;
-      xml += `    <loc>${domain}${route}</loc>\n`;
-      xml += `    <changefreq>weekly</changefreq>\n`;
-      xml += `    <priority>${route === '' ? '1.0' : '0.8'}</priority>\n`;
+      xml += `    <loc>${escapeXml(`${domain}${route}`)}</loc>\n`;
+      xml += `    <changefreq>${changefreq}</changefreq>\n`;
+      xml += `    <priority>${priority}</priority>\n`;
       xml += `  </url>\n`;
     });
 
-    dbPackages.forEach(pkg => {
+    dbPackages.forEach((pkg) => {
       const dateStr = pkg.updatedAt.toISOString().split('T')[0];
       xml += `  <url>\n`;
-      xml += `    <loc>${domain}/packages/${pkg.id}</loc>\n`;
+      xml += `    <loc>${escapeXml(`${domain}/packages/${encodeURIComponent(pkg.id)}`)}</loc>\n`;
       xml += `    <lastmod>${dateStr}</lastmod>\n`;
       xml += `    <changefreq>daily</changefreq>\n`;
       xml += `    <priority>0.9</priority>\n`;
       xml += `  </url>\n`;
     });
 
-    verifiedOperators.forEach(op => {
+    publishedBlogs.forEach((post) => {
+      const dateStr = post.updatedAt.toISOString().split('T')[0];
+      xml += `  <url>\n`;
+      xml += `    <loc>${escapeXml(`${domain}/blog/${encodeURIComponent(post.slug)}`)}</loc>\n`;
+      xml += `    <lastmod>${dateStr}</lastmod>\n`;
+      xml += `    <changefreq>weekly</changefreq>\n`;
+      xml += `    <priority>0.8</priority>\n`;
+      xml += `  </url>\n`;
+    });
+
+    verifiedOperators.forEach((op) => {
       const dateStr = op.updatedAt.toISOString().split('T')[0];
       xml += `  <url>\n`;
-      xml += `    <loc>${domain}/operators/${encodeURIComponent(op.slug)}</loc>\n`;
+      xml += `    <loc>${escapeXml(`${domain}/operators/${encodeURIComponent(op.slug)}`)}</loc>\n`;
       xml += `    <lastmod>${dateStr}</lastmod>\n`;
       xml += `    <changefreq>weekly</changefreq>\n`;
       xml += `    <priority>0.7</priority>\n`;
@@ -112,6 +167,9 @@ router.get('/robots.txt', (req: Request, res: Response) => {
   robots += `Disallow: /vendor/portal\n`;
   robots += `Disallow: /hospitality$\n`;
   robots += `Disallow: /driver$\n`;
+  robots += `Disallow: /confirm/\n`;
+  robots += `Disallow: /hotel/confirm/\n`;
+  robots += `Disallow: /reception/confirm/\n`;
   robots += `Disallow: /api/\n`;
   robots += `\n`;
   robots += `Sitemap: ${domain}/sitemap.xml\n`;
