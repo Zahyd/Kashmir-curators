@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { QuoteViewBadge } from '@/components/booking/QuoteViewBadge';
 import {
   salesApi,
   SalesInquiry,
@@ -327,6 +328,12 @@ export default function LeadCommandDrawer({
             <span className="text-xs font-mono font-bold text-emerald-400 ml-1">
               {valINR > 0 ? `₹${valINR.toLocaleString('en-IN')}` : 'Unquoted'}
             </span>
+            <QuoteViewBadge
+              quoteViewCount={current.quoteViewCount}
+              quoteFirstViewedAt={current.quoteFirstViewedAt}
+              quoteLastViewedAt={current.quoteLastViewedAt}
+              stage={normalizedStage}
+            />
           </div>
 
           <div className="flex items-center gap-1.5 flex-wrap">

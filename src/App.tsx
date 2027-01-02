@@ -42,6 +42,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const BlogList = lazy(() => import("./pages/BlogList"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const HotelConfirm = lazy(() => import("./pages/HotelConfirm"));
+const SupplierConfirm = lazy(() => import("./pages/SupplierConfirm"));
 const TravelStatusPage = lazy(() => import("./pages/TravelStatusPage"));
 const VendorPortal = lazy(() => import("./pages/VendorPortal"));
 const AgentDashboard = lazy(() => import("./modules/agents/pages/AgentDashboard"));
@@ -138,6 +139,7 @@ const App = () => {
                         <Route path="/payment-request/:paymentId" element={<PaymentRequest />} />
                         <Route path="/hotel/confirm/:tokenOrId" element={<HotelConfirm />} />
                         <Route path="/reception/confirm/:tokenOrId" element={<HotelConfirm />} />
+                        <Route path="/confirm/:token" element={<SupplierConfirm />} />
                         <Route path="/agent/apply" element={<AgencyOnboardingPage />} />
                         <Route path="/agent/status" element={<AgencyStatusPage />} />
                         <Route path="/agent/pricing" element={<AgentPricingPage />} />

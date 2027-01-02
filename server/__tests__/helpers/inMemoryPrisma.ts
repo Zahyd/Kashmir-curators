@@ -152,6 +152,7 @@ const MODEL_NAMES = [
   'supportMessage',
   'supportAttachment',
   'supplierReliabilityExclusion',
+  'supplierConfirmationToken',
   'disruptionImpact',
   'bookingProtectionPolicy',
   'vendorListing',

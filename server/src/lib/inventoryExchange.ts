@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { Prisma, type InventoryAllotment, type RateHold } from '@prisma/client';
 import prisma from './prisma';
-import { buildResourceKey, buildStayDates, checkOccupancy, DAY, holdMinutes, holdState, inventoryType, IST_OFFSET,
+import { buildResourceKey, buildStayDates, checkOccupancy, DAY, freezeMinutes, holdMinutes, holdState, inventoryType, IST_OFFSET,
   InventoryConflictError, InventoryForbiddenError, normalizeRoomCategoryKey, normalizeUtcDate, SLOT_TIME, validMoney } from './inventoryPolicy';
 import { freeUnits, inspectInventory, inventoryRows, lockSource, physicalAvailability, Selection, windowFor } from './inventoryCapacity';
 
@@ -20,6 +20,7 @@ export function serializeRateHold(hold: RateHold) {
     title:hold.title, netRate:hold.netRate, quantityHeld:hold.quantityHeld, slotStart:hold.slotStart, partySize:hold.partySize,
     startDate:hold.startDate.toISOString(), endDate:hold.endDate.toISOString(), status:hold.status,
     heldAt:hold.createdAt.toISOString(), expiresAt:hold.expiresAt.toISOString(), price:hold.priceSnapshot,
+    holdKind:hold.holdKind, frozenPricePaise:hold.frozenPricePaise,
     state:holdState(hold.status,hold.expiresAt),
   };
 }
@@ -94,7 +95,7 @@ export async function releaseRateHold(code:string, callerOrgId?:string|null, pri
 
 export type HoldRequest = Selection & {
   heldByUserId?: string | null; ttlMinutes?: number; idempotencyKey?: string; requestKey?:string; quoteId?: string;
-  inquiryId?:string; onCreated?:(tx:DB,hold:RateHold)=>Promise<void>;
+  inquiryId?:string; holdKind?:'CHECKOUT'|'PRICE_FREEZE'; onCreated?:(tx:DB,hold:RateHold)=>Promise<void>;
   db?: typeof prisma; title?: string|null; netRate?: number|null; supplierOrgId?:string|null; // legacy, never authoritative
 };
 
@@ -109,8 +110,9 @@ export async function acquireHoldInTransaction(tx:DB, p: HoldRequest) {
       (p.requestKey && p.idempotencyKey && p.requestKey!==p.idempotencyKey)) {
     throw new InventoryConflictError('Invalid idempotency key.');
   }
-  const ttl = holdMinutes(p.ttlMinutes);
-  const requestKey = key ? digest([p.quoteId?'checkout':'supply',p.buyerOrgId,p.heldByUserId,key.trim()]) : null;
+  const kind = p.holdKind === 'PRICE_FREEZE' ? 'PRICE_FREEZE' : 'CHECKOUT';
+  const ttl = kind === 'PRICE_FREEZE' ? freezeMinutes(p.ttlMinutes) : holdMinutes(p.ttlMinutes);
+  const requestKey = key ? digest([kind === 'PRICE_FREEZE' ? 'price_freeze' : (p.quoteId?'checkout':'supply'),p.buyerOrgId,p.heldByUserId,key.trim()]) : null;
   const requestHash = digest([inventoryType(p.entityType),p.itemId,normalizeRoomCategoryKey(p.roomCategory),p.slotStart,
     p.startDate==null?null:startDate,p.startDate==null?null:endDate,quantity,p.partySize ?? quantity,
     p.quoteId,p.inquiryId,ttl,p.expectedVersion]);
@@ -149,6 +151,7 @@ export async function acquireHoldInTransaction(tx:DB, p: HoldRequest) {
       quantityHeld:quantity, startDate,endDate, netRate:view.price.days[0].unitPaise / 100, priceSnapshot:view.price,
       slotStart:p.slotStart, driverProfileId, partySize:p.partySize ?? quantity, requestHash, requestKey, quoteId:p.quoteId,
       resourceKey:rows[0]?.resourceKey ?? null, status:'ACTIVE', expiresAt:new Date(Date.now()+ttl*60000),
+      holdKind:kind, frozenPricePaise:kind==='PRICE_FREEZE' ? view.price.totalPaise : null,
     }});
     await p.onCreated?.(tx,created);
     return serializeRateHold(created);

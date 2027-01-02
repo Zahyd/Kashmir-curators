@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 import { releaseHotelInventory, inventoryConflict, InventoryConflictError } from '../lib/inventoryExchange';
 import { canAccessScopedHotel } from '../lib/propertyScope';
@@ -11,6 +12,7 @@ import { LeadScoringService } from '../services/leadScoringService';
 import { emailQueueService } from '../services/emailQueueService';
 import { withStrictTenantScope, resolveWriteTenantId, canAccessTenantRecord } from '../lib/tenant';
 import { realtimeBus } from '../lib/realtimeBus';
+import { broadcastSalesEvent } from '../routes/salesRoutes';
 import { storefrontUrl } from '../lib/storefrontUrl';
 import { WhatsAppWorkflowEngine } from '../services/whatsappService';
 import {
@@ -746,6 +748,96 @@ export const sendProposal = async (req: Request, res: Response) => {
   }
 };
 
+const PREVIEW_BOT_UA =
+  /whatsapp|facebookexternalhit|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|googlebot|bingbot|crawler|spider|curl\/|preview/i;
+const QUOTE_VIEW_DEDUPE_MS = 5 * 60_000;
+
+function isInternalViewer(req: Request, inquiry: { organizationId?: string | null; agentId?: string | null; assignedTo?: string | null }): boolean {
+  if (String(req.query.preview || '') === '1') return true;
+  const authHeader = String(req.headers.authorization || '');
+  if (!authHeader.startsWith('Bearer ')) return false;
+  const token = authHeader.slice(7).trim();
+  if (!token) return false;
+  const secrets = [process.env.JWT_SECRET, process.env.BETTER_AUTH_SECRET].filter(Boolean) as string[];
+  for (const secret of secrets) {
+    try {
+      const payload = jwt.verify(token, secret) as { id?: string; role?: string; email?: string; organizationId?: string };
+      const role = String(payload?.role || '').toLowerCase();
+      if (['admin', 'director', 'operations', 'sales', 'marketing'].includes(role)) return true;
+      if (role === 'agent') {
+        if (payload.id && inquiry.agentId && payload.id === inquiry.agentId) return true;
+        if (payload.organizationId && inquiry.organizationId && payload.organizationId === inquiry.organizationId) return true;
+        if (payload.email && inquiry.assignedTo && payload.email.toLowerCase() === inquiry.assignedTo.toLowerCase()) return true;
+      }
+      return false;
+    } catch {
+      continue;
+    }
+  }
+  return false;
+}
+
+async function recordQuoteOpenTelemetry(
+  req: Request,
+  inquiry: {
+    id: string;
+    customerName: string;
+    organizationId?: string | null;
+    agentId?: string | null;
+    assignedTo?: string | null;
+    quoteFirstViewedAt?: Date | null;
+    quoteLastViewedAt?: Date | null;
+    quoteViewCount?: number | null;
+  }
+) {
+  try {
+    const ua = String(req.headers['user-agent'] || '');
+    if (PREVIEW_BOT_UA.test(ua)) return;
+    if (isInternalViewer(req, inquiry)) return;
+    const now = new Date();
+    const last = inquiry.quoteLastViewedAt ? new Date(inquiry.quoteLastViewedAt) : null;
+    if (inquiry.quoteFirstViewedAt && last && now.getTime() - last.getTime() < QUOTE_VIEW_DEDUPE_MS) {
+      return;
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.inquiry.updateMany({
+        where: { id: inquiry.id, quoteFirstViewedAt: null },
+        data: { quoteFirstViewedAt: now },
+      });
+      await tx.inquiry.update({
+        where: { id: inquiry.id },
+        data: {
+          quoteLastViewedAt: now,
+          quoteViewCount: { increment: 1 },
+        },
+      });
+      return tx.inquiry.findUnique({
+        where: { id: inquiry.id },
+        select: { quoteFirstViewedAt: true, quoteLastViewedAt: true, quoteViewCount: true },
+      });
+    });
+
+    if (!updated) return;
+    const payload = {
+      inquiryId: inquiry.id,
+      customerName: inquiry.customerName,
+      assignedTo: inquiry.assignedTo || null,
+      organizationId: inquiry.organizationId || null,
+      quoteFirstViewedAt: updated.quoteFirstViewedAt?.toISOString() || now.toISOString(),
+      quoteLastViewedAt: updated.quoteLastViewedAt?.toISOString() || now.toISOString(),
+      quoteViewCount: updated.quoteViewCount,
+    };
+    realtimeBus.publish('quote-viewed', payload, {
+      tenantId: inquiry.organizationId || null,
+      userIds: inquiry.agentId ? [inquiry.agentId] : undefined,
+    });
+    broadcastSalesEvent('QUOTE_VIEWED', payload);
+  } catch (err: any) {
+    console.warn('[QuoteTelemetry] Skipped recording quote view:', err?.message || err);
+  }
+}
+
 export const getPublicInquiryItinerary = async (req: Request, res: Response) => {
   try {
     const p = prisma as any;
@@ -771,6 +863,11 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
         leadStage: true,
         netPrice: true,
         organizationId: true,
+        agentId: true,
+        assignedTo: true,
+        quoteFirstViewedAt: true,
+        quoteLastViewedAt: true,
+        quoteViewCount: true,
         createdAt: true,
         organization: {
           select: {
@@ -818,7 +915,33 @@ export const getPublicInquiryItinerary = async (req: Request, res: Response) => 
         }
       : null;
 
-    const { organization: _orgSecretFree, userId, sourceCta, intentQuery, adultsCount, childrenCount, quoteData: rawQuoteData, ...safeInquiry } = inquiry;
+    const {
+      organization: _orgSecretFree,
+      userId,
+      sourceCta,
+      intentQuery,
+      adultsCount,
+      childrenCount,
+      agentId: _agentId,
+      assignedTo: _assignedTo,
+      quoteFirstViewedAt: _firstViewed,
+      quoteLastViewedAt: _lastViewed,
+      quoteViewCount: _viewCount,
+      quoteData: rawQuoteData,
+      ...safeInquiry
+    } = inquiry;
+    // Record honest customer open telemetry (skips link-preview bots, staff previews & 5-min duplicate refreshes).
+    // Never leaks telemetry back in the public tourist payload.
+    await recordQuoteOpenTelemetry(req, {
+      id: inquiry.id,
+      customerName: inquiry.customerName,
+      organizationId: inquiry.organizationId,
+      agentId: _agentId,
+      assignedTo: _assignedTo,
+      quoteFirstViewedAt: _firstViewed,
+      quoteLastViewedAt: _lastViewed,
+      quoteViewCount: _viewCount,
+    });
     const publicItinerary = sanitizeQuoteDataForPublic(rawQuoteData);
     const quoteData = JSON.stringify(publicItinerary);
     const marketplace = sourceCta === 'TRIP_REQUEST_WIZARD';
@@ -923,6 +1046,9 @@ export const getInquiryItinerary = async (req: Request, res: Response) => {
       leadStage: inquiry.leadStage,
       travelStartDate: inquiry.travelStartDate,
       travelEndDate: inquiry.travelEndDate,
+      quoteFirstViewedAt: inquiry.quoteFirstViewedAt || null,
+      quoteLastViewedAt: inquiry.quoteLastViewedAt || null,
+      quoteViewCount: Number(inquiry.quoteViewCount || 0),
       itinerary: safeEnvelope,
       capabilities,
     });

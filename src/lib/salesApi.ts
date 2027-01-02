@@ -74,6 +74,9 @@ export interface SalesInquiry {
   assignedTo?: string | null;
   quoteData?: string | null;
   proposalUrl?: string | null;
+  quoteFirstViewedAt?: string | null;
+  quoteLastViewedAt?: string | null;
+  quoteViewCount?: number | null;
   sourceCta?: string | null;
   notes?: string | null;
   specialNotes?: string | null;
