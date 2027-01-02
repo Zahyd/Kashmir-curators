@@ -754,7 +754,7 @@ export const issueBookingInvoice = async (req: Request, res: Response) => {
           customerEmail: booking.user?.email || null,
           customerState,
           customerGstin: rawGstin || null,
-          supplierName: process.env.LEGAL_ENTITY_NAME || 'Odygo',
+          supplierName: process.env.LEGAL_ENTITY_NAME || 'Kashvoya',
           supplierGstin: process.env.COMPANY_GSTIN || null,
           supplierState: DEFAULT_SUPPLIER_STATE,
           sacCode: lineItems[0]?.sacCode || '998551',

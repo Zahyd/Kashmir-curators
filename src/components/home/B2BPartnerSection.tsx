@@ -44,7 +44,7 @@ export default function B2BPartnerSection() {
   const { data: packages = [] } = usePackages();
   const { formatPrice } = useCurrency();
 
-  const badgeText = b2bSection?.badgeText || 'Odygo B2B Travel OS';
+  const badgeText = b2bSection?.badgeText || 'Kashvoya B2B Travel OS';
   const title = b2bSection?.title || 'Direct Kashmir Supply & White-Label CRM';
   const subtitle =
     b2bSection?.subtitle ||

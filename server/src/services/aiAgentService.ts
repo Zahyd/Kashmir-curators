@@ -120,7 +120,7 @@ export const aiAgentService = {
     }
 
     try {
-      const prompt = `You are an expert luxury travel operations AI Agent for Odygo DMC (Kashmir, India).
+      const prompt = `You are an expert luxury travel operations AI Agent for Kashvoya DMC (Kashmir, India).
 Analyze this incoming email from a hotel partner reception responding to a guest reservation request.
 
 RESERVATION CONTEXT:
@@ -175,7 +175,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
         alternativeOffer: parsed.alternativeOffer || null,
         rejectionReason: parsed.rejectionReason || null,
         bukhariHeatingConfirmed: parsed.bukhariHeatingConfirmed ?? null,
-        notes: parsed.notes || 'Analyzed by Odygo AI Operations Agent.',
+        notes: parsed.notes || 'Analyzed by Kashvoya AI Operations Agent.',
         sentiment: parsed.sentiment || 'NEUTRAL',
         confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 0.95,
         summary: parsed.summary || 'Hotel reply parsed by AI Agent.'
@@ -253,7 +253,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
       updates.respondedAt = new Date();
 
       actionTitle = 'Property Sold Out (AI Detected)';
-      actionDesc = `Marked sold out. Rerouting alert sent to Odygo operations desk.`;
+      actionDesc = `Marked sold out. Rerouting alert sent to Kashvoya operations desk.`;
     }
 
     // Save reservation updates
@@ -305,10 +305,10 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     const urgencyLevel = attemptCount === 1 ? 'NORMAL' : attemptCount === 2 ? 'ELEVATED' : 'CRITICAL_URGENT';
 
     const subject = attemptCount === 1
-      ? `Follow-Up: Room Availability for ${guestName} (${bookingRef}) – Odygo`
+      ? `Follow-Up: Room Availability for ${guestName} (${bookingRef}) – Kashvoya`
       : attemptCount === 2
       ? `PRIORITY: Awaiting Hotel Confirmation for ${guestName} [${checkInDate}] – #${bookingRef}`
-      : `URGENT ACTION REQUIRED: Arrival ${checkInDate} for ${guestName} – Odygo Reservation Desk`;
+      : `URGENT ACTION REQUIRED: Arrival ${checkInDate} for ${guestName} – Kashvoya Reservation Desk`;
 
     const html = `
 <!DOCTYPE html>
@@ -352,7 +352,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     ${link ? `<a href="${emailText(link)}" class="btn">Open the reception desk &rarr;</a>` : ''}
 
     <p style="font-size: 11px; color: #64748b; margin-top: 24px; border-top: 1px solid #374151; padding-top: 12px;">
-      Odygo Destination Management • 24/7 Operations Desk: +91 94190 88201 • reservations@kashmircurators.com
+      Kashvoya Destination Management • 24/7 Operations Desk: +91 94190 88201 • reservations@kashmircurators.com
     </p>
   </div>
 </body>
@@ -391,7 +391,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     const curatorName = 'Zahoor Ahmad (Senior Kashmir Travel Curator)';
 
     // Fallback WhatsApp message
-    let whatsappText = `Salam & Hello ${name}! 🏔️\n\nI noticed you were exploring stays at *${entity}* for ${datesStr}. Winter suites with Bukhari heating and snow views are filling up quickly for those dates.\n\nAs your local Kashmir curator, I can hold an exclusive wholesale rate or customize a private 4x4 snow transit package for you.\n\nWould you like me to share room availability and our secret rates? Just reply to this message! ✨\n\n— *Odygo Concierge*`;
+    let whatsappText = `Salam & Hello ${name}! 🏔️\n\nI noticed you were exploring stays at *${entity}* for ${datesStr}. Winter suites with Bukhari heating and snow views are filling up quickly for those dates.\n\nAs your local Kashmir curator, I can hold an exclusive wholesale rate or customize a private 4x4 snow transit package for you.\n\nWould you like me to share room availability and our secret rates? Just reply to this message! ✨\n\n— *Kashvoya Concierge*`;
 
     // Fallback Email Subject & Body
     let emailSubject = `Special Inquiry Hold: Your ${entity} Stays in Kashmir (${datesStr})`;
@@ -411,7 +411,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
 </head>
 <body>
   <div class="card">
-    <div class="badge">PRIVATE CONCIERGE HOLD • ODYGO</div>
+    <div class="badge">PRIVATE CONCIERGE HOLD • KASHVOYA</div>
     <h2 class="title">Still Planning Your Kashmir Trip, ${name}?</h2>
     <p class="desc">
       We noticed you were browsing <strong>${entity}</strong> in <strong>${destination}</strong> for ${datesStr}. 
@@ -419,7 +419,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     </p>
 
     <div class="highlight-box">
-      <div style="font-size: 13px; font-weight: bold; color: #f59e0b; margin-bottom: 6px;">Exclusive Perks When Booking with Odygo:</div>
+      <div style="font-size: 13px; font-weight: bold; color: #f59e0b; margin-bottom: 6px;">Exclusive Perks When Booking with Kashvoya:</div>
       <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #cbd5e1; line-height: 1.6;">
         <li>Guaranteed 24-Hour Room Hold at Verified Wholesale Rates</li>
         <li>Bukhari Central Heating Guarantee & Electric Blankets Included</li>
@@ -439,7 +439,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     </div>
 
     <p style="font-size: 11px; color: #64748b; margin-top: 28px; border-top: 1px solid #374151; padding-top: 14px; text-align: center;">
-      Odygo • Luxury Destination Management • Srinagar, Kashmir • WhatsApp: +91 91037 98448
+      Kashvoya • Luxury Destination Management • Srinagar, Kashmir • WhatsApp: +91 91037 98448
     </p>
   </div>
 </body>
@@ -448,7 +448,7 @@ EXTRACT THE FOLLOWING IN STRICT JSON FORMAT:
     // Try AI Enhancement if Gemini is active
     if (ai) {
       try {
-        const prompt = `You are the lead travel curator at Odygo, a luxury travel and hospitality brand in Srinagar.
+        const prompt = `You are the lead travel curator at Kashvoya, a luxury travel and hospitality brand in Srinagar.
 A traveler named "${name}" searched our platform for "${entity}" in "${destination}" for dates "${datesStr}" for ${guests} guests, but dropped off before booking.
 
 Write a high-converting, warm, hospitable, and polite follow-up nudge:

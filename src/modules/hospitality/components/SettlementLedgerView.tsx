@@ -127,7 +127,7 @@ export const SettlementLedgerView: React.FC<SettlementLedgerViewProps> = ({
       r.status,
       r.paymentStatus,
     ]);
-    downloadCsvFile(`Odygo_Settlement_Ledger_${getIstTodayIso()}.csv`, headers, rows);
+    downloadCsvFile(`Kashvoya_Settlement_Ledger_${getIstTodayIso()}.csv`, headers, rows);
     toast.success('Settlement ledger exported to CSV.');
   };
 

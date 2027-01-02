@@ -140,7 +140,7 @@ export const KashmirAiPopup: React.FC<KashmirAiPopupProps> = ({
     <div className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end">
       {open && (
         <section
-          aria-label="Odygo AI Concierge"
+          aria-label="Kashvoya AI Concierge"
           className="mb-3 w-[calc(100vw-2rem)] sm:w-[380px] h-[490px] max-h-[70vh] rounded-3xl overflow-hidden flex flex-col text-left border"
           style={{
             background: 'var(--tos-surface)',

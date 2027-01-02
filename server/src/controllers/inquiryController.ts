@@ -968,7 +968,7 @@ export const shareInquiryItineraryWhatsApp = async (req: Request, res: Response)
       rawMode === 'QUICK_LINK' || rawMode === 'PAYMENT_REMINDER' ? rawMode : 'FULL_SUMMARY';
     const customNote = typeof req.body?.customNote === 'string' ? req.body.customNote.trim().slice(0, 500) : undefined;
 
-    let agencyName = 'Odygo';
+    let agencyName = 'Kashvoya';
     if (inquiry.organization?.settings) {
       try {
         const parsed =

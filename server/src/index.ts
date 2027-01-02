@@ -148,9 +148,9 @@ const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
     info: {
-      title: 'Odygo API',
+      title: 'Kashvoya API',
       version: '1.0.0',
-      description: 'API Documentation for Odygo Platform',
+      description: 'API Documentation for Kashvoya Platform',
     },
     servers: [
       {

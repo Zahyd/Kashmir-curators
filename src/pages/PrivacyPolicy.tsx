@@ -9,8 +9,8 @@ export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <SeoMeta 
-        title="Privacy Policy - Odygo"
-        description="Official privacy policy and guest data protection framework of Odygo."
+        title="Privacy Policy - Kashvoya"
+        description="Official privacy policy and guest data protection framework of Kashvoya."
       />
       <Navbar />
 
@@ -32,7 +32,7 @@ export default function PrivacyPolicy() {
             <section className="space-y-3">
               <h2 className="text-lg font-bold text-[#111439] dark:text-white">1. Commitment to Privacy</h2>
               <p>
-                Odygo ("we", "our", or "us") respects your confidentiality and personal privacy. This Privacy Policy details how we collect, utilize, and protect your information when booking custom holiday itineraries, heritage houseboats, and private chauffeur transfers across Jammu & Kashmir.
+                Kashvoya ("we", "our", or "us") respects your confidentiality and personal privacy. This Privacy Policy details how we collect, utilize, and protect your information when booking custom holiday itineraries, heritage houseboats, and private chauffeur transfers across Jammu & Kashmir.
               </p>
             </section>
 
@@ -56,7 +56,7 @@ export default function PrivacyPolicy() {
             <section className="space-y-3">
               <h2 className="text-lg font-bold text-[#111439] dark:text-white">4. Payment Security & Banking Compliance</h2>
               <p>
-                All digital transactions are processed through RBI-authorized payment gateways utilizing 256-bit bank-grade SSL encryption. Payment QR codes are generated exclusively on our own servers — payment URLs are never sent to third-party QR image hosts. Odygo never stores or has access to your credit card CVV, net-banking passwords, or UPI PINs.
+                All digital transactions are processed through RBI-authorized payment gateways utilizing 256-bit bank-grade SSL encryption. Payment QR codes are generated exclusively on our own servers — payment URLs are never sent to third-party QR image hosts. Kashvoya never stores or has access to your credit card CVV, net-banking passwords, or UPI PINs.
               </p>
             </section>
 
@@ -79,7 +79,7 @@ export default function PrivacyPolicy() {
               </p>
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 font-mono text-xs">
                 Email: Zahidreyaz44123@gmail.com | Phone: +91 91037 98448<br />
-                Address: Odygo HQ, Watergam, Rafiabad, Sopore, 193303
+                Address: Kashvoya HQ, Watergam, Rafiabad, Sopore, 193303
               </div>
             </section>
           </div>

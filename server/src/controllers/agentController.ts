@@ -656,7 +656,7 @@ export const reviewApplication = async (req: AuthRequest, res: Response): Promis
           emailType: 'AGENCY_APPLICATION_REVIEW',
           to: txResult.linkedEmail,
           recipientName: application.authorizedPerson,
-          subject: `Odygo B2B Partner Status: ${normalizedStatus}`,
+          subject: `Kashvoya B2B Partner Status: ${normalizedStatus}`,
           html: `<p>Hello ${escapeEmailHtml(application.authorizedPerson)},</p><p>Your agency application <strong>${escapeEmailHtml(application.applicationRef)}</strong> for <strong>${escapeEmailHtml(application.agencyName)}</strong> has been updated to <strong>${escapeEmailHtml(normalizedStatus)}</strong>.</p>${adminRemarks ? `<p>Remarks: ${escapeEmailHtml(adminRemarks)}</p>` : ''}`,
           idempotencyKey: `agency-review-${application.id}-${normalizedStatus}`,
         })

@@ -77,7 +77,7 @@ interface ErrorRecoveryBannerProps {
 
 export const ErrorRecoveryBanner: React.FC<ErrorRecoveryBannerProps> = ({
   title = 'Live inventory service is waking up',
-  message = 'Odygo server or database may be spinning up from idle. Retry in a moment without losing your current view.',
+  message = 'Kashvoya server or database may be spinning up from idle. Retry in a moment without losing your current view.',
   onRetry,
   retrying = false,
   className,

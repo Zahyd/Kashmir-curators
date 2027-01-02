@@ -23,7 +23,7 @@ const PARTNER_CATEGORIES = [
 export function PartnerVisualPanel() {
   return (
     <aside
-      aria-label="Odygo partner overview"
+      aria-label="Kashvoya partner overview"
       className="pt-vendor-aside order-2 lg:col-span-5"
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden lg:aspect-[4/3]">
@@ -52,7 +52,7 @@ export function PartnerVisualPanel() {
           <h2 className="font-display text-2xl font-medium tracking-tight text-[#faf9f6] sm:text-[26px]">
             Partner directly with{' '}
             <em className="font-serif font-normal text-[#efd59f]" style={{ fontFamily: 'var(--kc-serif)' }}>
-              Odygo
+              Kashvoya
             </em>
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-[#d7deda]">

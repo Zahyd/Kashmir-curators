@@ -138,7 +138,7 @@ export function PartnerNavigation({ access }: { access: PartnerAccess }) {
 
   return <header className="kc-header crs-nav z-40">
     <div className="kc-wrap kc-nav">
-      <Link to="/" className="crs-brand"><ValleyMark/><span className="sr-only">Odygo home</span></Link>
+      <Link to="/" className="crs-brand"><ValleyMark/><span className="sr-only">Kashvoya home</span></Link>
       <nav aria-label="Hospitality" className="hidden lg:flex">
         {nav.map(([id, title]) => <a key={id} href={`#${id}`}>{title}</a>)}
       </nav>

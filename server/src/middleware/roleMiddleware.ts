@@ -49,7 +49,7 @@ export const requireApprovedAgentOrStaff = async (
     if (!profile || BLOCKED_PARTNER_STATUSES.has(status) || status !== 'APPROVED') {
       return res.status(403).json({
         error: profile
-          ? `Agent workspace access is ${status.toLowerCase()}. Please contact Odygo partner support.`
+          ? `Agent workspace access is ${status.toLowerCase()}. Please contact Kashvoya partner support.`
           : 'Approved B2B Agent profile is required to access workspace operations.',
         code: 'AGENT_ACCESS_REVOKED',
         status: status || 'MISSING',

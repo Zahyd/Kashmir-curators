@@ -123,7 +123,7 @@ export default function Index() {
   const ids = featured?.configJson?.productIds;
   const selected = Array.isArray(ids) ? pool.filter(p => ids.includes(p.id)) : [];
   return <PublicMarketplaceShell bottomBar={<MarketplaceMobileBottomBar/>} className="kc-home">
-    <SeoMeta title="Book Kashmir. Direct." description="Plan a journey through Kashmir. Find local stays, heritage houseboats, guides, drivers and holiday packages." canonical={`${base}/`} image={`${base}/images/kashmir/share.jpg`}
+    <SeoMeta title="Kashvoya. Rooted in Kashmir. Made for the world." description="Plan a journey through Kashmir. Find local stays, heritage houseboats, guides, drivers and holiday packages." canonical={`${base}/`} image={`${base}/images/kashmir/share.jpg`}
       schema={{'@context':'https://schema.org','@type':'WebSite','@id':`${base}/#website`,url:base,name:BRAND_CONFIG.name,
         potentialAction:{ '@type':'SearchAction', target:`${base}/explore?search={search_term_string}`, 'query-input':'required name=search_term_string' }}} />
     <ValleyHero />

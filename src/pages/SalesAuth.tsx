@@ -156,7 +156,7 @@ export default function SalesAuth() {
   return (
     <div className="ws-shell min-h-[100dvh] flex flex-col justify-between p-4 sm:p-6 lg:p-10">
       <SeoMeta
-        title="Staff Sign In | Odygo"
+        title="Staff Sign In | Kashvoya"
         description="Authorized staff authentication using employee ID and one-time email verification."
       />
 
@@ -356,7 +356,7 @@ export default function SalesAuth() {
       </main>
 
       <footer className="w-full max-w-5xl mx-auto py-3 text-center text-[11px] text-[var(--ws-ink-muted)]">
-        &copy; {new Date().getFullYear()} Odygo
+        &copy; {new Date().getFullYear()} Kashvoya
       </footer>
     </div>
   );

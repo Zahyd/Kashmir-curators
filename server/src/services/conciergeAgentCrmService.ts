@@ -223,7 +223,7 @@ async function extractSignals(userMessage: string, history: any[]): Promise<{
       ? history.slice(-4).map((h: any) => `${h.sender}: ${h.text}`).join('\n')
       : '';
 
-    const extractionPrompt = `You are the Lead Intelligence Extractor for Odygo (luxury Kashmir travel CRM).
+    const extractionPrompt = `You are the Lead Intelligence Extractor for Kashvoya (luxury Kashmir travel CRM).
 Analyze the traveler's message below and extract ANY traveler preferences and operational action triggers.
 
 RULES:
@@ -439,7 +439,7 @@ export const conciergeAgentCrmService = {
           await prisma.leadNote.create({
             data: {
               inquiryId: existingInquiry.id,
-              authorName: 'Odygo AI Concierge',
+              authorName: 'Kashvoya AI Concierge',
               content: `[OPERATIONAL ACTION ITEM - ${actionReqId}] ${action.title}: ${action.details || userMessage}\nUrgency: ${action.urgency || 'MEDIUM'}`,
               isInternal: true,
             },
@@ -481,7 +481,7 @@ export const conciergeAgentCrmService = {
               leadStage: 'NEW_LEAD',
               sourceCta: 'AI_CONCIERGE_CHAT',
               sentiment: 'Hot',
-              notes: `Auto-captured via Odygo AI Concierge.\nGuest Request: ${action.details || userMessage}\nPreferences: ${prefSummary}`,
+              notes: `Auto-captured via Kashvoya AI Concierge.\nGuest Request: ${action.details || userMessage}\nPreferences: ${prefSummary}`,
             },
           });
 

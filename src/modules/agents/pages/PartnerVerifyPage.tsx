@@ -48,14 +48,14 @@ export default function PartnerVerifyPage() {
   return (
     <div className="ws-shell min-h-[100dvh] flex flex-col">
       <SeoMeta
-        title={`Partner Verification — ${agentCode.toUpperCase()} | Odygo`}
-        description="Verify an authorized Odygo B2B travel partner."
+        title={`Partner Verification — ${agentCode.toUpperCase()} | Kashvoya`}
+        description="Verify an authorized Kashvoya B2B travel partner."
         canonical={`${base}/verify/${encodeURIComponent(agentCode)}`}
       />
       <header className="h-16 px-4 sm:px-8 border-b flex items-center" style={{ borderColor: 'var(--ws-border)', backgroundColor: 'var(--ws-surface)' }}>
         <div className="max-w-3xl w-full mx-auto flex items-center justify-between">
           <Link to="/" className="ws-display text-lg font-semibold" style={{ color: 'var(--ws-ink)' }}>
-            Odygo
+            Kashvoya
           </Link>
           <Link to="/" className="ws-btn-secondary text-xs min-h-[40px] px-3.5">
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -100,7 +100,7 @@ export default function PartnerVerifyPage() {
                 </div>
               </dl>
               <Link to="/" className="ws-btn-primary w-full">
-                Explore Odygo
+                Explore Kashvoya
               </Link>
             </>
           ) : (

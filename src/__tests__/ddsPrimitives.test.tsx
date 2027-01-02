@@ -33,10 +33,10 @@ describe('Destination Design System (DDS) Core Primitives', () => {
     localStorage.clear();
   });
 
-  it('keeps Odygo live in BRAND_CONFIG and formats SEO titles safely', () => {
-    expect(BRAND_CONFIG.name).toBe('Odygo');
-    expect(formatBrandTitle('Gulmarg Skiing')).toBe('Gulmarg Skiing | Odygo');
-    expect(formatBrandTitle('Odygo — Marketplace')).toBe('Odygo — Marketplace');
+  it('keeps Kashvoya live in BRAND_CONFIG and formats SEO titles safely', () => {
+    expect(BRAND_CONFIG.name).toBe('Kashvoya');
+    expect(formatBrandTitle('Gulmarg Skiing')).toBe('Gulmarg Skiing | Kashvoya');
+    expect(formatBrandTitle('Kashvoya — Marketplace')).toBe('Kashvoya — Marketplace');
   });
 
   it('computes transparent PriceBreakdown totals including extra lines and taxes', () => {

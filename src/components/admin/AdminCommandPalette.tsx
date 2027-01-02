@@ -172,7 +172,7 @@ export const AdminCommandPalette: React.FC<AdminCommandPaletteProps> = ({
 
         <div className="px-5 py-2.5 bg-black/40 border-t border-white/5 flex items-center justify-between text-[10px] text-white/40">
           <span>Press <kbd className="font-mono text-white/60">Ctrl+K</kbd> / <kbd className="font-mono text-white/60">⌘K</kbd> anytime in Command HQ</span>
-          <span>Odygo Live OS</span>
+          <span>Kashvoya Live OS</span>
         </div>
       </DialogContent>
     </Dialog>

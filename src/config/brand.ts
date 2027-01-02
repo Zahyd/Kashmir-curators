@@ -28,24 +28,25 @@ export interface BrandConfig {
 
 /**
  * Centralized Destination Operating System Brand Configuration.
- * Brand locked to "Odygo" while keeping existing live domain/email defaults
+ * Brand locked to "Kashvoya" ("Kashvoya. Rooted in Kashmir. Made for the world.")
+ * while keeping existing live domain/email defaults
  * (override via VITE_BRAND_DOMAIN / VITE_SUPPORT_EMAIL during DNS cutover).
  */
 export const BRAND_CONFIG: BrandConfig = {
-  slug: 'odygo',
-  name: 'Odygo',
-  legalName: 'Odygo',
-  tagline: 'Explore Kashmir with local hosts',
+  slug: 'kashvoya',
+  name: 'Kashvoya',
+  legalName: 'Kashvoya',
+  tagline: 'Rooted in Kashmir. Made for the world.',
   marketplaceSubtitle: 'Stays, journeys and experiences in Kashmir',
-  shortMark: 'OD',
+  shortMark: 'KV',
   domainUrl: import.meta.env.VITE_BRAND_DOMAIN || 'https://kashmir-curators.vercel.app',
   supportEmail: import.meta.env.VITE_SUPPORT_EMAIL || 'concierge@thekashmircurators.com',
   supportPhoneDisplay: '+91 194 245 0000',
   supportPhoneE164: '+911942450000',
   headquartersAddress: 'Residency Road, Lal Chowk, Srinagar, Jammu & Kashmir 190001',
-  partnerNetworkName: 'Odygo Partner Network',
+  partnerNetworkName: 'Kashvoya Partner Network',
   defaultSeoKeywords:
-    'odygo, odygo kashmir, kashmir tourism marketplace, srinagar houseboats, gulmarg ski packages, pahalgam stays, verified kashmir tour operators',
+    'kashvoya, kashvoya kashmir, kashmir tourism marketplace, srinagar houseboats, gulmarg ski packages, pahalgam stays, verified kashmir tour operators',
   defaultOgImageUrl:
     'https://res.cloudinary.com/dqc0a76q0/image/upload/f_auto,q_auto,w_1200/v1740000000/kashmir-hero-og.jpg',
   foundedYear: 2012,

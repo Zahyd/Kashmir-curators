@@ -381,7 +381,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
         if (response.reservation.confirmationStage === 'ALTERNATIVE_OFFERED') {
           toast.info('Room offer sent. The booking is pending review.');
         } else {
-          toast.success('Booking confirmed. Odygo has received your reference.');
+          toast.success('Booking confirmed. Kashvoya has received your reference.');
         }
       } else if (publicAction === 'alternative') {
         await hospitalityApi.publicOfferAlternative(publicToken, {
@@ -394,7 +394,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
         toast.success('Alternative proposal sent.');
       } else if (publicAction === 'clarify') {
         if (!pubQuestion.trim()) {
-          toast.error('Please enter your question for Odygo.');
+          toast.error('Please enter your question for Kashvoya.');
           setSubmitting(false);
           return;
         }
@@ -442,7 +442,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
                 Hotel Reception Confirmation Portal
               </h2>
               <p className="text-xs sm:text-sm text-[#F8F9F6]/75 mt-1">
-                Secure external partner confirmation link — Odygo Reservations Desk.
+                Secure external partner confirmation link — Kashvoya Reservations Desk.
               </p>
             </div>
             <Button
@@ -474,7 +474,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
           <div className="space-y-5">
             {publicRecord.isExpired && (
               <div className="rounded-xl border border-[var(--ws-gold)]/45 bg-[var(--ws-gold-soft)] p-4 text-xs sm:text-sm text-[var(--ws-gold-ink)]">
-                This confirmation link has expired. Contact Odygo operations for an extended token.
+                This confirmation link has expired. Contact Kashvoya operations for an extended token.
               </div>
             )}
 
@@ -591,7 +591,7 @@ export const HotelReceptionPortal: React.FC<HotelReceptionPortalProps> = ({
 
                   {publicAction === 'clarify' && (
                     <div className="grid sm:grid-cols-2 gap-3">
-                      <Input required value={pubQuestion} onChange={(e) => setPubQuestion(e.target.value)} placeholder="Question for Odygo Desk *" className="sm:col-span-2" />
+                      <Input required value={pubQuestion} onChange={(e) => setPubQuestion(e.target.value)} placeholder="Question for Kashvoya Desk *" className="sm:col-span-2" />
                       <Input value={pubResponder} onChange={(e) => setPubResponder(e.target.value)} placeholder="Receptionist Name" className="sm:col-span-2" />
                     </div>
                   )}

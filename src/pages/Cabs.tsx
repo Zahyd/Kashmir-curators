@@ -688,7 +688,7 @@ export default function Cabs() {
       attributionControl: false
     }).setView([34.0837, 74.7973], 12); // Centered on Srinagar
 
-    // Theme-aware CartoDB basemap matching Odygo light/dark identity
+    // Theme-aware CartoDB basemap matching Kashvoya light/dark identity
     const isDark = document.documentElement.classList.contains('dark');
     const tileVariant = isDark ? 'dark_all' : 'rastertiles/voyager';
     L.tileLayer(`https://{s}.basemaps.cartocdn.com/${tileVariant}/{z}/{x}/{y}{r}.png`, {

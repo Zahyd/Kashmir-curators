@@ -15,7 +15,7 @@ const ICON_MAP: Record<string, any> = {
 export default function AuthenticityFeatures() {
   const { authenticity } = useLandingPageContent();
 
-  const badgeText = authenticity?.badgeText || 'The Odygo Standard';
+  const badgeText = authenticity?.badgeText || 'The Kashvoya Standard';
   const title = authenticity?.title || 'Impeccable Craftsmanship';
   const subtitle =
     authenticity?.subtitle ||

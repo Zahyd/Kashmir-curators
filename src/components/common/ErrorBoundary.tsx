@@ -88,7 +88,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const resolvedDescription =
       description ||
       (chunkError
-        ? 'A newer version of Odygo was deployed or a network module failed to load. Reload to fetch the latest workspace.'
+        ? 'A newer version of Kashvoya was deployed or a network module failed to load. Reload to fetch the latest workspace.'
         : variant === 'page'
           ? 'An unexpected error interrupted this page. You can retry rendering or return to the home screen.'
           : 'An unexpected runtime exception interrupted this panel. The rest of the dashboard remains active.');

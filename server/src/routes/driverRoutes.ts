@@ -451,7 +451,7 @@ router.post('/onboard', async (req: Request, res: Response) => {
       },
       driverProfile,
       vehicle: vehicle ? serializeVehicleForDriver(vehicle) : null,
-      message: 'Application submitted! Awaiting Odygo Admin KYC review.',
+      message: 'Application submitted! Awaiting Kashvoya Admin KYC review.',
     });
   } catch (error: any) {
     console.error('[Driver Onboard] Error:', error);

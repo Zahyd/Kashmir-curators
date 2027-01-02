@@ -151,7 +151,7 @@ export default function HotelConfirm() {
             <AlertCircle className="w-12 h-12 text-[var(--dds-status-danger)] mx-auto" />
             <h1 className="dds-editorial-title text-2xl text-[var(--dds-ink-primary)]">Invalid or Expired Link</h1>
             <p className="text-sm text-[var(--dds-ink-muted)] leading-relaxed">
-              This reservation confirmation link is invalid, expired, or has been revoked. Please contact Odygo operations.
+              This reservation confirmation link is invalid, expired, or has been revoked. Please contact Kashvoya operations.
             </p>
           </Card>
         </div>
@@ -179,7 +179,7 @@ export default function HotelConfirm() {
               </div>
             )}
             <p className="text-xs text-[var(--dds-ink-muted)]">
-              Confirmation recorded on the Odygo operations desk. No further action required.
+              Confirmation recorded on the Kashvoya operations desk. No further action required.
             </p>
           </Card>
         </div>

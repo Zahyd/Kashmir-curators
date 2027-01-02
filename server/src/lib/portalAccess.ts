@@ -393,7 +393,7 @@ export async function computePortalAccessForIdentity(
       reason: vendorAllowed
         ? 'Authorized partner console access'
         : supplierStatus === 'PENDING' || supplierStatus === 'UNDER_REVIEW'
-          ? 'Partner application is pending verification by Odygo.'
+          ? 'Partner application is pending verification by Kashvoya.'
           : ['REJECTED', 'SUSPENDED', 'REVOKED'].includes(supplierStatus)
             ? `Partner application status: ${supplierStatus.toLowerCase()}`
             : 'Route to Partner Hub onboarding page',

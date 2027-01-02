@@ -276,7 +276,7 @@ export class MetaLeadAutomationService {
       }
     }
 
-    const operatorBrandName = resolvedOrg?.name || 'Odygo';
+    const operatorBrandName = resolvedOrg?.name || 'Kashvoya';
     const conciergeName = assignedStaff?.name || `${operatorBrandName} Concierge Desk`;
     const conciergeCode = assignedStaff?.employeeCode || assignedStaff?.code || 'CONCIERGE';
 

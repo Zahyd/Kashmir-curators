@@ -259,7 +259,7 @@ export const defaultContent: Record<string, any> = {
     subtitle: 'Header configuration, phone, emergency badge & links',
     image_url: '',
     content: {
-      brand_name: 'Odygo',
+      brand_name: 'Kashvoya',
       phone: '+91 91037 98448',
       emergency_badge: 'Valley Weather: Open & Safe',
       cta_text: 'Plan My Trip',
@@ -282,7 +282,7 @@ export const defaultContent: Record<string, any> = {
       address: 'Watergam, Rafiabad, Sopore, 193303',
       phone: '+91 91037 98448',
       email: 'Zahidreyaz44123@gmail.com',
-      copyright: '© 2026 Odygo',
+      copyright: '© 2026 Kashvoya',
       registration_text: 'Registered with Department of Tourism, Government of Jammu & Kashmir'
     }
   },
@@ -304,10 +304,10 @@ export const defaultContent: Record<string, any> = {
     subtitle: 'Search Engine Optimization and Social Sharing Tags',
     image_url: 'https://images.unsplash.com/photo-1597074866923-dc0589150358?w=1200',
     content: {
-      site_name: 'Odygo',
+      site_name: 'Kashvoya',
       default_title: 'Luxury Kashmir Tour Packages, B2B Travel Partner DMC & Custom Itineraries',
       default_description: 'Book bespoke luxury travel experiences in Kashmir or partner as a verified travel agent. Direct B2B net rates, premium Dal Lake houseboats, private ski chalets, and 24/7 ground execution.',
-      default_keywords: 'kashmir tour packages, kashmir b2b dmc, travel agent net rates kashmir, gulmarg luxury resort, srinagar houseboats, pahalgam vacation planner, odygo',
+      default_keywords: 'kashmir tour packages, kashmir b2b dmc, travel agent net rates kashmir, gulmarg luxury resort, srinagar houseboats, pahalgam vacation planner, kashvoya',
       canonical_base: 'https://kashmir-curators.vercel.app',
       google_verification: 'Cy5eLotuqR5YZT1HJxzC___F1gzOHEFFtmtExKMyNvs',
       enable_sitemap_ping: true
@@ -441,7 +441,7 @@ export const defaultContent: Record<string, any> = {
   },
   about: {
     section_key: 'about',
-    title: 'Odygo Difference',
+    title: 'Kashvoya Difference',
     subtitle: 'Uncompromising Luxury and Authentic Experiences',
     image_url: '',
     content: {

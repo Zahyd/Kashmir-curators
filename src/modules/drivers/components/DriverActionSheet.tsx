@@ -507,7 +507,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
                 </a>
                 <a
                   href={`https://wa.me/${activeTrip.passengerPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                    `Hello ${activeTrip.passengerName}, this is your Odygo chauffeur. I am staged with your vehicle.`
+                    `Hello ${activeTrip.passengerName}, this is your Kashvoya chauffeur. I am staged with your vehicle.`
                   )}`}
                   target="_blank"
                   rel="noreferrer"
@@ -577,7 +577,7 @@ export const DriverActionSheet: React.FC<DriverActionSheetProps> = ({
               </div>
               <h3 className="font-extrabold text-base text-white">Enter Tourist Security PIN</h3>
               <p className="text-xs text-white/50">
-                Ask the guest for the 4-character PIN on their Odygo travel voucher.
+                Ask the guest for the 4-character PIN on their Kashvoya travel voucher.
               </p>
             </div>
 
