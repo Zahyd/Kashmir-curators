@@ -113,7 +113,7 @@ export default function ItineraryBuilder({
     } catch {
       // Ignore storage parsing issues
     }
-    return 'Odygo';
+    return 'Kashvoya';
   }, [agencyBranding]);
 
   const brandTagline = agencyBranding?.agencyTagline || 'Destination Commerce OS';

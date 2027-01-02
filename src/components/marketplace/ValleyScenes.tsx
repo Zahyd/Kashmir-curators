@@ -81,7 +81,7 @@ export function ValleyHero() {
       <div className="kc-wrap kc-hero-content">
         <div className="kc-hero-title">
           <h1 lang="en">Book Kashmir. <em>Direct.</em></h1>
-          <p lang={locale}>{t('Discover stays, experiences and journeys with local hosts.', 'स्थानीय मेज़बानों के साथ कश्मीर में ठहरने और घूमने की जगहें खोजें।')}</p>
+          <p lang={locale}>{t('Kashvoya. Rooted in Kashmir. Made for the world.', 'कशवोया। कश्मीर से जुड़ी। दुनिया के लिए बनी।')}</p>
         </div>
         <div className="kc-controls">
           <span aria-live="polite"><MapPin size={16} />{scene.place}</span>

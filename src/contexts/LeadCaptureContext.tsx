@@ -57,7 +57,7 @@ export function LeadCaptureProvider({ children }: { children: React.ReactNode })
 
   const openWhatsAppLead = (options?: { intent?: string; destination?: string; packageTitle?: string }) => {
     const defaultNumber = '919103798448';
-    let message = 'Hello Odygo! ';
+    let message = 'Hello Kashvoya! ';
     if (options?.packageTitle) {
       message += `I am interested in customizing the "${options.packageTitle}" package. Please connect me with a local travel curator.`;
     } else if (options?.destination) {

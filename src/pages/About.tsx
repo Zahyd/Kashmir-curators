@@ -17,8 +17,8 @@ export default function About() {
   return (
     <div className="min-h-screen bg-[var(--dds-bg-canvas)] text-[var(--dds-ink-primary)] flex flex-col font-sans dds-transition">
       <SeoMeta 
-        title="About Odygo - Native Luxury Travel Atelier & Direct DMC"
-        description="Learn about Odygo. Hand-crafting bespoke high-altitude luxury expeditions, heritage houseboat retreats on Nigeen Lake, and contracted B2B ground operations since 2012."
+        title="About Kashvoya - Native Luxury Travel Atelier & Direct DMC"
+        description="Learn about Kashvoya. Hand-crafting bespoke high-altitude luxury expeditions, heritage houseboat retreats on Nigeen Lake, and contracted B2B ground operations since 2012."
       />
       <Navbar />
 
@@ -36,7 +36,7 @@ export default function About() {
                 className="dds-os-display text-[#FAF9F6] uppercase leading-[0.94]"
                 style={{ fontSize: 'clamp(2.5rem, 5vw + 0.6rem, 4.75rem)' }}
               >
-                About Odygo<span className="text-[#E4B169]">.</span>
+                About Kashvoya<span className="text-[#E4B169]">.</span>
               </h1>
 
               <p className="text-white/75 text-base md:text-lg max-w-2xl leading-relaxed">
@@ -70,7 +70,7 @@ export default function About() {
                 </span>
               </h2>
               <p className="text-[var(--dds-ink-secondary)] text-sm md:text-base leading-relaxed">
-                Most travel agencies outsource their guests to third-party sub-contractors once they arrive at Srinagar Airport. Odygo operates with dedicated ground assets: inspected heritage houseboats on Nigeen Lake, contracted alpine ski chalets in Gulmarg, and a private fleet of snow-chained 4x4 vehicles.
+                Most travel agencies outsource their guests to third-party sub-contractors once they arrive at Srinagar Airport. Kashvoya operates with dedicated ground assets: inspected heritage houseboats on Nigeen Lake, contracted alpine ski chalets in Gulmarg, and a private fleet of snow-chained 4x4 vehicles.
               </p>
               <p className="text-[var(--dds-ink-secondary)] text-sm md:text-base leading-relaxed">
                 When weather shifts, mountain passes freeze, or flights are rescheduled, our senior operations desk is physically present on-ground to reroute and protect every minute of your journey.

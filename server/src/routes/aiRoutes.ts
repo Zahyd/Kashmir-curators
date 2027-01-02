@@ -40,7 +40,7 @@ router.post('/enhance-day', authenticateToken, async (req: Request, res: Respons
 
     if (geminiClient) {
       try {
-        const prompt = `You are the chief luxury travel curator for "Odygo" (an ultra-high-end DMC equivalent to Aman / Belmond).
+        const prompt = `You are the chief luxury travel curator for "Kashvoya" (an ultra-high-end DMC equivalent to Aman / Belmond).
 Rewrite and elevate this single day of a Kashmir luxury travel itinerary:
 - Day Number: ${dayNumber}
 - Destination/Location: ${destination}
@@ -278,7 +278,7 @@ router.post('/concierge-chat', authenticateToken, async (req: any, res: Response
       featuredStays: hotels,
     };
 
-    const systemPrompt = `You are "Odygo AI", the real-time personal travel assistant for Odygo (an enterprise luxury Kashmir travel platform).
+    const systemPrompt = `You are "Kashvoya AI", the real-time personal travel assistant for Kashvoya (an enterprise luxury Kashmir travel platform).
 RULES:
 1. Be concise, warm, accurate, and grounded strictly in the LIVE DATABASE CONTEXT below.
 2. NEVER invent fake booking confirmations, fake driver names, fake phone numbers, or pretend to be a human named "Faheem".
@@ -296,12 +296,12 @@ ${JSON.stringify(liveContext, null, 2)}`;
     if (geminiClient) {
       try {
         const recentHistory = Array.isArray(history)
-          ? history.slice(-6).map((h: any) => `${h.sender === 'user' ? 'Traveler' : 'Odygo AI'}: ${h.text}`).join('\n')
+          ? history.slice(-6).map((h: any) => `${h.sender === 'user' ? 'Traveler' : 'Kashvoya AI'}: ${h.text}`).join('\n')
           : '';
 
         const response = await geminiClient.models.generateContent({
           model: 'gemini-2.5-flash',
-          contents: `${systemPrompt}\n\n${recentHistory ? `RECENT CONVERSATION:\n${recentHistory}\n\n` : ''}Traveler: ${trimmedMsg}\nOdygo AI:`,
+          contents: `${systemPrompt}\n\n${recentHistory ? `RECENT CONVERSATION:\n${recentHistory}\n\n` : ''}Traveler: ${trimmedMsg}\nKashvoya AI:`,
         });
 
         const text = response.text?.trim();
@@ -406,7 +406,7 @@ ${JSON.stringify(liveContext, null, 2)}`;
         const activeRef = bookings[0] ? `#${bookings[0].id.slice(-6).toUpperCase()} (${bookings[0].itemName})` : 'your account';
         replyText = `I've drafted your request for ${activeRef}: "${trimmedMsg}".\n\nBecause booking changes, checkout extensions, and private excursions require direct confirmation with the property/dispatch desk, click "WhatsApp Human Ops" below to transmit this directly to our Srinagar Operations Desk.`;
       } else {
-        replyText = `Hi ${firstName}! I am connected to your live Odygo account (${bookings.length} bookings, ${inquiries.length} proposals, ₹${(wallet?.balance || 0).toLocaleString('en-IN')} wallet).\n\nAsk me to:\n• Build a custom 5-day Kashmir itinerary\n• Check live weather & road advisories\n• Compare verified hotels & houseboats from our catalog\n• Review your active bookings, proposals, or packing list`;
+        replyText = `Hi ${firstName}! I am connected to your live Kashvoya account (${bookings.length} bookings, ${inquiries.length} proposals, ₹${(wallet?.balance || 0).toLocaleString('en-IN')} wallet).\n\nAsk me to:\n• Build a custom 5-day Kashmir itinerary\n• Check live weather & road advisories\n• Compare verified hotels & houseboats from our catalog\n• Review your active bookings, proposals, or packing list`;
       }
     }
 
@@ -441,7 +441,7 @@ ${JSON.stringify(liveContext, null, 2)}`;
     });
   } catch (error: any) {
     console.error('[AI Concierge Chat] Error:', error.message);
-    res.status(500).json({ error: 'Unable to reach Odygo AI right now.' });
+    res.status(500).json({ error: 'Unable to reach Kashvoya AI right now.' });
   }
 });
 
@@ -520,7 +520,7 @@ router.post('/director-copilot', authenticateToken, async (req: any, res: Respon
       liveTravelAdvisories: advisories,
     };
 
-    const sysPrompt = `You are "Kashmir Ops AI", the Superadmin Executive Copilot for Odygo Command HQ.
+    const sysPrompt = `You are "Kashmir Ops AI", the Superadmin Executive Copilot for Kashvoya Command HQ.
 RULES:
 1. Answer strictly using the LIVE NEON DATABASE SNAPSHOT below.
 2. Be crisp, analytical, executive-ready, with clear INR figures and bullet points (max 160 words).

@@ -289,11 +289,11 @@ export const teamSendOtp = async (req: Request, res: Response) => {
     });
 
     // 4. Dispatch the verification code via Resend/Brevo email channel
-    const emailSubject = "🏔️ Odygo Security Gate Code";
+    const emailSubject = "🏔️ Kashvoya Security Gate Code";
     const emailHtml = `
       <div style="font-family: 'Helvetica Neue', Arial, sans-serif; color: #ffffff; background-color: #05080a; padding: 40px; border-radius: 20px; border: 1px solid #b5852a; max-width: 500px; margin: 0 auto; box-shadow: 0 10px 30px rgba(181, 133, 42, 0.1);">
         <div style="text-align: center; margin-bottom: 30px;">
-          <h2 style="color: #b5852a; font-size: 26px; margin: 0; font-weight: bold; letter-spacing: 2px;">ODYGO</h2>
+          <h2 style="color: #b5852a; font-size: 26px; margin: 0; font-weight: bold; letter-spacing: 2px;">KASHVOYA</h2>
           <p style="color: #666; font-size: 10px; margin-top: 5px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase;">Security Command Center</p>
         </div>
         <div style="background-color: #0a0f12; padding: 30px; border-radius: 15px; text-align: center; border: 1px solid #1f2a30;">
@@ -303,7 +303,7 @@ export const teamSendOtp = async (req: Request, res: Response) => {
         </div>
         <p style="color: #444; font-size: 11px; text-align: center; margin-top: 30px; line-height: 1.4;">
           If you did not initiate this login request, please alert a system administrator immediately.<br/>
-          &copy; 2026 Odygo Management Suite.
+          &copy; 2026 Kashvoya Management Suite.
         </p>
       </div>
     `;
@@ -858,7 +858,7 @@ export const requestPasswordRecovery = async (req: Request, res: Response) => {
 
     const emailHtml = `
       <div style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #1A2420; background-color: #FAF7F2; padding: 32px; border-radius: 16px; border: 1px solid #E4DDD0; max-width: 520px; margin: 0 auto;">
-        <h2 style="color: #14362B; font-size: 22px; margin: 0 0 8px 0;">Odygo Partner Hub</h2>
+        <h2 style="color: #14362B; font-size: 22px; margin: 0 0 8px 0;">Kashvoya Partner Hub</h2>
         <p style="color: #4B5952; font-size: 14px; line-height: 1.5; margin: 0 0 20px 0;">
           Hi ${String(user.name || 'Partner')}, use the verification code below to reset your Partner Hub password.
         </p>
@@ -872,7 +872,7 @@ export const requestPasswordRecovery = async (req: Request, res: Response) => {
     `;
 
     await notificationService
-      .sendCustomerEmail(normalizedEmail, 'Odygo Partner Hub Account Recovery Code', emailHtml)
+      .sendCustomerEmail(normalizedEmail, 'Kashvoya Partner Hub Account Recovery Code', emailHtml)
       .catch((mailErr: any) => {
         console.warn('[Auth] Password recovery email notice:', mailErr?.message || mailErr);
         return false;

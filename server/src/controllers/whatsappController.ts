@@ -293,7 +293,7 @@ export const sendTemplateMessage = async (req: AuthRequest, res: Response): Prom
         break;
 
       default:
-        bodyText = `Hello *${customerName}*, greetings from Odygo regarding your trip to *${destination}*.`;
+        bodyText = `Hello *${customerName}*, greetings from Kashvoya regarding your trip to *${destination}*.`;
     }
 
     const agentName = req.user?.name || req.user?.email || 'Operations Desk';

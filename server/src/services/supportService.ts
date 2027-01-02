@@ -1200,7 +1200,7 @@ export function renderChargebackEvidenceHtml(evidence: Awaited<ReturnType<typeof
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"/><title>Chargeback Evidence ${escapeHtml(evidence.ticket.ticketRef)}</title></head>
 <body style="font-family:Inter,Arial,sans-serif;color:#151A17;max-width:860px;margin:24px auto;padding:0 16px;">
-  <h1 style="color:#0B332B;margin-bottom:4px;">Odygo — Chargeback Evidence Pack</h1>
+  <h1 style="color:#0B332B;margin-bottom:4px;">Kashvoya — Chargeback Evidence Pack</h1>
   <p style="font-size:12px;color:#555;margin-top:0;">${escapeHtml(evidence.redactionNotice)}</p>
   <h2>Ticket Summary</h2>
   <table style="border-collapse:collapse;width:100%;font-size:13px;">

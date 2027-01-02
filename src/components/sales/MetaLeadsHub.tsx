@@ -183,7 +183,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
     const quoteUrl = `${window.location.origin}/itinerary/${lead.id}`;
 
     const text = 
-      `🏔️ *SALAAM & GREETINGS FROM ODYGO* 🏔️\n\n` +
+      `🏔️ *SALAAM & GREETINGS FROM KASHVOYA* 🏔️\n\n` +
       `Dear *${clientName}*,\n` +
       `Thank you for your interest in our signature Kashmir collection!\n\n` +
       `📍 *Curated Circuit:* ${cleanDest}\n` +
@@ -192,7 +192,7 @@ export default function MetaLeadsHub({ onOpenItineraryBuilder, onInspectLead, cu
       `🏨 *Lodging:* Handpicked Luxury Mountain Resor & Cedar Houseboat\n` +
       `🚗 *Chauffeur:* Private Dedicated Toyota Innova Crysta\n\n` +
       `👉 *Review your complete interactive itinerary with day-by-day routes and verified photos:*\n${quoteUrl}\n\n` +
-      `Warm regards,\n*${currentEmployee.name}* | Executive Concierge\nOdygo`;
+      `Warm regards,\n*${currentEmployee.name}* | Executive Concierge\nKashvoya`;
 
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
     toast.success(`Opening WhatsApp for ${lead.customerName}!`);

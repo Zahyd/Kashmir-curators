@@ -320,7 +320,7 @@ export const AgentDashboard: React.FC = () => {
         key: orderData.keyId,
         amount: Math.round(orderData.amount * 100),
         currency: orderData.currency || 'INR',
-        name: 'Odygo B2B',
+        name: 'Kashvoya B2B',
         description: `B2B SaaS Subscription - ${planId.replace('_', ' ')} (${billingCycle})`,
         order_id: orderData.orderId,
         handler: async function (response: RazorpaySuccessResponse) {

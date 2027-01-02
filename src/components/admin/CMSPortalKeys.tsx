@@ -306,7 +306,7 @@ export default function CMSPortalKeys() {
     const origin = window.location.origin;
     const portalUrl = `${origin}${config.route}`;
 
-    const text = `🏔️ *ODYGO DMC — PORTAL ACCESS CREDENTIALS*
+    const text = `🏔️ *KASHVOYA DMC — PORTAL ACCESS CREDENTIALS*
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 • *Portal*: ${config.label}
 • *Assigned Teammate*: ${keyItem.assignedName} ${keyItem.designation ? `(${keyItem.designation})` : ''}

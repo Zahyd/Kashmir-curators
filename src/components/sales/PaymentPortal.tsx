@@ -51,7 +51,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success' | 'failed'>('pending');
 
   const [businessVPA, setBusinessVPA] = useState<string>('thekashmircurators@okaxis');
-  const [merchantName, setMerchantName] = useState<string>('Odygo');
+  const [merchantName, setMerchantName] = useState<string>('Kashvoya');
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
   const [loadingQr, setLoadingQr] = useState<boolean>(false);
 
@@ -119,7 +119,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
           );
           if (primaryUPI && primaryUPI.identifier) {
             setBusinessVPA(primaryUPI.identifier);
-            setMerchantName(primaryUPI.name || primaryUPI.provider || 'Odygo');
+            setMerchantName(primaryUPI.name || primaryUPI.provider || 'Kashvoya');
           }
         }
       } catch {
@@ -204,7 +204,7 @@ export default function PaymentPortal({ inquiry, onBack, onPaymentRecorded }: Pa
     setIsSendingWhatsApp(true);
     try {
       if (razorpayLink) {
-        const text = `Hi ${inquiry.customerName},\n\nPlease complete your Odygo booking payment of ₹${numAmt.toLocaleString('en-IN')} via this secure Razorpay link:\n\n${razorpayLink}\n\nThank you!`;
+        const text = `Hi ${inquiry.customerName},\n\nPlease complete your Kashvoya booking payment of ₹${numAmt.toLocaleString('en-IN')} via this secure Razorpay link:\n\n${razorpayLink}\n\nThank you!`;
         window.open(`https://api.whatsapp.com/send?phone=${(inquiry.phone || '').replace(/[^0-9]/g, '')}&text=${encodeURIComponent(text)}`, '_blank');
         toast.success('Opened WhatsApp with checkout link');
         return;

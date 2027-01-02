@@ -129,7 +129,7 @@ export function toPublicOrganization(org: any) {
   const branding = safeParseBranding(org.settings, false);
   return {
     id: String(org.id),
-    name: branding?.agencyName || String(org.name || 'Odygo Partner'),
+    name: branding?.agencyName || String(org.name || 'Kashvoya Partner'),
     slug: String(org.slug || ''),
     type: String(org.type || 'AGENCY'),
     city: org.city || '',

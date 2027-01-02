@@ -267,7 +267,7 @@ export default function Admin() {
       <div className="flex-1 lg:ml-72 flex flex-col min-w-0">
         {/* Mobile Navigation Header */}
         <MobilePortalNav
-          title="Odygo HQ"
+          title="Kashvoya HQ"
           roleLabel={ROLE_LABELS[teamRole]}
           isOpen={isSidebarOpen}
           onMenuToggle={() => setIsSidebarOpen(!isSidebarOpen)}

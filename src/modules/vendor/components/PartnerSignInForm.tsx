@@ -191,7 +191,7 @@ export function PartnerSignInForm({
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-display text-base font-semibold text-[var(--pt-ink)]">
-              New to Odygo?
+              New to Kashvoya?
             </h2>
             <p className="mt-1 text-sm text-[var(--pt-ink-muted)]">
               Apply in three steps for stays, houseboats, taxis, guides, activities, or dining.

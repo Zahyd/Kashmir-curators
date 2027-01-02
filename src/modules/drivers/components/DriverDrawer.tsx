@@ -1351,7 +1351,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
           </div>
 
           <div className="flex items-center justify-between text-[10px] text-white/40 px-1 pt-1">
-            <span>Odygo Chauffeur OS</span>
+            <span>Kashvoya Chauffeur OS</span>
             <span className="font-mono text-white/60">PostgreSQL Backed</span>
           </div>
         </div>
@@ -1774,7 +1774,7 @@ export const DriverDrawer: React.FC<DriverDrawerProps> = ({
                     <Building2 className="w-4 h-4" /> Kashmir Tourist Taxi Union Authentication
                   </div>
                   <p className="text-[11px] text-white/70">
-                    Odygo only authorizes commercial tourist vehicles registered with an affiliated Tourist Taxi Union.
+                    Kashvoya only authorizes commercial tourist vehicles registered with an affiliated Tourist Taxi Union.
                   </p>
                 </div>
 

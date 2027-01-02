@@ -789,7 +789,7 @@ export default function LeadCaptureModal() {
               <div className="space-y-2.5 pt-1 max-w-md mx-auto">
                 <a
                   href={`https://wa.me/919103798448?text=${encodeURIComponent(
-                    `Hello Odygo! I just created my travel profile with Lead ID: ${createdLead?.leadId || 'NEW'}. Category: ${(createdLead?.leadCategory || '').replace(/_/g, ' ')}. Please connect me with my assigned local expert.`
+                    `Hello Kashvoya! I just created my travel profile with Lead ID: ${createdLead?.leadId || 'NEW'}. Category: ${(createdLead?.leadCategory || '').replace(/_/g, ' ')}. Please connect me with my assigned local expert.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"

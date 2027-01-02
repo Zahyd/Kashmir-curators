@@ -136,8 +136,8 @@ export default function PaymentRequest() {
       key: paymentData.razorpayKeyId,
       amount: Math.round(paymentData.amount * 100),
       currency: 'INR',
-      name: 'Odygo',
-      description: paymentData.description || `Trip reservation payment - Odygo`,
+      name: 'Kashvoya',
+      description: paymentData.description || `Trip reservation payment - Kashvoya`,
       order_id: paymentData.razorpayOrderId,
       handler: async function (response: RazorpayCheckoutResponse) {
         try {
@@ -435,4 +435,4 @@ export default function PaymentRequest() {
   );
 }
 
-const BRAND_CONFIG_FALLBACK_NAME = 'Odygo';
+const BRAND_CONFIG_FALLBACK_NAME = 'Kashvoya';

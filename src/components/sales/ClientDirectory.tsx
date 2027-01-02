@@ -107,7 +107,7 @@ export const ClientDirectory: React.FC<ClientDirectoryProps> = ({
       return;
     }
     const recipient = phone.startsWith('91') ? phone : `91${phone}`;
-    const msg = encodeURIComponent(`Greetings ${client.customerName}, this is your private concierge from Odygo. How may we assist with your Kashmir journey?`);
+    const msg = encodeURIComponent(`Greetings ${client.customerName}, this is your private concierge from Kashvoya. How may we assist with your Kashmir journey?`);
     window.open(`https://wa.me/${recipient}?text=${msg}`, '_blank');
   };
 

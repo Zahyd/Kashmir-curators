@@ -29,7 +29,7 @@ const stripe = process.env.STRIPE_SECRET_KEY
 
 const getActiveUPIConfig = async () => {
   let businessVPA = process.env.BUSINESS_UPI_VPA || "thekashmircurators@okaxis";
-  let merchantName = process.env.BUSINESS_UPI_MERCHANT_NAME || "Odygo";
+  let merchantName = process.env.BUSINESS_UPI_MERCHANT_NAME || "Kashvoya";
 
   try {
     const paymentSettings = await (prisma as any).siteContent.findFirst({
@@ -583,7 +583,7 @@ export const sendWhatsAppPaymentRequest = async (req: Request, res: Response) =>
       ? `${publicApiOrigin}/api/payments/qr/${encodeURIComponent(paymentId)}.png?t=${encodeURIComponent(paymentToken)}`
       : null;
 
-    const messageText = `🏔️ *Odygo - Payment Request* 🏔️\n\nHi *${customerName}*,\n\nHere is your secure checkout link for your Kashmir expedition:\n\n*Amount:* ₹${parseFloat(amount).toLocaleString('en-IN')}\n*Reference ID:* ${paymentId}\n\n📲 *Direct Payment Link:*\n${checkoutUrl}\n\nClick this link to pay instantly using *UPI*, *Cards*, or *Netbanking*.\n\nWe look forward to welcoming you to Kashmir! ✨`;
+    const messageText = `🏔️ *Kashvoya - Payment Request* 🏔️\n\nHi *${customerName}*,\n\nHere is your secure checkout link for your Kashmir expedition:\n\n*Amount:* ₹${parseFloat(amount).toLocaleString('en-IN')}\n*Reference ID:* ${paymentId}\n\n📲 *Direct Payment Link:*\n${checkoutUrl}\n\nClick this link to pay instantly using *UPI*, *Cards*, or *Netbanking*.\n\nWe look forward to welcoming you to Kashmir! ✨`;
 
     // 5. Send local QR PNG (when HTTPS API origin configured) and Text Message via WhatsApp Service
     const { whatsappService } = require('../services/whatsappService');

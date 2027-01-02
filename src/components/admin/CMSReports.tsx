@@ -43,7 +43,7 @@ export default function CMSReports() {
 
   const exportCSV = () => {
     const rows: (string | number)[][] = [
-      ['Odygo Financial & Operations Report'],
+      ['Kashvoya Financial & Operations Report'],
       ['Generated On', new Date().toLocaleString()],
       ['Report Period', reportPeriod.toUpperCase()],
       [],

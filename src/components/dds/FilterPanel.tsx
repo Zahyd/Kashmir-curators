@@ -242,7 +242,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           <DrawerContent className="max-h-[86dvh] bg-[var(--dds-bg-surface)]">
             <DrawerHeader className="border-b dds-hairline">
               <DrawerTitle className="text-left text-base font-semibold">
-                Refine Odygo collection
+                Refine Kashvoya collection
               </DrawerTitle>
             </DrawerHeader>
             <div className="p-5 overflow-y-auto">{filterFormBody}</div>

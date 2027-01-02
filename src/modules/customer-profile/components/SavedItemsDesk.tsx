@@ -24,7 +24,7 @@ export const SavedItemsDesk: React.FC = () => {
             Saved places & stays
           </h2>
           <p className="text-sm mt-0.5" style={{ color: 'var(--tos-ink-muted)' }}>
-            Synced across your signed-in devices via your Odygo account.
+            Synced across your signed-in devices via your Kashvoya account.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">

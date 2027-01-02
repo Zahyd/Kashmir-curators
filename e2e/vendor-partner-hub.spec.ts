@@ -24,7 +24,7 @@ async function stubExternalAssets(context: BrowserContext) {
   );
 }
 
-test.describe('Odygo Partner Hub (/vendor) E2E (Desktop & Mobile)', () => {
+test.describe('Kashvoya Partner Hub (/vendor) E2E (Desktop & Mobile)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post(`${API_ORIGIN}/api/e2e/reset`);
     expect(res.ok()).toBe(true);
@@ -265,7 +265,7 @@ test.describe('Odygo Partner Hub (/vendor) E2E (Desktop & Mobile)', () => {
     await mobilePage.getByLabel('Password', { exact: true }).fill('RecoveredVendor99!');
     await mobilePage.getByRole('button', { name: /^Sign in$/i }).click();
     await expect(mobilePage).toHaveURL(/\/vendor\/portal$/, { timeout: 15_000 });
-    await expect(mobilePage.getByText('Partner Console • Odygo')).toBeVisible({ timeout: 15_000 });
+    await expect(mobilePage.getByText('Partner Console • Kashvoya')).toBeVisible({ timeout: 15_000 });
     await expect(mobilePage.getByText(/Vikram Malhotra|PAY-1788401/i)).toHaveCount(0);
     await captureArtifact(mobilePage, 'vendor-mobile-console', testInfo);
 

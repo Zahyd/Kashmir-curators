@@ -627,7 +627,7 @@ export default function CMSCabs() {
   // Comms direct chat database
   const [chatMessages, setChatMessages] = useState([
     { id: 1, sender: 'Dispatcher (You)', msg: 'Hi Shabir, guest has landed at SXR Airport. Please make sure the car AC is active and waiting in Column B.', time: '12:40 PM' },
-    { id: 2, sender: 'Shabir Ahmad', msg: 'Yes sir, I am already at the arrival point. Holding the Odygo guest board. AC is configured.', time: '12:42 PM' }
+    { id: 2, sender: 'Shabir Ahmad', msg: 'Yes sir, I am already at the arrival point. Holding the Kashvoya guest board. AC is configured.', time: '12:42 PM' }
   ]);
   const [typingChat, setTypingChat] = useState('');
 
@@ -1262,7 +1262,7 @@ export default function CMSCabs() {
     const alloc = booking.details?.cabAllocation;
     if (!alloc) return;
     setWhatsappBooking(booking);
-    setWhatsappMsgText(`*ODYGO VIP DISPATCH* 🏔️\n\nDear Guest *${booking.user.name}*,\nYour premium transit has been assigned.\n\n*Vehicle Details:*\n- Car: ${alloc.cabName} (${alloc.cabType})\n- Plate No: ${alloc.registrationNo}\n\n*Chauffeur Profile:*\n- Chauffeur: ${alloc.driverName}\n- Contact/WhatsApp: ${alloc.driverPhone}\n\n*Pickup details:*\n- Location: ${alloc.pickupLocation}\n- Time: ${new Date(alloc.pickupDateTime || '').toLocaleString()}\n\nHave a safe and beautiful journey! Contact support 24/7 at +919876543299.`);
+    setWhatsappMsgText(`*KASHVOYA VIP DISPATCH* 🏔️\n\nDear Guest *${booking.user.name}*,\nYour premium transit has been assigned.\n\n*Vehicle Details:*\n- Car: ${alloc.cabName} (${alloc.cabType})\n- Plate No: ${alloc.registrationNo}\n\n*Chauffeur Profile:*\n- Chauffeur: ${alloc.driverName}\n- Contact/WhatsApp: ${alloc.driverPhone}\n\n*Pickup details:*\n- Location: ${alloc.pickupLocation}\n- Time: ${new Date(alloc.pickupDateTime || '').toLocaleString()}\n\nHave a safe and beautiful journey! Contact support 24/7 at +919876543299.`);
     setWhatsappPreviewOpen(true);
   };
 
@@ -1314,7 +1314,7 @@ export default function CMSCabs() {
     const openSearchCount = liveReservations.filter((r) => ['SEARCHING', 'OFFERED'].includes(r.status)).length;
 
     const lines = [
-      'Initializing Odygo Live Dispatch Matrix...',
+      'Initializing Kashvoya Live Dispatch Matrix...',
       `Verified Fleet Assets: ${cabs.filter((c) => c.isActive).length} active cabs | ${approvedDrivers.length} approved chauffeurs (${onlineDrivers.length} online now).`,
       `Pending Tourist Ride Requests: ${openSearchCount} active searching dispatches.`,
       activeCab
@@ -3127,7 +3127,7 @@ export default function CMSCabs() {
                   onChange={(e) => setMetaFormData({ ...metaFormData, ownership: e.target.value as 'company' | 'vendor' })}
                   className="w-full bg-white/5 border border-white/10 rounded-xl h-12 px-4 text-xs font-bold text-white focus:outline-none focus:border-kashmir-gold/50"
                 >
-                  <option value="company" className="bg-[#0a0f14]">Company Owned (Odygo)</option>
+                  <option value="company" className="bg-[#0a0f14]">Company Owned (Kashvoya)</option>
                   <option value="vendor" className="bg-[#0a0f14]">Vendor Owned (Contracted)</option>
                 </select>
               </div>
@@ -3393,7 +3393,7 @@ export default function CMSCabs() {
                     {/* Header */}
                     <div className="flex justify-between items-start border-b-2 border-black/10 pb-6">
                       <div className="space-y-1">
-                        <h1 className="text-2xl font-bold tracking-tighter uppercase font-display text-amber-600">ODYGO</h1>
+                        <h1 className="text-2xl font-bold tracking-tighter uppercase font-display text-amber-600">KASHVOYA</h1>
                         <p className="text-[9px] uppercase tracking-widest text-black/50 font-bold">Bespoke Travel Atelier & Concierge</p>
                       </div>
                       <div className="text-right">

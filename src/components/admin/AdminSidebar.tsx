@@ -192,7 +192,7 @@ export default function AdminSidebar({ activeSection, onSectionChange, isOpen, o
           <X className="w-4 h-4" />
         </Button>
 
-        {/* Sidebar Header with Odygo Branding */}
+        {/* Sidebar Header with Kashvoya Branding */}
         <div className="p-4 sm:p-5 border-b border-white/10 relative z-10 space-y-3 bg-[#16201C]/70">
           <Link 
             to="/" 

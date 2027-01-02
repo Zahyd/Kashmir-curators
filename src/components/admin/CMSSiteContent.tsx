@@ -35,7 +35,7 @@ const defaultContent: Record<string, Partial<SiteContent>> = {
   },
   about: {
     section_key: 'about',
-    title: 'Odygo Difference',
+    title: 'Kashvoya Difference',
     subtitle: 'Uncompromising Luxury and Authentic Experiences',
     content: {
       description: 'We are a premier luxury travel atelier specializing in bespoke Kashmir tourism, delivering unparalleled private experiences.',
@@ -63,7 +63,7 @@ const defaultContent: Record<string, Partial<SiteContent>> = {
       address: 'Watergam, Rafiabad, Sopore, 193303',
       phone: '+91 91037 98448',
       email: 'Zahidreyaz44123@gmail.com',
-      copyright: '© 2026 Odygo',
+      copyright: '© 2026 Kashvoya',
     },
     image_url: '',
   },
@@ -413,7 +413,7 @@ export default function CMSSiteContent() {
               <Input
                 value={(content.footer?.content as Record<string, string>)?.copyright || ''}
                 onChange={(e) => updateContentField('footer', 'copyright', e.target.value)}
-                placeholder="© 2026 Odygo"
+                placeholder="© 2026 Kashvoya"
               />
             </div>
           </div>

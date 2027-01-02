@@ -263,7 +263,7 @@ export const AgentPricingPage: React.FC = () => {
                   <td className="p-4 text-center text-emerald-500 font-bold">Instant Auto-Pricing</td>
                 </tr>
                 <tr>
-                  <td className="p-4 font-semibold text-foreground">White-Label PDF Quotations (Zero Odygo watermark)</td>
+                  <td className="p-4 font-semibold text-foreground">White-Label PDF Quotations (Zero Kashvoya watermark)</td>
                   <td className="p-4 text-center"><X className="w-4 h-4 text-muted-foreground/40 mx-auto" /></td>
                   <td className="p-4 text-center bg-amber-500/5"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
                   <td className="p-4 text-center"><Check className="w-4 h-4 text-emerald-500 mx-auto" /></td>
@@ -348,7 +348,7 @@ export const AgentPricingPage: React.FC = () => {
             <div className="p-6 rounded-2xl bg-card border border-border space-y-2">
               <h4 className="font-bold text-sm text-foreground">How do white-label quotations work?</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                In the Professional and Enterprise tiers, your exported PDF itineraries feature your own agency logo, branding color, contact information, and terms. Odygo branding is completely removed.
+                In the Professional and Enterprise tiers, your exported PDF itineraries feature your own agency logo, branding color, contact information, and terms. Kashvoya branding is completely removed.
               </p>
             </div>
           </div>
