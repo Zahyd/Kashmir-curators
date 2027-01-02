@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 
-test.use({ reducedMotion: 'reduce' });
+// Block service workers here so page.route() deterministically holds the
+// deferred Pahalgam image request during the 2560 loading-placeholder check.
+test.use({ reducedMotion: 'reduce', serviceWorkers: 'block' });
 test.beforeEach(async ({page}) => {
   await page.route(/https:\/\/(fonts\.(googleapis|gstatic)\.com|images\.unsplash\.com)\//, route => route.fulfill({status:200,body:''}));
 });
