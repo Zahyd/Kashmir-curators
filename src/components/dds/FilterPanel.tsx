@@ -1,5 +1,5 @@
 import React from 'react';
-import { SlidersHorizontal, RotateCcw, ShieldCheck } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, RotateCcw, ShieldCheck } from 'lucide-react';
 import {
   Drawer,
   DrawerContent,
@@ -71,17 +71,23 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         <label htmlFor="dds-filter-sort" className="text-xs font-semibold uppercase tracking-wider text-[var(--dds-ink-muted)]">
           Sort order
         </label>
-        <select
-          id="dds-filter-sort"
-          value={filters.sort}
-          onChange={(e) => onChange({ sort: e.target.value })}
-          className="w-full h-10 px-3 rounded-lg border dds-hairline bg-[var(--dds-bg-surface)] text-sm font-medium text-[var(--dds-ink-primary)] dds-focus-ring"
-        >
-          <option value="featured">Recommended curation</option>
-          <option value="price_asc">Price: Low to high</option>
-          <option value="price_desc">Price: High to low</option>
-          <option value="rating">Highest rated</option>
-        </select>
+        <div className="relative">
+          <select
+            id="dds-filter-sort"
+            value={filters.sort}
+            onChange={(e) => onChange({ sort: e.target.value })}
+            className="w-full h-10 appearance-none pl-3 pr-9 rounded-lg border dds-hairline bg-[var(--dds-bg-surface)] text-sm font-medium text-[var(--dds-ink-primary)] cursor-pointer dds-focus-ring"
+          >
+            <option value="featured">Recommended curation</option>
+            <option value="price_asc">Price: Low to high</option>
+            <option value="price_desc">Price: High to low</option>
+            <option value="rating">Highest rated</option>
+          </select>
+          <ChevronDown
+            className="pointer-events-none w-4 h-4 text-[var(--dds-ink-muted)] absolute right-3 top-1/2 -translate-y-1/2"
+            aria-hidden="true"
+          />
+        </div>
       </div>
 
       {/* Verification toggle */}

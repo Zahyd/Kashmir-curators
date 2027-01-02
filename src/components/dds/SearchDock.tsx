@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useState, type FormEvent, type ReactElement, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { BedDouble, CalendarDays, CarFront, Compass, MapPin, Minus, MountainSnow, PackageOpen, Plus, Search, Ship, UsersRound, Utensils, X } from 'lucide-react';
+import { BedDouble, CalendarDays, CarFront, Check, ChevronDown, Compass, MapPin, Minus, MountainSnow, PackageOpen, Plus, Search, Ship, UsersRound, Utensils, X } from 'lucide-react';
 import { hi } from 'date-fns/locale';
 import { addDays } from 'date-fns';
 import { m } from 'motion/react';
@@ -48,8 +48,8 @@ function Field({ title, icon, children }: { title: string; icon: ReactNode; chil
   return <span className="kc-field">{icon}<span><strong>{title}</strong>{children}</span></span>;
 }
 
-function BookingPanel({open, onOpenChange, title, trigger, children, calendar = false}:{
-  open:boolean; onOpenChange:(next:boolean) => void; title:string; trigger:ReactElement; children:ReactNode; calendar?:boolean;
+function BookingPanel({open, onOpenChange, title, trigger, children, calendar = false, choice = false}:{
+  open:boolean; onOpenChange:(next:boolean) => void; title:string; trigger:ReactElement; children:ReactNode; calendar?:boolean; choice?:boolean;
 }) {
   const mobile = useIsMobile();
   const content = open ? children : null;
@@ -62,8 +62,90 @@ function BookingPanel({open, onOpenChange, title, trigger, children, calendar = 
   </Dialog>;
   return <Popover open={open} onOpenChange={onOpenChange}>
     <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-    <PopoverContent collisionPadding={10} aria-label={title} className={calendar ? 'kc-pop w-auto p-1' : 'kc-pop space-y-3'}>{content}</PopoverContent>
+    <PopoverContent
+      side={choice ? 'bottom' : undefined}
+      align={choice ? 'start' : 'center'}
+      sideOffset={choice ? 14 : 4}
+      collisionPadding={10}
+      aria-label={title}
+      className={calendar ? 'kc-pop w-auto p-1' : choice ? 'kc-pop kc-choice-pop w-auto p-1.5' : 'kc-pop space-y-3'}
+    >{content}</PopoverContent>
   </Popover>;
+}
+
+function DockChoice({ id, label, value, placeholder, options, open, onOpenChange, onSelect }: {
+  id: string;
+  label: string;
+  value: string;
+  placeholder: string;
+  options: Array<{ value: string; label: string }>;
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+  onSelect: (nextValue: string) => void;
+}) {
+  const activeOption = options.find((opt) => opt.value === value);
+  const display = activeOption ? activeOption.label : placeholder;
+  return (
+    <div className="kc-extra">
+      <span id={`${id}-label`} className="block mb-0.5">{label}</span>
+      <BookingPanel
+        choice
+        open={open}
+        onOpenChange={onOpenChange}
+        title={label}
+        trigger={
+          <button
+            type="button"
+            aria-labelledby={`${id}-label`}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            className={`kc-select-trigger${value ? '' : ' is-placeholder'}`}
+          >
+            <span className="truncate">{display}</span>
+            <ChevronDown aria-hidden="true" />
+          </button>
+        }
+      >
+        <div
+          role="listbox"
+          aria-label={label}
+          className="kc-choice-list"
+          onKeyDown={(e) => {
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+            const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="option"]'));
+            if (!items.length) return;
+            e.preventDefault();
+            const current = items.indexOf(document.activeElement as HTMLButtonElement);
+            const next =
+              e.key === 'Home' ? 0
+              : e.key === 'End' ? items.length - 1
+              : e.key === 'ArrowDown' ? (current + 1) % items.length
+              : (current - 1 + items.length) % items.length;
+            items[next]?.focus();
+          }}
+        >
+          {options.map((opt) => {
+            const selected = opt.value === value;
+            return (
+              <button
+                key={opt.value || 'any'}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => {
+                  onSelect(opt.value);
+                  onOpenChange(false);
+                }}
+              >
+                <span>{opt.label}</span>
+                {selected && <Check size={16} aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+      </BookingPanel>
+    </div>
+  );
 }
 
 export function SearchDock(props: SearchDockProps) {
@@ -248,8 +330,36 @@ export function SearchDock(props: SearchDockProps) {
       {dateField(false)}
       {stay && dateField(true)}
       {mode === 'experiences' && budgetField}
-      {mode === 'packages' && <label className="kc-extra">{t('Duration','अवधि')}<select value={duration} onChange={e => setDuration(e.target.value)}><option value="">{t('Any length','कोई भी अवधि')}</option>{['2-3','4-5','6-7','8+'].map(d => <option value={d} key={d}>{d} {t('nights','रातें')}</option>)}</select></label>}
-      {mode === 'adventures' && <label className="kc-extra">{t('Difficulty','कठिनाई')}<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option value="">{t('Any level','कोई भी स्तर')}</option>{[['Easy','आसान'],['Moderate','मध्यम'],['Strenuous','कठिन']].map(([d,h]) => <option value={d.toLowerCase()} key={d}>{t(d,h)}</option>)}</select></label>}
+      {mode === 'packages' && (
+        <DockChoice
+          id={`${id}-duration`}
+          label={t('Duration','अवधि')}
+          value={duration}
+          placeholder={t('Any length','कोई भी अवधि')}
+          open={panel === 'duration'}
+          onOpenChange={v => setPanel(current => v ? 'duration' : current === 'duration' ? '' : current)}
+          onSelect={setDuration}
+          options={[
+            { value: '', label: t('Any length','कोई भी अवधि') },
+            ...['2-3','4-5','6-7','8+'].map(d => ({ value: d, label: `${d} ${t('nights','रातें')}` })),
+          ]}
+        />
+      )}
+      {mode === 'adventures' && (
+        <DockChoice
+          id={`${id}-difficulty`}
+          label={t('Difficulty','कठिनाई')}
+          value={difficulty}
+          placeholder={t('Any level','कोई भी स्तर')}
+          open={panel === 'difficulty'}
+          onOpenChange={v => setPanel(current => v ? 'difficulty' : current === 'difficulty' ? '' : current)}
+          onSelect={setDifficulty}
+          options={[
+            { value: '', label: t('Any level','कोई भी स्तर') },
+            ...[['Easy','आसान'],['Moderate','मध्यम'],['Strenuous','कठिन']].map(([d,h]) => ({ value: d.toLowerCase(), label: t(d,h) })),
+          ]}
+        />
+      )}
       {(mode === 'dining' || mode === 'transport') && <label className="kc-extra">{t('Time (IST)','समय')}<input type="time" value={time} onChange={e => setTime(e.target.value)} /></label>}
       <BookingPanel title={t('Travellers','यात्री')} open={panel === 'guests'}
         onOpenChange={v => setPanel(current => v ? 'guests' : current === 'guests' ? '' : current)}
