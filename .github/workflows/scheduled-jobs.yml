@@ -1,0 +1,51 @@
+name: Scheduled Maintenance & Hold Sweep
+
+on:
+  schedule:
+    # Runs every 30 minutes to wake Render free tier and run advisory-locked sweeps
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: 'Cron job sweep to execute'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - holds
+          - reminders
+          - hotel-reminders
+          - review-invites
+          - sessions
+
+concurrency:
+  group: kashvoya-scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  trigger-sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger protected Render cron endpoint
+        env:
+          RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SELECTED_JOB: ${{ github.event.inputs.job || 'all' }}
+        run: |
+          if [ -z "$RENDER_API_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Skipping external cron sweep — configure RENDER_API_URL and CRON_SECRET repository secrets to activate."
+            exit 0
+          fi
+          BASE_URL="${RENDER_API_URL%/}"
+          # Warm Render free-tier instance first (ignores first cold-start latency up to 90s)
+          curl -fsS --max-time 90 "$BASE_URL/health-check" > /dev/null || true
+          HTTP_CODE=$(curl -sS -o /tmp/cron_response.json -w "%{http_code}" --max-time 120 \
+            -X POST "$BASE_URL/api/internal/cron/run" \
+            -H "Content-Type: application/json" \
+            -H "x-cron-secret: $CRON_SECRET" \
+            -d "{\"job\":\"$SELECTED_JOB\"}")
+          cat /tmp/cron_response.json
+          echo ""
+          test "$HTTP_CODE" -eq 200

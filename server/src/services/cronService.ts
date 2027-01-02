@@ -32,6 +32,43 @@ class CronService {
     }, { timeout: 15 * 60_000 });
   }
 
+  public async runSweep(
+    job: 'all' | 'holds' | 'reminders' | 'hotel-reminders' | 'review-invites' | 'sessions'
+  ): Promise<Record<string, boolean>> {
+    const tasks: Array<[string, () => Promise<void>]> = [];
+    if (job === 'all' || job === 'holds') {
+      tasks.push([
+        'expire-rate-holds',
+        async () => {
+          await expireStaleRateHolds();
+          await expireDeskHolds();
+        },
+      ]);
+    }
+    if (job === 'all' || job === 'reminders') {
+      tasks.push(['overdue-reminder-scan', () => this.runOverdueReminderScan()]);
+    }
+    if (job === 'all' || job === 'hotel-reminders') {
+      tasks.push(['hotel-response-reminders', () => this.runHotelResponseReminders()]);
+    }
+    if (job === 'all' || job === 'review-invites') {
+      tasks.push([
+        'post-trip-review-invites',
+        async () => {
+          await runPostTripReviewInviteSweep();
+        },
+      ]);
+    }
+    if (job === 'all' || job === 'sessions') {
+      tasks.push(['reconcile-stale-sessions', () => this.reconcileStaleSessions()]);
+    }
+    const results: Record<string, boolean> = {};
+    for (const [name, fn] of tasks) {
+      results[name] = await this.runWithAdvisoryLock(name, fn);
+    }
+    return results;
+  }
+
   /**
    * Initializes all background worker tasks.
    */

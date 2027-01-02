@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client';
 
 import { API_BASE_URL, SOCKET_URL, DEFAULT_SOCKET_OPTIONS } from '@/lib/api';
 import { clearPrimaryAuthToken, getPrimaryAuthToken, setPrimaryAuthToken } from '@/lib/authSession';
+import { clearOfflinePassport } from '@/lib/offlinePassport';
 import type { ServerPortalAccessContext } from '@/lib/portalRoutingEngine';
 import { setSentryUserContext } from '@/lib/sentry';
 import type { CustomerBooking as Booking } from '@/modules/customer-profile/types';
@@ -113,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setBookings([]);
     setInquiries([]);
     queryClient?.clear();
+    void clearOfflinePassport();
     clearPrimaryAuthToken();
   }, [queryClient]);
 
@@ -349,9 +351,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setBookings([]);
           setInquiries([]);
           queryClient?.clear();
+          void clearOfflinePassport();
         } else if (event.newValue !== tokenRef.current) {
           setToken(event.newValue);
           queryClient?.clear();
+          void clearOfflinePassport();
           void fetchUserProfile(event.newValue, { force: true });
         }
       }
