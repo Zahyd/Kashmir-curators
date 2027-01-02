@@ -20,7 +20,7 @@ html:not(.dark) .kc {
 .kc-skip {position:absolute;left:1rem;top:-10rem;z-index:60;background:white;color:var(--pine);padding:12px}
 .kc-skip:focus {top:1rem}
 .kc :where(a,button,input,select,textarea),.kc-section {scroll-margin-block:92px}
-.kc :focus-visible,.kc-header :focus-visible,.kc-pop :focus-visible {outline:3px solid #986622;outline-offset:2px;box-shadow:0 0 0 2px white}
+.kc :focus-visible,.kc-header :focus-visible,.kc-pop :focus-visible {outline:2px solid var(--dds-border-focus);outline-offset:2px;box-shadow:0 0 0 2px var(--dds-bg-surface)}
 .kc-header {position:relative;background:var(--dds-bg-canvas);color:var(--dds-ink-primary);border-bottom:1px solid var(--dds-border-subtle);font-size:14px;font-weight:500;transition:background .25s,color .25s}
 .kc .kc-header {position:sticky;top:0}
 .kc-header-home {margin-bottom:-72px}
@@ -88,6 +88,14 @@ html:not(.dark) .kc {
 .kc-field strong,.kc-extra {display:block;font-size:14px;color:var(--dds-ink-primary);font-weight:600}
 .kc-field strong {margin-bottom:3px}
 .kc-dock input,.kc-extra :is(input,select) {background:transparent;border:none;display:block;width:100%;padding:0;box-shadow:none;border-radius:0;min-height:22px}
+.kc-extra select {color:var(--dds-ink-primary);cursor:pointer;color-scheme:inherit}
+.kc-extra select option,.kc-planner select option,.kc-extra select optgroup,.kc-planner select optgroup {background-color:var(--dds-bg-surface);color:var(--dds-ink-primary)}
+.kc-dock .kc-select-trigger {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:24px;padding:0;background:transparent;border:none;text-align:left;font-size:15px;font-weight:400;color:var(--dds-ink-primary);cursor:pointer}
+.kc-dock .kc-select-trigger.is-placeholder {color:var(--dds-ink-muted)}
+.kc-dock .kc-select-trigger svg {width:16px;height:16px;flex-shrink:0;color:var(--dds-ink-muted);transition:transform var(--dds-duration-fast) var(--dds-ease-standard)}
+.kc-dock .kc-select-trigger[aria-expanded=true] svg {transform:rotate(180deg);color:var(--dds-ink-primary)}
+.kc-dock .kc-select-trigger:focus-visible,.kc-dock .kc-extra select:focus-visible {outline:2px solid var(--dds-border-focus);outline-offset:3px;box-shadow:none;border-radius:6px}
+.kc-dock input[type=time] {color:var(--dds-ink-primary);color-scheme:inherit}
 .kc-dock input::placeholder,.kc-extra input::placeholder {color:var(--dds-ink-muted)}
 .kc-dock .kc-place input:focus-visible {outline:none;border-bottom:1px solid}
 .kc-place {position:relative;display:flex;align-items:center}
@@ -95,17 +103,29 @@ html:not(.dark) .kc {
 .kc-place>button {width:26px;height:38px}
 .kc-options,.kc-pop {max-width:calc(100vw - 24px);background:var(--dds-bg-surface);color:var(--dds-ink-primary);border-radius:18px;box-shadow:0 14px 48px #152c2424;border:1px solid var(--dds-border-subtle);font-size:14px;overflow:auto;overscroll-behavior:contain}
 .kc-options {position:absolute;top:calc(100% + 12px);left:0;width:min(320px,78vw);z-index:15;padding:8px;max-height:min(47dvh,340px)}
-.kc-options button {min-height:48px;display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:8px 12px;border-radius:10px}
+.kc-options button {min-height:48px;display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:8px 12px;border-radius:10px;color:var(--dds-ink-primary);transition:background var(--dds-duration-fast) var(--dds-ease-standard)}
 .kc-options button:hover,.kc-options button[aria-selected=true] {background:var(--dds-bg-subtle)}
+.kc-options button[data-active=true] {background:var(--dds-brand-primary-soft);color:var(--dds-ink-primary);font-weight:600}
+.kc-options button[data-active=true] svg {color:var(--dds-brand-primary)}
+.dark .kc-options button[data-active=true] svg {color:var(--dds-accent-saffron-ink)}
+.kc-choice-pop {border-color:var(--dds-border-strong);box-shadow:var(--dds-shadow-floating);min-width:210px}
+.kc-choice-list {display:flex;flex-direction:column;gap:2px;min-width:196px;padding:0}
+.kc-choice-list button {min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:8px 12px;border-radius:11px;font-size:14px;color:var(--dds-ink-primary);transition:background var(--dds-duration-fast) var(--dds-ease-standard)}
+.kc-choice-list button:hover,.kc-choice-list button:focus-visible {background:var(--dds-bg-subtle);outline:none}
+.kc-choice-list button[aria-selected=true] {background:var(--dds-brand-primary-soft);color:var(--dds-ink-primary);font-weight:600}
+.kc-choice-list button[aria-selected=true] svg {color:var(--dds-brand-primary)}
+.dark .kc-choice-list button[aria-selected=true] svg {color:var(--dds-accent-saffron-ink)}
 .kc-pop {max-height:var(--radix-popover-content-available-height)}
 .kc-sheet h2 {font:580 28px/1.15 var(--kc-display);letter-spacing:-.035em;padding-right:30px}
 .kc-sheet :focus-visible {outline:2px solid var(--pine);outline-offset:2px}
 .kc-sheet>[type=button]:last-child {width:42px;height:42px}
+.kc-quote {color-scheme:light}
 .kc-quote label {font-weight:550;font-size:13px}
 .kc-quote label:not(:has(input)) {display:block}
 .kc-quote :is(input:not([type=checkbox]),select,textarea) {border:1px solid #d5d2c8;color:var(--charcoal);background:white;min-height:44px;min-width:0;font-family:var(--kc-ui);font-weight:400}
+.kc-quote select option,.kc-quote select optgroup {background:white;color:var(--charcoal)}
 .kc-quote :is(input,select,textarea):read-only:disabled {opacity:.6}
-.kc-quote input[type=checkbox] {width:18px;height:18px;accent-color:var(--pine);flex-shrink:0}
+.kc-quote input[type=checkbox] {width:18px;height:18px;accent-color:var(--pine);flex-shrink:0;border-radius:4px}
 .kc-quote-actions {background:var(--ivory);position:sticky;bottom:-21px;padding-block:12px}
 .kc-quote .kc-pill {background:var(--pine);color:white}
 .kc-dock .kc-fields>button:not(.kc-search):hover .kc-field strong,.kc-field:focus-within strong {color:var(--dds-accent-saffron-ink)}
@@ -214,7 +234,9 @@ html:not(.dark) .kc {
 .kc-planner p {margin:18px 0;line-height:1.7}
 .kc-planner form {font-size:14px}
 .kc-planner label {display:block;min-width:0}
-.kc-planner :is(input,select) {display:block;width:100%;min-width:0;margin-top:7px;padding:10px;border-radius:12px;border:1px solid var(--dds-border-strong);background:var(--dds-bg-surface);font-size:16px;min-height:46px}
+.kc-planner :is(input,select) {display:block;width:100%;min-width:0;margin-top:7px;padding:10px;border-radius:12px;border:1px solid var(--dds-border-strong);background:var(--dds-bg-surface);color:var(--dds-ink-primary);font-size:16px;min-height:46px}
+.kc-planner select {appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235B635E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.dark .kc-planner select {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23D4DBD7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 .kc-stop {display:grid;gap:16px;border-bottom:1px solid var(--dds-border-strong);padding-block:18px 26px}
 .kc-stop button {width:44px;height:44px;display:grid;place-items:center}
 .kc-stop svg {width:18px}

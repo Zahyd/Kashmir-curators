@@ -5,6 +5,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: 45 29% 97%;
     --foreground: 154 18% 8%;
     --card: 0 0% 100%;
@@ -35,6 +36,7 @@
   }
 
   .dark {
+    color-scheme: dark;
     --background: 154 18% 8%;
     --foreground: 45 29% 97%;
     --card: 157 19% 10%;
@@ -201,6 +203,57 @@ body {
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Native form controls: match OS popup, option contrast, and check/radio accents to active theme */
+  select,
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    color-scheme: inherit;
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--dds-bg-surface);
+    color: var(--dds-ink-primary);
+  }
+
+  select option:checked {
+    background-color: var(--dds-brand-primary);
+    color: var(--dds-brand-on-primary);
+  }
+
+  select option:disabled {
+    color: var(--dds-ink-stone);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--dds-brand-primary);
+    cursor: pointer;
+    border-radius: 4px;
+  }
+
+  .dark input[type="checkbox"],
+  .dark input[type="radio"] {
+    accent-color: var(--dds-accent-saffron);
+  }
+
+  input[type="radio"] {
+    border-radius: 9999px;
+  }
+
+  input[type="checkbox"]:focus-visible,
+  input[type="radio"]:focus-visible {
+    outline: 2px solid var(--dds-border-focus);
+    outline-offset: 2px;
+  }
+
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 
   h1,
@@ -499,4 +552,17 @@ body.dark .logo-brand-title {
 html.dark *::selection {
   background-color: rgba(212, 175, 55, 0.3) !important;
   color: #FFFFFF !important;
+}
+
+/* Dark-surface utility selects stay legible regardless of root theme (kept outside @layer so Tailwind never rewrites .text-white) */
+select[class~="text-white"] option,
+select[class~="text-white"] optgroup,
+select[class*="text-white/"] option,
+select[class*="text-white/"] optgroup,
+select[class~="text-slate-100"] option,
+select[class~="text-slate-200"] option,
+select[class*="text-[#FAF9F6]"] option,
+select[class*="text-[#FAF9F6]"] optgroup {
+  background-color: #151F1B;
+  color: #FAF9F6;
 }
