@@ -246,6 +246,7 @@ export const REQUIRED_SCHEMA_TABLES = [
   'SupportMessage',
   'SupportAttachment',
   'SupplierReliabilityExclusion',
+  'SupplierConfirmationToken',
 ] as const;
 
 export interface DatabaseHealthReport {
@@ -279,7 +280,8 @@ export async function checkDatabaseHealthWithClient(
             'InventoryAllotment', 'RateHold', 'InventoryChange', 'ListingSeasonalRate', 'RecoveryProposal',
             'Coupon', 'Cart', 'Invoice', 'Subscription', 'FxRate', 'TeamInvite', 'UserMfa',
             'CabReview', 'DriverReview', 'VendorListingReview', 'ReviewInvitation',
-            'SupportTicket', 'SupportMessage', 'SupportAttachment', 'SupplierReliabilityExclusion'
+            'SupportTicket', 'SupportMessage', 'SupportAttachment', 'SupplierReliabilityExclusion',
+            'SupplierConfirmationToken'
           )
       `) as Array<{ table_name?: string; cnt?: number }>;
 

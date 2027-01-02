@@ -4,8 +4,8 @@ import type { Prisma } from '@prisma/client';
 import { authenticateToken, type AuthRequest } from '../middleware/authMiddleware';
 import { authenticateSseStream } from '../lib/sseTickets';
 import prisma from '../lib/prisma';
-import { acquireSupplyHold, inspectInventory, inventoryConflict, InventoryConflictError, InventoryForbiddenError, normalizeUtcDate,
-  releaseRateHold, SERVICE_TYPES, SLOT_TIME } from '../lib/inventoryExchange';
+import { acquireHoldInTransaction, acquireSupplyHold, expireStaleRateHolds, inspectInventory, inventoryConflict, InventoryConflictError, InventoryForbiddenError, normalizeUtcDate,
+  releaseRateHold, serializeRateHold, SERVICE_TYPES, SLOT_TIME } from '../lib/inventoryExchange';
 import { updateSupplierCommitment } from '../lib/inventoryCommitments';
 import { authorizeConversion, authorizeResource, eventFilter, inventoryScope } from '../lib/inventoryAccess';
 
@@ -24,6 +24,10 @@ router.use((_req,res,next)=>{res.setHeader('Cache-Control','private, no-store, n
 
 const retryKey = z.string().trim().min(1).max(160);
 const holdSelection = selection.extend({requestKey:retryKey.optional()});
+const priceFreezeSelection = selection.extend({
+  requestKey:retryKey.optional(),
+  ttlMinutes:z.number().int().min(60).max(2880).default(2880),
+});
 async function requestSelection(req:AuthRequest,data:z.infer<typeof selection>) {
   const scope = await inventoryScope(prisma,req);
   await authorizeResource(prisma,scope,data.entityType,data.itemId);
@@ -51,6 +55,84 @@ router.delete('/holds/:code',authenticateToken,async (req:AuthRequest,res)=>{
   const hold = await releaseRateHold(String(req.params.code),scope.organizationId,false,prisma,scope.userId);
   if (!hold) return res.status(404).json({error:'Unknown hold.'});
   res.json({hold});
+});
+
+// 48-Hour Traveller Price-Freeze Holds (real RateHold engine, anti-hoarding cap of 2 active per user)
+router.get('/price-freeze/mine',authenticateToken,async (req:AuthRequest,res)=>{
+  const userId = String(req.user?.id || '');
+  if (!userId) return res.status(401).json({error:'Authentication required.'});
+  await prisma.$transaction(async tx=>{
+    const active = await tx.rateHold.findMany({
+      where:{heldByUserId:userId,holdKind:'PRICE_FREEZE',status:'ACTIVE',expiresAt:{lte:new Date()}},
+      select:{itemId:true},
+    });
+    for (const row of new Set(active.map(r=>r.itemId))) {
+      await expireStaleRateHolds(tx,new Date(),row);
+    }
+  });
+  const rows = await prisma.rateHold.findMany({
+    where:{heldByUserId:userId,holdKind:'PRICE_FREEZE'},
+    orderBy:{createdAt:'desc'},
+    take:20,
+  });
+  res.json({freezes:rows.map(serializeRateHold)});
+});
+
+router.post('/price-freeze',authenticateToken,async (req:AuthRequest,res)=>{
+  const userId = String(req.user?.id || '');
+  if (!userId) return res.status(401).json({error:'Authentication required.'});
+  const {requestKey,...data} = priceFreezeSelection.parse(req.body);
+  const idempotencyKey = retryKey.parse(req.get('Idempotency-Key') ?? requestKey ?? `pf-${userId}-${data.itemId}-${data.startDate}`);
+  if (requestKey && requestKey!==idempotencyKey) return res.status(400).json({error:'Conflicting request keys.'});
+  const now = new Date();
+  const startDay = normalizeUtcDate(data.startDate);
+  if (startDay<normalizeUtcDate(now)) throw new InventoryConflictError('Choose a current or future date.');
+
+  const hold = await prisma.$transaction(async tx=>{
+    const stale = await tx.rateHold.findMany({
+      where:{heldByUserId:userId,holdKind:'PRICE_FREEZE',status:'ACTIVE',expiresAt:{lte:now}},
+      select:{itemId:true},
+    });
+    for (const itemId of new Set(stale.map(s=>s.itemId))) {
+      await expireStaleRateHolds(tx,now,itemId);
+    }
+    const duplicate = await tx.rateHold.findFirst({
+      where:{heldByUserId:userId,holdKind:'PRICE_FREEZE',status:'ACTIVE',itemId:data.itemId,startDate:startDay,expiresAt:{gt:now}},
+      select:{id:true,holdCode:true},
+    });
+    if (duplicate) {
+      throw new InventoryConflictError('You already have an active price freeze for these dates.',{holdCode:duplicate.holdCode});
+    }
+    const activeCount = await tx.rateHold.count({
+      where:{heldByUserId:userId,holdKind:'PRICE_FREEZE',status:'ACTIVE',expiresAt:{gt:now}},
+    });
+    if (activeCount>=2) {
+      throw new InventoryConflictError('You can hold up to 2 active price freezes at a time. Release one to freeze another.');
+    }
+    return acquireHoldInTransaction(tx,{
+      ...data,
+      buyerOrgId:null,
+      heldByUserId:userId,
+      holdKind:'PRICE_FREEZE',
+      ttlMinutes:data.ttlMinutes,
+      idempotencyKey,
+    });
+  });
+  res.status(201).json({freeze:hold});
+});
+
+router.delete('/price-freeze/:code',authenticateToken,async (req:AuthRequest,res)=>{
+  const userId = String(req.user?.id || '');
+  if (!userId) return res.status(401).json({error:'Authentication required.'});
+  const code = String(req.params.code || '').trim();
+  const existing = await prisma.rateHold.findFirst({
+    where:{OR:[{id:code},{holdCode:code}],holdKind:'PRICE_FREEZE'},
+    select:{id:true,holdCode:true,heldByUserId:true},
+  });
+  if (!existing) return res.status(404).json({error:'Price freeze not found.'});
+  if (existing.heldByUserId!==userId) return res.status(403).json({error:'Forbidden: this price freeze belongs to another account.'});
+  const hold = await releaseRateHold(existing.holdCode,null,false,prisma,userId);
+  res.json({freeze:hold});
 });
 router.post('/holds/:code/reserve',authenticateToken,async (req:AuthRequest,res)=>{
   res.json(await updateSupplierCommitment(String(req.params.code),guest.parse(req.body),

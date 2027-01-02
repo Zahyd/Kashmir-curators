@@ -21,6 +21,7 @@ import { commerceApi, type CancellationPreview } from '@/lib/commerceApi';
 import type { CustomerBooking } from '../types';
 import { DashboardSkeletonCards, QueryErrorState } from './QueryStateBanner';
 import RateExperienceDrawer from './RateExperienceDrawer';
+import { ActivePriceFreezesPanel } from '@/components/inventory/PriceFreezeControl';
 
 interface MyTripsWorkspaceProps {
   bookings: CustomerBooking[];
@@ -127,6 +128,7 @@ export const MyTripsWorkspace: React.FC<MyTripsWorkspaceProps> = ({
 
   return (
     <div className="space-y-5 text-left">
+      <ActivePriceFreezesPanel />
       <section className="tos-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

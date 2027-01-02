@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { QuoteViewBadge } from '@/components/booking/QuoteViewBadge';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -70,6 +71,9 @@ export interface LeadItem {
   sourceCta?: string;
   quoteData?: string;
   proposalUrl?: string;
+  quoteFirstViewedAt?: string | null;
+  quoteLastViewedAt?: string | null;
+  quoteViewCount?: number | null;
   netPrice?: number;
   createdAt: string;
   travelStartDate?: string | null;
@@ -176,6 +180,12 @@ function DraggableLeadCard({
             </div>
           </div>
 
+          <QuoteViewBadge
+            quoteViewCount={lead.quoteViewCount}
+            quoteFirstViewedAt={lead.quoteFirstViewedAt}
+            quoteLastViewedAt={lead.quoteLastViewedAt}
+            stage={lead.leadStage}
+          />
           {(lead._count?.internalNotes || lead._count?.reminders || lead._count?.whatsappMessages) ? (
             <div className="flex items-center gap-2.5 text-[11px] text-[var(--ws-ink-muted)] ws-num">
               {lead._count?.internalNotes ? (

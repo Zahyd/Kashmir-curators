@@ -144,6 +144,19 @@ export function holdMinutes(requested?: number) {
   return Math.min(requested ?? limit, limit);
 }
 
+/**
+ * Traveller Price-Freeze TTL policy (default 48h, clamped 1h..48h).
+ * Separate from short-lived checkout/agency holds so checkout limits remain <= 240 min.
+ */
+export function freezeMinutes(requested?: number) {
+  const configured = Number(process.env.PRICE_FREEZE_MAX_MINUTES || 2880);
+  const limit = Number.isInteger(configured) && configured >= 60 && configured <= 2880 ? configured : 2880;
+  if (requested != null && (!Number.isInteger(requested) || requested < 60)) {
+    throw new InventoryConflictError('Price freeze duration must be at least 60 minutes.');
+  }
+  return Math.min(requested ?? limit, limit);
+}
+
 export function checkOccupancy(rows: InventoryAllotment[], party: number, units: number, ceiling?: number) {
   const min = Math.max(1, ...rows.map(row => row.minOccupancy ?? 1));
   const max = Math.min(ceiling ?? Infinity, ...rows.map(row => row.maxOccupancy ?? Infinity));

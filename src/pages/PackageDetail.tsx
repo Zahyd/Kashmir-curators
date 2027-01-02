@@ -18,6 +18,7 @@ import ReviewSection from '@/components/reviews/ReviewSection';
 import SeoMeta from '@/components/SeoMeta';
 import { ItineraryTimeline, ContextualActionBar } from '@/components/dds';
 import { useCart } from '@/contexts/CartContext';
+import { PriceFreezeButton } from '@/components/inventory/PriceFreezeControl';
 
 export default function PackageDetail() {
   const { id } = useParams();
@@ -484,6 +485,16 @@ export default function PackageDetail() {
                   <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                   <span>Add to Trip Cart</span>
                 </Button>
+              )}
+
+              {Number(pkg.price) > 0 && bookingData.date && (
+                <PriceFreezeButton
+                  entityType="PACKAGE"
+                  itemId={pkg.id}
+                  startDate={bookingData.date}
+                  quantityHeld={1}
+                  partySize={Number(bookingData.travelers) || 2}
+                />
               )}
 
               <p className="text-[11px] text-[var(--dds-ink-muted)] text-center">

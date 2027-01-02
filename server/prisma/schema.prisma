@@ -85,6 +85,7 @@ model Organization {
   teamInvites           TeamInvite[]
   supportTickets        SupportTicket[]
   reliabilityExclusions SupplierReliabilityExclusion[]
+  supplierConfirmations SupplierConfirmationToken[]
 
   @@index([slug])
   @@index([type])
@@ -346,6 +347,7 @@ model Booking {
   details        String        // JSON string
   recoveryProposals RecoveryProposal[]
   invoices       Invoice[]
+  supplierConfirmations SupplierConfirmationToken[]
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   createdAt      DateTime      @default(now())
@@ -430,6 +432,9 @@ model Inquiry {
   utmMedium              String?
   utmCampaign            String?
   quotes                 InquiryQuote[]
+  quoteFirstViewedAt     DateTime?
+  quoteLastViewedAt      DateTime?
+  quoteViewCount         Int                @default(0)
 
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
@@ -925,6 +930,7 @@ model HotelReservation {
   inboundEmails           InboundEmailLog[]
   aiAgentActions          AiAgentActionLog[]
   reviews                 HotelReview[]
+  supplierConfirmations   SupplierConfirmationToken[]
 
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
@@ -1733,6 +1739,8 @@ model RateHold {
   quantityHeld    Int            @default(1)
   startDate       DateTime
   endDate         DateTime
+  holdKind        String         @default("CHECKOUT") // CHECKOUT, PRICE_FREEZE
+  frozenPricePaise Int?
   status          String         @default("ACTIVE") // ACTIVE, CONVERTED, EXPIRED, RELEASED
   expiresAt       DateTime
   releasedAt      DateTime?
@@ -1746,6 +1754,7 @@ model RateHold {
   @@index([resourceKey, status, expiresAt])
   @@index([quoteId, status])
   @@index([driverProfileId, status, startDate, endDate])
+  @@index([heldByUserId, holdKind, status, expiresAt], map: "kc_hold_user_kind_idx")
 }
 
 // Tariff end dates are inclusive, as on RoomCategory.SeasonalRate.
@@ -2326,4 +2335,32 @@ model UserMfa {
   lastUsedAt             DateTime?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
+}
+
+model SupplierConfirmationToken {
+  id                 String            @id @default(uuid())
+  tokenHash          String            @unique(map: "kc_sup_conf_hash_uq")
+  entityType         String            // HOTEL_RESERVATION, BOOKING, CAB_RESERVATION
+  entityId           String
+  hotelReservationId String?
+  hotelReservation   HotelReservation? @relation(fields: [hotelReservationId], references: [id], onDelete: Cascade, map: "kc_sup_conf_res_fk")
+  bookingId          String?
+  booking            Booking?          @relation(fields: [bookingId], references: [id], onDelete: Cascade, map: "kc_sup_conf_bkg_fk")
+  organizationId     String?
+  organization       Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull, map: "kc_sup_conf_org_fk")
+  supplierName       String
+  supplierPhone      String?
+  itemTitle          String
+  summaryJson        Json              @default("{}")
+  status             String            @default("PENDING") // PENDING, CONFIRMED, DECLINED, EXPIRED, REVOKED
+  confirmationRef    String?
+  declineReason      String?
+  expiresAt          DateTime
+  respondedAt        DateTime?
+  createdByUserId    String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([entityType, entityId, status], map: "kc_sup_conf_entity_idx")
+  @@index([organizationId, status, createdAt], map: "kc_sup_conf_org_idx")
 }

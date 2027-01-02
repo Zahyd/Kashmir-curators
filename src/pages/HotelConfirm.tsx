@@ -58,6 +58,13 @@ export default function HotelConfirm() {
       if (!response.ok) throw new Error('Reservation details not found');
       const data = await response.json();
       setReservation(data);
+      const source = new URLSearchParams(window.location.search).get('source');
+      if (
+        source === 'whatsapp' &&
+        !['Confirmed', 'Checked-In', 'Checked-Out', 'Rejected', 'Cancelled'].includes(data.status)
+      ) {
+        setAction((prev) => prev ?? 'confirm');
+      }
     } catch (error) {
       console.error(error);
       toast.error('Failed to load reservation details');
@@ -93,8 +100,8 @@ export default function HotelConfirm() {
       }
       setSuccessMsg('confirmed');
       toast.success('Reservation successfully confirmed!');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to submit confirmation');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to submit confirmation');
     } finally {
       setSubmitting(false);
     }
@@ -123,8 +130,8 @@ export default function HotelConfirm() {
       if (!response.ok) throw new Error('Failed to submit decline request');
       setSuccessMsg('declined');
       toast.success('Reservation decline successfully recorded');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to submit decline request');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Failed to submit decline request');
     } finally {
       setSubmitting(false);
     }
